@@ -311,9 +311,10 @@ function boot(render) {
 </script>
 <script>// 高田夜樱（春）v3：上越市高田城址公园。同一个傍晚、同一批灯、同一阵风，三个地点：
 //   0–6.4     隔着护城河看三重橹：蓝调时刻，灯还没亮 → 18:00 灯笼沿水边一盏一盏亮过去，投光灯随后把三重橹打亮
-//   6.4–10.2  极乐桥：桥灯在水里的金光
-//   10.2–13.6 站在樱花底下抬头看：12.4 秒一阵风从左边进来，灯笼被吹得摆起来
+//   6.4–10.2  极乐桥：从水面这一侧平着看，桥灯和月光在水里
+//   10.2–13.6 走在护城河边的樱花底下：12.4 秒一阵风从左边进来，灯笼被吹得摆起来
 //   13.6–20   回到护城河：同一阵风扫过对岸，花瓣落在哪里，水面哪里才有花（花筏）；花瓣也落在标题的笔画上，下一阵风再吹走
+// 版式：标题立在左下的水里，水里有它的倒影；上面是天和月亮，旁白和大字放在天上。
 // 规则：画面可以抽象，光和风要讲道理。每盏灯只照亮它够得着的花；花筏只由真正落到水面的花瓣组成。
 // 画面上的数字（18:00、4,000 棵的计数）可以用 ?numbers=0 关掉，关掉后花下那个镜头恢复「约 4,000 棵樱花」的大字。
 const T = 20;
@@ -322,6 +323,7 @@ const SS = 1.5;
 const WATER = 1500, NEAR = 2280;                  // 护城河：对岸水边 → 这边岸边
 const CASTLE = {x: 650, base: 1165};              // 三重橹（草坡顶上）
 const FAR_Y0 = 640, FAR_Y1 = 1520;                // 远景层（对岸）的范围
+const WL = 1200;                                  // 近处水边在画面上的高度（三个镜头相同）
 const SHOT = {b0: 6.4, c0: 10.2, d0: 13.6};       // 极乐桥、樱花底下、回到护城河 各自开始的时刻
 const NUMBERS = params.get('numbers') !== '0';
 let RIM = 1;                                      // 人身上被灯照出的轮廓光（灯没亮时没有）
@@ -675,7 +677,7 @@ function drawDrift(t) {
 // 每片花瓣：风的前沿到它那棵树时（稍有先后）离枝，先被风托起一点，再以大致恒定的速度飘落（花瓣很轻，很快就到终端速度），一路被风带着往右。
 // 它有一个「远近」：越靠近镜头的，个头越大、在画面上走得越快，落在画面上越靠下的水面。离树近的水面落得多，越远越少。
 // 落水的那一刻起它就是花筏的一片：落点荡开一圈水纹，之后顺着风慢慢漂，并向几条顺风的花带靠拢（水面上的漂浮物被风吹成一条条带子）。
-const STREAKS = [1540, 1618, 1832, 1930, 2050, 2180];             // 花带的位置；1640–1810 之间是一条水道，结尾的大字在这里
+const STREAKS = [1540, 1618, 1832, 1930, 2050, 2180];             // 花带的位置；1640–1810 之间是一条水道，标题立在这里，它的倒影落在下面两条花带上
 const FP = Array.from({length: 6000}, (_, i) => {
   const u = Math.pow(R(i, 130), 2.0), k = 1 + u * .9, x0 = R(i, 122) * (W + 900) - 900, y0 = 1170 + R(i, 123) * 300;
   const p = {x0, y0, u, d: Math.max(0, (x0 + 400) / GUST.v) + Math.min(3, -Math.log(1 - R(i, 121) * .98) * .75),
@@ -727,139 +729,6 @@ function drawBokeh(t) {
   g.globalAlpha = 1;
 }
 
-// ======== 镜头二：极乐桥和满月（2A）========
-// 站在岸边看：朱红的极乐桥从左下方斜着跨过护城河，通到对岸的草坡，坡上远远是三重橹；右上方一轮满月。
-// 桥按透视画（近大远小，桥柱、栏杆、灯越远越密），倒影按同样的透视把高度翻到水面下面，所以桥脚和倒影接得上。
-const BRIDGE_SHOT = (() => {
-  const T0 = SHOT.b0, T1 = SHOT.c0, BW = 1300, BH = 2300;
-  const HY = 960, F = 1300, CAMH = 2.2, WL = HY + CAMH * F / 36;     // 地平线、焦距、眼睛离水面 2.2 米（和桥面差不多高）；对岸水边在 36 米外
-  const MOON2 = {x: 330, y: 640, r: 54};
-  const P = (X, Y, Z) => [560 + X * F / Z, HY + (CAMH - Y) * F / Z];      // 水面上 (X, 高 Y, 远 Z) 投到画面
-  const along = s => [-9.5 + 24 * s, 18 + 13 * s];                        // 桥的中线：从左边近处（18 米）斜着往右通到对岸（31 米），几乎是侧面
-  const SIDE = [.48, -.88];                                               // 桥面宽度方向（朝镜头这一侧）
-  const at = (s, side, Y) => { const [X, Z] = along(s); return P(X + side * SIDE[0] * 1.6, Y, Z + side * SIDE[1] * 1.6); };
-  const LEN = Math.hypot(24, 13);
-  // 对岸：夜空、月亮、树林、远处的三重橹和一排樱花（水边是一条水平线，倒影直接上下翻）
-  const top = hiCanvas(BW, WL, 1);
-  (() => { const b = hiCtx(top);
-    b.drawImage(verticalSprite('bsky2', [[0, [6, 10, 34, 255]], [.65, [18, 28, 74, 255]], [1, [44, 44, 92, 255]]]), 0, 0, BW, WL);
-    for (let i = 0; i < 90; i++) { b.fillStyle = `rgba(230,236,255,${.1 + R(i, 400) * .3})`; b.fillRect(R(i, 401) * BW, R(i, 402) * 650, 1.4, 1.4); }
-    glowB(b, [170, 190, 240], .45, MOON2.x, MOON2.y, 400);
-    glowB(b, [255, 246, 220], .5, MOON2.x, MOON2.y, 140);
-    b.fillStyle = '#fffbea'; b.beginPath(); b.arc(MOON2.x, MOON2.y, MOON2.r, 0, TAU); b.fill();
-    b.fillStyle = 'rgba(214,204,180,.2)'; [[-16, -10, 15], [14, 8, 11], [-6, 22, 8]].forEach(([dx, dy, r]) => { b.beginPath(); b.arc(MOON2.x + dx, MOON2.y + dy, r, 0, TAU); b.fill(); });
-    [[80, WL - 20, 150, 150], [300, WL - 10, 120, 130], [1180, WL - 15, 140, 160], [1270, WL - 10, 110, 120]].forEach(([x, y, h, w], i) => darkTree(b, x, y, h, w, 700 + i * 5, '#0b1030'));
-    // 对岸的草坡和三重橹（桥通到这里）
-    b.save(); b.translate(930, WL - 26); b.scale(.34, .34); b.translate(-CASTLE.x, -CASTLE.base);
-    b.fillStyle = '#1f4a2a'; b.beginPath(); b.ellipse(CASTLE.x, CASTLE.base + 60, 420, 90, 0, Math.PI, TAU); b.fill();
-    b.globalCompositeOperation = 'lighter'; glowB(b, [150, 250, 100], .55, CASTLE.x, CASTLE.base + 50, 380, 90, 1.3); b.globalCompositeOperation = 'source-over';
-    drawCastle(b); b.restore();
-    const L = [[300, WL - 30, 240], [800, WL - 30, 240], [1150, WL - 30, 220]];
-    for (let i = 0; i < 10; i++) { const x = -20 + i * 140 + R(i, 403) * 40; if (Math.abs(x - 930) < 100) continue; sakura(b, {x, y: WL - 4, h: 30 + R(i, 404) * 22, lean: (R(i, 405) - .5) * .5, depth: 6, spread: .5, droop: .3, w: 7, fs: 6, fn: 10, cr: 10, seed: 300 + i, lamps: L, sky: true}); }
-    for (let i = 0; i < 14; i++) { const x = 30 + i * 92; b.fillStyle = '#fff1d6'; b.fillRect(x - 3, WL - 12, 6, 7); glowB(b, [255, 214, 160], .45, x, WL - 9, 24); }   // 对岸水边的小灯笼
-  })();
-  // 桥：画两遍——正着画在 bridge 上，Y 取负画在 bridgeR 上（倒影）
-  const LAMPS = []; for (let m = 0; m * 6 <= LEN; m++) LAMPS.push(m * 6 / LEN);
-  function drawBridge(b, mir) {
-    const Q = (s, side, Y) => at(s, side, mir ? -Y : Y);
-    const strip = (side, y0, y1, col) => { b.fillStyle = col; b.beginPath(); for (let k = 0; k <= 40; k++) { const [x, y] = Q(k / 40, side, y0); b[k ? 'lineTo' : 'moveTo'](x, y); } for (let k = 40; k >= 0; k--) { const [x, y] = Q(k / 40, side, y1); b.lineTo(x, y); } b.closePath(); b.fill(); };
-    const hump = s => .5 * Math.sin(Math.PI * s);                         // 桥面中间微微拱起
-    const line = (side, Y, w, col) => { b.strokeStyle = col; b.beginPath(); for (let k = 0; k <= 60; k++) { const s = k / 60, [x, y] = Q(s, side, Y + hump(s)); b[k ? 'lineTo' : 'moveTo'](x, y); } b.lineWidth = w; b.stroke(); };
-    const widthAt = (s, m) => m * F / along(s)[1];
-    // 桥柱（两排，立在水里）
-    for (let m = 0; m * 3.2 <= LEN; m++) { const s = m * 3.2 / LEN; [-1, 1].forEach(side => { const [x0, y0] = Q(s, side, 0), [, y1] = Q(s, side, 1.5 + hump(s)); b.fillStyle = side > 0 ? '#7a2214' : '#4a140c'; const w = widthAt(s, .28); b.fillRect(x0 - w / 2, Math.min(y0, y1), w, Math.abs(y1 - y0)); }); }
-    // 桥面：站在低处只看得到桥底（深色）和朝镜头一侧的朱红桥梁；倒影也是从下面看，一样
-    b.fillStyle = '#2a0e08'; b.beginPath();
-    for (let k = 0; k <= 40; k++) { const s = k / 40, [x, y] = Q(s, -1, 1.45 + hump(s)); b[k ? 'lineTo' : 'moveTo'](x, y); }
-    for (let k = 40; k >= 0; k--) { const s = k / 40, [x, y] = Q(s, 1, 1.45 + hump(s)); b.lineTo(x, y); } b.closePath(); b.fill();
-    b.fillStyle = '#b8321e'; b.beginPath();
-    for (let k = 0; k <= 40; k++) { const s = k / 40, [x, y] = Q(s, 1, 1.85 + hump(s)); b[k ? 'lineTo' : 'moveTo'](x, y); }
-    for (let k = 40; k >= 0; k--) { const s = k / 40, [x, y] = Q(s, 1, 1.45 + hump(s)); b.lineTo(x, y); } b.closePath(); b.fill();
-    line(1, 1.85, 2, '#ff7a52');
-    // 栏杆：远侧一排（细、暗），近侧一排（粗、亮）；短柱 1.6 米一根，擬宝珠 6.4 米一根
-    [-1, 1].forEach(side => {
-      const col = side > 0 ? '#e8452c' : '#a42a1a';
-      for (let m = 0; m * 1.6 <= LEN; m++) { const s = m * 1.6 / LEN, [x0, y0] = Q(s, side, 1.85 + hump(s)), [, y1] = Q(s, side, 2.85 + hump(s)); b.fillStyle = col; const w = widthAt(s, .12); b.fillRect(x0 - w / 2, Math.min(y0, y1), w, Math.abs(y1 - y0)); }
-      line(side, 2.85, side > 0 ? 4 : 2, col); line(side, 2.35, side > 0 ? 2.5 : 1.4, col);
-      for (let m = 0; m * 6.4 <= LEN; m++) { const s = m * 6.4 / LEN, [x, y] = Q(s, side, 3.0 + hump(s)), r = widthAt(s, .14); b.fillStyle = '#d8b060'; b.beginPath(); b.arc(x, y, r, 0, TAU); b.fill(); }
-    });
-    // 栏杆上的灯（近侧）：短柱上一个白纸方灯，光照亮旁边的栏杆
-    LAMPS.forEach(s => { const [x0, y0] = Q(s, 1, 2.85 + hump(s)), [x1, y1] = Q(s, 1, 3.7 + hump(s)), w = widthAt(s, .32), h = widthAt(s, .42);
-      b.fillStyle = '#2a1a12'; b.fillRect(x0 - w * .12, Math.min(y0, y1), w * .24, Math.abs(y1 - y0));
-      if (!mir) { b.fillStyle = '#fff1d2'; b.fillRect(x1 - w / 2, y1 - h, w, h); }
-      b.globalCompositeOperation = 'lighter'; glowB(b, [255, 200, 140], mir ? .4 : .7, x1, y1 - (mir ? -h / 2 : h / 2), widthAt(s, 2.4)); b.globalCompositeOperation = 'source-over'; });
-  }
-  const bridge = hiCanvas(BW, BH, 1); drawBridge(hiCtx(bridge), false);
-  // 倒影：对岸上下翻到水边以下，桥用同样的透视翻到水面下面；再压暗一点
-  const refl = hiCanvas(BW, BH, 1);
-  (() => { const b = hiCtx(refl);
-    b.save(); b.translate(0, 2 * WL); b.scale(1, -1); b.drawImage(top, 0, 0, BW, WL); b.restore();
-    drawBridge(b, true);
-    b.globalCompositeOperation = 'source-atop'; b.drawImage(verticalSprite('bwater2', [[0, [6, 10, 30, 70]], [1, [4, 6, 18, 200]]]), 0, WL, BW, BH - WL); b.globalCompositeOperation = 'source-over';
-  })();
-  // 近处的大樱花：右上方一枝垂下来，左下角这边岸上一枝伸上来（左上角留给旁白，月亮露出来）
-  const front = hiCanvas(BW, BH, 1);
-  (() => { const b = hiCtx(front);
-    sakura(b, {x: BW + 210, y: 330, h: 170, lean: -1.3, depth: 7, spread: .4, droop: .5, w: 30, fs: 15, fn: 12, cr: 26, seed: 321, lamps: [[BW - 200, 560, 360]], sky: true});
-    sakura(b, {x: -40, y: 2050, h: 170, lean: .75, depth: 7, spread: .45, droop: .5, w: 32, fs: 16, fn: 12, cr: 28, seed: 324, lamps: [[200, 1800, 380]], sky: true});   // 这边岸上的樱花，枝梢从下面伸进画面
-  })();
-  function render(t) {
-    const k = clamp((t - T0) / (T1 - T0)), z = lerp(1, 1.07, k), ox = -120 + k * 70;   // 一直慢慢往前、往右移
-    g.setTransform(z, 0, 0, z, W / 2 - (BW / 2 + ox) * z, H / 2 - 960 * z);
-    g.fillStyle = '#060a1e'; g.fillRect(-200, -200, BW + 400, BH + 400);
-    g.drawImage(top, 0, 0, BW, WL);
-    for (let y = WL; y < BH; y += 6) {                                           // 水面：倒影分条，越近晃得越多
-      const off = Math.sin(TAU * (t - T0) / 4 + y * .03) * (.6 + (y - WL) * .006);
-      g.drawImage(refl, 0, y, BW, 6, off, y, BW, 6);
-    }
-    g.globalCompositeOperation = 'lighter';                                      // 桥灯和月亮在水里拉出的光
-    LAMPS.forEach((s, i) => { const [x, y] = at(s, 1, -3.4), w = widthAt2(s); glowB(g, [255, 196, 130], .32, x, y + w * 3, w * 1.2, w * 6, 1.3); for (let m = 0; m < 4; m++) { const ww = w * (1.4 + Math.sin(TAU * (t - T0) / 2 + m + i) * .4); g.fillStyle = `rgba(255,214,160,${.22 * (1 - m / 5)})`; g.fillRect(x - ww / 2 + Math.sin(TAU * (t - T0) / 4 + m) * 3, y + m * w * 1.8, ww, 2); } });   // 桥灯在水里拉出一道柔和的光
-    glowB(g, [255, 240, 210], .22, MOON2.x, 2 * WL - MOON2.y, 70, 260, 1.4);
-    for (let m = 0; m < 10; m++) { const w = 40 + Math.sin(TAU * (t - T0) / 2 + m) * 14; g.fillStyle = `rgba(255,248,225,${.18 * (1 - m / 11)})`; g.fillRect(MOON2.x - w / 2 + Math.sin(TAU * (t - T0) / 3 + m) * 6, 2 * WL - MOON2.y - 120 + m * 26, w, 2); }
-    g.globalCompositeOperation = 'source-over';
-    g.drawImage(bridge, 0, 0, BW, BH);
-    figure(...walker(t, .3, 1), t, .1, 'pair', 1); figure(...walker(t, .55, -1), t, .6, 'walk', -1);   // 桥上走过的人
-    g.drawImage(front, 0, 0, BW, BH);
-    for (let i = 0; i < 24; i++) {                                               // 慢慢飘落的花瓣
-      const u = fract(R(i, 410) + (t - T0) * (.08 + R(i, 411) * .06)), px = R(i, 412) * BW + Math.sin(u * 7 + i) * 40, py = 300 + u * 1500;
-      petal(px, py, 5 + R(i, 413) * 3, u * 4 + i, .8);
-    }
-    g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
-  }
-  function widthAt2(s) { return .3 * F / along(s)[1]; }
-  function walker(t, s0, dir) { const s = s0 + dir * (t - T0) * .012, [X, Z] = along(s), [x, y] = P(X - .2 * dir, 1.85 + .5 * Math.sin(Math.PI * s), Z); return [x, y, 1.65 * F / Z]; }
-  return {t0: T0, t1: T1, render};
-})();
-
-// ======== 镜头三：站在樱花底下抬头看（3A）========
-// 头顶是连成一片、被灯照亮的花；两串纸灯笼横过去；中间一段是深色的树干和夜空（大字放在这里）；
-// 最下面是赏花的人（后脑勺和肩膀的剪影，有人举着手机拍）。镜头从人群慢慢抬起来看花
-function bust(b, x, y, s, k, face) {                              // 一个人的头和肩膀（背影）：发型、帽子、兜帽各不相同
-  b.fillStyle = '#0c070c';
-  b.beginPath(); b.moveTo(x - 70 * s, y + 200 * s);
-  b.bezierCurveTo(x - 70 * s, y + 70 * s, x - 52 * s, y + 46 * s, x - 16 * s, y + 38 * s);
-  b.lineTo(x + 16 * s, y + 38 * s); b.bezierCurveTo(x + 52 * s, y + 46 * s, x + 70 * s, y + 70 * s, x + 70 * s, y + 200 * s); b.closePath(); b.fill();
-  b.fillRect(x - 11 * s, y + 10 * s, 22 * s, 32 * s);
-  const tilt = (face || 0) * .12;
-  b.beginPath(); b.ellipse(x, y, 23 * s, 27 * s, tilt, 0, TAU); b.fill();
-  if (k < .18) { b.beginPath(); b.arc(x + 4 * s, y - 28 * s, 11 * s, 0, TAU); b.fill(); }                      // 丸子头
-  else if (k < .32) { b.beginPath(); b.ellipse(x, y - 14 * s, 27 * s, 14 * s, 0, Math.PI, TAU); b.fill(); b.beginPath(); b.ellipse(x + 18 * s * (face || 1), y - 4 * s, 22 * s, 5 * s, 0, 0, TAU); b.fill(); }   // 鸭舌帽
-  else if (k < .44) { b.beginPath(); b.ellipse(x, y + 4 * s, 30 * s, 33 * s, 0, 0, TAU); b.fill(); }        // 兜帽
-  else if (k < .6) { b.beginPath(); b.moveTo(x - 22 * s, y); b.quadraticCurveTo(x - 30 * s, y + 40 * s, x - 18 * s, y + 52 * s); b.lineTo(x + 18 * s, y + 52 * s); b.quadraticCurveTo(x + 30 * s, y + 40 * s, x + 22 * s, y); b.fill(); }   // 长发
-  b.strokeStyle = 'rgba(255,200,215,.5)'; b.lineWidth = 2.2 * Math.max(.7, s);                                // 头顶和肩膀被上面的灯和花照出一道粉色轮廓
-  b.beginPath(); b.arc(x, y, 24 * s, Math.PI * 1.15, Math.PI * 1.85); b.stroke();
-  b.beginPath(); b.moveTo(x - 60 * s, y + 66 * s); b.quadraticCurveTo(x - 48 * s, y + 46 * s, x - 18 * s, y + 40 * s); b.stroke();
-  b.beginPath(); b.moveTo(x + 60 * s, y + 66 * s); b.quadraticCurveTo(x + 48 * s, y + 46 * s, x + 18 * s, y + 40 * s); b.stroke();
-}
-function phoneUp(b, x, y, s) {                                     // 举起来拍花的手和手机：屏幕里是粉色的花
-  b.strokeStyle = '#0c070c'; b.lineCap = 'round'; b.lineWidth = 16 * s;
-  b.beginPath(); b.moveTo(x + 40 * s, y + 60 * s); b.quadraticCurveTo(x + 60 * s, y - 10 * s, x + 46 * s, y - 80 * s); b.stroke();
-  b.strokeStyle = 'rgba(255,200,215,.45)'; b.lineWidth = 2; b.beginPath(); b.moveTo(x + 50 * s, y + 40 * s); b.quadraticCurveTo(x + 68 * s, y - 10 * s, x + 54 * s, y - 72 * s); b.stroke();   // 手臂被屏幕和灯照出的轮廓
-  b.fillStyle = '#16121a'; b.fillRect(x + 26 * s, y - 136 * s, 40 * s, 66 * s);
-  const gr = b.createLinearGradient(0, y - 132 * s, 0, y - 74 * s); gr.addColorStop(0, '#3a2a5a'); gr.addColorStop(.5, '#d898b8'); gr.addColorStop(1, '#f8d0dc');
-  b.fillStyle = gr; b.fillRect(x + 29 * s, y - 132 * s, 34 * s, 58 * s);
-  b.globalCompositeOperation = 'lighter'; glowB(b, [200, 190, 255], .3, x + 46 * s, y - 100 * s, 70 * s); b.globalCompositeOperation = 'source-over';
-}
 function chochin(b, x, y, r) {                                    // 纸灯笼：白纸、竹骨的横纹、上下黑色的盖、红色的带子
   glowB(b, [255, 200, 150], .55, x, y, r * 4.2);
   const gr = b.createRadialGradient(x - r * .2, y - r * .2, r * .1, x, y, r * 1.2); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(.7, '#ffe2c0'); gr.addColorStop(1, '#f2b890');
@@ -868,75 +737,208 @@ function chochin(b, x, y, r) {                                    // 纸灯笼�
   b.fillStyle = '#d23a2e'; b.fillRect(x - r * .8, y + r * .62, r * 1.6, r * .22);
   b.fillStyle = '#1a1214'; b.fillRect(x - r * .5, y - r * 1.38, r, r * .24); b.fillRect(x - r * .5, y + r * 1.16, r, r * .24);
 }
-const CANOPY = (() => {
-  const T0 = SHOT.c0, T1 = SHOT.d0, CW = 1300, CH = 2300;
-  const STR = [[1330, 40, 1280, 260], [1180, 26, 1110, 175]];          // 两串灯笼：[中间高度, 灯笼大小, 两端高度, 间距]，前面一串大、低，后面一串小、高
-  const c = hiCanvas(CW, CH, 1);
-  (() => { const b = hiCtx(c);
-    b.drawImage(verticalSprite('csky3', [[0, [10, 10, 44, 255]], [.55, [18, 16, 54, 255]], [.8, [26, 16, 46, 255]], [1, [14, 8, 22, 255]]]), 0, 0, CW, CH);
-    const L = []; STR.forEach(([ym, r, ye, dx]) => { for (let x = 60; x < CW; x += dx) L.push([x, ye + (ym - ye) * Math.sin(Math.PI * x / CW), r * 11]); });
-    // 远处：一排小一点的树，树干立在中间那段深色里，树冠在后面（暗一些，夜空从缝里透出来）
-    [[220, 1560, .12, 150, 81], [520, 1600, -.05, 160, 82], [820, 1590, .08, 150, 83], [1110, 1560, -.15, 150, 84]].forEach(([x, y, lean, h, seed]) =>
-      sakura(b, {x, y, h, lean, depth: 7, spread: .55, droop: .12, w: 16, fs: 13, fn: 8, cr: 24, seed, lamps: L, sky: false}));
-    b.drawImage(verticalSprite('canshade3', [[0, [10, 8, 34, 170]], [.45, [10, 8, 34, 90]], [.6, [10, 8, 34, 20]], [1, [10, 8, 34, 0]]]), 0, 0, CW, CH);
-    // 近处：两棵大樱花从左右下角长上来，树干往中间斜，树冠在头顶连成一片
-    sakura(b, {x: -60, y: CH + 40, h: 520, lean: .32, depth: 8, spread: .5, droop: .1, w: 70, fs: 22, fn: 7, cr: 34, seed: 70, lamps: L, sky: false});
-    sakura(b, {x: CW + 60, y: CH + 40, h: 500, lean: -.34, depth: 8, spread: .5, droop: .1, w: 66, fs: 22, fn: 7, cr: 34, seed: 73, lamps: L, sky: false});
-    // 最近：从画面上沿垂下来的花枝（花最大、最清楚）
-    sakura(b, {x: 180, y: -260, h: 200, lean: Math.PI - .5, depth: 6, spread: .5, droop: -.2, w: 30, fs: 38, fn: 5, cr: 50, seed: 76, lamps: [[300, 400, 800]], sky: false});
-    sakura(b, {x: CW - 160, y: -240, h: 190, lean: -(Math.PI - .55), depth: 6, spread: .5, droop: -.2, w: 28, fs: 38, fn: 5, cr: 48, seed: 77, lamps: [[1000, 420, 800]], sky: false});
-    b.globalCompositeOperation = 'lighter'; L.forEach(([x, y, r]) => glowB(b, [255, 150, 190], .08, x, y - 160, r * 1.2, r * .9, 1.3)); b.globalCompositeOperation = 'source-over';   // 灯笼上方的花被照成发光的粉色
-    // 人：三排后脑勺和肩膀，越靠前越大；有人举着手机拍头顶的花
-    for (let row = 0; row < 3; row++) {
-      const y0 = 1960 + row * 110, s0 = .8 + row * .32;
-      for (let x = -30 + row * 47, n = 0; x < CW + 80; n++) {
-        const s = s0 * (.86 + R(n, 424 + row) * .28), hx = x + R(n, 421 + row) * 26, hy = y0 + R(n, 422 + row) * 36 - (R(n, 425 + row) < .15 ? 26 : 0);
-        x += (110 + R(n, 420 + row) * 90) * s0;
-        bust(b, hx, hy, s, R(n, 426 + row), R(n, 427 + row) < .5 ? -1 : 1);
-        if (R(n, 423 + row) < .16) phoneUp(b, hx, hy, s * .75);
-      }
-    }
+// ======== 三个镜头共用：水边的高度、月亮、月光在水面上的那条光路 ========
+// 每个镜头里近处的水边都在画面的同一个高度（WL），下面四成画面是护城河。标题立在水里，所以三个镜头都有它的倒影。
+const MOON = {x: 900, y: 200, r: 42};
+const skyBack = t => { g.drawImage(sky, 0, WL - WATER, W, SKY_H); g.fillStyle = `rgba(4,6,24,${.42 * night(t)})`; g.fillRect(0, WL - WATER, W, SKY_H); };
+function drawMoon(t) {                            // 月亮很远，镜头推拉时它在画面上不动
+  const n = night(t);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  glowAt([170, 190, 240], .26 + .16 * n, MOON.x, MOON.y, 330); glowAt([255, 246, 220], .3 + .2 * n, MOON.x, MOON.y, 120);
+  g.globalAlpha = .82 + .18 * n; g.fillStyle = '#fffbea'; g.beginPath(); g.arc(MOON.x, MOON.y, MOON.r, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(214,204,180,.2)'; [[-12, -8, 12], [11, 6, 9], [-5, 17, 6]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(MOON.x + dx, MOON.y + dy, r, 0, TAU); g.fill(); });
+  g.restore(); g.globalAlpha = 1;
+}
+function moonPath(t, y0, wv = 0) {                // 月亮正下方，从远处水边一直铺到脚下：水面每一道小波都反一点月光，越近越宽、越碎；起风更碎
+  const n = .4 + .6 * night(t);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter';
+  for (let m = 0; m < 40; m++) {
+    const y = y0 + 8 + m * 18, w = (14 + m * 2.8) * (.5 + .5 * Math.sin(t * 1.9 + m * 1.7)) * (1 + wv * .6);
+    g.fillStyle = `rgba(255,246,222,${.22 * n * (1 - m / 46)})`;
+    g.fillRect(MOON.x - w / 2 + Math.sin(t * 1.3 + m * .9) * (4 + m * .5 + wv * 12), y, w, m > 20 ? 3 : 2);
+  }
+  g.restore();
+}
+function mirror(c, top, draw) {                   // 把 draw 画的东西以 top 这条水平线为镜面翻到 c 上（c 的第 0 行对应水面 y0）
+  const b = c.getContext('2d'); b.setTransform(1, 0, 0, -1, 0, 2 * top - c.y0); const main = g; g = b; draw(b); g = main; b.setTransform(1, 0, 0, 1, 0, 0);
+}
+function waterStrips(c, t, amp = 1, fast = 0) {   // 倒影分成横条晃动：越近晃得越大
+  for (let y = 0; y < c.height; y += 6) {
+    const off = Math.sin(TAU * t / 5 + y * .03) * (.7 + y * .005) * amp + fast * Math.sin(t * 5.2 + y * .21) * (1.5 + y * .004);
+    g.drawImage(c, 0, y, W, 6, off, c.y0 + y, W, 6);
+  }
+}
+const zoomAt = z => g.setTransform(z, 0, 0, z, W / 2 * (1 - z), WL * (1 - z));   // 以水边为中心推近，水边在画面上不动
+
+// ======== 镜头二：极乐桥 ========
+// 从水面这一侧平着看：朱红的桥横过整个画面，桥脚立在水里；后面是对岸亮着灯的樱花和远处的三重橹；头顶是月亮。
+// 桥灯只照亮它旁边的栏杆；桥、对岸、天各自以自己的水边为镜面翻进水里。
+const BRIDGE_SHOT = (() => {
+  const T0 = SHOT.b0, T1 = SHOT.c0, FWL = WL - 96;                    // FWL：对岸的水边（更远，所以更高）
+  const deckY = x => WL - 228 - 48 * Math.sin(Math.PI * clamp((x + 80) / (W + 160)));
+  const POSTS = Array.from({length: 8}, (_, i) => -52 + i * 168), LAMPS = POSTS.filter((_, i) => i % 2 === 1);
+  const farC = hiCanvas(W, FWL, 1);
+  (() => { const b = hiCtx(farC);
+    for (let i = 0; i < 8; i++) darkTree(b, i * 160 + R(i, 400) * 60, FWL - 8, 150 + R(i, 401) * 70, 150 + R(i, 402) * 50, 700 + i * 5, '#0b1030');
+    b.save(); b.translate(800, FWL - 34); b.scale(.36, .36); b.translate(-CASTLE.x, -CASTLE.base);          // 桥通到三重橹所在的本丸
+    b.fillStyle = '#1b4026'; b.beginPath(); b.ellipse(CASTLE.x, CASTLE.base + 70, 440, 96, 0, Math.PI, TAU); b.fill();
+    b.globalCompositeOperation = 'lighter'; glowB(b, [150, 240, 100], .4, CASTLE.x, CASTLE.base + 40, 300, 70, 1.4); b.globalCompositeOperation = 'source-over';
+    b.drawImage(castleLit, CASTLE.x - 260, CASTLE.base - 410, 520, 470); b.restore();
+    const L = Array.from({length: 12}, (_, i) => [20 + i * 96, FWL - 34, 62]);
+    for (let i = 0; i < 12; i++) { const x = -10 + i * 98 + R(i, 403) * 36; if (Math.abs(x - 800) < 96) continue; sakura(b, {x, y: FWL - 3, h: 34 + R(i, 404) * 22, lean: (R(i, 405) - .5) * .5, depth: 6, spread: .5, droop: .3, w: 7, fs: 6, fn: 10, cr: 10, seed: 300 + i, lamps: L, sky: true}); }
+    b.globalCompositeOperation = 'source-atop'; L.forEach(([x, y]) => glowB(b, [255, 218, 180], .3, x, y, 60, 70, 1.4)); b.globalCompositeOperation = 'source-over';
+    L.forEach(([x]) => { b.fillStyle = '#fff1d6'; b.fillRect(x - 3, FWL - 13, 6, 8); glowB(b, [255, 214, 160], .5, x, FWL - 9, 22); });
   })();
-  // 两串灯笼挂在绳子上，是会动的：没风时几乎不动；风到了（从左到右，先到的先动）先被吹偏，再像钟摆一样晃几下，停在偏着的角度上
-  const swing = (t, x, i) => { const a = t - GUST.t0 - .15 - x / CW * .7; return .015 * Math.sin(t * 1.7 + i) + (a > 0 ? .2 * (1 - Math.exp(-a / 1.5) * Math.cos(a * 5.6)) * (1 - Math.exp(-a * 6)) : 0); };
+  const br = hiCanvas(W, WL, 1);
+  (() => { const b = hiCtx(br);
+    const band = (y0, y1, col) => { b.fillStyle = col; b.beginPath(); for (let x = -10; x <= W + 10; x += 20) b.lineTo(x, deckY(x) + y0); for (let x = W + 10; x >= -10; x -= 20) b.lineTo(x, deckY(x) + y1); b.closePath(); b.fill(); };
+    const rail = (dy, w, col) => { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); for (let x = -10; x <= W + 10; x += 20) b.lineTo(x, deckY(x) + dy); b.stroke(); };
+    POSTS.forEach(x => { const y = deckY(x);                         // 桥脚：两根圆柱，中间两道横木，立在水里
+      [[-24, '#5a180e'], [24, '#8a2616']].forEach(([dx, col]) => { b.fillStyle = col; b.fillRect(x + dx - 8, y + 20, 16, WL - y - 20); });
+      b.fillStyle = '#6e1e12'; [.3, .62].forEach(k => b.fillRect(x - 40, y + 20 + (WL - y - 20) * k, 80, 10)); });
+    band(26, 40, '#3a100a'); band(0, 26, '#b8321e');                 // 桥面：朱红的梁，下面是暗的桥底
+    for (let x = -4; x < W + 10; x += 28) { b.fillStyle = '#cf3c24'; b.fillRect(x - 2.5, deckY(x) - 60, 5, 60); }   // 栏杆的短柱
+    rail(-60, 7, '#e8452c'); rail(-32, 4, '#d23e26'); rail(1, 3, '#ff7a52');
+    POSTS.forEach(x => { const y = deckY(x); b.fillStyle = '#c23622'; b.fillRect(x - 7, y - 80, 14, 80);       // 主柱和擬宝珠
+      b.fillStyle = '#d8b060'; b.beginPath(); b.ellipse(x, y - 88, 8, 10, 0, 0, TAU); b.fill(); });
+    b.globalCompositeOperation = 'source-atop';                      // 夜里整座桥是暗的，只有灯旁边的一段被照成暖色
+    b.fillStyle = 'rgba(16,10,34,.5)'; b.fillRect(0, 0, W, WL);
+    LAMPS.forEach(x => glowB(b, [255, 196, 130], .7, x, deckY(x) - 110, 210, 190, 1.5));
+    b.globalCompositeOperation = 'source-over';
+    LAMPS.forEach(x => { const y = deckY(x);                         // 灯：主柱上一盏白纸方灯
+      b.fillStyle = '#2a1a12'; b.fillRect(x - 2.5, y - 122, 5, 30);
+      b.fillStyle = '#fff1d2'; b.fillRect(x - 12, y - 152, 24, 32); b.fillStyle = '#2a1a12'; b.fillRect(x - 14, y - 156, 28, 5);
+      b.globalCompositeOperation = 'lighter'; glowB(b, [255, 200, 140], .62, x, y - 136, 96); b.globalCompositeOperation = 'source-over'; });
+  })();
+  const front = hiCanvas(W, H, 1);                                   // 这边岸上的一枝樱花，从右下角伸进画面
+  sakura(hiCtx(front), {x: W + 230, y: H + 40, h: 200, lean: -.5, depth: 7, spread: .45, droop: .4, w: 34, fs: 15, fn: 11, cr: 26, seed: 324, lamps: [[W - 60, H - 300, 300]], sky: true});
+  const refl = hiCanvas(W, H - FWL, 1); refl.y0 = FWL;
+  mirror(refl, FWL, b => { skyBack(20); b.drawImage(farC, 0, 0); });
+  mirror(refl, WL, b => b.drawImage(br, 0, 0));
+  refl.getContext('2d').drawImage(verticalSprite('bwater3', [[0, [8, 10, 34, 120]], [.3, [6, 8, 26, 176]], [1, [4, 6, 18, 232]]]), 0, 0, W, H - FWL);
+  const walker = (t, x0, dir) => { const x = x0 + dir * (t - T0) * 15; return [x, deckY(x) + 2, 104]; };
+  const z = t => lerp(1, 1.05, clamp((t - T0) / (T1 - T0)));
+  function back(t) {
+    zoomAt(z(t)); skyBack(t); drawMoon(t);
+    g.fillStyle = '#080d22'; g.fillRect(0, FWL, W, H); waterStrips(refl, t);
+    g.globalCompositeOperation = 'lighter';                          // 桥灯在水里拉出的金光：跟着水纹一节一节地晃
+    LAMPS.forEach((x, i) => { glowAt([255, 196, 130], .2, x, WL + 150, 34, 190, 1.3); g.globalCompositeOperation = 'lighter';
+      for (let m = 0; m < 12; m++) { const w = 12 + m * 1.6 + Math.sin(t * 2.4 + m + i) * 6; g.fillStyle = `rgba(255,214,160,${.3 * (1 - m / 13)})`; g.fillRect(x - w / 2 + Math.sin(t * 1.5 + m * .8 + i) * (2 + m * .5), WL + 20 + m * 22, w, 2.5); } });
+    g.globalCompositeOperation = 'source-over';
+    moonPath(t, FWL);
+  }
+  function front_(t) {
+    zoomAt(z(t)); g.drawImage(farC, 0, 0);
+    RIM = 1; figure(...walker(t, 330, 1), t, .1, 'pair', 1); figure(...walker(t, 356, 1), t, .6, 'walk', 1); figure(...walker(t, 760, -1), t, .35, 'walk', -1);
+    g.drawImage(br, 0, 0); g.drawImage(front, 0, 0);
+    for (let i = 0; i < 26; i++) {                                   // 慢慢飘落的花瓣
+      const u = fract(R(i, 410) + (t - T0) * (.07 + R(i, 411) * .05)), px = R(i, 412) * W + Math.sin(u * 7 + i) * 40 + u * 60, py = 300 + u * 1500;
+      petal(px, py, 5 + R(i, 413) * 3, u * 4 + i, .8);
+    }
+    g.globalAlpha = 1;
+  }
+  return {back, front: front_};
+})();
+
+// ======== 镜头三：走在樱花底下 ========
+// 护城河边的小路：几棵大樱花的树冠在头顶连成一片，两串纸灯笼挂在树之间，人走在灯下；下面还是那条河。
+// 12.4 秒风从左边来：灯笼先被吹偏、再像钟摆一样晃几下；头顶的花被吹下来。
+const CANOPY = (() => {
+  const T0 = SHOT.c0, T1 = SHOT.d0;
+  const STR = [[WL - 400, 32, WL - 470, 200], [WL - 520, 22, WL - 570, 150]];   // 两串灯笼：[中间高度, 大小, 两端高度, 间距]
+  const yAt = ([ym, , ye], x) => ye + (ym - ye) * Math.sin(Math.PI * x / W);
+  const L = []; STR.forEach(s => { for (let x = 60; x < W; x += s[3]) L.push([x, yAt(s, x), s[1] * 10]); });
+  const base = hiCanvas(W, WL, 1);
+  (() => { const b = hiCtx(base);
+    for (let i = 0; i < 7; i++) darkTree(b, i * 180 + R(i, 420) * 60, WL - 60, 190 + R(i, 421) * 80, 180 + R(i, 422) * 60, 800 + i * 5, '#0b1030');
+    [[250, .1, 85], [520, -.06, 86], [840, .08, 87]].forEach(([x, lean, seed]) => sakura(b, {x, y: WL - 52, h: 210, lean, depth: 7, spread: .5, droop: .04, w: 15, fs: 10, fn: 8, cr: 18, seed, lamps: L, sky: false}));   // 路那一边的树：远一点，暗一点
+    b.drawImage(verticalSprite('canshade4', [[0, [10, 8, 34, 150]], [1, [10, 8, 34, 70]]]), 0, 0, W, WL - 50);
+    b.fillStyle = '#17141c'; b.fillRect(0, WL - 56, W, 56);          // 小路和石岸
+    b.drawImage(verticalSprite('path2', [[0, [96, 80, 72, 255]], [1, [52, 44, 44, 255]]]), 0, WL - 56, W, 34);
+    b.globalCompositeOperation = 'lighter'; for (let x = 60; x < W; x += 200) glowB(b, [255, 190, 140], .16, x, WL - 40, 150, 26); b.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 30; i++) { b.fillStyle = i % 2 ? '#2c2a34' : '#24222c'; b.fillRect(i * 38 - 6, WL - 22, 36, 22); }
+    for (let i = 0; i < 260; i++) { b.save(); b.translate(R(i, 423) * W, WL - 54 + R(i, 424) * 30); b.rotate(R(i, 425) * TAU); b.scale(1, .5); b.globalAlpha = .75; b.drawImage(PETAL, -3, -4, 6, 8); b.restore(); }
+    b.globalAlpha = 1;
+    const trees = hiCanvas(W, WL, 1), tb = hiCtx(trees);             // 近处三棵大树：树根在路边，树冠在头顶连成一片
+    sakura(tb, {x: 130, y: WL - 30, h: 330, lean: .14, depth: 8, spread: .5, droop: .12, w: 50, fs: 18, fn: 8, cr: 30, seed: 70, lamps: L, sky: false});
+    sakura(tb, {x: 610, y: WL - 30, h: 300, lean: -.05, depth: 8, spread: .52, droop: .12, w: 44, fs: 17, fn: 8, cr: 30, seed: 71, lamps: L, sky: false});
+    sakura(tb, {x: 1030, y: WL - 30, h: 340, lean: -.16, depth: 8, spread: .5, droop: .12, w: 52, fs: 18, fn: 8, cr: 30, seed: 73, lamps: L, sky: false});
+    tb.globalCompositeOperation = 'destination-out';                 // 人头以下不留花枝（垂到地上的花会挡住人），树干重新画
+    tb.drawImage(verticalSprite('trunkclear', [[0, [0, 0, 0, 0]], [.2, [0, 0, 0, 255]], [1, [0, 0, 0, 255]]]), 0, WL - 300, W, 300);
+    tb.globalCompositeOperation = 'source-over'; tb.fillStyle = '#21151c';
+    [[130, .14, 50], [610, -.05, 44], [1030, -.16, 52]].forEach(([x, lean, w]) => { const dx = Math.sin(lean) * 280; tb.beginPath(); tb.moveTo(x - w * .62, WL - 30); tb.lineTo(x + dx - w * .42, WL - 310); tb.lineTo(x + dx + w * .42, WL - 310); tb.lineTo(x + w * .62, WL - 30); tb.closePath(); tb.fill(); });
+    tb.globalCompositeOperation = 'source-atop';                     // 灯笼挂得低：灯旁边的花最亮、偏暖，越往树梢越暗
+    L.forEach(([x, y, r]) => glowB(tb, [255, 214, 176], .3, x, y - 30, r * .7, r * .7, 1.4));
+    tb.drawImage(verticalSprite('treetop', [[0, [20, 18, 70, 205]], [.6, [20, 18, 70, 70]], [1, [20, 18, 70, 0]]]), 0, 0, W, WL - 560);
+    b.drawImage(trees, 0, 0);
+    b.globalCompositeOperation = 'lighter'; L.forEach(([x, y, r]) => glowB(b, [255, 150, 190], .07, x, y - 110, r, r * .8, 1.3)); b.globalCompositeOperation = 'source-over';
+  })();
+  const refl = hiCanvas(W, H - WL, 1); refl.y0 = WL;
+  mirror(refl, WL, b => { skyBack(20); b.drawImage(base, 0, 0); });
+  refl.getContext('2d').drawImage(verticalSprite('cwater', [[0, [8, 10, 34, 132]], [.3, [6, 8, 26, 184]], [1, [4, 6, 18, 232]]]), 0, 0, W, H - WL);
+  const swing = (t, x, i) => { const a = t - GUST.t0 - .15 - x / W * .7; return .015 * Math.sin(t * 1.7 + i) + (a > 0 ? .2 * (1 - Math.exp(-a / 1.5) * Math.cos(a * 5.6)) * (1 - Math.exp(-a * 6)) : 0); };
   function lanterns(t) {
-    [...STR].reverse().forEach(([ym, r, ye, dx], row) => {
-      const yAt = x => ye + (ym - ye) * Math.sin(Math.PI * x / CW);
-      g.strokeStyle = '#140c10'; g.lineWidth = r * .08; g.beginPath(); for (let x = 0; x <= CW; x += 20) g[x ? 'lineTo' : 'moveTo'](x, yAt(x) - r * 1.6); g.stroke();
-      for (let x = 60, i = 0; x < CW; x += dx, i++) {
-        g.save(); g.translate(x, yAt(x) - r * 1.6); g.rotate(-swing(t, x, i + row * 7));
+    [...STR].reverse().forEach((s, row) => { const r = s[1];
+      g.strokeStyle = '#140c10'; g.lineWidth = r * .08; g.beginPath(); for (let x = 0; x <= W; x += 20) g[x ? 'lineTo' : 'moveTo'](x, yAt(s, x) - r * 1.6); g.stroke();
+      for (let x = 60, i = 0; x < W; x += s[3], i++) {
+        g.save(); g.translate(x, yAt(s, x) - r * 1.6); g.rotate(-swing(t, x, i + row * 7));
         g.strokeStyle = '#140c10'; g.lineWidth = r * .08; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, r * .3); g.stroke();
         chochin(g, 0, r * 1.6, r); g.restore();
       }
     });
   }
-  function render(t) {
-    const k = clamp((t - T0) / (T1 - T0)), y = lerp(CH - H, CH - H - 330, k), z = lerp(1, 1.04, k);   // 从人群慢慢抬头看花
-    g.setTransform(z, 0, 0, z, W / 2 * (1 - z), H / 2 * (1 - z));
-    g.drawImage(c, (CW - W) / 2, y, W, H, 0, 0, W, H);
-    g.save(); g.translate(-(CW - W) / 2, -y); lanterns(t); g.restore();
-    g.globalAlpha = .62; g.drawImage(radialSprite([12, 8, 34], 1.2), -520, -260, 1500, 1060); g.globalAlpha = 1;   // 左上角的花暗一点（离灯远），旁白看得清
-    for (let i = 0; i < 30; i++) {                                                // 离眼睛很近的花瓣：平时慢慢落
-      const u = fract(R(i, 430) + (t - T0) * (.1 + R(i, 431) * .08)), px = R(i, 432) * W + Math.sin(u * 7 + i) * 50 + Math.max(0, t - GUST.t0) * 260, py = u * H;
-      if (px < W + 40) petal(px, py, 7 + R(i, 433) * 5, u * 4 + i, .85);
-    }
-    for (let i = 0; i < 220; i++) {                                               // 风到了：头顶的花被吹下来一大片，从左上往右下
-      const age = t - GUST.t0 - R(i, 440) * 1.1; if (age < 0) continue;
-      const px = -80 - R(i, 441) * 500 + age * (620 + R(i, 442) * 420) + Math.sin(age * 5 + i) * 26, py = R(i, 443) * H * .8 + age * (150 + R(i, 444) * 190);
-      if (px > W + 40) continue;
-      petal(px, py, 6 + R(i, 445) * 8, age * 2.2 + i, Math.min(1, age * 4) * .9);
-    }
-    g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
+  const PEOPLE = [[.08, 'pair', 1, 1], [.3, 'look', 1, .96], [.42, 'phone', -1, 1], [.58, 'child', 1, 1.02], [.76, 'walk', -1, 1], [.92, 'pair', -1, .97]];
+  const z = t => lerp(1, 1.045, clamp((t - T0) / (T1 - T0)));
+  function back(t) {
+    const wv = clamp((t - GUST.t0 - .3) / 1);
+    zoomAt(z(t)); skyBack(t); drawMoon(t);
+    g.fillStyle = '#080d22'; g.fillRect(0, WL, W, H); waterStrips(refl, t, 1, wv);
+    g.globalCompositeOperation = 'lighter';                          // 灯笼在水里的光：灯笼晃，水里的光也跟着移
+    L.forEach(([x, y, r], i) => { const dx = Math.sin(swing(t, x, i)) * r * .16; for (let m = 0; m < 7; m++) { const w = r * .09 + Math.sin(t * 2.2 + m + i) * 4 + wv * 5; g.fillStyle = `rgba(255,206,150,${.2 * (1 - m / 8)})`; g.fillRect(x + dx - w / 2 + Math.sin(t * 1.4 + m * .8 + i) * (2 + wv * 6), WL + (WL - y) * .5 + m * 20, w, 2.5); } });
+    g.globalCompositeOperation = 'source-over';
+    moonPath(t, WL, wv);
   }
-  return {t0: T0, t1: T1, render};
+  function front(t) {
+    zoomAt(z(t)); g.drawImage(base, 0, 0); lanterns(t);
+    RIM = 1;
+    PEOPLE.forEach(([ph, kind, dir, s], i) => {                      // 路上的人：灯在头顶，照出肩膀和头顶的轮廓
+      const moving = kind !== 'phone' && kind !== 'look', x = -80 + fract(ph + (moving ? dir * (t - T0) * .013 : 0)) * (W + 160), y = WL - 26 - (i % 2) * 5, h = 150 * s;
+      figure(x, y, h, t, ph, kind, dir);
+      if (kind === 'pair') figure(x + 40 * dir, y + 3, h * .94, t, ph + .5, 'walk', dir);
+      if (kind === 'child') figure(x + 40 * dir, y, h * .58, t, ph + .25, 'walk', dir);
+    });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 0; i < 30; i++) {                                   // 平时慢慢落的花瓣
+      const u = fract(R(i, 430) + (t - T0) * (.1 + R(i, 431) * .08)), px = R(i, 432) * W + Math.sin(u * 7 + i) * 50 + Math.max(0, t - GUST.t0) * 260, py = u * H;
+      if (px < W + 40) petal(px, py, 6 + R(i, 433) * 4, u * 4 + i, .85);
+    }
+    for (let i = 0; i < 260; i++) {                                  // 风到了：头顶的花被吹下来一大片，从左上往右下
+      const age = t - GUST.t0 - R(i, 440) * 1.1; if (age < 0) continue;
+      const px = -80 - R(i, 441) * 500 + age * (620 + R(i, 442) * 420) + Math.sin(age * 5 + i) * 26, py = 200 + R(i, 443) * H * .6 + age * (150 + R(i, 444) * 190);
+      if (px > W + 40) continue;
+      petal(px, py, 5 + R(i, 445) * 7, age * 2.2 + i, Math.min(1, age * 4) * .9);
+    }
+    g.globalAlpha = 1;
+  }
+  return {back, front};
 })();
 
-// ======== 全景的镜头 ========
+// ======== 护城河全景的镜头 ========
+// 以对岸水边为中心推拉：水边在画面上始终在 WL
 function camAt(t) {
-  if (t < SHOT.b0) return {x: W / 2, y: 1234, z: lerp(1, 1.06, t / SHOT.b0)};                       // 开头：一直很慢地往前推
-  const u = clamp((t - SHOT.d0) / (T - SHOT.d0)), k = .2 * u + .8 * ease(u);                     // 结尾：从近处往后拉，露出整条护城河
-  return {x: W / 2, y: lerp(1205, 1236, k), z: Math.exp(lerp(Math.log(1.24), 0, k))};
+  if (t < SHOT.b0) return {x: W / 2, z: lerp(1, 1.06, t / SHOT.b0)};                              // 开头：一直很慢地往前推
+  const u = clamp((t - SHOT.d0) / (T - SHOT.d0)), k = .2 * u + .8 * ease(u);                     // 结尾：从近处往后拉
+  return {x: W / 2, z: Math.exp(lerp(Math.log(1.12), 0, k))};
 }
+const setCam = C => g.setTransform(C.z, 0, 0, C.z, W / 2 - C.x * C.z, WL - WATER * C.z);
+const PANO = {
+  back(t, C) {
+    setCam(C); g.drawImage(sky, 0, 0, W, SKY_H);
+    g.fillStyle = `rgba(4,6,24,${.42 * night(t)})`; g.fillRect(0, 0, W, SKY_H);                     // 灯亮起来的这几秒，天也黑下来
+    drawMoon(t); drawWater(t); moonPath(t, WL, windOnWater(t));
+  },
+  front(t, C) { setCam(C); drawRaft(t); g.drawImage(farNow, 0, FAR_Y0, W, FAR_Y1 - FAR_Y0); drawDrift(t); drawWalkers(t); drawFubuki(t); },
+};
 
 // ======== 文字 ========
 // 画面上的句子全部沿用 v2 已有的文案，没有新写；新加的只有数字（18:00、4,000 的计数）。
@@ -950,7 +952,8 @@ const STORY = [
 ];
 const HEADER = {title: '高田夜樱', place: '新潟县上越市', story: STORY, sheen: [60, 160, W - 120, 420], storyColor: P.narr, accent: P.accent};
 const HEADER_NO_STORY = {...HEADER, story: []};
-const LINE1 = 1440, LINE2 = 1500;      // 中下方大字的基线（全系列统一，按长冈）
+const LINE1 = 410, LINE2 = 466;        // 大字放在天上，月亮的左下方
+const DY = 1090, STORY_DY = -190;      // 标题整块往下挪到左下的水面上；旁白挪到左上角
 const HL = {size: 68, weight: 300, sp: 8}, SUBT = {size: 30, weight: 300, sp: 2};
 function rich(segs, y, C = P) {
   const ws = segs.map(([s]) => measure(s, HL.size, HL.weight, HL.sp) + HL.sp);
@@ -987,13 +990,13 @@ function drawClock(t) {
 function drawCount(t, C) {
   if (t < LIGHT.t0 || t > 6.25) return;
   const fr = clamp((t - LIGHT.t0) / LIGHT.span), n = fr >= 1 ? 4000 : Math.floor(400 * fr) * 10;
-  const fx = (fr * W - C.x) * C.z + W / 2, sx = clamp(fx, 270, W - 70), sy = (WATER + 62 - C.y) * C.z + H / 2;
+  const fx = (fr * W - C.x) * C.z + W / 2, sx = clamp(fx, 270, W - 70), sy = 62 * C.z + WL;
   g.globalAlpha = clamp((t - LIGHT.t0) / .25) * clamp((6.25 - t) / .4);
   g.shadowColor = 'rgba(6,4,16,.8)'; g.shadowBlur = 10;
   const uw = text('棵', sx, sy, 30, P.sub, 400, 'right'), nw = text(n.toLocaleString('en-US'), sx - uw - 10, sy, 46, P.num, 300, 'right', 1);
   text('约', sx - uw - nw - 24, sy, 30, P.sub, 400, 'right');
   g.shadowColor = 'transparent'; g.shadowBlur = 0;
-  if (fr < 1) { g.fillStyle = P.num; g.fillRect(fx - 1, (WATER + 4 - C.y) * C.z + H / 2, 2, 16); }
+  if (fr < 1) { g.fillStyle = P.num; g.fillRect(fx - 1, 4 * C.z + WL, 2, 16); }
   g.globalAlpha = 1;
 }
 
@@ -1002,7 +1005,8 @@ function drawCount(t, C) {
 // 2）起风以后，花瓣落在笔画朝上的边上，停住；第二阵风从左到右把它们吹走
 const hdr = document.createElement('canvas'); hdr.width = W; hdr.height = 640;
 const hdrCtx = hdr.getContext('2d');
-function drawTitle(t, C) {
+const hrefl = document.createElement('canvas'); hrefl.width = 760; hrefl.height = 150;
+function prepTitle(t, C) {                       // 先把标题画在一张单独的画布上（此时主画布上只有天和水），再做出它的倒影
   const main = g, lit = t >= SHOT.b0 ? 1 : clamp((t - LIGHT.t0) / (LIGHT.span * .62));
   const fx = t >= SHOT.b0 || t < LIGHT.t0 ? null : ((t - LIGHT.t0) / LIGHT.span * W - C.x) * C.z + W / 2;   // 光的前沿在画面上的位置
   g = hdrCtx; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, 640);
@@ -1015,8 +1019,21 @@ function drawTitle(t, C) {
     if (fx !== null && fx < 820) { g.globalAlpha = .55; g.drawImage(radialSprite([255, 226, 180], 1.3), fx - 150, 250, 220, 220); g.globalAlpha = 1; }
     g.globalCompositeOperation = 'source-over';
   }
-  g = main; g.drawImage(hdr, 0, 0);
-  drawStory(t, STORY, P.narr, P.accent);          // 旁白直接画在主画布上
+  g = main;
+  const r = hrefl.getContext('2d');
+  r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'source-over'; r.clearRect(0, 0, 760, 150);
+  r.setTransform(1, 0, 0, -1, 0, 150); r.drawImage(hdr, 40, 264, 760, 150, 0, 0, 760, 150);
+  r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'source-atop';
+  r.drawImage(verticalSprite('trefl', [[0, [8, 10, 34, 70]], [1, [6, 8, 26, 225]]]), 0, 0, 760, 150);
+}
+function titleReflection(t, wv) {                 // 标题在水里的倒影：和水面一起晃，起风更碎；之后落下来的花瓣会盖在它上面
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .72;
+  for (let y = 0; y < 150; y += 5) g.drawImage(hrefl, 0, y, 760, 5, 40 + Math.sin(t * 1.2 + y * .09) * (1 + y * .02) + wv * Math.sin(t * 5.2 + y * .3) * 3, DY + 410 + y, 760, 5);
+  g.globalAlpha = 1;
+}
+function drawTitle(t) {
+  g.drawImage(hdr, 0, DY);
+  g.save(); g.translate(0, STORY_DY); drawStory(t, STORY, P.narr, P.accent); g.restore();          // 旁白直接画在主画布上
 }
 let LEDGES = null;
 function ledges() {                               // 笔画上能停住花瓣的地方：朝上的、左右够宽的边
@@ -1027,7 +1044,7 @@ function ledges() {                               // 笔画上能停住花瓣的
     if (A(x, y) > 170 && A(x, y - 2) < 40 && A(x - 5, y) > 170 && A(x + 5, y) > 170 && A(x - 5, y - 2) < 70 && A(x + 5, y - 2) < 70) all.push([x, y]);
   const pick = [];
   all.map((p, i) => [R(i, 300), p]).sort((a, b) => a[0] - b[0]).forEach(([, p]) => { if (pick.length < 64 && pick.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 9)) pick.push(p); });
-  return LEDGES = pick.map(([x, y], i) => ({x: 74 - TX + x, y: 404 - TB + y - 1, tl: 13.0 + R(i, 301) * 4.3, dx: 240 + R(i, 302) * 260, dy: 300 + R(i, 303) * 240,
+  return LEDGES = pick.map(([x, y], i) => ({x: 74 - TX + x, y: 404 - TB + y - 1 + DY, tl: 13.0 + R(i, 301) * 4.3, dx: 240 + R(i, 302) * 260, dy: 300 + R(i, 303) * 240,
     s: 5.5 + R(i, 304) * 3, a: (R(i, 305) - .5) * .5, ph: R(i, 306) * TAU, dur: 1.5 + R(i, 307) * .6}));
 }
 function drawTitlePetals(t) {
@@ -1052,26 +1069,17 @@ function drawTitlePetals(t) {
 // ======== 渲染 ========
 function render(t) {
   t = fract(t / T) * T;
-  const C = camAt(t), pano = t < SHOT.b0 || t >= SHOT.d0;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  const C = camAt(t), pano = t < SHOT.b0 || t >= SHOT.d0, S = pano ? PANO : t < SHOT.c0 ? BRIDGE_SHOT : CANOPY;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   g.fillStyle = '#080c24'; g.fillRect(0, 0, W, H);
-  if (!pano && t < SHOT.c0) BRIDGE_SHOT.render(t);
-  else if (!pano) CANOPY.render(t);
-  else {
-    g.setTransform(C.z, 0, 0, C.z, W / 2 - C.x * C.z, H / 2 - C.y * C.z);
-    g.drawImage(sky, 0, 0, W, SKY_H);
-    g.fillStyle = `rgba(4,6,24,${.42 * night(t)})`; g.fillRect(0, 0, W, SKY_H);      // 灯亮起来的这几秒，天也黑下来
-    drawWater(t);
-    drawRaft(t);
-    g.drawImage(farNow, 0, FAR_Y0, W, FAR_Y1 - FAR_Y0);
-    drawDrift(t);
-    drawWalkers(t);
-    drawFubuki(t);
-  }
+  S.back(t, C);                                   // 天、月亮、水和水里的倒影
   g.setTransform(1, 0, 0, 1, 0, 0);
+  prepTitle(t, C);
+  titleReflection(t, pano ? windOnWater(t) : clamp((t - GUST.t0 - .3) / 1));
+  S.front(t, C);                                  // 岸上的东西、落在水面上的花瓣、空中的花瓣
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   if (pano) drawBokeh(t);
-  g.drawImage(verticalSprite('topscrim120', [[0, [4, 6, 20, 120]], [1, [4, 6, 20, 0]]]), 0, 0, W, 560);
-  drawTitle(t, C);
+  drawTitle(t);
   drawTitlePetals(t);
   if (NUMBERS && pano) { drawClock(t); drawCount(t, C); }
   onBright = !pano && t >= SHOT.c0;
