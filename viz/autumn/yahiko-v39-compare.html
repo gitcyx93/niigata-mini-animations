@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弥彦 V39 对比：标题受光、数字长在索道上</title>
+<style>
+  body{margin:0;background:#0b121d;color:#e8e1d2;font:14px/1.7 "Source Han Sans SC","Noto Sans SC","PingFang SC",sans-serif}
+  header{padding:20px 24px 8px;max-width:1200px;margin:auto}
+  h1{font-size:20px;font-weight:500;margin:0 0 6px}
+  p{margin:4px 0;color:#b6c1c8}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 24px;max-width:1200px;margin:auto}
+  button{background:#1b2636;color:#e8e1d2;border:1px solid #33435a;border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+  button:hover{border-color:#cba77c}
+  main{display:flex;gap:16px;justify-content:center;padding:8px 16px 32px}
+  figure{margin:0;display:flex;flex-direction:column;align-items:center}
+  figcaption{padding:6px 0;color:#cba77c}
+  iframe{border:0;width:min(46vw,540px);height:calc(min(46vw,540px)*16/9 + 0px);background:#000}
+</style>
+</head>
+<body>
+<header>
+  <h1>弥彦 V39 对比</h1>
+  <p>左边 A 是 V38 原样；右边 B 改了两处：① 标题按场景的光变亮变暗，朝光的一侧有轮廓光，夜里一片叶子落在字顶、被风带走；② 缆车镜头的「5 分钟」画在索道上，车厢下有计时。</p>
+  <p>两边各自播放，按下面的按钮会同时从同一秒重新开始。每个画面里点一下可以暂停；它自带的进度条在画面下方，往下滚动可见。</p>
+</header>
+<div class="bar">
+  <button data-t="0">从头</button>
+  <button data-t="8.6">缆车（看第 ② 处）</button>
+  <button data-t="13">日落（标题偏暖）</button>
+  <button data-t="17">红叶谷夜里（标题变暗、落叶）</button>
+  <button data-t="20.6">温泉街</button>
+  <button data-only="T">右边只看 ①</button>
+  <button data-only="N">右边只看 ②</button>
+  <button data-only="B">右边看 ①+②</button>
+</div>
+<main>
+  <figure><iframe id="a" title="A：V38 原版"></iframe><figcaption>A · V38 原版</figcaption></figure>
+  <figure><iframe id="b" title="B：改动版"></iframe><figcaption id="bcap">B · ①+②</figcaption></figure>
+</main>
+<script>
+  const src = 'yahiko-v39-lab.html';
+  let right = 'B', at = 0;
+  const caps = {B: 'B · ①+②', T: 'B · 只有 ① 标题', N: 'B · 只有 ② 缆车数字'};
+  function load() {
+    document.getElementById('a').src = `${src}?ab=A&t=${at}`;
+    document.getElementById('b').src = `${src}?ab=${right}&t=${at}`;
+    document.getElementById('bcap').textContent = caps[right];
+  }
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { at = b.dataset.t; load(); });
+  document.querySelectorAll('[data-only]').forEach(b => b.onclick = () => { right = b.dataset.only; load(); });
+  load();
+</script>
+</body>
+</html>
