@@ -27,6 +27,7 @@ FAMILIES = {
     'Source Han Sans TC':  [('@fontsource-variable/noto-sans-tc@5.3.1', 'wght.css', '100 900')],   # 思源黑体（繁体，台湾字形）
     'Source Han Serif SC': [('@fontsource-variable/noto-serif-sc@5.3.1', 'wght.css', '200 900')],  # 思源宋体
     'LXGW WenKai':         [('lxgw-wenkai-webfont@1.7.0', 'lxgwwenkai-bold.css', '700')],          # 霞鹜文楷（粗）
+    'LXGW WenKai Regular': [('lxgw-wenkai-webfont@1.7.0', 'lxgwwenkai-regular.css', '400')],       # 霞鹜文楷（常规）
     'LXGW WenKai Light':   [('lxgw-wenkai-webfont@1.7.0', 'lxgwwenkai-light.css', '300')],         # 霞鹜文楷（细）：立在水面上的标题
     'Oswald':              [('@fontsource-variable/oswald@5.3.0', 'wght.css', '200 700')],          # 英文窄体
     'Sora':                [('@fontsource-variable/sora@5.3.0', 'wght.css', '100 800')],            # 现代几何无衬线（数字、英文）
