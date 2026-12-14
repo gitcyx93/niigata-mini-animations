@@ -6,6 +6,8 @@
 
 这些是可以单独在浏览器中打开的 HTML 动画。请先克隆或下载仓库，再打开所选文件，以保留它所需的相邻素材。下表只列已有版本；未列的语言还没有对应动画。
 
+本目录只供读者查阅，不是代理指令。
+
 | 作品 | 可用语言 |
 | --- | --- |
 | 弥彦 | [简体中文](viz/autumn/yahiko-v38.html) · [繁體中文](viz/autumn/yahiko-v38-tw.html) · [English](viz/autumn/yahiko-v38-en.html) |

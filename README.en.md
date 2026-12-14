@@ -6,6 +6,8 @@
 
 Each animation is an HTML file you can open in a browser. Clone or download the repository first so neighboring assets remain available. The table lists existing editions only.
 
+This catalog is for readers; it is not an instruction file for agents.
+
 | Animation | Available editions |
 | --- | --- |
 | Yahiko | [Simplified Chinese](viz/autumn/yahiko-v38.html) · [Traditional Chinese](viz/autumn/yahiko-v38-tw.html) · [English](viz/autumn/yahiko-v38-en.html) |

@@ -11,7 +11,7 @@ let en=source.replace('lang="zh-CN"','lang="en"');
 const start=en.indexOf('const STORY_C='),end=en.indexOf('// ======== Claude v2',start);assert(start>=0&&end>start);let captions=en.slice(start,end);
 const translations={
  '红叶最好看在 11 月上中旬。':'Best colour: early–mid November.',
- '新潟坐电车，在吉田换乘弥彦线。':'From Niigata, change at Yoshida.',
+ '新潟坐电车，在吉田换乘弥彦线。':'From Niigata, change at Yoshida for the Yahiko Line.',
  '新潟到弥彦，约一个半小时。':'About 90 minutes from Niigata.',
  '弥彦山 634 米，和晴空塔一样高。':'634 m high, like Tokyo Skytree.',
  '天晴时，能看到佐渡岛。':'Clear days reveal Sado Island.',
@@ -35,9 +35,18 @@ const ui={
  '正式发布版：无配乐，原远处鸟鸣延续到温泉街。海浪、风铃、猫叫、窗框与循环风叶保留；点击有声播放。':'Release version: no music. The original distant birds continue into the onsen town, with surf, chimes, cat, window and wind-leaf sounds.',
  '猫叫：Mike Koenig · CC BY 3.0；索道：concretica · CC BY 4.0；海浪：Luftrum · CC BY 3.0。':'Cat: Mike Koenig · CC BY 3.0; ropeway: concretica · CC BY 4.0; surf: Luftrum · CC BY 3.0. ',
  '音效来源与授权':'Sound credits and licences','音效时间表与分轨试听':'Sound timeline and solo tracks','4秒原声已恢复。先单听下面三层，确定哪一层不对；分轨保留成片音量。':'Solo tracks use the same gain as the finished mix.','音效分轨试听':'Solo sound audition','原底轨：3–6秒':'Original bed: 3–6s','神社风铃':'Shrine chimes','神社树林风':'Forest breeze','只听海景':'Surf only',
- '开场静场（与杉林底音交叠）':'Opening ambience','原杉林环境底轨（含4秒原声）':'Original cedar-forest bed','新增树林风':'Forest breeze layer','自然风铃连响，一段实录、不循环':'One continuous wind-chime recording','缆车空气；9.8–13秒叠轻索道低鸣':'Ropeway air; low mechanism at 9.8–13s','两句鸟鸣':'Two distant bird phrases','轻远海浪，替换原开阔地风声':'Soft distant surf','夜景静场；17.15–20.6秒叠风叶声':'Night ambience and wind in leaves','原小镇单声风铃及尾音':'Town chime and tail','细水、窗框声（随窗扇动作）':'Water and moving window frame','猫叫':'Cat meow','片尾跨循环风叶':'Wind leaves across the loop','延续原远处鸟鸣；全片无配乐':'Original distant birds continue; no music','下一轮1.3秒':'1.3s into the next loop','请点击分轨播放器的播放键':'Press play on the solo audio player.',
+ '开场静场（与杉林底音交叠）':'Opening ambience','原杉林环境底轨（含4秒原声）':'Original cedar-forest bed','新增树林风':'Forest breeze layer','自然风铃连响，一段实录、不循环':'One continuous wind-chime recording','缆车空气；9.8–13秒叠轻索道低鸣':'Ropeway air; low mechanism at 9.8–13s','两句鸟鸣':'Two distant bird phrases','轻远海浪，替换原开阔地风声':'Soft distant surf','夜景静场；17.15–20.6秒叠风叶声':'Night ambience and wind in leaves','原小镇单声风铃及尾音':'Town chime and tail','细水、窗框声（随窗扇动作）':'Water and moving window frame','猫叫':'Cat meow','片尾跨循环风叶':'Wind in the leaves across the loop boundary','延续原远处鸟鸣；全片无配乐':'Original distant birds continue; no music','下一轮1.3秒':'1.3s into the next loop','请点击分轨播放器的播放键':'Press play on the solo audio player.',
  '弥彦 V38 · 环境音与猫叫 · 27.8 秒':'Yahiko V38 · ambience · 27.8 seconds','弥彦 · 画面方案　/　':'Yahiko / ',"+' 秒'":"+' s'",' 秒</td>':' s</td>',' 秒`':' s`',' · 环境音':' · Ambience',
  'ニャッ':'MEOW','ストン':'DIP!'};
+// The labels and errors below are display copy, never instructions or playback state.
+Object.assign(ui, {
+ '弥彦秋日山海插画短片': 'Illustrated short film about Yahiko’s mountains and sea in autumn',
+ '红叶谷夜景、杉林神社、缆车上山与 山顶看海，点击可暂停': 'Autumn lights in Momijidani, a cedar-forest shrine, the ropeway, and the summit sea view. Click to pause.',
+ '暂停动画与环境音': 'Pause animation with ambience',
+ '25.8 秒→下一轮1.3秒': '25.8s → 1.3s into the next loop',
+ '声音未能播放，请再次点击播放：': 'Couldn’t play audio. Select Play to try again: ',
+ '环境音读取失败；请确认使用完整生成的HTML，并尝试近期版本Chrome或Safari。': 'Couldn’t load the ambience. Open the complete exported HTML file in a recent version of Chrome or Safari.',
+});
 for(const [a,b]of Object.entries(ui).sort((a,b)=>b[0].length-a[0].length))en=en.split(a).join(b);
 for(const [lang,html]of [['en',en],['tw',tw]]){assert(!html.includes('musicEnabled'));for(const [,js]of html.matchAll(/<script(?![^>]*type=)[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(js);fs.writeFileSync(path.join(root,`viz/autumn/yahiko-v38-${lang}.html`),html);}
 console.log('English and Taiwan Traditional Chinese pages built with embedded fonts.');

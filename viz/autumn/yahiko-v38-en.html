@@ -12,7 +12,7 @@
 </style>
 <style>.options,#opening-note{display:none!important}</style></head>
 <body>
-<p id="load-state" role="status" style="position:fixed;top:12px;left:12px;z-index:10;background:#111d28;padding:10px 14px;border-radius:4px;font-size:13px">Preparing the animation…</p><script>window.addEventListener('error',()=>{const n=document.getElementById('load-state');if(n){n.hidden=false;n.textContent='Unable to load. Please reopen the page.';}});</script><main class="film" aria-label="弥彦秋日山海插画短片"><canvas id="c" width="1080" height="1920" aria-label="红叶谷夜景、杉林神社、缆车上山与 山顶看海，点击可Pause">Your browser does not support canvas animation.</canvas></main>
+<p id="load-state" role="status" style="position:fixed;top:12px;left:12px;z-index:10;background:#111d28;padding:10px 14px;border-radius:4px;font-size:13px">Preparing the animation…</p><script>window.addEventListener('error',()=>{const n=document.getElementById('load-state');if(n){n.hidden=false;n.textContent='Unable to load. Please reopen the page.';}});</script><main class="film" aria-label="Illustrated short film about Yahiko’s mountains and sea in autumn"><canvas id="c" width="1080" height="1920" aria-label="Autumn lights in Momijidani, a cedar-forest shrine, the ropeway, and the summit sea view. Click to pause.">Your browser does not support canvas animation.</canvas></main>
 <aside class="panel"><div class="eyebrow">NIIGATA · AUTUMN / V38</div><h1>Yahiko<br>Sea by day, autumn by night</h1><p class="intro">A shrine in the cedar forest, a ropeway to the sea view,<br>and warm autumn lights after dark.</p><div class="control"><p id="opening-note" hidden></p><div class="buttons"><button id="play">Play</button><button id="restart">Restart</button><button id="watch-end">Watch the ending</button><span id="clock"></span></div><input id="seek" aria-label="Playback time in seconds" type="range" min="0" max="27.79" step=".01" value="0"><div class="chapters"><button data-time="0" data-legacy="0"><small>0s</small>Overview</button><button data-time="3.2" data-legacy="3.2"><small>3.2s</small>Torii</button><button data-time="6.4" data-legacy="6.4"><small>6.4s</small>Shrine</button><button data-time="9.8" data-legacy="9.8"><small>9.8s</small>Ropeway</button><button data-time="13" data-legacy="13"><small>13s</small>Sunset</button><button data-time="17" data-legacy="17"><small>17s</small>Autumn lights</button><button data-time="20.6" data-legacy="20.6"><small>20.6s</small>Onsen town</button></div></div><div class="credit" id="duration-note">Yahiko · 27.8 seconds</div><p class="sources">A stylised journey through Yahiko, Niigata.<br>Ambience only; no background music.</p></aside>
 <script>
 // 嵌入的字体（思源黑体、Sora）：只含本页用到的字，由 viz/tools/embed-font.py 生成。均为 SIL Open Font License 1.1。
@@ -1404,7 +1404,7 @@ function nightShot(b,t){valleyShot(b,t,'reveal');}
 function nightEnd(b,t){valleyShot(b,t-21,'reveal');}   // v4：入夜的红叶谷放到最后（看完夕阳下山，5 点开始点灯）
 // 文字（全系列统一，见 CLAUDE.md「文字」）：左上角旁白讲信息（背景、实用信息，整句带标点），每个镜头一句，接得紧，全程有字；
 // 中下方大字讲这一镜头要记住的一句（不带标点，关键词换强调色），下面一行小字补一个具体细节
-const STORY_C=[[-2,3.4,'Best colour: early–mid November.'],[3.2,6.6,'From Niigata, change at Yoshida.'],[6.4,10.0,'About 90 minutes from Niigata.'],[9.8,13.2,'634 m high, like Tokyo Skytree.'],[13.0,17.2,'Clear days reveal Sado Island.'],[NIGHT0,20.8,'Autumn evenings light up Momijidani.'],[TOWN0,V28_DURATION,'Stay the night at Yahiko Onsen.']];   // v18 按新顺序
+const STORY_C=[[-2,3.4,'Best colour: early–mid November.'],[3.2,6.6,'From Niigata, change at Yoshida for the Yahiko Line.'],[6.4,10.0,'About 90 minutes from Niigata.'],[9.8,13.2,'634 m high, like Tokyo Skytree.'],[13.0,17.2,'Clear days reveal Sado Island.'],[NIGHT0,20.8,'Autumn evenings light up Momijidani.'],[TOWN0,V28_DURATION,'Stay the night at Yahiko Onsen.']];   // v18 按新顺序
 // Local narration adapter: a readable opening phrase is always present;
 // the remaining characters appear progressively. No overlapping sentences.
 drawStory = function(t, story, color=NARRATION, bar=TYPE.accent, shadow=STORY_SHADOW){
@@ -3357,7 +3357,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
   soundControls.append(muteButton, volumeLabel, loopLabel);
   control.appendChild(soundControls);
   const sheet=document.createElement('details');sheet.open=true;sheet.style.marginTop='18px';
-  sheet.innerHTML='<summary>Sound timeline and solo tracks</summary><p>Solo tracks use the same gain as the finished mix.</p><div id="solo-buttons" style="display:flex;gap:5px;flex-wrap:wrap"></div><table style="width:100%;text-align:left;font-size:11px;line-height:1.8"><tbody><tr><td>0–3.5 s</td><td>Opening ambience</td></tr><tr><td>3.0–9.9 s</td><td>Original cedar-forest bed</td></tr><tr><td>3.2–9.9 s</td><td>Forest breeze layer</td></tr><tr><td>3.3–8.65 s</td><td>One continuous wind-chime recording</td></tr><tr><td>9.6–13.4 s</td><td>Ropeway air; low mechanism at 9.8–13s</td></tr><tr><td>10.15、11.45 s</td><td>Two distant bird phrases</td></tr><tr><td>12.8–17.1 s</td><td>Soft distant surf</td></tr><tr><td>16.8–21.1 s</td><td>Night ambience and wind in leaves</td></tr><tr><td>20.45–24.23 s</td><td>Town chime and tail</td></tr><tr><td>20.6–27.8 s</td><td>Water and moving window frame</td></tr><tr><td>23.45–24.70 s</td><td>Cat meow</td></tr><tr><td>25.8 秒→1.3s into the next loop</td><td>Wind leaves across the loop</td></tr><tr><td>21.6、22.7、25.1、26.25 s</td><td>Original distant birds continue; no music</td></tr></tbody></table>';
+  sheet.innerHTML='<summary>Sound timeline and solo tracks</summary><p>Solo tracks use the same gain as the finished mix.</p><div id="solo-buttons" style="display:flex;gap:5px;flex-wrap:wrap"></div><table style="width:100%;text-align:left;font-size:11px;line-height:1.8"><tbody><tr><td>0–3.5 s</td><td>Opening ambience</td></tr><tr><td>3.0–9.9 s</td><td>Original cedar-forest bed</td></tr><tr><td>3.2–9.9 s</td><td>Forest breeze layer</td></tr><tr><td>3.3–8.65 s</td><td>One continuous wind-chime recording</td></tr><tr><td>9.6–13.4 s</td><td>Ropeway air; low mechanism at 9.8–13s</td></tr><tr><td>10.15、11.45 s</td><td>Two distant bird phrases</td></tr><tr><td>12.8–17.1 s</td><td>Soft distant surf</td></tr><tr><td>16.8–21.1 s</td><td>Night ambience and wind in leaves</td></tr><tr><td>20.45–24.23 s</td><td>Town chime and tail</td></tr><tr><td>20.6–27.8 s</td><td>Water and moving window frame</td></tr><tr><td>23.45–24.70 s</td><td>Cat meow</td></tr><tr><td>25.8s → 1.3s into the next loop</td><td>Wind in the leaves across the loop boundary</td></tr><tr><td>21.6、22.7、25.1、26.25 s</td><td>Original distant birds continue; no music</td></tr></tbody></table>';
   const audition=document.createElement('audio');audition.controls=true;audition.preload='none';audition.style.cssText='width:100%;height:34px;margin:8px 0';audition.setAttribute('aria-label','Solo sound audition');sheet.insertBefore(audition,sheet.querySelector('table'));control.appendChild(sheet);
   for(const [label,file]of [['Original bed: 3–6s','audition-base-3-6.wav'],['Shrine chimes','audition-shrine-chime.wav'],['Forest breeze','audition-shrine-wind.wav'],['Surf only','audition-sea.wav']]){const button=document.createElement('button');button.textContent=label;button.onclick=()=>{audio.pause();audition.src='audio/yahiko-v38/'+file;audition.play().catch(()=>{message.textContent='Press play on the solo audio player.';});refresh();};sheet.querySelector('#solo-buttons').appendChild(button);}
 
@@ -3376,7 +3376,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
 
   function refresh() {
     playButton.textContent = audio.paused ? 'Play with sound' : 'Pause';
-    playButton.setAttribute('aria-label', audio.paused ? 'Play animation with ambience' : 'Pause animation与Ambience');
+    playButton.setAttribute('aria-label', audio.paused ? 'Play animation with ambience' : 'Pause animation with ambience');
     const t = Math.min(audio.currentTime || 0, seconds);
     seekBar.value = String(Math.min(t, seconds - 0.01));
     timeLabel.textContent = `${t.toFixed(1)} / ${seconds.toFixed(1)} s`;
@@ -3391,7 +3391,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
       message.textContent = 'Playing ambience; no music.';
     } catch (error) {
       if (error.name !== 'AbortError') {
-        message.textContent = `声音未能Play，请再次点击Play：${error.message}`;
+        message.textContent = `Couldn’t play audio. Select Play to try again: ${error.message}`;
       }
     }
     refresh();
@@ -3427,7 +3427,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
   audio.addEventListener('playing', refresh);
   audio.addEventListener('seeked', refresh);
   audio.addEventListener('error', () => {
-    message.textContent = 'Ambience读取失败；请确认使用完整生成的HTML，并尝试近期版本Chrome或Safari。';
+    message.textContent = 'Couldn’t load the ambience. Open the complete exported HTML file in a recent version of Chrome or Safari.';
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {audio.pause();audition.pause();}
