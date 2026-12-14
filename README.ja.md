@@ -1,0 +1,14 @@
+# 新潟ミニチュアアニメーション
+
+**言語:** [简体中文](README.md) · **日本語** · [English](README.en.md)
+
+## HTMLアニメーション
+
+各作品はブラウザーで開けるHTMLです。画像や音声などの素材が必要なため、リポジトリ全体を取得してから目的のファイルを開いてください。表には既存の版だけを掲載しています。
+
+| 作品 | 対応言語 |
+| --- | --- |
+| 弥彦 | [簡体字中国語](viz/autumn/yahiko-v38.html) · [繁体字中国語](viz/autumn/yahiko-v38-tw.html) · [英語](viz/autumn/yahiko-v38-en.html) |
+| 越後湯沢・雪国 | [簡体字中国語](viz/winter/yuzawa-yukiguni.html) · [繁体字中国語](viz/winter/yuzawa-yukiguni-tw.html) · [日本語](viz/winter/yuzawa-yukiguni-ja.html) |
+| 高田の夜桜 | [簡体字中国語](viz/spring/takada-yozakura-v2.html) · [繁体字中国語](viz/spring/takada-yozakura-v2-tw.html) |
+| 長岡花火 | [簡体字中国語](viz/summer/nagaoka-hanabi-a.html) · [繁体字中国語](viz/summer/nagaoka-hanabi-a-tw.html) |
