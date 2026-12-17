@@ -1,22 +1,22 @@
 // ======== 第 5 版：艺伎体验巴士之旅，全片一个镜头 ========
 // 七段排在同一条街上，镜头从头走到尾不切：苗场上车 → 古町 → 旧斋藤家别邸 → 今代司酒造 → 万代 → 居酒屋 → 夜里回到苗场
-const T = 63.4;
-const DK = [3.0, 9.4, 20.4, 29.8, 39.2, 47.8, 58.4];         // 每一站：人走到门口的时刻
-const LK = [4.4, 16.8, 26.2, 35.6, 44.2, 53.8, 999];          // 每一站：镜头离开的时刻
+const T = 46.6;
+const DK = [1.2, 5.6, 14.2, 21.6, 29.0, 34.85, 43.3];         // 每一站：人走到门口的时刻
+const LK = [2.4, 11.8, 19.2, 26.6, 31.6, 39.85, 999];          // 每一站：镜头离开的时刻
 const ORG = [-2900, 0, 1140, 2240, 3340, 4440, 6600];         // 每一站的门在街上的位置（厘米）
 const TF = DK[1] - 2.6, TI = DK[5] - 19.0;                    // 古町、居酒屋两站自己的钟和全片的钟差多少
-IZ.X0 = ORG[5]; SA.tD = DK[2]; KU.tD = DK[3]; BD.tOn = DK[4] + .5;
+IZ.X0 = ORG[5]; SA.tD = DK[2]; KU.tD = DK[3]; BD.tOn = DK[4] - .2;
 // 一天的光：清晨 → 中午 → 午后 → 黄昏 → 夜里。时间由天、太阳和月亮来说，镜头在站与站之间能看到天
-const dawnAt = t => 1 - smoother(ramp(t, 2.5, 8.5)), nightAt = t => smoother(ramp(t, 37, 48.5)), duskAt = t => smoother(ramp(t, 22, 41)) * (1 - smoother(ramp(t, 43.5, 50)));
+const dawnAt = t => 1 - smoother(ramp(t, 1.5, 5.5)), nightAt = t => smoother(ramp(t, 27.5, 36)), duskAt = t => smoother(ramp(t, 16, 30)) * (1 - smoother(ramp(t, 32, 37.5)));
 // 早上从酒店走向巴士的三位客人、夜里下车走回酒店的三位（都用苗场那一站自己的坐标）
 const NPATH_M = [[-3000, NB.walkZ], [300, NB.walkZ], [352, 516], [353, 517]], NPATH_N = [[-470, 518], [-452, 517], [-400, NB.walkZ], [-112, NB.walkZ], [-58, 690]];
 const mornAt = (t, i) => troupe(t, NPATH_M, DK[0] - .55, 110, i), nightWalk = (t, i) => troupe(t, NPATH_N, DK[6] - 3.2, 110, i, 74);
-const busX = t => 350 + (t > 4.2 ? .5 * 520 * (t - 4.2) * (t - 4.2) : 0);
+const busX = t => 350 + (t > 1.9 ? .5 * 900 * (t - 1.9) * (t - 1.9) : 0);
 const avg = (f, t) => (f(t, 0).x + f(t, 2).x) / 2;
 const MID = [t => ORG[0] + avg(mornAt, t), t => (geikoAt(t - TF, 0).x + geikoAt(t - TF, 1).x) / 2, t => ORG[2] + avg((u, i) => troupe(u, SA.path, SA.tD, 110, i), t), t => ORG[3] + avg((u, i) => troupe(u, KU.path, KU.tD, 110, i), t),
   t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[6] + avg(nightWalk, t)];
 // 每一站镜头最后停在哪（左右、高度、往前多少）和从跟人到停下用几秒
-const POSE = [null, [284, 414, 246], [ORG[2] + 4, 128, 285], [ORG[3] + 2, 125, 262], [ORG[4] - 30, 150, 70], [ORG[5] + 6, 113, 262], [ORG[6] - 210, 170, 0]], ARC = [0, 3.7, 3.1, 3.1, 2.4, 3.1, 2.4];
+const POSE = [null, [284, 414, 246], [ORG[2] + 4, 128, 285], [ORG[3] + 2, 125, 262], [ORG[4] + 230, 150, 70], [ORG[5] + 6, 113, 262], [ORG[6] - 210, 170, 0]], ARC = [0, 3.2, 2.3, 2.3, 1.6, 2.3, 1.6];
 // 镜头的目标点。目标匀速地挪，缓急交给镜头自己的重量；每一段都在上一段还没停的时候接上
 function camTarget(t) {
   let x = MID[0](Math.min(t, DK[0])), y = 170, z = 0;
@@ -38,9 +38,9 @@ function drawSky(t) {
   const n = nightAt(t), d = duskAt(t), dw = dawnAt(t), top = tri(SKY.top, n, d).map((v, i) => lerp(v, [62, 76, 112][i], dw * .8)), hor = tri(SKY.hor, n, d).map((v, i) => lerp(v, [222, 178, 168][i], dw * .8));
   const q = g.createLinearGradient(0, 0, 0, H / 2 + 80); q.addColorStop(0, `rgb(${top.map(Math.round)})`); q.addColorStop(1, `rgb(${hor.map(Math.round)})`); g.fillStyle = q; g.fillRect(0, 0, W, H);
   // 太阳：隔着雪云是一个发白的圆。早上低，中午最高，往右下落到城市后面，越低越橙
-  const s = ramp(t, 3, 45), sx = 850 + 160 * s, sy = 800 - 480 * Math.sin(Math.PI * Math.min(1, s / .82)) + 260 * clamp((s - .82) / .18), low = clamp((sy - 520) / 330), sc = [255, Math.round(lerp(246, 172, low)), Math.round(lerp(228, 106, low))];
+  const s = ramp(t, 1.5, 33.5), sx = 850 + 160 * s, sy = 800 - 480 * Math.sin(Math.PI * Math.min(1, s / .82)) + 260 * clamp((s - .82) / .18), low = clamp((sy - 520) / 330), sc = [255, Math.round(lerp(246, 172, low)), Math.round(lerp(228, 106, low))];
   if (s < 1) { g.globalCompositeOperation = 'lighter'; glowAt(sc, .45, sx, sy, 300, 300, 1.6); glowAt(sc, .55, sx, sy, 110, 110, 1.4); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgb(${sc})`; g.beginPath(); g.arc(sx, sy, 34, 0, TAU); g.fill(); }
-  const m = smoother(ramp(t, 45.5, 57)), mx = 930 - 70 * m, my = 1010 - 560 * m;                                              // 月亮
+  const m = smoother(ramp(t, 33.5, 43)), mx = 930 - 70 * m, my = 1010 - 560 * m;                                              // 月亮
   if (m > 0) { glowAt([190, 206, 255], .34 * m, mx, my, 240, 240, 1.6); g.fillStyle = '#eef1fb'; g.beginPath(); g.arc(mx, my, 27, 0, TAU); g.fill(); g.fillStyle = 'rgba(150,164,210,.35)'; for (const [dx, dy, r] of [[-8, -6, 6], [7, 4, 8], [-3, 11, 4]]) { g.beginPath(); g.arc(mx + dx, my + dy, r, 0, TAU); g.fill(); } }
   plane(3000, (a, b) => {
     // 山：只在苗场那两头，离城市越近越矮
@@ -73,17 +73,21 @@ const BLOCKS = [
   {o: ORG[0], xl: -9000, xr: -1700, nb: 1, draw: t => drawNaeba(t, false)},
   {o: ORG[1], xl: -1700, xr: 640, nb: 0, top: 690, roofs: [[-1700, -560, 600], [-566, 646, 600]], draw: t => drawFurumachi(t - TF)},
   {o: ORG[2], xl: 640, xr: 1700, nb: 0, top: 240, draw: t => drawSaito(t)},
-  {o: ORG[3], xl: 1700, xr: 2800, nb: .1, top: 610, roofs: [[-524, 444, 520]], draw: t => drawKura(t)},
-  {o: ORG[4], xl: 2800, xr: 3900, nb: 1, roofs: [[-524, 444, 560]], draw: t => drawBandai(t)},
-  {o: ORG[5], xl: 3900, xr: 4990, nb: 1, roofs: [[-700, 700, 560]], draw: t => drawIzakaya(t - TI)},
+  {o: ORG[3], xl: 1700, xr: ORG[3] + 462, nb: .1, top: 740, draw: t => drawKura(t)},
+  {o: ORG[4], xl: ORG[4] - 524, xr: ORG[4] + 444, nb: 1, roofs: [[-524, 444, 560]], draw: t => drawBandai(t)},
+  {o: ORG[5], xl: ORG[5] - 420, xr: 4990, nb: 1, roofs: [[-420, 700, 560]], draw: t => drawIzakaya(t - TI)},
   {o: ORG[6], xl: 4990, xr: 12000, nb: 1, draw: t => drawNaeba(t, true)},
 ];
 const at = (o, fn) => { CAM.x -= o; fn(); CAM.x += o; };
+// 路边的钟：镜头从一站去下一站的路上经过。几点钟是传单上的时刻
+const CLOCKS = [[-2330, 9, 0], [-1790, 11, 50], [700, 13, 30], [1716, 14, 50], [2776, 16, 30], [3900, 18, 30], [5060, 20, 0], [6130, 23, 0]];
 function drawActors(t) {
-  at(ORG[0], () => { if (t < 8) stand(busX(t), 0, NB.busZ, () => busFig(t, {door: 1 - smoother(ramp(t, 3.7, 4.1))}));
+  const n = nightAt(t);
+  for (const [X, hh, mm] of CLOCKS) if (Math.abs(X - CAM.x) < 700) clockPole(X, hh, mm, X > 6000 || X > 3000 && X < 5000 ? 1 : X > 2700 ? Math.max(n, .5) : 0);
+  at(ORG[0], () => { if (t < 5.2) stand(busX(t), 0, NB.busZ, () => busFig(t, {door: 1 - smoother(ramp(t, 1.45, 1.85))}));
     for (let i = 2; i >= 0; i--) { const q = mornAt(t, i); if (q.dist < 46) drawGuest(t, q, i); } });
-  at(ORG[1], () => furuActors(t - TF)); at(ORG[2], () => saitoActors(t)); at(ORG[3], () => kuraActors(t)); at(ORG[5], () => izaActors(t - TI));
-  at(ORG[6], () => { if (t > 50) stand(-452, 0, NB.busZ, () => busFig(t, {door: 1, lit: 1}));
+  at(ORG[1], () => furuActors(t - TF)); if (t > LK[1] - .5) at(ORG[2], () => saitoActors(t)); if (t > LK[2] - .5) at(ORG[3], () => kuraActors(t)); if (t > LK[3] - .4) at(ORG[5], () => izaActors(t - TI));
+  at(ORG[6], () => { if (t > LK[5] - 2) stand(-452, 0, NB.busZ, () => busFig(t, {door: 1, lit: 1}));
     for (let i = 2; i >= 0; i--) { const q = nightWalk(t, i); if (q.dist > 6 && q.z < 668) drawGuest(t, q, i); } });
 }
 // ---- 字：公司传单原话的简体中文译文（和第 3 版同一份）。字后面不垫暗带、不加字影 ----
@@ -126,16 +130,15 @@ function headline(s, segs) {
   rise(s, () => { const ws = segs.map(([q]) => measure(q, HL.size, HL.weight, HL.sp) + HL.sp); let x = (W - ws.reduce((p, q) => p + q, 0) + HL.sp) / 2;
     segs.forEach(([q, key], i) => { text(q, x, HL.y, HL.size, key ? TYPE.gold : TYPE.text, HL.weight, 'left', HL.sp); x += ws[i]; }); });
 }
-// 价格是“数字”这个角色，不是地名：全片只出现一次，西文数字字体，比地名大一档，自己的位置
-const PRICE = {size: 132, weight: 500, sp: 2, unit: 44, label: 36, y: 1452};
+// 价格：左对齐的两行，左边一条竖线，不用大字。全片只出现一次
 function priceTag(s) {
-  rise(s, () => { const wn = measure('28,000', PRICE.size, PRICE.weight, PRICE.sp), wu = measure('日元', PRICE.unit, 400, 4), x = (W - wn - 18 - wu) / 2;
-    text('每位 · 含税', W / 2, PRICE.y - PRICE.size - 6, PRICE.label, 'rgba(236,241,250,.9)', 400, 'center', 6);
-    text('28,000', x, PRICE.y, PRICE.size, TYPE.gold, PRICE.weight, 'left', PRICE.sp); text('日元', x + wn + 18, PRICE.y, PRICE.unit, TYPE.text, 400, 'left', 4); });
+  rise(s, () => { g.fillStyle = TYPE.accent; g.fillRect(80, 1386, 3, 124);
+    const w1 = text('每位 ', 104, 1440, 50, TYPE.text, 300, 'left', 4), w2 = text('28,000', 104 + w1 + 6, 1440, 56, TYPE.gold, 400, 'left', 1);
+    text(' 日元', 104 + w1 + w2 + 12, 1440, 50, TYPE.text, 300, 'left', 4); text('含税', 104, 1500, 34, 'rgba(232,239,249,.78)', 400, 'left', 4); });
 }
 const win = (u, a, b) => u < a || u > b ? 0 : {p: easeOut((u - a) / .55), out: clamp((b - u) / .4), age: u - a};
-const TEXT_WINDOWS = DK.map((D, i) => i === 0 ? [.4, 4.6] : i === 6 ? [D, T - .6] : [D - 1.9, D + (i === 1 ? 3.4 : 3.9)]);
-const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [1.2, 4.8] : i === 1 ? [D + 5.3, LK[1] + .1] : i === 4 ? [D + .8, LK[4] + .2] : i === 6 ? [D - 1.6, T - .5] : [D + 4.2, LK[i] + .3]);
+const TEXT_WINDOWS = DK.map((D, i) => i === 0 ? [.2, 3.7] : i === 1 ? [3.9, D + 3.3] : i === 4 ? [LK[3] + .4, LK[4] + .2] : i === 6 ? [D - .1, T - .5] : [D - (i === 5 ? 2.2 : 1.7), D + 3.3]);
+const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.6, 3.4] : i === 1 ? [D + 4.4, LK[1] + .2] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D - .4, T - .5] : [D + 2.7, LK[i] + .3]);
 
 function render(t) {
   t = ((t % T) + T) % T;
@@ -143,6 +146,7 @@ function render(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const n = nightAt(t);
   drawSky(t); drawGround(t);
+  { const wc = mixc([58, 60, 70], [22, 24, 34], n); sideWall(640, 600, wc); sideWall(ORG[3] + 440, 520, mixc([150, 152, 154], [40, 42, 52], n)); sideWall(ORG[4] - 520, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[4] + 440, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[5] - 420, 560, wc); }
   for (const b of BLOCKS) {
     const x0 = SX(b.xl, 520), x1 = SX(b.xr, 520); if (x1 < -500 || x0 > W + 500) continue;
     g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, H); g.clip();

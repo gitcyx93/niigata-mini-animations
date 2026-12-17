@@ -68,10 +68,11 @@ function drawSaito(t) {
     B(-108, 214, 108, 232, '#30241e'); fP([[-140, -232], [140, -232], [104, -336], [-104, -336]], '#3a3f4a');
     g.fillStyle = '#2c3039'; for (let x = -100; x < 104; x += 22) g.fillRect(x, -334, 3, 102);
     snowRun(-110, 110, 332, 20, 5, '#f2f5f9', 0, .5); snowRun(-146, 146, 226, 9, 6, '#f2f5f9', 0, .5);
-    B(104, 60, 124, 170, '#c9b99a'); B(-1, 0, 1, 0, '#000');
+    B(104, 60, 124, 170, '#c9b99a');
+    fP([[-470, -150], [-430, -250, -330, -292], [-250, -318, -196, -300]], '#4a3a30', 1, 12); for (const [x, y, r] of [[-330, -300, 64], [-236, -312, 52], [-410, -262, 46]]) { fE(x, y, r, r * .42, '#2f4d3d'); fE(x, y - r * .18, r * .9, r * .28, '#eef2f7'); }
   });
 }
-function saitoActors(t) { if (t < 16.3) return; for (let i = 2; i >= 0; i--) { const q = troupe(t, SA.path, SA.tD, 110, i); if (q.z <= SA.Z) drawGuest(t, q, i); } }
+function saitoActors(t) { for (let i = 2; i >= 0; i--) { const q = troupe(t, SA.path, SA.tD, 110, i); if (q.z <= SA.Z) drawGuest(t, q, i); } }
 // ---- 今代司酒造：白墙黑板裙的酒藏，门上一大幅蓝布，白暖帘，杉玉；门里是试饮的柜台 ----
 const KU = {Z: 520, tD: 0, path: [[-3000, 440], [-70, 440], [-20, 560], [300, 580]]};
 function drawKura(t) {
@@ -82,8 +83,9 @@ function drawKura(t) {
     for (const x of [-420, 300]) { B(x, 330, x + 90, 430, '#2b2929'); B(x + 8, 338, x + 82, 422, '#3d3a38'); B(x - 6, 430, x + 96, 438, '#3a3f4a'); }                 // 藏的小窗
     B(-200, 212, 200, 410, '#1f2f5c'); B(-200, 404, 200, 410, '#16224a'); g.fillStyle = 'rgba(255,255,255,.05)'; for (let x = -200; x < 200; x += 50) g.fillRect(x, -404, 1.5, 192);   // 蓝布
     B(-104, 0, -90, 212, '#30241e'); B(90, 0, 104, 212, '#30241e'); B(-104, 204, 104, 214, '#30241e');
-    B(-524, 504, 444, 520, '#1f1b1a');
-    snowRun(-524, -104, 0, 12, 3, '#e6ecf4'); snowRun(104, 444, 0, 12, 4, '#e6ecf4');
+    fP([[-520, -520], [440, -520], [-40, -720]], '#c9cac8'); fP([[-540, -512], [-40, -722], [460, -512]], '#2a2c33', 1, 20); fP([[-534, -528], [-40, -736], [454, -528]], '#e9eef5', 1, 16);
+    B(-70, 560, -10, 630, '#2b2929'); B(-524, 504, 444, 520, '#1f1b1a');
+    snowRun(-524, -104, 0, 26, 3, '#e6ecf4', 0, 1.6); snowRun(104, 444, 0, 22, 4, '#e6ecf4', 0, 1.6);
   });
   hole(-90, 90, 0, 204, Z, () => {
     plane(840, () => { const q = g.createLinearGradient(0, -260, 0, 0); q.addColorStop(0, '#2a1d14'); q.addColorStop(1, '#5a3f28'); g.fillStyle = q; g.fillRect(-400, -260, 800, 260);
@@ -104,7 +106,7 @@ function drawKura(t) {
   });
   gGlow(0, 470, 110, 50, [255, 206, 140], .2);
 }
-function kuraActors(t) { if (t < 25.7) return; for (let i = 2; i >= 0; i--) { const q = troupe(t, KU.path, KU.tD, 110, i); if (q.z <= KU.Z) drawGuest(t, q, i); } }
+function kuraActors(t) { for (let i = 2; i >= 0; i--) { const q = troupe(t, KU.path, KU.tD, 110, i); if (q.z <= KU.Z) drawGuest(t, q, i); } }
 // ---- 万代：百货店的橱窗和门，暗红色的墙板，后面是亮着窗的高楼。檐下一排灯从左到右亮起来 ----
 const BD = {Z: 520, tOn: 0};
 function drawBandai(t) {
@@ -129,3 +131,19 @@ function drawBandai(t) {
   g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 40; i += 2) { const on = clamp((t - BD.tOn - i * .045) / .18); if (on > 0) glowAt([255, 220, 150], .32 * on, SX(-516 + i * 24.4, Z), SY(244, Z), 26 * kZ(Z)); } g.globalCompositeOperation = 'source-over';
   for (const [x, r] of [[-395, 120], [-175, 120], [45, 110], [275, 120]]) gGlow(x, 480, r, 44, [255, 214, 150], .22);
 }
+// ---- 路边的钟（上面带一盏街灯）：钟面没有数字，只有刻度和两根针；天暗了灯才亮 ----
+function clockPole(X, hh, mm, night) {
+  const Z = 492; footShadow(X, Z, 20, .25);
+  stand(X, 0, Z, () => {
+    fR(-3.2, -236, 6.4, 236, '#262a31'); fR(-7, -14, 14, 14, '#2f343c'); snowRun(-12, 12, 0, 9, X, '#eef2f7');
+    fP([[0, -290], [0, -326], [10, -344, 34, -342]], '#262a31', 1, 4.5); fP([[24, -342], [46, -342], [42, -326], [28, -326]], '#262a31'); fE(35, -324, 8, 5, night > .3 ? '#ffe9b0' : '#aeb4be');   // 街灯
+    fC(0, -264, 31, '#262a31'); fC(0, -264, 26.5, night > .3 ? '#fff3d2' : '#f1f3f5');
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; fP([[Math.sin(a) * 21, -264 - Math.cos(a) * 21], [Math.sin(a) * 24.5, -264 - Math.cos(a) * 24.5]], '#3a3f4a', 1, i % 3 ? 1.1 : 2.2); }
+    const ha = (hh % 12 + mm / 60) / 12 * TAU, ma = mm / 60 * TAU;
+    fP([[0, -264], [Math.sin(ha) * 13, -264 - Math.cos(ha) * 13]], '#20242c', 1, 3.4); fP([[0, -264], [Math.sin(ma) * 20, -264 - Math.cos(ma) * 20]], '#20242c', 1, 2.2); fC(0, -264, 2.4, '#c8402c');
+    snowRun(-22, 22, 290, 8, X + 1, '#eef2f7');
+  });
+  if (night > .3) { lit(X + 35, 322, Z, 120, [255, 222, 160], .5 * ramp(night, .3, .7)); gGlow(X + 30, Z - 30, 120, 50, [255, 222, 160], .22 * ramp(night, .3, .7)); }
+}
+// 房子的侧墙（在两栋房子之间的空当里看得到，往里收）
+function sideWall(X, h, c, zb = 1150) { quad([[X, 0, 520], [X, h, 520], [X, h, zb], [X, 0, zb]], c); }

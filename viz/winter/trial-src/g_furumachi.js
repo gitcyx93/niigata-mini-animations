@@ -1,6 +1,6 @@
 // ======== 古町的小巷，中午，下着雪 ========
 // 两位艺伎沿小巷走，不停步，斜着走进门；镜头跟着她们贴近，顺势升到二楼窗前看表演
-const FA = {Z: 520, v: 85, tDoor: 2.6, open0: 5.7, open1: 6.6, cross: [3.76, 5.0], win: [164, 400, 335, 485], door: [-85, 85, 0, 215], floor2: 300};
+const FA = {Z: 520, v: 85, tDoor: 2.6, open0: 5.0, open1: 5.9, cross: [3.76, 5.0], win: [164, 400, 335, 485], door: [-85, 85, 0, 215], floor2: 300};
 const DANCE = 3.6;
 const GPATH = [[-3000, 440], [-130, 440], [50, 690], [420, 700]];
 // 两位艺伎各自在哪：一路侧面走，走到门前不停、不转身，斜着进门，进去以后往右走到墙后面
@@ -56,7 +56,7 @@ function furuRoom(t, u) {
   [[210, '#e6c35a', '#b23a32', 1], [360, '#9fc3d6', '#7a3550', 2]].forEach(([x, kim, obi, sd]) => stand(x + Math.sin(ph + sd) * 9 * start, F2, 712, () => geikoFig(t, {kim, obi, seed: sd, sway: Math.sin(ph + sd * 1.3) * start, lift: (.5 + .5 * Math.sin(ph + sd * 2)) * start, fan: 1, fanTurn: .5 + .5 * Math.sin(ph * 2 + sd)})));
   lit(284, F2 + 120, 700, 330, [255, 232, 190], .16);
   // 窗边的客人：背影。右边那位举起手机
-  const up = smoother(ramp(u, 8.0, 8.7));
+  const up = smoother(ramp(u, 7.0, 7.7));
   stand(192, F2, 588, () => guestFig(t, {seed: 1, lean: -.02}));
   stand(394, F2, 592, () => guestFig(t, {seed: 3, raise: up * .9, hold: r => { if (r > .5) { g.rotate(-.05); fR(-5, -19, 10, 19, '#1c1f28'); fR(-4, -18, 8, 17, '#d9c489'); fC(-1, -11, 1.6, '#e6c35a'); fC(2, -10, 1.4, '#9fc3d6'); } }}));
   // 纸拉窗：两扇往两边拉开

@@ -100,7 +100,6 @@ function drawIzakaya(t) {
   plane(Z - 6, () => { g.save(); g.translate(-40, -150); fSteam(t, 0, 0, 130, 46, 9, .34 * o, 3); g.restore(); g.save(); g.translate(-222, -214); fSteam(t, 0, 0, 170, 40, 9, .3, 9); g.restore(); g.save(); g.translate(74, -206); fSteam(t, 0, 0, 96, 24, 8, .22, 17, [255, 226, 200]); g.restore(); });
 }
 function izaActors(t) {
-  if (t < 6.4) return;
   // 路上的客人：领头的走到门前伸手拉门
   for (let i = 2; i >= 0; i--) { const q = walkerAt(t, i), w = WK[i]; if (q.inside) continue;
     footShadow(q.x, q.z, 26, .4);
