@@ -121,10 +121,10 @@ const TS = () => ({num: [140, 200, -4], name: [68, 300, 8], word: [112, 200, 30]
 // 字号偏大、中等字重，一律带柔和的深色字影，叠在任何背景上都看得清、也有一点立体感。一句太长时自动缩小字号。
 // story: [[开始秒, 结束秒, 一句话], ...]，一次只放一行
 const STORY_SHADOW = 'rgba(4,6,16,.85)';
-function drawStory(t, story, color = NARRATION, bar = TYPE.accent, shadow = STORY_SHADOW) {
+function drawStory(t, story, color = NARRATION, bar = TYPE.accent, shadow = STORY_SHADOW, y0 = 480) {   // y0：这一行字的基线，默认在金属标题下面
   story.forEach(([from, to, s]) => {
     if (t < from || t > to) return;
-    const out = clamp((to - t) / .5), y = 480;
+    const out = clamp((to - t) / .5), y = y0;
     let size = 38; while (size > 30 && measure(s, size, 500, 1.5) > 900) size--;
     g.globalAlpha = out * clamp((t - from) / .3);
     g.fillStyle = bar; g.fillRect(80, y - 33, 3, 44);          // 竖细线：提示「这是旁白」
