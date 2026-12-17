@@ -58,7 +58,7 @@ function geikoSide(t, o = {}) {
   fE(-1, -186.5, 10, 6.6, HAIR); fE(-2, -192, 5.6, 3.8, HAIR);
   fR(-11, -184, 22, 1.8, '#c9a23c'); fC(8, -185.4, 3, '#d9544a'); fC(8, -185.4, 1.1, '#f3d9a0');
   for (let i = 0; i < 3; i++) { const s = Math.sin(t * 2.2 + seed + i) * 1.2 - st * .8; fP([[10 + i * 1.5, -182.6], [10 + i * 1.5 + s, -173 - i]], '#e7c2c0', 1, .7); }
-  g.save(); g.translate(hx + 3, hy + 6); g.rotate(-.05 + (1 - um) * 1.15); janomeFig(um, umc); g.restore();
+  g.save(); g.translate(hx + 3, hy + 6); g.rotate(-.05 + (1 - um) * 2.6); janomeFig(um, umc, 112 - (1 - um) * 22); g.restore();
   g.restore();
 }
 // 弹三味线的艺伎（坐着，正面）。原点在座位
