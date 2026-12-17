@@ -1,28 +1,31 @@
 // ======== 第 5 版：艺伎体验巴士之旅，全片一个镜头 ========
 // 七段排在同一条街上，镜头从头走到尾不切：苗场上车 → 古町 → 旧斋藤家别邸 → 今代司酒造 → 万代 → 居酒屋 → 夜里回到苗场
-const T = 46.6;
-const DK = [1.2, 5.6, 14.2, 21.6, 29.0, 34.85, 43.3];         // 每一站：人走到门口的时刻
-const LK = [2.4, 11.8, 19.2, 26.6, 31.6, 39.85, 999];          // 每一站：镜头离开的时刻
+const T = 48.6;
+const DK = [1.3, 6.0, 14.3, 23.6, 30.8, 36.65, 45.0];         // 每一站：人走到门口的时刻
+const LK = [2.8, 11.9, 20.2, 28.4, 33.4, 41.6, 999];          // 每一站：镜头离开的时刻
 const ORG = [-2900, 0, 1140, 2240, 3340, 4440, 6600];         // 每一站的门在街上的位置（厘米）
 const TF = DK[1] - 2.6, TI = DK[5] - 19.0;                    // 古町、居酒屋两站自己的钟和全片的钟差多少
 IZ.X0 = ORG[5]; SA.tD = DK[2]; KU.tD = DK[3]; BD.tOn = DK[4] - .2;
 // 一天的光：清晨 → 中午 → 午后 → 黄昏 → 夜里。时间由天、太阳和月亮来说，镜头在站与站之间能看到天
-const dawnAt = t => 1 - smoother(ramp(t, 1.5, 5.5)), nightAt = t => smoother(ramp(t, 27.5, 36)), duskAt = t => smoother(ramp(t, 16, 30)) * (1 - smoother(ramp(t, 32, 37.5)));
-// 早上从酒店走向巴士的三位客人、夜里下车走回酒店的三位（都用苗场那一站自己的坐标）
-const NPATH_M = [[-3000, NB.walkZ], [300, NB.walkZ], [352, 516], [353, 517]], NPATH_N = [[-470, 518], [-452, 517], [-400, NB.walkZ], [-112, NB.walkZ], [-58, 690]];
-const mornAt = (t, i) => troupe(t, NPATH_M, DK[0] - .55, 110, i), nightWalk = (t, i) => troupe(t, NPATH_N, DK[6] - 3.2, 110, i, 74);
-const busX = t => 350 + (t > 1.9 ? .5 * 900 * (t - 1.9) * (t - 1.9) : 0);
+const dawnAt = t => 1 - smoother(ramp(t, 1.5, 6)), nightAt = t => smoother(ramp(t, 29, 37.5)), duskAt = t => smoother(ramp(t, 18, 31.5)) * (1 - smoother(ramp(t, 33.5, 39)));
+// 苗场：巴士停在酒店门口右边，车头朝右，门在靠酒店的那一侧（镜头在马路这边，看不到门）。
+// 早上：客人从大门出来往右走，绕到车后面上车，车窗里一个个坐下，车开走。
+// 夜里：车从左边开进来停在同一个位置，车窗里的人一个个起身，客人从车后面走出来往左走回大门。
+const BUSP = 1160, NWZ = 640;                                  // 巴士停下时前门的位置；客人在酒店门前走的那一排
+const mornAt = (t, i) => { const x = 250 - 110 * (DK[0] - t) - i * 66; return {x, z: NWZ, dist: x}; };
+const nightWalk = (t, i) => { const d = 110 * (t - (DK[6] - 2.6)) - i * 66; return {x: 250 - d, z: NWZ, dist: d}; };
+const busX = t => BUSP + (t > 2.35 ? .5 * 900 * (t - 2.35) * (t - 2.35) : 0), busXn = t => BUSP - (t < DK[6] - 3.2 ? .5 * 700 * (DK[6] - 3.2 - t) * (DK[6] - 3.2 - t) : 0);
 const avg = (f, t) => (f(t, 0).x + f(t, 2).x) / 2;
-const MID = [t => ORG[0] + avg(mornAt, t), t => (geikoAt(t - TF, 0).x + geikoAt(t - TF, 1).x) / 2, t => ORG[2] + avg((u, i) => troupe(u, SA.path, SA.tD, 110, i), t), t => ORG[3] + avg((u, i) => troupe(u, KU.path, KU.tD, 110, i), t),
-  t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[6] + avg(nightWalk, t)];
+const MID = [t => ORG[0] + 120 + 40 * t, t => (geikoAt(t - TF, 0).x + geikoAt(t - TF, 1).x) / 2, t => ORG[2] + 20, t => ORG[3] - 40,
+  t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[6] + 60];
 // 每一站镜头最后停在哪（左右、高度、往前多少）和从跟人到停下用几秒
-const POSE = [null, [284, 414, 246], [ORG[2] + 4, 128, 285], [ORG[3] + 2, 125, 262], [ORG[4] + 230, 150, 70], [ORG[5] + 6, 113, 262], [ORG[6] - 210, 170, 0]], ARC = [0, 3.2, 2.3, 2.3, 1.6, 2.3, 1.6];
+const POSE = [null, [284, 414, 246], [ORG[2] + 120, 150, 640], [ORG[3] + 2, 125, 262], [ORG[4] + 230, 150, 70], [ORG[5] + 6, 113, 262], [ORG[6] + 120, 170, 0]], ARC = [0, 3.2, 3.4, 2.3, 1.6, 2.3, 1.6];
 // 镜头的目标点。目标匀速地挪，缓急交给镜头自己的重量；每一段都在上一段还没停的时候接上
 function camTarget(t) {
-  let x = MID[0](Math.min(t, DK[0])), y = 170, z = 0;
+  let x = MID[0](Math.min(t, LK[0])), y = 170, z = 0;
   for (let i = 1; i < 7; i++) {
     const L = LK[i - 1], D = DK[i]; if (t <= L) break;
-    x = lerp(x, MID[i](Math.min(t, D + .3)), ramp(t, L, D - .5)); y = lerp(y, i === 6 ? 170 : 142, ramp(t, L, D - .4)); z *= 1 - ramp(t, L, L + 1.8);
+    x = lerp(x, MID[i](Math.min(t, D + .3)), ramp(t, L + (i === 3 ? 1.5 : 0), D - .5)); y = lerp(y, i === 6 ? 170 : 142, ramp(t, L, D - .4)); z *= 1 - ramp(t, L, L + (i === 3 ? 1.9 : 1.8));
     const p = POSE[i], h = clamp(t - (D + ARC[i] + 1.2), 0, LK[i] - (D + ARC[i] + 1.2));
     x = lerp(x, p[0], ramp(t, D + .3, D + .3 + ARC[i])) + h * 2.2; y = lerp(y, p[1], ramp(t, D + .5, D + .5 + ARC[i])); z = lerp(z, p[2], ramp(t, D + .3, D + .3 + ARC[i])) + (p[2] ? h * 2.5 : 0);
   }
@@ -57,7 +60,7 @@ function drawSky(t) {
 function roofSnow(t, list) { const n = nightAt(t), d = duskAt(t), snow = tri([[186, 198, 216], [214, 180, 176], [112, 124, 158]], n, d), sh = tri([[160, 174, 196], [180, 148, 156], [84, 96, 130]], n, d);
   plane(520, () => { for (const [x0, x1, y] of list) { snowRun(x0 + 14, x1 - 14, y + 4, 92, y, `rgb(${sh.map(Math.round)})`, 6, .22); snowRun(x0 - 6, x1 + 6, y, 78, y + 3, `rgb(${snow.map(Math.round)})`, 2, .22); } }); }
 function drawGround(t) {
-  if (CAM.y > 340) return;
+  if (CAM.y > 340 || CAM.z > 440) return;
   const n = nightAt(t), y0 = SY(0, 540), q = g.createLinearGradient(0, y0, 0, Math.max(y0 + 1, H));
   q.addColorStop(0, mixc([89, 97, 110], [38, 42, 54], n)); q.addColorStop(1, mixc([61, 68, 82], [23, 26, 36], n)); g.fillStyle = q; g.fillRect(0, y0, W, Math.max(0, H - y0));
   quad([[-19000, 0, 352], [19000, 0, 352], [19000, 0, 322], [-19000, 0, 322]], `rgba(128,92,66,${lerp(.34, .22, n)})`); quad([[-19000, 0, 339], [19000, 0, 339], [19000, 0, 335], [-19000, 0, 335]], mixc([44, 48, 56], [16, 18, 26], n));
@@ -72,23 +75,33 @@ function drawNear(t) {
 const BLOCKS = [
   {o: ORG[0], xl: -9000, xr: -1700, nb: 1, draw: t => drawNaeba(t, false)},
   {o: ORG[1], xl: -1700, xr: 640, nb: 0, top: 690, roofs: [[-1700, -560, 600], [-566, 646, 600]], draw: t => drawFurumachi(t - TF)},
-  {o: ORG[2], xl: 640, xr: 1700, nb: 0, top: 240, draw: t => drawSaito(t)},
+  {o: ORG[2], xl: 640, xr: 1700, nb: 0, draw: t => drawSaito(t)},
   {o: ORG[3], xl: 1700, xr: ORG[3] + 462, nb: .1, top: 740, draw: t => drawKura(t)},
   {o: ORG[4], xl: ORG[4] - 524, xr: ORG[4] + 444, nb: 1, roofs: [[-524, 444, 560]], draw: t => drawBandai(t)},
   {o: ORG[5], xl: ORG[5] - 420, xr: 4990, nb: 1, roofs: [[-420, 700, 560]], draw: t => drawIzakaya(t - TI)},
   {o: ORG[6], xl: 4990, xr: 12000, nb: 1, draw: t => drawNaeba(t, true)},
 ];
 const at = (o, fn) => { CAM.x -= o; fn(); CAM.x += o; };
-// 路边的钟：镜头从一站去下一站的路上经过。几点钟是传单上的时刻
-const CLOCKS = [[-2330, 9, 0], [-1790, 11, 50], [700, 13, 30], [1716, 14, 50], [2776, 16, 30], [3900, 18, 30], [5060, 20, 0], [6130, 23, 0]];
+// 路边的钟：立在每一站门口左边，镜头跟着人慢下来的时候正好在画面里，看得清。几点钟是传单上的时刻
+const CLOCKS = [[ORG[0] + 150, 9, 0, 0, 600], [-235, 11, 50, 0], [ORG[2] - 215, 13, 30, 0], [ORG[3] - 250, 14, 50, 0], [ORG[4] + 148, 16, 30, .6], [ORG[5] - 250, 18, 30, 1], [ORG[6] + 150, 23, 0, 1, 600]];
+const flipAt = (X, Z, fn) => stand(X, 0, Z, fn, true);
 function drawActors(t) {
-  const n = nightAt(t);
-  for (const [X, hh, mm] of CLOCKS) if (Math.abs(X - CAM.x) < 700) clockPole(X, hh, mm, X > 6000 || X > 3000 && X < 5000 ? 1 : X > 2700 ? Math.max(n, .5) : 0);
-  at(ORG[0], () => { if (t < 5.2) stand(busX(t), 0, NB.busZ, () => busFig(t, {door: 1 - smoother(ramp(t, 1.45, 1.85))}));
-    for (let i = 2; i >= 0; i--) { const q = mornAt(t, i); if (q.dist < 46) drawGuest(t, q, i); } });
-  at(ORG[1], () => furuActors(t - TF)); if (t > LK[1] - .5) at(ORG[2], () => saitoActors(t)); if (t > LK[2] - .5) at(ORG[3], () => kuraActors(t)); if (t > LK[3] - .4) at(ORG[5], () => izaActors(t - TI));
-  at(ORG[6], () => { if (t > LK[5] - 2) stand(-452, 0, NB.busZ, () => busFig(t, {door: 1, lit: 1}));
-    for (let i = 2; i >= 0; i--) { const q = nightWalk(t, i); if (q.dist > 6 && q.z < 668) drawGuest(t, q, i); } });
+  const inGarden = CAM.z > 440;
+  if (!inGarden) for (const [X, hh, mm, nt, Z] of CLOCKS) if (Math.abs(X - CAM.x) < 800) clockPole(X, hh, mm, nt, Z);
+  // 苗场，早上
+  at(ORG[0], () => { if (t < 7) {
+    stand(-196, 0, 664, () => { g.translate(0, -88); g.rotate(-.42 * smoother(ramp(t, .5, 1.1)) * (1 - smoother(ramp(t, 2.2, 2.8)))); g.translate(0, 88); guestFig(t, {view: 'f', sit: 0, seed: 12, coat: '#2f3a55', acc: '#e8e4da'}); });     // 门口鞠躬送行的酒店员工
+    for (let i = 2; i >= 0; i--) { const q = mornAt(t, i); if (q.x < 262) drawGuest(t, q, i); }
+    stand(busX(t), 0, NB.busZ, () => busFig(t, {seats: Math.floor(clamp((t - DK[0] - .1) / .28, 0, 9))})); } });
+  at(ORG[1], () => furuActors(t - TF)); if (t > LK[1] - .5 && !inGarden) at(ORG[2], () => saitoActors(t)); if (t > LK[2] - .5) at(ORG[3], () => kuraActors(t));
+  // 万代：两位提着袋子的人迎面往左走过去
+  if (t > LK[3] - .5 && t < LK[4] + 2) [[0, 5, 1], [1, 9, 0]].forEach(([i, seed, hat]) => { const x = ORG[4] + 700 - 104 * (t - DK[4] + 2.6) - i * 150, ph = (x * .9 + i * 40) / 70 * Math.PI; footShadow(x, 470 - i * 22, 26, .3); flipAt(x, 470 - i * 22, () => guestSide(t, {seed, ph, hat, bag: 1, coat: i ? '#5a4a58' : '#3d4a5c'})); });
+  if (t > LK[3] - .4) at(ORG[5], () => izaActors(t - TI));
+  // 苗场，夜里
+  at(ORG[6], () => { if (t > LK[5] - 1) {
+    stand(-196, 0, 664, () => { g.translate(0, -88); g.rotate(-.42 * smoother(ramp(t, DK[6] - 1.2, DK[6] - .6)) * (1 - smoother(ramp(t, T - 1.4, T - .8)))); g.translate(0, 88); guestFig(t, {view: 'f', sit: 0, seed: 12, coat: '#2f3a55', acc: '#e8e4da'}); });
+    for (let i = 2; i >= 0; i--) { const q = nightWalk(t, i); if (q.dist > 0 && q.x > -30) { footShadow(q.x, q.z, 26, .3); flipAt(q.x, q.z, () => { const w = GUESTS[i]; g.scale(w.s, w.s); guestSide(t, {seed: w.seed, ph: q.dist / 70 * Math.PI, hat: w.hat, bag: 1}); }); } }
+    stand(busXn(t), 0, NB.busZ, () => busFig(t, {lit: 1, seats: 9 - Math.floor(clamp((t - (DK[6] - 3.0)) / .2, 0, 9))})); } });
 }
 // ---- 字：公司传单原话的简体中文译文（和第 3 版同一份）。字后面不垫暗带、不加字影 ----
 const HEADER = {title: '艺伎体验', place: '品味新潟：清酒、历史风情与当地美食', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
@@ -137,8 +150,8 @@ function priceTag(s) {
     text(' 日元', 104 + w1 + w2 + 12, 1440, 50, TYPE.text, 300, 'left', 4); text('含税', 104, 1500, 34, 'rgba(232,239,249,.78)', 400, 'left', 4); });
 }
 const win = (u, a, b) => u < a || u > b ? 0 : {p: easeOut((u - a) / .55), out: clamp((b - u) / .4), age: u - a};
-const TEXT_WINDOWS = DK.map((D, i) => i === 0 ? [.2, 3.7] : i === 1 ? [3.9, D + 3.3] : i === 4 ? [LK[3] + .4, LK[4] + .2] : i === 6 ? [D - .1, T - .5] : [D - (i === 5 ? 2.2 : 1.7), D + 3.3]);
-const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.6, 3.4] : i === 1 ? [D + 4.4, LK[1] + .2] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D - .4, T - .5] : [D + 2.7, LK[i] + .3]);
+const TEXT_WINDOWS = DK.map((D, i) => i === 0 ? [.2, 3.9] : i === 1 ? [4.2, D + 3.3] : i === 2 ? [LK[1] + .5, D + 3.6] : i === 3 ? [LK[2] + 1.6, D + 3.2] : i === 4 ? [LK[3] + .5, LK[4] + .2] : i === 6 ? [D - .6, T - .5] : [D - 2.2, D + 3.3]);
+const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.6, 3.6] : i === 1 ? [D + 4.4, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
 
 function render(t) {
   t = ((t % T) + T) % T;
@@ -146,9 +159,10 @@ function render(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const n = nightAt(t);
   drawSky(t); drawGround(t);
-  { const wc = mixc([58, 60, 70], [22, 24, 34], n); sideWall(640, 600, wc); sideWall(ORG[3] + 440, 520, mixc([150, 152, 154], [40, 42, 52], n)); sideWall(ORG[4] - 520, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[4] + 440, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[5] - 420, 560, wc); }
+  if (CAM.z < 400) { const wc = mixc([58, 60, 70], [22, 24, 34], n); sideWall(640, 600, wc); sideWall(ORG[3] + 440, 520, mixc([150, 152, 154], [40, 42, 52], n)); sideWall(ORG[4] - 520, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[4] + 440, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[5] - 420, 560, wc); }
   for (const b of BLOCKS) {
-    const x0 = SX(b.xl, 520), x1 = SX(b.xr, 520); if (x1 < -500 || x0 > W + 500) continue;
+    const deep = CAM.z > 440; if (deep && b.o !== ORG[2]) continue;
+    const x0 = deep ? 0 : SX(b.xl, 520), x1 = deep ? W : SX(b.xr, 520); if (x1 < -500 || x0 > W + 500) continue;
     g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, H); g.clip();
     at(b.o, () => { if (b.roofs) roofSnow(t, b.roofs); b.draw(t); });
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -156,7 +170,7 @@ function render(t) {
     g.restore();
   }
   drawActors(t); drawNear(t);
-  snow3d(t, 170, [244, 247, 252].map((v, i) => Math.round(lerp(v, [214, 222, 240][i], n))), 22);
+  snow3d(t, 170, [244, 247, 252].map((v, i) => Math.round(lerp(v, [214, 222, 240][i], n))), 22, CAM.z > 300 && Math.abs(CAM.x - ORG[2]) < 300 ? 5000 : 505);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const dip = Math.max(1 - ramp(t, 0, .4), ramp(t, T - .4, T));             // 首尾压黑：片子从清晨开始、在深夜结束
   if (dip > 0) { g.fillStyle = `rgba(11,13,20,${dip})`; g.fillRect(0, 0, W, H); }

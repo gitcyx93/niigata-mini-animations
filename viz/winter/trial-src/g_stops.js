@@ -8,15 +8,13 @@ function drawGuest(t, q, i, o = {}) { const w = GUESTS[i]; footShadow(q.x, q.z, 
 
 // ---- 巴士（侧面，车头朝右）。原点在前门下沿的中间 ----
 function busFig(t, o = {}) {
-  const {door = 0, lit = 0} = o, L = 1010, x0 = -L + 86;
+  const {door = 0, lit = 0, seats = 9} = o, L = 1010, x0 = -L + 86;
   fE(x0 + L / 2, 4, L * .5, 7, 'rgba(8,10,18,.3)');
   fP([[x0, -52], [x0, -318, x0 + 26, -334], [56, -334], [86, -300, 86, -52], [80, -40], [x0 + 6, -40]], '#e9edf2');      // 车身
   fR(x0, -128, L, 12, '#3f6fb4'); fR(x0, -112, L, 4, '#c9a23c'); fR(x0, -64, L, 24, '#c7ced8');
-  for (let i = 0; i < 9; i++) { const x = x0 + 34 + i * 92; fR(x, -292, 84, 132, lit ? '#f1d9a6' : '#44546c'); if ((i * 7 + 3) % 5 < 3) { fC(x + 30, -196, 13, lit ? '#6a5a48' : '#2c3648'); fR(x + 14, -186, 32, 26, lit ? '#6a5a48' : '#2c3648'); } fR(x, -292, 84, 20, 'rgba(255,255,255,.12)'); }
+  for (let i = 0; i < 9; i++) { const x = x0 + 34 + i * 92; fR(x, -292, 84, 132, lit ? '#f1d9a6' : '#44546c'); if (i < seats && (i * 7 + 3) % 5 < 4) { fC(x + 30, -196, 13, lit ? '#6a5a48' : '#2c3648'); fR(x + 14, -186, 32, 26, lit ? '#6a5a48' : '#2c3648'); } fR(x, -292, 84, 20, 'rgba(255,255,255,.12)'); }
   fP([[58, -300], [84, -292, 84, -170], [58, -170]], lit ? '#e6d4ae' : '#55667f');                                     // 前窗
-  fR(-27, -276, 54, 228, '#2a3140'); fR(-25 + door * 2, -274, 24 - door * 20, 224, '#7d8da6'); fR(1 + door * 18, -274, 24 - door * 20, 224, '#7d8da6');   // 前门
-  if (door > .5) fR(-22, -56, 44, 8, '#8a8f98');
-  for (const x of [x0 + 150, x0 + 250, -110]) { fC(x, -42, 44, '#1d2029'); fC(x, -42, 22, '#8b93a0'); fC(x, -42, 8, '#3a404c'); fP([[x - 50, -52], [x - 46, -96, x, -96], [x + 46, -96, x + 50, -52]], '#d4dae2', 1, 5); }
+    for (const x of [x0 + 150, x0 + 250, -110]) { fC(x, -42, 44, '#1d2029'); fC(x, -42, 22, '#8b93a0'); fC(x, -42, 8, '#3a404c'); fP([[x - 50, -52], [x - 46, -96, x, -96], [x + 46, -96, x + 50, -52]], '#d4dae2', 1, 5); }
   snowRun(x0 + 20, 60, 334, 9, 3, '#f2f5f9');
   fR(78, -92, 9, 16, lit ? '#fff3c8' : '#f3ead0'); fR(x0 - 2, -110, 6, 26, '#c8402c');
 }
@@ -40,30 +38,53 @@ function drawNaeba(t, late) {
   });
   lit(-60, 150, NB.Z, 260, [255, 206, 140], late ? .34 : .2); gGlow(-60, 640, 260, 60, [255, 206, 140], late ? .3 : .14);
 }
-// ---- 旧斋藤家别邸：白灰墙、瓦顶的门，门里是铺石的前庭、带雪吊的松、缘侧上喝抹茶的人 ----
-const SA = {Z: 520, tD: 0, path: [[-3000, 440], [-64, 440], [14, 640], [420, 690]]};
+// ---- 旧斋藤家别邸：白灰墙、瓦顶的门。镜头跟着两位客人走进门，里面是庭园：池、假山、带雪吊的松，左边是主屋的缘侧 ----
+const SA = {Z: 520, tD: 0};
 function yukitsuri(x, h) { fP([[x, 0], [x, -h]], '#6b5a44', 1, 5); g.strokeStyle = 'rgba(196,170,120,.85)'; g.lineWidth = 1.1; for (let i = 0; i < 11; i++) { const q = (i / 10 - .5) * 2; g.beginPath(); g.moveTo(x, -h); g.lineTo(x + q * h * .42, -h * .32 - Math.abs(q) * 6); g.stroke(); } fC(x, -h, 4, '#8a7448'); }
 function pine(x, h, seed) { fP([[x - 4, 0], [x - 10, -h * .5, x + 6, -h * .8]], '#4a3a30', 1, 13); for (const [dx, dy, r] of [[-h * .2, .62, .24], [h * .17, .74, .26], [-h * .02, .92, .22], [h * .24, .5, .17]]) { fE(x + dx, -h * dy, h * r, h * r * .46, '#2f4d3d'); fE(x + dx, -h * dy - h * r * .2, h * r * .9, h * r * .3, '#eef2f7'); } yukitsuri(x + 6, h * 1.24); }
+const phoneFig = () => { g.rotate(-.05); fR(-5, -19, 10, 19, '#1c1f28'); fR(-4, -18, 8, 17, '#cfd9e6'); };
+// 走进门的两位：背影，往里走，走到池边停下，一位举起手机拍假山，一位抬手指给同伴看
+function saitoPair(t, i) { const d = clamp(108 * (t - SA.tD + 1.5 - i * .25), 0, 545 - i * 30); return {x: (i ? 62 : -8) - (i ? 20 : 50) * smoother(clamp((d - 330) / 200)), z: 462 + d, d, stop: d >= 545 - i * 30 ? 1 : 0, since: t - SA.tD + 1.5 - i * .25 - (545 - i * 30) / 108}; }
 function drawSaito(t) {
   const Z = SA.Z, kp = kpAt(t);
-  // 里面：主屋、庭园（先画，墙后画，墙会挡住下半截）
-  plane(900, () => {
-    B(-460, 0, 520, 330, '#3a2f28'); B(-460, 0, 520, 46, '#5d4636'); B(-460, 42, 520, 50, '#8a6a4a');                         // 主屋和缘侧
-    B(-250, 50, 250, 236, '#d9c79f'); for (const x of [-250, -170, 170, 244]) vline(x, 50, 236, 6, '#4a382b'); B(-330, 50, -250, 236, '#e6dcc4'); B(250, 50, 330, 236, '#e6dcc4'); for (let j = 0; j < 4; j++) { B(-330, 50 + j * 46, -250, 53 + j * 46, '#5a4636'); B(250, 50 + j * 46, 330, 53 + j * 46, '#5a4636'); }
-    B(-140, 110, 140, 114, '#4a382b'); B(-470, 236, 530, 262, '#2a211b');
-    fP([[-500, -262], [560, -262], [470, -372], [-410, -372]], '#3a3f4a'); snowRun(-506, 566, 262, 24, 3, '#e9eef5', 0, .5); fP([[-470, -282], [530, -282], [462, -372], [-402, -372]], '#dfe6f0'); snowRun(-404, 464, 366, 18, 7, '#eef2f7', 0, .5);
+  // 最里面：围墙和树
+  plane(1700, () => { B(-1400, 0, 1400, 190, '#cfccc4'); B(-1400, 190, 1400, 206, '#3a3f4a'); snowRun(-1400, 1400, 204, 16, 3, '#eef2f7'); for (let i = 0; i < 7; i++) { const x = -1250 + i * 400 + rnd(i, 71) * 150; cedar(x, 360 + rnd(i, 72) * 120, i); } });
+  quad([[-1500, 0, Z], [1500, 0, Z], [1500, 0, 1700], [-1500, 0, 1700]], '#e6ebf3');                                           // 雪地
+  // 假山：盖着雪的土丘，露出几块石头；上面三棵松，一座石灯笼，一道结了冰的小瀑布
+  plane(1340, () => { g.translate(-20, 0); g.scale(1.25, 1.25);
+    fP([[10, 0], [70, -120, 190, -168], [300, -214, 420, -176], [540, -120, 640, 0]], '#d5deea'); fP([[40, 0], [90, -104, 200, -150], [300, -192, 410, -158], [520, -108, 600, 0]], '#f1f4f8');
+    for (const [x, y, w, h] of [[120, -40, 64, 46], [250, -92, 80, 54], [390, -70, 70, 50], [470, -24, 56, 36], [200, -16, 50, 30]]) { fP([[x - w / 2, y + h * .4], [x - w * .3, y - h * .5, x, y - h * .56], [x + w * .36, y - h * .4, x + w / 2, y + h * .4]], '#5a5f68'); fP([[x - w * .34, y - h * .3], [x - w * .1, y - h * .62, x + w * .12, y - h * .56], [x + w * .3, y - h * .36, x - w * .34, y - h * .3]], '#f4f7fa'); }
+    fP([[318, -150], [322, -100, 312, -56], [318, -20, 306, 0], [336, 0], [330, -60, 338, -104], [334, -150]], '#bcd2e6');
+    pine(150, 250, 1); pine(430, 290, 2); g.save(); g.translate(0, -150); pine(290, 210, 3); g.restore();
+    g.save(); g.translate(545, 0); fR(-9, -70, 18, 70, '#8a8d92'); fP([[-22, -70], [22, -70], [14, -90], [-14, -90]], '#7a7d84'); fR(-10, -116, 20, 26, '#8a8d92'); fR(-4, -108, 8, 10, '#f3e6c4'); fP([[-28, -116], [28, -116], [0, -146]], '#7a7d84'); snowRun(-28, 28, 126, 12, 4, '#f2f5f9'); g.restore();
   });
-  lit(0, 150, 900, 240, [255, 220, 170], .22);
-  [[-62, 1, 4], [58, -1, 6]].forEach(([x, s, sd]) => stand(x, 50, 880, () => { if (s < 0) g.scale(-1, 1); const r = .34 + .3 * kp.drink; guestFig(t, {view: 'f', seed: sd, raise: r, hold: () => { fE(0, -2, 7.5, 5, '#3f5a48'); fE(0, -5, 6.5, 2, '#9fba6a'); }}); }));
-  plane(880, () => { g.save(); g.translate(0, -112); fSteam(t, -44, 0, 60, 14, 6, .5, 2); fSteam(t, 44, 0, 60, 14, 6, .5, 8); g.restore(); });
-  quad([[-900, 0, Z], [900, 0, Z], [900, 0, 900], [-900, 0, 900]], '#e4eaf2');                                               // 庭园的雪地
-  quad([[-110, 0, Z], [110, 0, Z], [130, 0, 880], [-130, 0, 880]], '#4d525b');                                               // 铺石的前庭，扫过雪
-  for (const z of [590, 670, 760]) quad([[-116, 0, z], [116, 0, z], [117, 0, z + 4], [-117, 0, z + 4]], '#3c4048');
-  plane(720, () => { pine(-250, 300, 1); pine(300, 340, 2); fR(170, -70, 22, 70, '#8a8d92'); fP([[156, -70], [206, -70], [196, -92], [166, -92]], '#7a7d84'); fR(170, -118, 22, 26, '#8a8d92'); fP([[150, -118], [212, -118], [181, -150]], '#7a7d84'); snowRun(150, 212, 128, 12, 4, '#f2f5f9'); });
-  for (let i = 2; i >= 0; i--) { const q = troupe(t, SA.path, SA.tD, 110, i); if (q.z > Z && q.x < 110) drawGuest(t, q, i, {breath: 0}); }
-  // 临街：白灰墙，石墙脚，瓦墙帽；中间是瓦顶的门
+  // 池：结了薄冰，边上一圈石头，一座小石桥
+  gEll(300, 1200, 270, 96, '#f4f7fa'); gEll(300, 1200, 250, 84, '#44505c'); gEll(250, 1190, 150, 40, 'rgba(210,224,238,.28)');
+  plane(1128, () => { for (let i = 0; i < 9; i++) { const x = 70 + i * 58 + rnd(i, 75) * 20; fE(x, -5, 16 + rnd(i, 76) * 10, 9, '#5a5f68'); fE(x, -11, 13 + rnd(i, 76) * 8, 5, '#f4f7fa'); } });
+  // 左边：主屋。大广间朝庭园敞着，两位坐着喝抹茶
+  plane(1260, () => {
+    B(-900, 0, -150, 320, '#3a2f28'); B(-900, 0, -150, 46, '#5d4636'); B(-900, 42, -150, 50, '#8a6a4a');
+    B(-760, 50, -210, 236, '#d9c79f'); for (const x of [-760, -580, -400, -216]) vline(x, 50, 236, 6, '#4a382b'); B(-760, 120, -210, 124, '#4a382b'); B(-910, 236, -140, 262, '#2a211b');
+    fP([[-930, -262], [-110, -262], [-180, -344], [-900, -344]], '#3a3f4a'); snowRun(-936, -104, 262, 22, 3, '#e9eef5', 0, .5); fP([[-908, -282], [-132, -282], [-186, -344], [-900, -344]], '#dfe6f0');
+  });
+  lit(-480, 150, 1260, 260, [255, 220, 170], .22);
+  [[-520, 1, 4], [-400, -1, 6]].forEach(([x, s, sd]) => stand(x, 50, 1240, () => { if (s < 0) g.scale(-1, 1); guestFig(t, {view: 'f', seed: sd, raise: .34 + .3 * kp.drink, hold: () => { fE(0, -2, 7.5, 5, '#3f5a48'); fE(0, -5, 6.5, 2, '#9fba6a'); }}); }));
+  plane(1240, () => { g.save(); g.translate(-460, -112); fSteam(t, -44, 0, 60, 14, 6, .5, 2); fSteam(t, 44, 0, 60, 14, 6, .5, 8); g.restore(); });
+  // 从门口到池边的铺石，扫过雪
+  quad([[-120, 0, Z], [120, 0, Z], [330, 0, 1080], [-170, 0, 1080]], '#4d525b');
+  for (const z of [600, 700, 810, 930]) quad([[-400, 0, z], [400, 0, z], [400, 0, z + 4], [-400, 0, z + 4]], 'rgba(60,64,72,.5)');
+  quad([[-120, 0, Z], [-170, 0, 1080], [-1500, 0, 1080], [-1500, 0, Z]], '#e6ebf3'); quad([[120, 0, Z], [330, 0, 1080], [1500, 0, 1080], [1500, 0, Z]], '#e6ebf3');
+  // 池边本来就有一对：一位站在假山前面摆姿势，一位背对我们给她拍
+  stand(262, 0, 1118, () => { guestFig(t, {view: 'f', sit: 0, seed: 7, coat: '#7a3d48', acc: '#e8e4da', raise: .62 + .04 * Math.sin(t * 3), hold: () => { fP([[0, -2], [-3, -12]], '#d6b59c', 1, 2.4); fP([[0, -2], [3.4, -12]], '#d6b59c', 1, 2.4); }}); });
+  const flash = Math.max(0, 1 - Math.abs(fract(t / 2.9) - .5) / .035);
+  stand(236, 0, 1030, () => guestBack(t, {seed: 5, raise: .86, hold: phoneFig}));
+  if (flash > 0) lit(250, 150, 1028, 40, [255, 255, 255], .7 * flash);
+  // 刚走进来的两位
+  for (const i of [1, 0]) { const q = saitoPair(t, i); if (q.z <= Z + 6) continue; const up = smoother(clamp(q.since / .5));
+    footShadow(q.x, q.z, 26, .25); stand(q.x, 0, q.z, () => guestBack(t, {seed: i ? 4 : 2, step: q.d, moving: 1 - q.stop, raise: q.stop ? up * (i ? .55 : .86) : 0, hold: i ? undefined : phoneFig})); }
+  // 临街：白灰墙，石墙脚，瓦墙帽；中间是瓦顶的门；墙头探出一枝松
   plane(Z, (a, b) => {
-    for (const [x0, x1] of [[-560, -96], [96, 620]]) { B(x0, 0, x1, 34, '#6d7179'); B(x0, 34, x1, 206, '#d6d3cb'); B(x0, 196, x1, 206, '#bdb9af'); B(x0 - 4, 206, x1 + 4, 224, '#3a3f4a'); snowRun(x0 - 6, x1 + 6, 222, 20, x0, '#f2f5f9'); snowRun(x0, x1, 0, 13, x1, '#e6ecf4'); }
+    for (const [x0, x1] of [[-560, -96], [96, 620]]) { B(x0, 0, x1, 34, '#6d7179'); B(x0, 34, x1, 206, '#d6d3cb'); B(x0, 196, x1, 206, '#bdb9af'); B(x0 - 4, 206, x1 + 4, 224, '#3a3f4a'); snowRun(x0 - 6, x1 + 6, 222, 20, x0, '#f2f5f9'); snowRun(x0, x1, 0, 22, x1, '#e6ecf4', 0, 1.6); }
     for (const s of [-1, 1]) { vline(s < 0 ? -96 : 80, 0, 222, 16, '#3b2c25'); }
     B(-108, 214, 108, 232, '#30241e'); fP([[-140, -232], [140, -232], [104, -336], [-104, -336]], '#3a3f4a');
     g.fillStyle = '#2c3039'; for (let x = -100; x < 104; x += 22) g.fillRect(x, -334, 3, 102);
@@ -72,9 +93,11 @@ function drawSaito(t) {
     fP([[-470, -150], [-430, -250, -330, -292], [-250, -318, -196, -300]], '#4a3a30', 1, 12); for (const [x, y, r] of [[-330, -300, 64], [-236, -312, 52], [-410, -262, 46]]) { fE(x, y, r, r * .42, '#2f4d3d'); fE(x, y - r * .18, r * .9, r * .28, '#eef2f7'); }
   });
 }
-function saitoActors(t) { for (let i = 2; i >= 0; i--) { const q = troupe(t, SA.path, SA.tD, 110, i); if (q.z <= SA.Z) drawGuest(t, q, i); } }
+function saitoActors(t) { for (const i of [1, 0]) { const q = saitoPair(t, i); if (q.z > SA.Z + 6 || q.d <= 0) continue; footShadow(q.x, q.z, 26, .25); stand(q.x, 0, q.z, () => guestBack(t, {seed: i ? 4 : 2, step: q.d, moving: 1})); } }
 // ---- 今代司酒造：白墙黑板裙的酒藏，门上一大幅蓝布，白暖帘，杉玉；门里是试饮的柜台 ----
-const KU = {Z: 520, tD: 0, path: [[-3000, 440], [-70, 440], [-20, 560], [300, 580]]};
+const KU = {Z: 520, tD: 0, out: [[60, 640], [20, 590], [-46, 446], [-3000, 446]]};
+const kuraOut = t => { const d = 96 * (t - KU.tD - .2), p = pathAt(KU.out, d); return {x: p.x, z: p.z, dist: d}; };
+function iceGuest(t, q) { footShadow(q.x, q.z, 26, .3); stand(q.x, 0, q.z, () => { guestSide(t, {seed: 3, ph: q.dist / 70 * Math.PI, hat: 1, coat: '#4a4651', acc: '#7fae8e'}); g.save(); g.translate(21, -126 - Math.abs(Math.sin(q.dist / 70 * Math.PI)) * 2); fP([[-4, 0], [4, 0], [0, 15]], '#c9a05a'); fC(0, -3, 5.4, '#f6f1e6'); fC(1.5, -8, 3.8, '#f6f1e6'); g.restore(); }, true); }
 function drawKura(t) {
   const Z = KU.Z, kp = kpAt(t - .8), warm = .92 + .08 * Math.sin(t * 2.1);
   plane(Z, (a, b) => {
@@ -97,16 +120,16 @@ function drawKura(t) {
     lit(0, 170, 700, 230, [255, 206, 140], .42 * warm);
     [[-66, 1, 8], [70, -1, 11]].forEach(([x, s, sd]) => stand(x, 0, 612, () => { if (s < 0) g.scale(-1, 1); guestBack(t, {seed: sd, raise: kp.raise * .86, hold: q => { g.rotate(.3 * q + kp.drink * .5); fR(-3.4, -7, 6.8, 7, '#f3efe6'); }}); }));
     if (kp.clink > 0) lit(0, 150, 620, 30, [255, 240, 200], .4 * kp.clink);
-    for (let i = 2; i >= 0; i--) { const q = troupe(t, KU.path, KU.tD, 110, i); if (q.z > Z && q.x < 150) drawGuest(t, q, i, {breath: 0}); }
+    { const q = kuraOut(t); if (q.dist > -60 && q.z > Z) iceGuest(t, q); }
   });
   plane(Z, () => {
-    const push = [0, .62, 1.24].reduce((s, d) => { const tc = KU.tD + .72 + d; return s + (t > tc - .25 ? Math.exp(-Math.max(0, t - tc) * 1.6) * Math.cos((t - tc) * 6.5) * smoother(ramp(t, tc - .25, tc)) : 0); }, 0);
+    const push = [0].reduce((s, d) => { const tc = KU.tD + 1.1; return s + (t > tc - .25 ? Math.exp(-Math.max(0, t - tc) * 1.6) * Math.cos((t - tc) * 6.5) * smoother(ramp(t, tc - .25, tc)) : 0); }, 0);
     for (let i = 0; i < 4; i++) { const xa = -88 + i * 44.2, sw = Math.sin(t * 1.3 + i * 1.7) * 1.2 + push * (i === 1 ? 13 : 4); fP([[xa, -204], [xa + 43, -204], [xa + 43 + sw, -160 + Math.abs(push) * 4], [xa + sw, -160 + Math.abs(push) * 4]], i % 2 ? '#f1ede2' : '#e9e4d6'); }
     const sw = Math.sin(t * .9) * 2; fP([[150, -262], [150 + sw * .4, -236]], '#3a2c22', 1, 1.6); fC(150 + sw, -208, 29, '#5d5a34'); fC(150 + sw - 6, -214, 22, '#6d6a3e'); snowRun(150 + sw - 22, 150 + sw + 22, 226, 9, 2, '#f2f5f9');    // 杉玉
   });
   gGlow(0, 470, 110, 50, [255, 206, 140], .2);
 }
-function kuraActors(t) { for (let i = 2; i >= 0; i--) { const q = troupe(t, KU.path, KU.tD, 110, i); if (q.z <= KU.Z) drawGuest(t, q, i); } }
+function kuraActors(t) { const q = kuraOut(t); if (q.z <= KU.Z && q.dist < 900) iceGuest(t, q); }
 // ---- 万代：百货店的橱窗和门，暗红色的墙板，后面是亮着窗的高楼。檐下一排灯从左到右亮起来 ----
 const BD = {Z: 520, tOn: 0};
 function drawBandai(t) {
@@ -132,18 +155,18 @@ function drawBandai(t) {
   for (const [x, r] of [[-395, 120], [-175, 120], [45, 110], [275, 120]]) gGlow(x, 480, r, 44, [255, 214, 150], .22);
 }
 // ---- 路边的钟（上面带一盏街灯）：钟面没有数字，只有刻度和两根针；天暗了灯才亮 ----
-function clockPole(X, hh, mm, night) {
-  const Z = 492; footShadow(X, Z, 20, .25);
+function clockPole(X, hh, mm, night, Z = 470) {
+  const CY = -246, R = 40; footShadow(X, Z, 20, .25);
   stand(X, 0, Z, () => {
-    fR(-3.2, -236, 6.4, 236, '#262a31'); fR(-7, -14, 14, 14, '#2f343c'); snowRun(-12, 12, 0, 9, X, '#eef2f7');
-    fP([[0, -290], [0, -326], [10, -344, 34, -342]], '#262a31', 1, 4.5); fP([[24, -342], [46, -342], [42, -326], [28, -326]], '#262a31'); fE(35, -324, 8, 5, night > .3 ? '#ffe9b0' : '#aeb4be');   // 街灯
-    fC(0, -264, 31, '#262a31'); fC(0, -264, 26.5, night > .3 ? '#fff3d2' : '#f1f3f5');
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; fP([[Math.sin(a) * 21, -264 - Math.cos(a) * 21], [Math.sin(a) * 24.5, -264 - Math.cos(a) * 24.5]], '#3a3f4a', 1, i % 3 ? 1.1 : 2.2); }
+    fR(-3.6, -330, 7.2, 330, '#262a31'); fR(-8, -16, 16, 16, '#2f343c'); snowRun(-13, 13, 0, 9, X, '#eef2f7');
+    fP([[0, -326], [0, -350], [12, -372, 40, -370]], '#262a31', 1, 5); fP([[28, -370], [54, -370], [50, -352], [32, -352]], '#262a31'); fE(41, -350, 9, 5.5, night > .3 ? '#ffe9b0' : '#aeb4be');   // 街灯
+    fC(0, CY, R + 5.5, '#262a31'); fC(0, CY, R, night > .3 ? '#fff3d2' : '#f1f3f5');
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; fP([[Math.sin(a) * (R - 8), CY - Math.cos(a) * (R - 8)], [Math.sin(a) * (R - 3), CY - Math.cos(a) * (R - 3)]], '#3a3f4a', 1, i % 3 ? 1.5 : 3); }
     const ha = (hh % 12 + mm / 60) / 12 * TAU, ma = mm / 60 * TAU;
-    fP([[0, -264], [Math.sin(ha) * 13, -264 - Math.cos(ha) * 13]], '#20242c', 1, 3.4); fP([[0, -264], [Math.sin(ma) * 20, -264 - Math.cos(ma) * 20]], '#20242c', 1, 2.2); fC(0, -264, 2.4, '#c8402c');
-    snowRun(-22, 22, 290, 8, X + 1, '#eef2f7');
+    fP([[0, CY], [Math.sin(ha) * R * .5, CY - Math.cos(ha) * R * .5]], '#20242c', 1, 4.6); fP([[0, CY], [Math.sin(ma) * R * .78, CY - Math.cos(ma) * R * .78]], '#20242c', 1, 3); fC(0, CY, 3.4, '#c8402c');
+    snowRun(-30, 30, -CY + R + 2, 8, X + 1, '#eef2f7');
   });
-  if (night > .3) { lit(X + 35, 322, Z, 120, [255, 222, 160], .5 * ramp(night, .3, .7)); gGlow(X + 30, Z - 30, 120, 50, [255, 222, 160], .22 * ramp(night, .3, .7)); }
+  if (night > .3) { lit(X + 41, 348, Z, 140, [255, 222, 160], .5 * ramp(night, .3, .7)); gGlow(X + 30, Z - 30, 120, 50, [255, 222, 160], .22 * ramp(night, .3, .7)); }
 }
 // 房子的侧墙（在两栋房子之间的空当里看得到，往里收）
 function sideWall(X, h, c, zb = 1150) { quad([[X, 0, 520], [X, h, 520], [X, h, zb], [X, 0, zb]], c); }

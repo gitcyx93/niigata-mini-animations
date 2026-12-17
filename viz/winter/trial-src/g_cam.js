@@ -8,15 +8,15 @@ const CAM = {x: 0, y: 142, z: 0};
 const kZ = Z => FOC / Math.max(24, Z - CAM.z);     // 深度 Z 处一厘米是几个像素
 const SX = (X, Z) => W / 2 + (X - CAM.x) * kZ(Z), SY = (Y, Z) => H / 2 - (Y - CAM.y) * kZ(Z);
 // 在深度 Z 的平面上画：里面用厘米，x 是世界 X，y 向下（高度 h 画在 y = -h）
-function plane(Z, fn) { const k = kZ(Z); g.save(); g.translate(W / 2 - CAM.x * k, H / 2 + CAM.y * k); g.scale(k, k); fn(CAM.x - W / 2 / k, CAM.x + W / 2 / k, k); g.restore(); }
+function plane(Z, fn) { if (Z - CAM.z < 30) return; const k = kZ(Z); g.save(); g.translate(W / 2 - CAM.x * k, H / 2 + CAM.y * k); g.scale(k, k); fn(CAM.x - W / 2 / k, CAM.x + W / 2 / k, k); g.restore(); }
 // 在 (X, Y, Z) 立一个人或物：局部厘米，原点在脚下
 function stand(X, Y, Z, fn, flip) { if (Z - CAM.z < 40) return; plane(Z, () => { g.translate(X, -Y); if (flip) g.scale(-1, 1); fn(); }); }
 // 平面里的矩形：从高度 Y0 到 Y1
 const B = (X0, Y0, X1, Y1, c) => { g.fillStyle = c; g.fillRect(X0, -Y1, X1 - X0, Y1 - Y0); };
 // 跨深度的四边形（地面、屋里的地板和侧墙）
-function quad(pts, c) { g.fillStyle = c; g.beginPath(); pts.forEach(([X, Y, Z], i) => { const x = SX(X, Z), y = SY(Y, Z); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); }
+function quad(pts, c) { if (pts.every(p => p[2] - CAM.z < 30)) return; g.fillStyle = c; g.beginPath(); pts.forEach(([X, Y, Z0], i) => { const Z = Math.max(Z0, CAM.z + 30), x = SX(X, Z), y = SY(Y, Z); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); }
 // 只在墙上的一个洞里画（门洞、窗洞）
-function hole(X0, X1, Y0, Y1, Z, fn) { g.save(); g.beginPath(); g.rect(SX(X0, Z), SY(Y1, Z), (X1 - X0) * kZ(Z), (Y1 - Y0) * kZ(Z)); g.clip(); fn(); g.restore(); }
+function hole(X0, X1, Y0, Y1, Z, fn) { if (Z - CAM.z < 30) return; g.save(); g.beginPath(); g.rect(SX(X0, Z), SY(Y1, Z), (X1 - X0) * kZ(Z), (Y1 - Y0) * kZ(Z)); g.clip(); fn(); g.restore(); }
 // 地面上的一摊（雪、水、光）：按透视压扁的椭圆
 function gEll(X, Z, rx, rz, c) { const d = Z - CAM.z; if (d < 60) return; const k = FOC / d; g.fillStyle = c; g.beginPath(); g.ellipse(SX(X, Z), SY(0, Z), rx * k, Math.max(.5, rz * CAM.y * FOC / (d * d)), 0, 0, TAU); g.fill(); }
 function gGlow(X, Z, rx, rz, rgb, a) { const d = Z - CAM.z; if (d < 60) return; const k = FOC / d; g.globalCompositeOperation = 'lighter'; glowAt(rgb, a, SX(X, Z), SY(0, Z), rx * k, Math.max(1, rz * CAM.y * FOC / (d * d)), 1.4); g.globalCompositeOperation = 'source-over'; }

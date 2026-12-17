@@ -113,6 +113,5 @@ function furuActors(t) {
       footShadow(q.x, q.z, 24);
       stand(q.x, 0, q.z, () => geikoSide(t, {kim, obi, seed: i * 2 + 1, ph: q.dist / 38 * Math.PI, um: q.um, umc})); }
     // 近处：路这一边的雪堤和一根路灯杆
-    if (CAM.z < 150) plane(232, () => { B(-340, 0, -332, 900, '#262a31'); B(-343, 0, -329, 40, '#2f343c'); });
   }
 }
