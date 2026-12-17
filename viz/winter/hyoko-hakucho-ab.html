@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>冬日新潟 v8 / v9 对比</title>
+<title>冬日新潟 版本对比</title>
 <style>
   html,body{margin:0;height:100%;background:#0b1224;color:#c9d6ea;font:14px/1.4 "Source Han Sans SC","PingFang SC",sans-serif}
   .row{display:flex;height:calc(100% - 28px);gap:8px;justify-content:center;padding:0 8px}
@@ -14,8 +14,13 @@
 </head>
 <body>
 <div class="row">
-  <div class="col"><p>v8</p><iframe src="hyoko-hakucho-v8.html"></iframe></div>
-  <div class="col"><p>v9</p><iframe src="hyoko-hakucho-v9.html"></iframe></div>
+  <div class="col"><p id="la"></p><iframe id="fa"></iframe></div>
+  <div class="col"><p id="lb"></p><iframe id="fb"></iframe></div>
 </div>
+<script>
+// 默认左 v9、右 v10；网址加 ?a=8&b=10 可以换成任意两版
+const q = new URLSearchParams(location.search), a = q.get('a') || '9', b = q.get('b') || '10';
+[['a', a], ['b', b]].forEach(([k, v]) => { document.getElementById('l' + k).textContent = 'v' + v; document.getElementById('f' + k).src = `hyoko-hakucho-v${v}.html`; });
+</script>
 </body>
 </html>
