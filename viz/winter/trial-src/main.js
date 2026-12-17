@@ -20,7 +20,7 @@ function sceneNaebaMorning(t) {
 function bloom(a, c = [255, 250, 240]) { if (a > 0) { g.fillStyle = css(c, clamp(a)); g.fillRect(0, 0, W, H); } }
 
 function render(t) {
-  t = ((t % T) + T) % T; if (typeof SAMPLE !== 'undefined') t = SAMPLE[0] + (t % (SAMPLE[1] - SAMPLE[0]));
+  t = ((t % T) + T) % T; let DIP = 0; if (typeof SAMPLE !== 'undefined') { const tau = t % 14.2; DIP = Math.max(1 - ramp(tau, 0, .35), ramp(tau, 7.35, 7.7) * (1 - ramp(tau, 7.7, 8.05)), ramp(tau, 13.85, 14.2)); t = tau < 7.7 ? 5.5 + tau : CUT.izakaya + tau - 7.7; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#0b1224'; g.fillRect(0, 0, W, H);
   if (t < CUT.alley) sceneNaebaMorning(t);
   else if (t < CUT.zashiki) sceneAlley(t);
@@ -30,6 +30,7 @@ function render(t) {
   else if (t < CUT.izakaya) sceneBandai(t);
   else if (t < CUT.night) sceneIzakaya(t);
   else sceneNaebaNight(t);
+  if (DIP > 0) { g.fillStyle = `rgba(11,13,20,${DIP})`; g.fillRect(0, 0, W, H); }
   // 文字层
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   g.drawImage(verticalSprite('bottomv', [[0, [4, 6, 16, 0]], [1, [4, 6, 16, 120]]]), 0, H - 260, W, 260);

@@ -65,9 +65,9 @@ function sceneAlley(t) {
   bb(-150, 0, 2330, () => { person(t, {view: 's', dir: 1, seed: 21, coat: '#4a4651', acc: '#e8e4da', arm: .12 + .1 * Math.sin(t * 4.2), hat: true}); g.save(); g.translate(26, -78); g.rotate(.5 + .22 * Math.sin(t * 4.2)); rect(-2, -60, 4, 120, '#7a5c3a'); shape([[-12, 60], [12, 60], [18, 84], [-18, 84]], '#a98a55'); g.restore(); });
   for (const [x, dz, kim, obi, sd] of [[-42, 30, '#e6c35a', '#b23a32', 1], [44, 0, '#9fc3d6', '#7a3550', 2]]) {
     const z = Math.min(gz + dz, AL.end + 40), xx = x * (1 - smoother(ramp(u, 2.3, 3.4)) * .75);
-    if (enter < 1) bb(xx, 0, z, () => { g.globalAlpha = 1 - enter; geiko(t, {view: 'b', kim, obi, seed: sd, walk: 1}); if (u < 3.1) janome(sd === 1 ? 16 : -16, -196, 62, sd === 1 ? '#b8352c' : '#5a3a78'); g.globalAlpha = 1; });
+    if (enter < 1) bb(xx, 0, z, () => { g.globalAlpha = 1 - enter; geikoFig(t, {view: 'b', kim, obi, seed: sd, walk: 1}); if (u < 3.1) janome(sd === 1 ? 16 : -16, -196, 62, sd === 1 ? '#b8352c' : '#5a3a78'); g.globalAlpha = 1; });
   }
-  for (const [x, z0, sd] of [[-128, 2180, 5], [126, 2120, 9]]) bb(x, 0, z0 + 108 * u, () => person(t, {view: 'b', walk: 1, seed: sd, bag: sd === 9, arm: sd === 5 && u > 1.2 && u < 3 ? .55 : 0}));
+  for (const [x, z0, sd] of [[-128, 2180, 5], [126, 2120, 9]]) bb(x, 0, z0 + 108 * u, () => { g.translate(0, -Math.abs(Math.cos(t * 5.6 + sd)) * 2); guestFig(t, {sit: 0, seed: sd}); });
   snowfall(t, .45);
   // 开头：巴士从镜头前开走，露出巷子
   const br = 150 + 988 * u + 260 * u * u;
@@ -120,14 +120,14 @@ function sceneZashiki(t) {
     g.save(); g.translate(-4, -40); g.rotate(-.62); rect(-2.2, -78, 4.4, 84, '#5a3d26'); g.restore(); rect(-2, -48, 26, 24, '#efe6d2'); g.save(); g.translate(20, -40); g.rotate(Math.sin(t * 7.4) * .28); rect(-2, -4, 20, 5, '#e9dfc9'); g.restore(); });
   bb(-300, 0, 760, () => { rect(-16, -68, 32, 60, '#fff1cf'); rect(-18, -72, 36, 5, '#3a2c24'); rect(-18, -10, 36, 6, '#3a2c24'); glowAt([255, 214, 150], .5, 0, -38, 110); });
   // 两位艺伎拿着扇子跳舞
-  for (const [s, kim, obi, sd] of [[-1, '#e6c35a', '#b23a32', 1], [1, '#9fc3d6', '#7a3550', 2]]) { const ph = t * TAU / 3.6; bb(s * (78 - 22 * Math.sin(ph)), 0, 610 + s * 26 * Math.cos(ph), () => geiko(t, {view: 'f', kim, obi, seed: sd, sway: 1, fan: 1, turn: .5 + .5 * Math.sin(ph + sd)})); }
+  for (const [s, kim, obi, sd] of [[-1, '#e6c35a', '#b23a32', 1], [1, '#9fc3d6', '#7a3550', 2]]) { const ph = t * TAU / 3.6; bb(s * (78 - 22 * Math.sin(ph)), 0, 610 + s * 26 * Math.cos(ph), () => geikoFig(t, {kim, obi, seed: sd, sway: Math.sin(ph + sd * 1.3), lift: .5 + .5 * Math.sin(ph + sd * 2), fan: 1, fanTurn: .5 + .5 * Math.sin(ph * 2 + sd)})); }
   // 侧面坐着的客人和他的膳（漆盘上的午餐）
   bb(-250, 0, 450, () => { rect(-34, -14, 68, 4, '#7a1f1c'); rect(-28, -10, 6, 10, '#2a1513'); rect(22, -10, 6, 10, '#2a1513'); ell(-14, -17, 11, 5, '#2a1513'); ell(12, -17, 9, 4, '#e9e2d0'); rect(-3, -22, 7, 6, '#efe9da'); });
-  bb(-312, 0, 470, () => { const clap = Math.sin(t * 9) > .2; person(t, {view: 's', dir: 1, sit: 1, seed: 31, breathe: 0, arm: .28 + (clap ? .03 : 0), hat: false}); });
+  bb(-300, 0, 500, () => guestFig(t, {view: 'f', seed: 5, raise: Math.sin(t * 8.5) > .1 ? .36 : .3}));
   // 前景：两位客人的背影，一位举起手机在拍
   const ph = smoother(ramp(u, .9, 1.5));
-  bb(-172, 0, CAM.z + 300, () => { person(t, {view: 'b', sit: 1, seed: 33, breathe: 0, hat: false, coat: '#3b4050', acc: '#c8553d'}); });
-  bb(178, 0, CAM.z + 310, () => { person(t, {view: 'b', sit: 1, seed: 36, breathe: 0, hat: false, coat: '#454a58', acc: '#d9a441', arm: ph * .86}); if (ph > .5) { g.globalAlpha = (ph - .5) * 2; rect(30, -168, 22, 36, '#1c1f28'); rect(32, -166, 18, 32, '#d8c79a'); g.globalAlpha = 1; } });
+  bb(-150, 0, CAM.z + 250, () => { guestFig(t, {seed: 1}); });
+  bb(150, 0, CAM.z + 262, () => { guestFig(t, {seed: 3, raise: ph * .92, hold: r => { if (r > .5) { fR(-5, -19, 10, 19, '#1c1f28'); fR(-4, -18, 8, 17, '#d9c489'); } }}); });
   norenPart(ramp(u, 0, .55));
   shojiWipe(ramp(u, 3.65, 4.25), '#f4ecd8', ramp(u, 3.9, 4.3), t);
 }
