@@ -18,8 +18,8 @@
   <div class="col"><p id="lb"></p><iframe id="fb"></iframe></div>
 </div>
 <script>
-// 默认左 v9、右 v10；网址加 ?a=8&b=10 可以换成任意两版
-const q = new URLSearchParams(location.search), a = q.get('a') || '9', b = q.get('b') || '10';
+// 默认左 v10、右 v12；网址加 ?a=8&b=10 可以换成任意两版
+const q = new URLSearchParams(location.search), a = q.get('a') || '10', b = q.get('b') || '12';
 [['a', a], ['b', b]].forEach(([k, v]) => { document.getElementById('l' + k).textContent = 'v' + v; document.getElementById('f' + k).src = `hyoko-hakucho-v${v}.html`; });
 </script>
 </body>
