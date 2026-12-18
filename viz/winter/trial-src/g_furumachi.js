@@ -62,19 +62,31 @@ function furuRoom(t, u) {
 }
 function furuFacade(t, u, a, b) {
   const [dx0, dx1, , dh] = FA.door, [wx0, wx1, wy0, wy1] = FA.win;
-  // 主屋：二层的料亭，烧杉板的黑墙
-  B(-560, 0, 640, 600, FC.wall); boards(-560, 640, 292, 600, a, b);
+  // 主屋：二层的料亭。烧杉板的黑墙，上暗下亮
+  g.fillStyle = vg(-600, 0, '#22242b', '#34363e'); g.fillRect(-560, -600, 1200, 600); boards(-560, 640, 292, 600, a, b, 23);
   B(-560, 0, 640, 26, FC.stone); B(-560, 24, 640, 27, '#565a62');
-  // 一楼：左右两段竖格子，中间是门洞
-  lattice(-520, dx0 - 26, 30, 222, a, b); lattice(dx1 + 26, 520, 30, 222, a, b);
+  // 一楼左边：竖格子，里面的灯光靠门的一头亮、远的一头暗
+  B(-520, 30, dx0 - 26, 222, '#6e5a40'); { const q = g.createLinearGradient(-520, 0, dx0 - 26, 0); q.addColorStop(0, 'rgba(30,22,16,.7)'); q.addColorStop(1, 'rgba(255,206,140,.5)'); g.fillStyle = q; g.fillRect(-520, -222, dx0 - 26 + 520, 192); }
+  { const i0 = Math.max(0, Math.floor((a + 520) / 7.2) - 1), i1 = Math.min(Math.floor((dx0 - 26 + 520) / 7.2), Math.ceil((b + 520) / 7.2) + 1); g.fillStyle = FC.lat; for (let i = i0; i <= i1; i++) g.fillRect(-520 + i * 7.2, -222, 3.3, 192); }
+  B(-520, 217, dx0 - 26, 222, FC.lat); B(-520, 30, dx0 - 26, 35, FC.lat); B(-520, 124, dx0 - 26, 128, FC.lat);
+  // 一楼右边：灰泥墙上一扇圆窗，墙脚一排弯弯的竹篱
+  g.fillStyle = vg(-222, -30, '#7d786c', '#a59f90'); g.fillRect(dx1 + 26, -222, 520 - dx1 - 26, 192);
+  fC(330, -128, 58, '#2a211b'); fC(330, -128, 51, '#e9d6a8'); { const q = g.createRadialGradient(330, -128, 4, 330, -128, 51); q.addColorStop(0, 'rgba(255,236,190,.6)'); q.addColorStop(1, 'rgba(150,96,40,.25)'); g.fillStyle = q; g.beginPath(); g.arc(330, -128, 51, 0, TAU); g.fill(); }
+  g.save(); g.beginPath(); g.arc(330, -128, 51, 0, TAU); g.clip(); g.fillStyle = '#4a382b'; for (const x of [300, 328, 356]) g.fillRect(x, -182, 2.4, 108); for (const y of [-150, -108]) g.fillRect(278, y, 104, 2.4); fP([[292, -80], [318, -122, 310, -170]], '#5d6b58', 1, 2.2); g.restore();
+  for (let x = dx1 + 34; x < 516; x += 11) fP([[x, -62], [x + 3, -26, x + 15, 0]], '#7a6a44', 1, 2.6); B(dx1 + 30, 58, 520, 63, '#5a4c30');
   for (const x of [-560, -534, dx0 - 26, dx0 - 12, dx1, dx1 + 14, 520, 546]) B(x, 0, x + 12, 245, FC.wood);
   B(-560, 222, 640, 246, FC.wood); B(dx0, dh, dx1, 224, '#30241e');
-  { const q = g.createLinearGradient(0, -246, 0, -120); q.addColorStop(0, 'rgba(12,12,18,.5)'); q.addColorStop(1, 'rgba(12,12,18,0)'); g.fillStyle = q; g.fillRect(Math.max(a, -560), -246, Math.min(b, 640) - Math.max(a, -560), 126); }   // 庇底下的影子
-  // 二楼：两侧是关着的格子窗，中间偏右是座敷的窗
-  lattice(-470, -200, 340, 480, a, b, 9, 4.5, '#25272e', '#2f3138'); lattice(446, 540, 340, 480, a, b, 9, 4.5, '#25272e', '#2f3138'); lattice(-150, 100, 340, 480, a, b, 9, 4.5, '#25272e', '#2f3138');
+  { const q = g.createLinearGradient(0, -246, 0, -120); q.addColorStop(0, 'rgba(12,12,18,.55)'); q.addColorStop(1, 'rgba(12,12,18,0)'); g.fillStyle = q; g.fillRect(Math.max(a, -560), -246, Math.min(b, 640) - Math.max(a, -560), 126); }   // 庇底下的影子
+  // 二楼：左边一扇格子窗，中间挂着一幅竹帘，右边是座敷的窗和一扇虫笼窗
+  lattice(-470, -250, 340, 480, a, b, 9, 4.5, '#25272e', '#2f3138');
+  B(-160, 340, 80, 486, '#2a211b'); g.fillStyle = vg(-480, -340, '#423c2e', '#544c3a'); g.fillRect(-152, -480, 224, 134); g.fillStyle = 'rgba(40,32,20,.35)'; for (let y = 344; y < 480; y += 5) g.fillRect(-152, -y, 224, 1.2); for (const x of [-100, -40, 20]) vlineF(x, 346, 480, 1.6, 'rgba(50,40,26,.6)');
+  B(450, 356, 540, 470, '#3b3d45'); for (let x = 460; x < 534; x += 13) { g.fillStyle = '#1b1c22'; g.beginPath(); g.roundRect(x, -462, 7, 98, 3.5); g.fill(); }
   B(wx0 - 10, wy0 - 10, wx1 + 10, wy0, FC.wood); B(wx0 - 10, wy1, wx1 + 10, wy1 + 10, FC.wood); B(wx0 - 10, wy0, wx0, wy1, FC.wood); B(wx1, wy0, wx1 + 10, wy1, FC.wood);
   B(-560, 584, 640, 600, '#1f1b1a');
 }
+const vlineF = (x, y0, y1, w, c) => { g.fillStyle = c; g.fillRect(x, -y1, w, y1 - y0); };
+// 门口地上的行灯
+function andonK(x) { fR(x - 13, -52, 26, 52, '#1c1613'); fR(x - 11, -48, 22, 40, '#ffdfa6'); fR(x - 1, -48, 2, 40, '#3a2c22'); snowK(x - 15, x + 15, -52, 8, x); }
 function drawFurumachi(t) {
   const u = t, Z = FA.Z, [dx0, dx1, , dh] = FA.door, [wx0, wx1, wy0, wy1] = FA.win;
   // 左边：黑板塀后面是别栋的墙和一棵松
@@ -94,14 +106,13 @@ function drawFurumachi(t) {
     const push = FA.cross.reduce((s, tc) => s + (u > tc - .25 ? Math.exp(-Math.max(0, u - tc) * 1.5) * Math.cos((u - tc) * 6.5) * smoother(ramp(u, tc - .25, tc)) : 0), 0);
     B(dx0 - 4, dh - 4, dx1 + 4, dh, '#2a201b');
     for (let i = 0; i < 4; i++) { const xa = dx0 + 3 + i * 41.5, sw = Math.sin(t * 1.3 + i * 1.7) * 1.2 + push * (i === 1 || i === 2 ? 13 : 4) * (i < 2 ? -1 : 1); fP([[xa, -(dh - 4)], [xa + 40, -(dh - 4)], [xa + 40 + sw, -150 + Math.abs(push) * 5], [xa + sw, -150 + Math.abs(push) * 5]], i % 2 ? '#efe9db' : '#e8e1d0'); }
-    eave(-566, 646, 246, a, b, 1);
+    roofK(-566, 646, -246, 40, {seed: 1, th: 18, c: '#2c3038'}); for (let i = 0; i < 40; i++) { const x = -556 + rnd(i, 9) * 1190; if (x < a - 5 || x > b + 5 || rnd(i, 10) > .5) continue; const l = 5 + rnd(i, 11) * 13; fP([[x - 1.3, -247], [x + 1.3, -247], [x, -247 + l]], 'rgba(226,236,248,.85)'); }
     // 窗下的栏杆、窗台上的雪
     B(wx0 - 14, wy0 - 4, wx1 + 14, wy0 + 3, '#3b2c25'); snowRun(wx0 - 12, wx1 + 12, wy0 + 3, 7, 9);
-    // 门边的方灯
-    B(104, 150, 132, 196, '#f3e6c4'); B(102, 196, 134, 201, FC.wood); B(102, 145, 134, 150, FC.wood); B(104, 172, 132, 173.5, 'rgba(90,70,50,.5)'); B(117.3, 150, 118.7, 196, 'rgba(90,70,50,.5)');
+    andonK(-108); andonK(108); driftK(-560, -130, 0, 20, 3); driftK(130, 640, 0, 22, 4);
     snowRun(-1700, 640, 0, 11, 7, FC.snowSh); snowRun(-1700, 640, 0, 9, 7);
   });
-  lit(118, 173, Z, 90, [255, 220, 160], .4);
+  lit(-108, 30, Z, 80, [255, 214, 150], .45); lit(108, 30, Z, 80, [255, 214, 150], .45); lit(330, 128, Z, 110, [255, 214, 150], .22);
 }
 function furuActors(t) {
   if (CAM.y > 330) return; const u = t;

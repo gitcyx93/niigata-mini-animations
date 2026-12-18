@@ -28,13 +28,14 @@ function drawNaeba(t, late) {
   plane(NB.Z, (a, b) => {
     const wall = late ? '#2c3550' : '#6b7c9c', band = late ? '#1c2236' : '#42516e';
     B(-1400, 0, 400, 3200, wall);
-    for (let y = 330; y < 3200; y += 112) { B(-1400, y, 400, y + 56, band); for (let x = Math.max(-1390, Math.floor(a / 62) * 62); x < Math.min(390, b); x += 62) { const r = rnd(Math.round(x / 62), Math.round(y / 112)); if (y > 780 && r < (late ? .34 : .16)) B(x + 4, y + 4, x + 54, y + 52, late ? '#f0cc8c' : '#e9d3a4'); } }
+    for (let y = 340; y < 3200; y += 112) { B(-1400, y - 6, 400, y, late ? '#3a4462' : '#8494b2'); for (let x = Math.max(-1388, Math.floor(a / 124) * 124 + 100); x < Math.min(380, b); x += 124) { const r = rnd(Math.round(x / 62), Math.round(y / 112)), on = (y > 600 || x > 180) && r < (late ? .3 : .12); B(x, y + 8, x + 96, y + 70, on ? (late ? '#f0cc8c' : '#e9d3a4') : band); B(x + 46, y + 8, x + 50, y + 70, wall); if (on) { g.fillStyle = 'rgba(150,90,40,.25)'; g.fillRect(x, -(y + 70), 96, 22); } B(x - 4, y + 2, x + 100, y + 8, late ? '#1c2236' : '#55647f'); } }
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(-1400, -3200, 14, 3200); g.fillStyle = 'rgba(10,14,30,.28)'; g.fillRect(360, -3200, 40, 3200);
     B(-1400, 0, 400, 300, late ? '#1a2032' : '#33405a'); B(-1380, 20, 380, 280, '#f0cf96');                                   // 一层大堂的玻璃
     { const q = g.createLinearGradient(0, -280, 0, -20); q.addColorStop(0, 'rgba(150,90,40,.35)'); q.addColorStop(1, 'rgba(255,244,220,.2)'); g.fillStyle = q; g.fillRect(Math.max(a, -1380), -280, Math.min(b, 380) - Math.max(a, -1380), 260); }
     for (let x = Math.max(-1380, Math.floor(a / 120) * 120); x < Math.min(380, b); x += 120) vline(x, 20, 280, 6, '#33405a');
     for (let i = 0; i < 9; i++) { const x = -1300 + i * 190 + Math.sin(t * .5 + i * 2) * 6; if (Math.abs(x + 60) < 110) continue; fE(x, -150, 13, 15, 'rgba(70,46,30,.4)'); fP([[x - 22, -20], [x - 20, -128, x, -134], [x + 20, -128, x + 22, -20]], 'rgba(70,46,30,.4)'); }
     B(-150, 20, 30, 250, '#fbe6ba'); vline(-62, 20, 250, 4, '#33405a');                                                       // 大门
-    B(-260, 300, 140, 326, late ? '#141a2a' : '#2a3448'); vline(-250, 0, 300, 14, '#2a3448'); vline(116, 0, 300, 14, '#2a3448'); snowRun(-266, 146, 326, 20, 2, late ? '#9aa8c6' : '#e9eef5');
+    B(-260, 300, 140, 326, late ? '#141a2a' : '#2a3448'); text('NAEBA PRINCE HOTEL', -60, -306, 15, late ? '#ffe9bf' : '#e9e4d6', 600, 'center', 3, 'latin'); vline(-250, 0, 300, 14, '#2a3448'); vline(116, 0, 300, 14, '#2a3448'); snowRun(-266, 146, 326, 20, 2, late ? '#9aa8c6' : '#e9eef5');
     snowRun(-1500, -170, 0, 26, 5, late ? '#8a98b8' : '#dfe6f0'); snowRun(50, 2600, 0, 60, 6, late ? '#8a98b8' : '#dfe6f0', 0, .5); snowRun(420, 2600, 40, 120, 9, late ? '#9aa8c6' : '#eef2f7', 0, .4);   // 路边推起来的雪墙
   });
   lit(-60, 150, NB.Z, 260, [255, 206, 140], late ? .34 : .2); gGlow(-60, 640, 260, 60, [255, 206, 140], late ? .3 : .14);
@@ -103,15 +104,25 @@ function iceGuest(t, q) { footShadow(q.x, q.z, 26, .3); stand(q.x, 0, q.z, () =>
 function drawKura(t) {
   const Z = KU.Z, kp = kpAt(t - .8), warm = .92 + .08 * Math.sin(t * 2.1);
   plane(Z, (a, b) => {
-    B(-520, 0, 440, 520, '#c9cac8'); B(-520, 0, 440, 462, '#2b2929'); g.fillStyle = '#211f20'; for (let x = Math.max(-520, Math.floor(a / 17) * 17); x < Math.min(440, b); x += 17) g.fillRect(x, -462, 1.3, 462);
-    B(-520, 462, 440, 468, '#3a3636'); B(-520, 0, 440, 14, '#6d7179');
-    for (const x of [-420, 300]) { B(x, 330, x + 90, 430, '#2b2929'); B(x + 8, 338, x + 82, 422, '#3d3a38'); B(x - 6, 430, x + 96, 438, '#3a3f4a'); }                 // 藏的小窗
-    B(-200, 212, 200, 410, '#1f2f5c'); B(-200, 404, 200, 410, '#16224a'); g.fillStyle = 'rgba(255,255,255,.05)'; for (let x = -200; x < 200; x += 50) g.fillRect(x, -404, 1.5, 192);   // 蓝布
-    B(-104, 0, -90, 212, '#30241e'); B(90, 0, 104, 212, '#30241e'); B(-104, 204, 104, 214, '#30241e');
-    fP([[-520, -520], [440, -520], [-40, -720]], '#c9cac8'); fP([[-540, -512], [-40, -722], [460, -512]], '#2a2c33', 1, 20); fP([[-534, -528], [-40, -736], [454, -528]], '#e9eef5', 1, 16);
-    B(-70, 560, -10, 630, '#2b2929'); B(-524, 504, 444, 520, '#1f1b1a');
-    snowRun(-524, -104, 0, 26, 3, '#e6ecf4', 0, 1.6); snowRun(104, 444, 0, 22, 4, '#e6ecf4', 0, 1.6);
+    // 上半截是鼠灰色的灰泥墙，两扇白框的藏窗；下半截是黑板墙；中间一道短短的瓦庇
+    g.fillStyle = vg(-520, -290, '#4b4d54', '#62646b'); g.fillRect(-520, -520, 960, 230);
+    g.fillStyle = vg(-290, 0, '#232122', '#302d2d'); g.fillRect(-520, -290, 960, 290); for (let x = Math.max(-520, Math.floor(a / 21) * 21); x < Math.min(440, b); x += 21) { g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(x, -290, 1.5, 290); g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(x + 2, -290, 1, 290); }
+    B(-520, 0, 440, 16, '#6d7179');
+    for (const x of [-410, 250]) { B(x - 8, 352, x + 98, 452, '#8d8f95'); B(x, 360, x + 90, 444, '#26272c'); B(x + 43, 360, x + 47, 444, '#3a3b42'); B(x - 14, 452, x + 104, 460, '#3a3f4a'); snowK(x - 16, x + 106, -460, 9, x); }
+    fP([[-520, -520], [440, -520], [-40, -720]], '#56585f'); fP([[-540, -512], [-40, -722], [460, -512]], '#2a2c33', 1, 20); B(-524, 504, 444, 520, '#1f1b1a');
+    roofK(-528, 448, -290, 16, {th: 12, eave: 6, seed: 3});
+    // 左边：从庇上斜拉下来的遮阳暖帘，藏青底一个“酒”字
+    fP([[-432, -284], [-150, -284], [-136, -44], [-418, -44]], '#1f2f5c'); g.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 1; i < 4; i++) fP([[-432 + i * 70.5, -284], [-430 + i * 70.5, -284], [-416 + i * 70.5, -44], [-418 + i * 70.5, -44]], 'rgba(255,255,255,.07)');
+    fP([[-418, -44], [-136, -44], [-136, -36], [-418, -36]], '#16224a'); text('酒', -284, -128, 104, '#e6e2d6', 700, 'center');
+    // 门：门框，上面一块木匾；两边各一只提灯
+    B(-104, 0, -90, 214, '#30241e'); B(90, 0, 104, 214, '#30241e'); B(-104, 204, 104, 214, '#30241e'); g.fillStyle = vg(-280, -222, '#4a3a2a', '#5e4a34'); g.fillRect(-96, -280, 192, 58); B(-96, 222, 96, 226, '#2a2018'); B(-96, 276, 96, 280, '#2a2018');
+    for (const x of [-124, 124]) { fP([[x, -226], [x, -206]], '#1c1612', 1, 1.6); fE(x, -178, 15, 24, '#efe3c6'); fR(x - 8, -204, 16, 4, '#1c1612'); fR(x - 7, -156, 14, 4, '#1c1612'); }
+    // 右边：摆着酒瓶的橱窗
+    B(150, 56, 404, 204, '#2a2018'); g.fillStyle = vg(-198, -62, '#f3d9a0', '#e2bd7c'); g.fillRect(158, -198, 238, 136); for (let i = 0; i < 9; i++) { const x = 172 + i * 25, c = ['#2f4a34', '#4a3220', '#2f4a34', '#27405a', '#5a4a20'][i % 5], h = 58 + (i % 3) * 8; fR(x, -64 - h, 13, h, c); fR(x + 4, -64 - h - 16, 5, 17, c); fR(x + 1.5, -64 - h * .62, 10, 16, 'rgba(240,232,210,.9)'); } B(158, 62, 396, 66, '#5a4632'); B(275, 62, 279, 198, '#2a2018');
+    snowK(148, 406, -204, 8, 5); driftK(-520, -110, 0, 26, 3); driftK(110, 440, 0, 22, 4);
   });
+  for (const x of [-124, 124]) lit(x, 178, Z, 70, [255, 220, 160], .4);
+  lit(277, 130, Z, 170, [255, 210, 150], .22);
   hole(-90, 90, 0, 204, Z, () => {
     plane(840, () => { const q = g.createLinearGradient(0, -260, 0, 0); q.addColorStop(0, '#2a1d14'); q.addColorStop(1, '#5a3f28'); g.fillStyle = q; g.fillRect(-400, -260, 800, 260);
       for (let r = 0; r < 3; r++) { fR(-240, -70 - r * 52, 480, 3.5, '#24160f'); for (let i = 0; i < 20; i++) { const x = -232 + i * 23.5, y = -70 - r * 52, c = ['#3d5a3a', '#5a3a22', '#2f4a6a', '#3d5a3a', '#e8e2d2'][(i * 3 + r) % 5]; fR(x, y - 34, 11, 34, c); fR(x + 3.4, y - 45, 4.2, 12, c); fR(x + 1, y - 24, 9, 11, '#efe6d0'); } } });
@@ -138,20 +149,24 @@ function drawBandai(t) {
   const Z = BD.Z;
   plane(1000, (a, b) => { B(-420, 0, 330, 2900, '#3a3148'); for (let y = 640; y < 2900; y += 96) for (let x = -400; x < 310; x += 58) { const r = rnd(Math.round(x / 58), Math.round(y / 96) + 7); B(x, y, x + 42, y + 58, r < .5 ? '#f0cc8c' : '#2a2438'); } });
   plane(Z, (a, b) => {
-    B(-520, 0, 440, 560, '#57292c'); g.fillStyle = vg(-560, -270, 'rgba(20,8,10,.35)', 'rgba(20,8,10,0)'); g.fillRect(-520, -560, 960, 290); g.fillStyle = 'rgba(0,0,0,.12)'; for (let x = Math.max(-520, Math.floor(a / 120) * 120); x < Math.min(440, b); x += 120) g.fillRect(x, -560, 1.6, 290);
-    B(-520, 0, 440, 24, '#55585f');
-    for (const [x0, x1, kind] of [[-490, -300, 0], [-270, -80, 1], [170, 380, 2]]) {                                            // 橱窗
-      B(x0, 30, x1, 232, '#f6ead0'); { const q = g.createLinearGradient(0, -232, 0, -30); q.addColorStop(0, 'rgba(255,255,255,.3)'); q.addColorStop(1, 'rgba(210,150,90,.25)'); g.fillStyle = q; g.fillRect(x0, -232, x1 - x0, 202); }
-      const cx = (x0 + x1) / 2;
-      if (kind !== 1) for (const dx of [-48, 40]) { g.save(); g.translate(cx + dx, -30); fP([[-20, 0], [-22, -88, -15, -132], [15, -132], [22, -88, 20, 0]], kind ? '#b8443a' : '#3d5a78'); fC(0, -146, 10, '#e6d6c2'); fR(-2.5, -138, 5, 8, '#e6d6c2'); fR(-14, -134, 28, 9, kind ? '#e9dfc6' : '#c9a23c'); g.restore(); }
-      else for (let i = 0; i < 5; i++) { const w = 30 - i * 3; fR(cx - 60 + i * 28 - w / 2, -30 - 26 - (i % 2) * 22, w, 26 + (i % 2) * 22, ['#c8402c', '#e9dfc6', '#3d5a78', '#c9a23c', '#7fae8e'][i]); fR(cx - 60 + i * 28 - 1.5, -30 - 26 - (i % 2) * 22, 3, 26 + (i % 2) * 22, '#f6f1e4'); }
-      B(x0 - 5, 24, x1 + 5, 30, '#2a1c1e'); B(x0 - 5, 232, x1 + 5, 238, '#2a1c1e'); vline(x0 - 5, 24, 238, 5, '#2a1c1e'); vline(x1, 24, 238, 5, '#2a1c1e'); }
-    B(-50, 24, 140, 236, '#fbe9c2'); for (const x of [-50, 43, 136]) vline(x, 24, 236, 4, '#2a1c1e');                                                                   // 大门
-    for (let i = 0; i < 3; i++) { const x = -20 + i * 54 + Math.sin(t * .6 + i * 2.2) * 5; fE(x, -150, 12, 14, 'rgba(80,50,40,.4)'); fP([[x - 20, -24], [x - 19, -130, x, -136], [x + 19, -130, x + 20, -24]], 'rgba(80,50,40,.4)'); }
-    B(-530, 250, 450, 270, '#2a1c1e'); snowRun(-534, 454, 268, 18, 6, '#d5dcea', 0, .5);
+    // 红砖色的老百货店：石头墙脚，一根根壁柱，拱顶的橱窗，檐下一排灯
+    g.fillStyle = vg(-560, 0, '#431e22', '#62302f'); g.fillRect(-520, -560, 960, 560); B(-520, 0, 440, 30, '#6a6560'); B(-520, 28, 440, 32, '#4a4642');
+    for (const x of [-520, -286, -66, 150, 394]) { g.fillStyle = vg(-560, -30, '#52262a', '#6f3936'); g.fillRect(x, -560, 30, 530); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 30, -560, 4, 530); }
+    for (const cx of [-388, -170, 56, 286]) { g.fillStyle = '#2e1418'; g.beginPath(); g.moveTo(cx - 44, -330); g.lineTo(cx - 44, -470); g.ellipse(cx, -470, 44, 44, 0, Math.PI, TAU); g.lineTo(cx + 44, -330); g.closePath(); g.fill(); fR(cx - 1.5, -512, 3, 182, '#52262a'); fR(cx - 44, -424, 88, 3, '#52262a'); fR(cx - 50, -330, 100, 6, '#7a4a44'); }
+    const arch = (x0, x1, kind) => { const cx = (x0 + x1) / 2, rw = (x1 - x0) / 2, path = () => { g.beginPath(); g.moveTo(x0, -34); g.lineTo(x0, -186); g.ellipse(cx, -186, rw, 44, 0, Math.PI, TAU); g.lineTo(x1, -34); g.closePath(); };
+      g.fillStyle = '#24100f'; g.save(); g.translate(0, 0); g.beginPath(); g.moveTo(x0 - 7, -30); g.lineTo(x0 - 7, -186); g.ellipse(cx, -186, rw + 7, 51, 0, Math.PI, TAU); g.lineTo(x1 + 7, -30); g.closePath(); g.fill(); g.restore();
+      path(); g.fillStyle = vg(-232, -34, '#fff1d2', '#f0d6a8'); g.fill(); g.save(); path(); g.clip();
+      if (kind === 0 || kind === 2) for (const dx of [-46, 40]) { g.save(); g.translate(cx + dx, -34); fP([[-20, 0], [-22, -88, -15, -132], [15, -132], [22, -88, 20, 0]], kind ? '#b8443a' : '#3d5a78'); fC(0, -146, 10, '#e6d6c2'); fR(-2.5, -138, 5, 8, '#e6d6c2'); fR(-14, -134, 28, 9, kind ? '#e9dfc6' : '#c9a23c'); g.restore(); }
+      if (kind === 1) for (let i = 0; i < 5; i++) { const w = 30 - i * 3; fR(cx - 60 + i * 28 - w / 2, -34 - 26 - (i % 2) * 22, w, 26 + (i % 2) * 22, ['#c8402c', '#e9dfc6', '#3d5a78', '#c9a23c', '#7fae8e'][i]); fR(cx - 60 + i * 28 - 1.5, -34 - 26 - (i % 2) * 22, 3, 26 + (i % 2) * 22, '#f6f1e4'); }
+      if (kind === 3) for (let i = 0; i < 3; i++) { const x = cx - 54 + i * 54 + Math.sin(t * .6 + i * 2.2) * 5; fE(x, -150, 12, 14, 'rgba(80,50,40,.4)'); fP([[x - 20, -30], [x - 19, -130, x, -136], [x + 19, -130, x + 20, -30]], 'rgba(80,50,40,.4)'); }
+      g.fillStyle = 'rgba(120,70,30,.18)'; g.fillRect(x0, -232, x1 - x0, 70); fR(cx - 1.5, -232, 3, 198, '#24100f'); g.restore(); };
+    arch(-482, -294, 0); arch(-258, -78, 1); arch(-34, 142, 3); arch(188, 384, 2);
+    // 大门上的雨棚：红白相间的布，下沿是一排小圆弧
+    for (let i = 0; i < 10; i++) { const x = -44 + i * 19.6; fP([[x, -262], [x + 19.6, -262], [x + 19.6, -238], [x + 9.8, -230, x, -238]], i % 2 ? '#efe6d2' : '#a8322c'); }
+    B(-530, 250, 450, 268, '#2a1c1e'); snowK(-534, 454, -268, 18, 6);
     for (let i = 0; i < 40; i++) { const x = -516 + i * 24.4, on = clamp((t - BD.tOn - i * .045) / .18); fC(x, -244, 3.2, on > 0 ? '#ffe9b0' : '#5a4a44'); }
-    B(400, 290, 432, 520, '#2a1c1e'); B(404, 294, 428, 516, '#e9dfc6');
-    B(-524, 546, 444, 560, '#1f1b1a'); snowRun(-524, 444, 0, 10, 8, '#cfd8e6');
+    B(400, 300, 432, 520, '#2a1c1e'); B(404, 304, 428, 516, '#e9dfc6');
+    B(-524, 546, 444, 560, '#1f1b1a'); driftK(-520, -300, 0, 18, 8); driftK(200, 440, 0, 16, 9);
   });
   g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 40; i += 2) { const on = clamp((t - BD.tOn - i * .045) / .18); if (on > 0) glowAt([255, 220, 150], .32 * on, SX(-516 + i * 24.4, Z), SY(244, Z), 26 * kZ(Z)); } g.globalCompositeOperation = 'source-over';
   for (const [x, r] of [[-395, 120], [-175, 120], [45, 110], [275, 120]]) gGlow(x, 480, r, 44, [255, 214, 150], .22);

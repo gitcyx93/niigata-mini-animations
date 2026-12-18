@@ -70,7 +70,7 @@ function drawIzakaya(t) {
     B(-326, 82, -116, 194, '#f0c684'); { const q = g.createLinearGradient(0, -194, 0, -82); q.addColorStop(0, 'rgba(120,60,20,.35)'); q.addColorStop(1, 'rgba(255,240,210,.25)'); g.fillStyle = q; g.fillRect(-326, -194, 210, 112); }
     for (let i = 0; i < 4; i++) { const x = -296 + i * 50 + Math.sin(t * .7 + i * 2) * 3, hh = 124 + (i % 2) * 9; fE(x, -hh, 12, 14, 'rgba(70,40,20,.42)'); fP([[x - 24, -82], [x - 22, -hh + 18, x, -hh + 14], [x + 22, -hh + 18, x + 24, -82]], 'rgba(70,40,20,.42)'); }
     g.fillStyle = '#2c1f17'; for (let x = -326; x <= -118; x += 13) g.fillRect(x, -194, 2.6, 112); B(-332, 76, -110, 84, '#2c1f17'); B(-332, 192, -110, 200, '#2c1f17'); B(-326, 136, -116, 139, '#2c1f17');
-    snowRun(-330, -112, 84, 7, 6, IC.snow);
+    snowRun(-330, -112, 84, 7, 6, IC.snow); for (let i = 0; i < 3; i++) redLantern(t, -292 + i * 70, 258, .62, i + 2);
     // 门框、门上的横板、庇
     B(dx0 - 12, 0, dx0, 212, IC.woodD); B(dx1, 0, dx1 + 12, 212, IC.woodD); B(dx0 - 12, dh, dx1 + 12, 214, IC.woodD);
     B(-366, 262, 366, 276, '#16110e'); B(-372, 276, 372, 293, '#2a2d37'); snowRun(-378, 378, 284, 24, 4, IC.snowSh); snowRun(-378, 378, 288, 22, 4, IC.snow);
@@ -85,7 +85,7 @@ function drawIzakaya(t) {
     B(-300, 372, -190, 462, '#2c2a26'); B(150, 372, 260, 462, '#33302a'); B(-246, 372, -243, 462, IC.wall); B(204, 372, 207, 462, IC.wall);
     snowRun(-2000, -366, 0, 12, 12, IC.snowSh); snowRun(110, 2400, 0, 10, 13, IC.snowSh);
   });
-  lit(-220, 140, Z, 200, IC.warm, .3 * warm); lit(236, 150, Z, 110, IC.warm, .16);
+  lit(-220, 140, Z, 200, IC.warm, .3 * warm); lit(236, 150, Z, 110, IC.warm, .16); for (let i = 0; i < 3; i++) lit(-292 + i * 70, 236, Z, 46, [255, 130, 76], .4 * warm);
   // 门洞里
   hole(dx0, dx1, 0, dh, Z, () => { o = izaInside(t, u); });
   // 门口漏到地上的光
