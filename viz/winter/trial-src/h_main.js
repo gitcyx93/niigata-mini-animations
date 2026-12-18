@@ -141,9 +141,9 @@ function drawActors(t) {
     stand(busXn(t), 0, NB.busZ, () => busFig(t, {lit: 1, seats: 9 - Math.floor(clamp((t - (DK[6] - 3.0)) / .2, 0, 9))})); } });
 }
 // ---- 字：公司传单原话的简体中文译文（和第 3 版同一份）。字后面不垫暗带、不加字影 ----
-// 片名：四个字，按系列原来的大小画（不再把八个字挤成一行）。片名是 agent 暂拟的，等主人定。
+// 片名：四个字，按系列原来的大小画。第 13 版第 4 轮主人让「新潟一日」改掉，现用「下山进城」（agent 起的，等主人定）。
 // 字不加投影：系列公用的那层投影在这里换成一张空的；字靠自己的明暗和上面的积雪立住。
-const HEADER = {title: '新潟一日', place: '苗场出发 · 品味清酒、历史风情与当地美食', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
+const HEADER = {title: '下山进城', place: '苗场出发 · 品味清酒、历史风情与当地美食', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
 let titleCap = null;
 function drawTourTitle(t) {
   if (!titleLayers.shadow) { const c = document.createElement('canvas'); c.width = 860; c.height = 300; titleLayers.shadow = c; }
@@ -154,9 +154,9 @@ function drawTourTitle(t) {
 // [钟点, 地方, 做什么（一到两行）]
 const CARDS = [
   ['9:00', '苗场王子酒店', ['坐巴士出发，去新潟市']],
-  ['11:50 – 13:25', '古町「割烹 螢」', ['日式午餐，然后看古町艺伎专场', '舞蹈、三味线、座敷游戏']],
+  ['11:50 – 13:25', '古町「割烹 螢」', ['日式午餐，古町艺伎专场', '舞蹈、三味线、座敷游戏']],
   ['13:30 – 14:30', '旧斋藤家别邸', ['1918 年新潟富商的宅邸', '看庭园，喝抹茶、吃和果子']],
-  ['14:50 – 16:20', '今代司酒造', ['酒藏导览、清酒试饮', '还有清酒冰淇淋']],
+  ['14:50 – 16:20', '今代司酒造', ['导览、试饮、清酒冰淇淋']],
   ['16:30 – 18:20', '新潟伊势丹、万代', ['自由活动', '符合条件的店铺可免税']],
   ['18:30 – 20:00', '当地居酒屋', ['当季海鲜、乡土菜、越光米', '配本地酒']],
   ['20:00 – 23:00', '送回苗场王子酒店', ['英语导游全程随行']],
@@ -209,132 +209,48 @@ function drawMatcha(t) {                  // 一碗抹茶，茶筅在碗里来�
   if (!on) steam(t, 56, 66, 3, 2);
 }
 
-// ---- 卡片的三种做法（第 13 版第 3 轮，做来对比）：CARD_VARIANT = 'a' 干脆、'b' 纸片、'c' 车票；不设就是第 2 轮的毛玻璃淡入 ----
-const VAR = typeof CARD_VARIANT === 'string' ? CARD_VARIANT : '0';
+// ---- 卡片：车票（第 13 版第 4 轮定下来）。只显示到字读得完就收，不一直挂着 ----
 const easeIn2 = x => clamp(x) * clamp(x), easeBack = x => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-const PAL = {glass: {time: TYPE.gold, name: '#f6f8fc', line: 'rgba(232,239,249,.9)', rule: 'rgba(214,226,246,.3)', price: TYPE.gold},
-  paper: {time: '#c0392b', name: '#1b2030', line: '#454b5a', rule: 'rgba(27,32,48,.22)', price: '#b23a26'}};
-// 字：钟点（可不画）、地方名、做什么、价格。rv(j) 给每一行的出场 [透明度, 下沉]：j = 1 钟点、2 地方名、3… 做什么、9 价格
-function textBlock(i, tx, y0, w, pal, withTime, rv = () => [1, 0]) {
-  const [tm, name, lines] = CARDS[i], C = CARD; let yy = y0, r;
-  const put = (j, fn) => { r = rv(j); if (r[0] <= 0) return; g.save(); g.globalAlpha *= r[0]; g.translate(0, r[1]); fn(); g.restore(); };
-  if (withTime) { yy += C.time * .78; put(1, () => text(tm, tx, yy, C.time, pal.time, 500, 'left', 1, 'latin')); yy += 28; }
-  yy += C.name * .86; put(2, () => text(name, tx, yy, C.name, pal.name, 600, 'left', 2)); yy += 22;
-  lines.forEach((q, k) => { yy += C.gap; const y1 = yy - 10; put(3 + k, () => text(q, tx, y1, C.line, pal.line, 400, 'left', 1.5)); });
-  if (i === 6) { const fy = yy + 46; put(9, () => { g.fillStyle = pal.rule; g.fillRect(tx, fy - 30, w, 1.5);
-    const w1 = text('每位 ', tx, fy + 26, 40, pal.name, 400, 'left', 2), w2 = text('28,000', tx + w1 + 4, fy + 28, 50, pal.price, 500, 'left', 1, 'latin'); text(' 日元（含税）', tx + w1 + w2 + 10, fy + 26, 40, pal.name, 400, 'left', 2); }); }
-}
-const textH = (i, withTime) => (withTime ? CARD.time * .78 + 28 : 0) + CARD.name * .86 + 22 + CARDS[i][2].length * CARD.gap - 10 + (i === 6 ? 96 : 0);
-const textW = withTime => Math.max(...CARDS.map(([tm, nm, ls]) => Math.max(withTime ? measure(tm, CARD.time, 500, 1, 'latin') : 0, measure(nm, CARD.name, 600, 2), ...ls.map(q => measure(q, CARD.line, 400, 1.5)))));
-// 毛玻璃底：卡片底下那块画面缩到 1/12 再放大（模糊），再压暗。x、y 是画面上的绝对位置
-let cardBuf = null;
-function glassBg(x, y, w, h, r) {
-  const M = 24, bw = Math.ceil(w) + M * 2, bh = Math.ceil(h) + M * 2, sw = Math.ceil(bw / 12), sh = Math.ceil(bh / 12);
-  if (!cardBuf) cardBuf = document.createElement('canvas'); if (cardBuf.width !== sw || cardBuf.height !== sh) { cardBuf.width = sw; cardBuf.height = sh; }
-  const bc = cardBuf.getContext('2d'); bc.clearRect(0, 0, sw, sh); bc.imageSmoothingQuality = 'high'; bc.drawImage(cv, x - M, y - M, bw, bh, 0, 0, sw, sh);
-  roundRect(x, y, w, h, r); g.save(); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(cardBuf, x - M, y - M, bw, bh);
-  g.fillStyle = 'rgba(12,16,30,.8)'; g.fillRect(x, y, w, h); g.restore();
-  roundRect(x + .5, y + .5, w - 1, h - 1, r); g.strokeStyle = 'rgba(214,226,246,.16)'; g.lineWidth = 1.5; g.stroke();
-}
-// 毛玻璃卡片（第 2 轮和 A 版共用）。dx 是左右的偏移；rv 控制每一行字和小动画的出场（j = 0 是小动画）
-function glassCard(t, i, dx, dy, rv) {
-  const C = CARD, vg = VIGNETTE[i];
-  if (!C.w) C.w = textW(true) + C.pad * 2 + C.img + C.ig;
-  const w = C.w, body = textH(i, true) - (i === 6 ? 96 : 0), h = C.pad * 2 + Math.max(body, vg ? C.img : 0) + (i === 6 ? 96 : 0), x = C.x + dx, y = C.bottom - h + dy;
-  CARD.last = [x, y, w, h];
-  glassBg(x, y, w, h, C.r);
-  let tx = x + C.pad;
-  if (vg) { const r = rv(0); if (r[0] > 0) { const cx = x + C.pad + C.img / 2, cy = y + C.pad + (body - C.img) / 2 * (body > C.img) + C.img / 2; g.save(); g.globalAlpha *= r[0]; g.translate(cx, cy); g.scale(r[2] || 1, r[2] || 1); g.translate(-C.img / 2, -C.img / 2); VG_DARK = 0; vg(t); g.restore(); } tx += C.img + C.ig; }
-  textBlock(i, tx, y + C.pad, w - (tx - x) - C.pad, PAL.glass, true, rv);
-}
-// 第 2 轮：淡入、浮起 26 像素
-function drawCard(t, s, card, i) {
-  if (!s) return; const a = s.out * clamp(s.age / .45); if (a <= 0) return;
-  g.save(); g.globalAlpha = a; glassCard(t, i, 0, 26 * (1 - s.p), () => [1, 0]); g.restore();
-}
-// 现在是第几张卡、换上来多久了
-function cardNow(t) { let k = -1; for (let i = 0; i < 7; i++) if (t >= CARD_ON[i]) k = i; return k < 0 ? null : {k, age: t - CARD_ON[k], end: t - (T - .9)}; }
-
-// A 干脆：旧卡往左一抽就没了；新卡从左边甩进来，回弹一下停住；字一行一行跳上来，小动画最后「蹦」出来
-function cardsA(t) {
-  const c = cardNow(t); if (!c) return; const C = CARD, far = -(C.w || 900) - 160;
-  if (c.k > 0 && c.age < .2) glassCard(t, c.k - 1, far * easeIn2(c.age / .2), 0, () => [1, 0, 1]);
-  const p = clamp((c.age - .08) / .36); if (p <= 0) return;
-  const out = c.end > 0 ? far * easeIn2(c.end / .3) : 0;
-  glassCard(t, c.k, far * (1 - easeBack(p)) + out, 0, j => { const q = clamp((c.age - .14 - (j === 0 ? .22 : (j === 9 ? 5 : j) * .04)) / .14); return [q, 18 * (1 - easeOut(q)), j === 0 ? easeBack(q) : 1]; });
-}
-
-// B 纸片：一张纸从上面落到画面上（越近越大、影子越远），落地后晃两下停稳；钟点是一枚红色印章，纸停稳后「啪」地盖上去
-const REST = [-1.8, 1.3, -1.1, 1.7, -1.4, 1.0, -.6];
-function paperCard(t, i, x, y, w, h, rot, sc, lift, stamp) {
-  const C = CARD, vg = VIGNETTE[i];
-  g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(rot * Math.PI / 180); g.scale(sc, sc); g.translate(-w / 2, -h / 2);
-  g.save(); g.shadowColor = 'rgba(4,6,14,.5)'; g.shadowBlur = 14 + 40 * lift; g.shadowOffsetY = 6 + 60 * lift; g.shadowOffsetX = 3 + 20 * lift;
-  g.fillStyle = '#f2ece0'; roundRect(0, 0, w, h, 6); g.fill(); g.restore();
-  const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(160,140,110,.14)'); g.fillStyle = q; roundRect(0, 0, w, h, 6); g.fill();
-  g.fillStyle = 'rgba(120,100,70,.16)'; for (let n = 0; n < 70; n++) g.fillRect(rnd(n, i * 7 + 1) * w, rnd(n, i * 7 + 2) * h, 1 + rnd(n, 3) * 5, 1);        // 纸里的纤维
-  let tx = C.pad;
-  if (vg) { g.save(); g.translate(C.pad, C.pad + 6); VG_DARK = 1; vg(t); VG_DARK = 0; g.restore(); tx += C.img + C.ig; }
-  // 印章：红色细框、字略斜，盖下去时从大到正好，墨色先浓后稳
-  const [tm] = CARDS[i];
-  if (stamp > 0) { const sw2 = measure(tm, 40, 600, 1, 'latin') + 32, s2 = 1.6 - .6 * easeOut(stamp);
-    g.save(); g.translate(tx + sw2 / 2, C.pad + 28); g.rotate(-.06 + .02 * (i % 2)); g.scale(s2, s2); g.globalAlpha *= clamp(stamp * 2.5) * .92;
-    g.strokeStyle = PAL.paper.time; g.lineWidth = 3; roundRect(-sw2 / 2, -28, sw2, 56, 6); g.stroke(); text(tm, -sw2 / 2 + 16, 15, 40, PAL.paper.time, 600, 'left', 1, 'latin'); g.restore(); }
-  textBlock(i, tx, C.pad + 76, w - tx - C.pad, PAL.paper, false);
-  g.restore();
-}
-function cardsB(t) {
-  const c = cardNow(t); if (!c) return; const C = CARD;
-  if (!C.wp) C.wp = textW(true) + C.pad * 2 + C.img + C.ig;
-  const size = i => { const h = C.pad * 2 + Math.max(76 + textH(i, false), VIGNETTE[i] ? C.img + 12 : 0); return [C.wp, h]; };
-  const pose = (i, age) => {          // 落下 .3 秒，落地后弹两下
-    const [w, h] = size(i), x = C.x, y = C.bottom - h, sgn = i % 2 ? 1 : -1;
-    if (age < .3) { const f = age / .3; return {x: x - 60 * sgn * (1 - f), y: y - 260 * (1 - f * f), rot: REST[i] + 10 * sgn * (1 - f), sc: 1 + .16 * (1 - f * f), lift: 1 - f * f, a: clamp(age / .08), w, h}; }
-    const u = age - .3; return {x, y: y - 10 * Math.exp(-9 * u) * Math.abs(Math.sin(15 * u)), rot: REST[i] + 2.4 * sgn * Math.exp(-7 * u) * Math.sin(17 * u), sc: 1, lift: .04 * Math.exp(-9 * u), a: 1, w, h};
-  };
-  if (c.k > 0 && c.age < .8) { const o = pose(c.k - 1, 9), fa = 1 - clamp((c.age - .45) / .3); if (fa > 0) { g.save(); g.globalAlpha = fa; paperCard(t, c.k - 1, o.x, o.y + 20 * (1 - fa), o.w, o.h, o.rot, 1, 0, 1); g.restore(); } }
-  const p = pose(c.k, c.age); let {x, y, rot, a} = p;
-  if (c.end > 0) { const e = easeIn2(c.end / .4); y -= 300 * e; rot += 8 * e; a *= 1 - e; }
-  g.save(); g.globalAlpha = a; paperCard(t, c.k, x, y, p.w, p.h, rot, p.sc, p.lift, clamp((c.age - .55) / .14)); g.restore();
-  CARD.last = [x, y, p.w, p.h];
-}
-
+const PAL = {name: '#1b2030', line: '#454b5a', rule: 'rgba(27,32,48,.22)', price: '#b23a26'};
 // C 车票：左边票根写钟点（和小动画），右边写地方和做什么。换站时像翻牌：旧票往中间一折，新票翻出来、弹一下；票根上打一个孔，掉出一粒纸屑
 function ticketPath(w, h, sx, r = 13, cr = 10) {
   g.beginPath(); g.moveTo(cr, 0); g.lineTo(sx - r, 0); g.arc(sx, 0, r, Math.PI, 0, true); g.lineTo(w - cr, 0); g.arcTo(w, 0, w, cr, cr); g.lineTo(w, h - cr); g.arcTo(w, h, w - cr, h, cr);
   g.lineTo(sx + r, h); g.arc(sx, h, r, 0, Math.PI, true); g.lineTo(cr, h); g.arcTo(0, h, 0, h - cr, cr); g.lineTo(0, cr); g.arcTo(0, 0, cr, 0, cr); g.closePath();
 }
-const SW = 216;
-function ticketSize(i) { const C = CARD; if (!C.wt) C.wt = SW + textW(false) + C.pad * 2; const stubH = (VIGNETTE[i] ? C.img + 8 : 0) + 104; return [C.wt, C.pad * 2 + Math.max(stubH, textH(i, false))]; }
+// 车票的尺寸：要矮（250 像素以内），才能整张落在路面和倒影上、不碰到人和门。小动画放在右边，缩到八成
+const TK = {pad: 28, name: 54, line: 36, gap: 48, SW: 196, vg: .8, bottom: 1620};
+const textH = i => TK.name * .86 + 18 + CARDS[i][2].length * TK.gap - 10 + (i === 6 ? 80 : 0);
+const textW = () => Math.max(...CARDS.map(([, nm, ls]) => Math.max(measure(nm, TK.name, 600, 2), ...ls.map(q => measure(q, TK.line, 400, 1.5)))));
+function ticketSize(i) { if (!TK.w) TK.w = TK.SW + TK.pad + textW() + 24 + 172 * TK.vg + TK.pad; return [TK.w, TK.pad * 2 + Math.max(98, textH(i), VIGNETTE[i] ? 150 * TK.vg : 0)]; }
 function ticket(t, i, x, y, sy, punch) {
-  const C = CARD, [w, h] = ticketSize(i), vg = VIGNETTE[i], [tm] = CARDS[i], [t0, t1] = tm.split(' – ');
+  const SW = TK.SW, [w, h] = ticketSize(i), vg = VIGNETTE[i], [tm, name, lines] = CARDS[i], [t0, t1] = tm.split(' – ');
   g.save(); g.translate(x, y + h / 2); g.scale(1, sy); g.translate(0, -h / 2);
-  g.save(); g.shadowColor = 'rgba(4,6,14,.5)'; g.shadowBlur = 18; g.shadowOffsetY = 8; g.fillStyle = '#efe7d6'; ticketPath(w, h, SW); g.fill(); g.restore();
+  g.save(); g.shadowColor = 'rgba(4,6,14,.5)'; g.shadowBlur = 16; g.shadowOffsetY = 7; g.fillStyle = '#efe7d6'; ticketPath(w, h, SW); g.fill(); g.restore();
   g.save(); ticketPath(w, h, SW); g.clip(); g.fillStyle = '#e3d6bc'; g.fillRect(0, 0, SW, h);
-  g.fillStyle = 'rgba(120,100,70,.14)'; for (let n = 0; n < 60; n++) g.fillRect(rnd(n, i * 5 + 1) * w, rnd(n, i * 5 + 2) * h, 1 + rnd(n, 4) * 5, 1);
+  g.fillStyle = 'rgba(120,100,70,.14)'; for (let n = 0; n < 50; n++) g.fillRect(rnd(n, i * 5 + 1) * w, rnd(n, i * 5 + 2) * h, 1 + rnd(n, 4) * 5, 1);
   if (sy < 1) { g.fillStyle = `rgba(20,24,36,${(.5 * (1 - sy)).toFixed(3)})`; g.fillRect(0, 0, w, h); }        // 折过去时变暗
   g.restore();
-  g.fillStyle = 'rgba(90,80,60,.5)'; for (let yy = 22; yy < h - 18; yy += 14) g.fillRect(SW - 1, yy, 2, 7);              // 齿孔线
-  let sy0 = C.pad;
-  if (vg) { g.save(); g.translate((SW - C.img) / 2, sy0 - 6); VG_DARK = 1; vg(t); VG_DARK = 0; g.restore(); sy0 += C.img + 8; } else sy0 = (h - 104) / 2;
-  text(t0, SW / 2, sy0 + 44, 50, '#1b2030', 600, 'center', 0, 'latin');
-  if (t1) text('至 ' + t1, SW / 2, sy0 + 92, 30, '#5a5f6c', 400, 'center', 1);
-  else text('出发', SW / 2, sy0 + 92, 30, '#5a5f6c', 400, 'center', 2);
-  textBlock(i, SW + C.pad, C.pad, w - SW - C.pad * 2, PAL.paper, false);
-  if (punch > 0) { const px = SW - 34, py = 30; g.fillStyle = 'rgba(14,16,26,.9)'; g.beginPath(); g.arc(px, py, 9 * easeBack(clamp(punch * 3)), 0, TAU); g.fill();
-    if (punch < 1) { const f = punch; g.fillStyle = '#e3d6bc'; g.beginPath(); g.arc(px + 14 * f, py + 120 * f * f, 8, 0, TAU); g.fill(); } }       // 打下来的那粒纸屑往下掉
+  g.fillStyle = 'rgba(90,80,60,.5)'; for (let yy = 20; yy < h - 16; yy += 13) g.fillRect(SW - 1, yy, 2, 6);              // 齿孔线
+  const cy = h / 2;                                                                                                 // 票根：钟点
+  text(t0, SW / 2, cy + 8, 48, '#1b2030', 600, 'center', 0, 'latin');
+  text(t1 ? '至 ' + t1 : '出发', SW / 2, cy + 48, 28, '#5a5f6c', 400, 'center', t1 ? 1 : 2);
+  const tx = SW + TK.pad; let yy = (h - textH(i)) / 2 + TK.name * .86;                                             // 地方、做什么
+  text(name, tx, yy, TK.name, PAL.name, 600, 'left', 2); yy += 18;
+  lines.forEach(q => { yy += TK.gap; text(q, tx, yy - 10, TK.line, PAL.line, 400, 'left', 1.5); });
+  if (i === 6) { const fy = yy + 40, rw = w - tx - TK.pad; g.fillStyle = PAL.rule; g.fillRect(tx, fy - 26, rw, 1.5);
+    const w1 = text('每位 ', tx, fy + 20, 36, PAL.name, 400, 'left', 2), w2 = text('28,000', tx + w1 + 4, fy + 22, 46, PAL.price, 500, 'left', 1, 'latin'); text(' 日元（含税）', tx + w1 + w2 + 8, fy + 20, 36, PAL.name, 400, 'left', 2); }
+  if (vg) { const s2 = TK.vg; g.save(); g.translate(w - TK.pad - 172 * s2, (h - 150 * s2) / 2 - 14 * s2); g.scale(s2, s2); VG_DARK = 1; vg(t); VG_DARK = 0; g.restore(); }
+  if (punch > 0) { const px = SW - 30, py = 24; g.fillStyle = 'rgba(14,16,26,.9)'; g.beginPath(); g.arc(px, py, 8 * easeBack(clamp(punch * 3)), 0, TAU); g.fill();
+    if (punch < 1) { const f = punch; g.fillStyle = '#e3d6bc'; g.beginPath(); g.arc(px + 14 * f, py + 120 * f * f, 7, 0, TAU); g.fill(); } }       // 打下来的那粒纸屑往下掉
   g.restore();
 }
+// 出来：从下面升上来 60 像素、像翻牌一样展开、弹一下；收：往中线折起来（.2 秒）
 function cardsC(t) {
-  const c = cardNow(t); if (!c) return; const C = CARD;
-  const at = i => { const [w, h] = ticketSize(i); return [C.x, C.bottom - h, w, h]; };
-  if (c.k > 0 && c.age < .14) { const [x, y] = at(c.k - 1); ticket(t, c.k - 1, x, y, 1 - easeIn2(c.age / .14), 0); return; }
-  const first = c.k === 0, u = c.age - (first ? 0 : .14); let [x, y, w, h] = at(c.k), sy = easeBack(clamp(u / .34));
-  if (first) y += 120 * (1 - easeOut(u / .4));
-  if (c.end > 0) sy *= 1 - easeIn2(c.end / .25);
-  if (sy <= 0) return;
-  ticket(t, c.k, x, y, sy, clamp((u - .45) / .6));
-  CARD.last = [x, y, w, h];
+  const C = CARD;
+  for (let i = 0; i < 7; i++) { const [a, b] = TICKET_WIN[i]; if (t < a || t > b) continue;
+    const u = t - a, e = b - t, [w, h] = ticketSize(i), x = C.x, y = TK.bottom - h + 60 * (1 - easeOut(u / .4));
+    const sy = easeBack(clamp(u / .34)) * (1 - easeIn2(1 - clamp(e / .2))); if (sy <= 0) continue;
+    ticket(t, i, x, y, sy, clamp((u - .45) / .6)); CARD.last = [x, y, w, h]; }
 }
 const HEADLINES = [[['滑雪之外 发现', 0], ['新潟', 1]], [['古町艺伎', 1], ['的专场表演', 0]], [['旧斋藤家别邸', 1]], [['今代司酒造', 1]], [['万代城', 1], ['自由活动', 0]], [['当地的', 0], ['居酒屋', 1]], null];
 const HL = {size: 72, weight: 400, sp: 8, y: 1440};
@@ -349,13 +265,15 @@ function priceTag(s) {
     text(' 日元', 104 + w1 + w2 + 12, 1440, 50, TYPE.text, 300, 'left', 4); text('含税', 104, 1500, 34, 'rgba(232,239,249,.78)', 400, 'left', 4); });
 }
 const win = (u, a, b) => u < a || u > b ? 0 : {p: easeOut((u - a) / .55), out: clamp((b - u) / .4), age: u - a};
-const CAP_WINDOWS = DK.map((D, i) => i === 0 ? [.2, 3.7] : i === 1 ? [3.8, D + 2.6] : i === 4 ? [LK[3] + .4, LK[4] + .2] : i === 6 ? [D - 2.2, T - .5] : [LK[i - 1] + .5, D + 1.5]);
-// 卡片写着地名，所以等镜头真的走进这一站的街段（越过这一段左边界 2 米）才换卡，不在上一站的门面上提前出下一站。
-// 每张卡一直留到下一张出来前（第 12 版的字幕到门口后 1.5 秒就收了，中间有空档）
-const CARD_ON = DK.map((D, i) => { if (!i) return 2.45;     // 片头先出「滑雪之外 发现新潟」（.5–2.4 秒），第一张卡在同一个位置接上
-  for (let t = LK[i - 1]; t < D; t += .05) if (TRK(t)[0] >= BLOCKS[i].xl + 200) return t; return D - .3; });
-const TEXT_WINDOWS = CARD_ON.map((a, i) => [a, i < 6 ? CARD_ON[i + 1] - .15 : T - .5]);
-const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.5, 2.4] : i === 1 ? [D + 5.0, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
+// 车票什么时候出、最晚什么时候收（第 13 版第 4 轮）：只放在票所占的那块（x 80–1017，y 1414–1620）里只有路面、倒影、
+// 墙脚和屋檐积雪的时候；人、门、窗、拿冰淇淋走过的人都不能压。这些时段是逐帧（每 0.5 秒，画出票的框）看出来的：
+// 苗场早上整段空；古町进门时（7.5–9 秒）框正好压在进门的人身上，艺伎表演那段框里只有一楼屋檐的雪；斋藤家路面和庭园地面都空；
+// 今代司 25 秒起拿冰淇淋的人从框里走过；万代整段空；居酒屋 37.5–38 秒有人进门，之后只有窗下的墙脚；回苗场整段空
+const TICKET_START = [1.95, 9.4, 14.0, 22.4, 29.4, 38.6, 43.0], TICKET_LIMIT = [4.55, 13.6, 19.9, 24.9, 34.0, 42.4, T - .5];
+// 显示多久：读完要的时间，约每秒 9 个字，另加 1 秒反应；最短 2.4 秒，不超过上面的上限
+const READ = CARDS.map(([, nm, ls], i) => Math.max(2.4, 1 + ((nm + ls.join('')).replace(/[\s「」，、]/g, '').length + (i === 6 ? 10 : 0)) / 9));
+const TICKET_WIN = TICKET_START.map((a, i) => [a, Math.min(a + READ[i], TICKET_LIMIT[i])]);
+const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.4, 1.9] : i === 1 ? [D + 5.0, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
 
 function render(t) {
   t = ((t % T) + T) % T;
@@ -394,6 +312,6 @@ function render(t) {
   if (window.NOTEXT) return;
   drawTourTitle(t);
   headline(win(t, ...HEAD_WINDOWS[0]), HEADLINES[0]);      // 中下方的大字只留片头这一句；各站的大字由卡片代替，价格并进最后一张卡
-  if (VAR === 'a') cardsA(t); else if (VAR === 'b') cardsB(t); else if (VAR === 'c') cardsC(t); else for (let i = 0; i < 7; i++) drawCard(t, win(t, ...TEXT_WINDOWS[i]), CARDS[i], i);
+  cardsC(t);
 }
 boot(render);
