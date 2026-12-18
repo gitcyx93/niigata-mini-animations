@@ -1,4 +1,4 @@
-# 滑雪休息日（苗场出发 · 新潟市一日游）
+# 新潟市一日漫游（苗场出发）
 
 片子：[naeba-niigata-day.html](naeba-niigata-day.html)。9:16，1080×1920，约 47.6 秒，无声，循环播放。
 
@@ -8,4 +8,4 @@
 - 画面（街道、人物、镜头）来自 `viz/winter/` 的第 12 版（`viz/winter/trial-src/g_*.js` 等），复制到 `src/` 后各自独立，两边改动互不影响。
 - 每一版改了什么、为什么、怎么检查的，记在 [`stories/naeba-niigata-day.md`](../../stories/naeba-niigata-day.md)（从第 13 版起车票版的全部记录）。
 
-文字都是 agent 按公司传单写的，片名和地名也是 agent 定的，等主人改。
+片名是主人定的。车票上的字是 agent 按公司传单写的，小标题「美食 · 日本酒 · 艺伎表演」是 agent 按主人说的卖点拟的，都等主人改。

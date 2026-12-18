@@ -21,4 +21,4 @@
 
 | 作品 | 可用语言 |
 | --- | --- |
-| 滑雪休息日（苗场出发 · 新潟市一日游） | [简体中文](itinerary/naeba-niigata-day/naeba-niigata-day.html) |
+| 新潟市一日漫游（苗场出发） | [简体中文](itinerary/naeba-niigata-day/naeba-niigata-day.html) |
