@@ -14,7 +14,7 @@
 //   5. 删掉的代码里有的字不再需要字形：调用 embed-font.py --keep-series 重新裁剪字体。
 // 字体数据和公共代码（FONTS / SERIES 两段）不动。
 //
-// 用法：node viz/tools/slim-page.cjs 页面.html [--out 输出.html] [--fps 60] [--check-fps 24]
+// 用法：node viz/tools/slim-page.cjs 页面.html [--out 输出.html] [--fps 60] [--check-fps 24] [--coverage-query nobake]
 // 依赖：playwright（本机已装），acorn、terser（npm i acorn terser，或用 NODE_PATH 指到装好的地方）。
 // 整片 28 秒、每秒 60 帧时，覆盖率加验证大约要 5 分钟。
 'use strict';
@@ -29,7 +29,10 @@ const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args
 const input = args[0] && path.resolve(args[0]);
 const output = input && path.resolve(opt('--out', input));
 const FPS = Number(opt('--fps', 60)), CHECK_FPS = Number(opt('--check-fps', 24));
-const CACHE = opt('--coverage-cache');                 // 覆盖率存到文件，反复试的时候不用每次重跑
+const CACHE = opt('--coverage-cache');
+// 量覆盖率时加在网址后面的参数。页面在后台预先画好所有东西的（比如弥彦的背景层），要用它关掉，
+// 否则用不到的东西也在后台执行过，看不出来没用：node slim-page.cjs 页面.html --coverage-query nobake
+const COV_QUERY = opt('--coverage-query', '');                 // 覆盖率存到文件，反复试的时候不用每次重跑
 const NO_PRUNE = args.includes('--no-prune'), NO_MINIFY = args.includes('--no-minify');   // 查问题时分开试
 
 // 页面里的普通 <script>…</script>（不带 src、不带 type 的）
@@ -65,7 +68,8 @@ async function coverage(browser, file) {
   for (const mode of ['record', 'play']) {
     const p0 = await browser.newPage({ viewport: { width: 540, height: 960 } });
     await p0.coverage.startJSCoverage({ resetOnNavigation: false, reportAnonymousFunctions: true });
-    await p0.goto('file://' + file + (mode === 'record' ? '?record=1' : ''));
+    const q = [mode === 'record' ? 'record=1' : '', COV_QUERY].filter(Boolean).join('&');
+    await p0.goto('file://' + file + (q ? '?' + q : ''));
     await p0.waitForFunction(() => window.READY, null, { timeout: 90000 });
     if (mode === 'record') {
       const D = await p0.evaluate(() => window.LOOP_SECONDS || 0);

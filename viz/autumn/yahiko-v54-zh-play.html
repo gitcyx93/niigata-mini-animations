@@ -28,6 +28,35 @@ const FONT_DATA = [["Sora","100 800","U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC
 
 </script>
 <script>
+// 背景层用到才画（见 viz/tools/make-yahiko-play.py）。bakeLayers：出第一帧以后在后台一张一张把还没画的画好。
+const LAZY_LAYERS = [];
+(() => {
+  const ensure = c => { if (c && c.__draw) { const d = c.__draw; c.__draw = null; d(); } };
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (...a) { ensure(this); return getContext.apply(this, a); };
+  for (const k of ['drawImage', 'createPattern']) {
+    const f = CanvasRenderingContext2D.prototype[k];
+    CanvasRenderingContext2D.prototype[k] = function (img, ...r) { ensure(img); return f.call(this, img, ...r); };
+  }
+  window.bakeLayers = done => {
+    const q = new URLSearchParams(location.search);
+    if (q.has('record') || q.has('nobake')) { if (done) done(); return; }   // 导出视频、量覆盖率时不在后台画
+    let i = 0;
+    const step = () => {
+      const t = performance.now();
+      while (performance.now() - t < 8) {
+        while (i < LAZY_LAYERS.length && !LAZY_LAYERS[i].__draw) i++;
+        if (i >= LAZY_LAYERS.length) { if (done) done(); return; }
+        ensure(LAZY_LAYERS[i]);
+      }
+      setTimeout(step, 0);
+    };
+    const start = () => window.READY ? setTimeout(step, 50) : setTimeout(start, 30);
+    start();
+  };
+})();
+</script>
+<script>
 /*SERIES-START 系列公共代码，由 viz/tools/embed-font.py 从 viz/common/series.js 嵌入，不要在这里改*/
 // 新潟系列的公共部分：四季每一集都用同一套文字层、标题、旁白和导出接口，保证系列视觉统一。
 // 页面的写法（照着 viz/summer/nagaoka-hanabi-a.html）：
@@ -340,7 +369,7 @@ let NU = false,NOSKY = false,SKYONLY = false,CAR_OFF = 0,MOONDX = 0,MOONDY = 0; 
 const easeIn=x=>x*x*x;   // v12：画「没亮灯」的红叶谷时为 true（见 nightLit）
 const ink = '#0b121d';
 const reds = ['#491c31','#702132','#9c2932','#ba3933','#d95135','#ed7740','#ffac59'];
-function layer(draw,w=W,h=H,q=Q){const c=document.createElement('canvas'); c.width=w*q;c.height=h*q;const b=c.getContext('2d');b.scale(q,q);draw(b);return c;}
+function layer(draw,w=W,h=H,q=Q){const c=document.createElement('canvas');c.width=w*q;c.height=h*q;c.__draw=()=>{const b=c.getContext('2d');b.scale(q,q);draw(b);};LAZY_LAYERS.push(c);return c;}
 function grad(b,x,y,w,h,stops){const q=b.createLinearGradient(0,y,0,y+h);stops.forEach(([p,c])=>q.addColorStop(p,c));b.fillStyle=q;b.fillRect(x,y,w,h);}
 function glow(b,x,y,rx,ry,color,a=.3){b.save();b.globalAlpha=a;b.drawImage(radialSprite(color,1.8),x-rx,y-ry,rx*2,ry*2);b.restore();}
 function poly(b,pts,fill,stroke,width=1){b.beginPath();pts.forEach(([x,y],i)=>b[i?'lineTo':'moveTo'](x,y));b.closePath();if(fill){b.fillStyle=fill;b.fill();}if(stroke){b.strokeStyle=stroke;b.lineWidth=width;b.stroke();}}
@@ -3898,6 +3927,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
   audio.addEventListener('play', sync); audio.addEventListener('pause', sync);
   audio.addEventListener('error', () => { document.querySelector('#tap-play .cta').textContent = '声音读取失败，请用新版 Chrome 或 Safari 打开'; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.pause(); });
+  bakeLayers();                                                      // 等人点播放的时候，后台把背景画好
   let last = null;
   (function frame() {
     if (window.READY && !document.hidden) {

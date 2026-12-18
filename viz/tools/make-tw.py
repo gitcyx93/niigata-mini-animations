@@ -9,6 +9,7 @@
   python3 viz/tools/make-tw.py viz/spring/takada-yozakura-v14.html --title 高田夜櫻
   python3 viz/tools/make-tw.py viz/summer/nagaoka-hanabi-a.html --title 長岡花火
   python3 viz/tools/make-tw.py viz/autumn/yahiko-v54-zh-play.html --title '彌彥 · 秋日山海'
+  python3 viz/tools/make-tw.py viz/autumn/yahiko-v54-zh-silent.html --title '彌彥 · 秋日山海'
     （弥彦的播放页先用 make-yahiko-play.py 从审片页做出来，步骤见那个文件）
   python3 viz/tools/make-tw.py viz/winter/yuzawa-new-v6.html --title 越後湯澤
 
@@ -57,6 +58,7 @@ PAGE_FIXES = {
         ('十一月中上旬', '十一月上中旬'),
     ],
 }
+PAGE_FIXES['yahiko-v54-zh-silent.html'] = PAGE_FIXES['yahiko-v54-zh-play.html']   # 无声版同一套
 REGEX_FIXES = [
     (r'(\d) 米(?![飯粉麴])', r'\1 公尺'),   # 长度：数字后面的米 → 公尺
 ]
