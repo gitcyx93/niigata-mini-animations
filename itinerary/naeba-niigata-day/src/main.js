@@ -142,6 +142,19 @@ function drawActors(t) {
 }
 // ---- 字：公司传单原话的简体中文译文（和第 3 版同一份）。字后面不垫暗带、不加字影 ----
 // 片名、地名、每张票上的字都在 trip.js（行程数据）里。这里只管怎么画
+// 片名的字号：系列公用代码把标题定成 132 像素、画在 860 宽的画布上，五个字放得下；字多了会被截掉，也会出小红书右边的留白。
+// 这里重新定义同名的 titleLayer（后定义的覆盖前面的，只影响这部片子），按字数缩字号：七个字 112 像素
+const TITLE_PX = Math.min(132, Math.floor((820 - 6 * ([...TITLE].length - 1)) / [...TITLE].length));
+function titleLayer(key, paint) {
+  if (!titleLayers[key]) { const c = document.createElement('canvas'); c.width = 860; c.height = 300; const x = c.getContext('2d');
+    x.font = `800 ${TITLE_PX}px ${FONTS.cjk}`; if ('letterSpacing' in x) x.letterSpacing = '6px'; paint(x); titleLayers[key] = c; }
+  return titleLayers[key];
+}
+// 小标题：片名下面一行，比片名小一档。卖点之间的点和 NIIGATA 同色（系列的雾蓝）
+function drawSubtitle() {
+  let x = 80; const y = 492, sz = 46; g.save(); g.shadowColor = 'rgba(6,10,24,.6)'; g.shadowBlur = 12; g.shadowOffsetY = 2;      // 斋藤家那段天很亮，不加这层影子白字看不清
+  SUBTITLE.forEach((s, k) => { if (k) { x += text('·', x + 14, y, sz, TYPE.accent, 500, 'left', 0) + 28; } x += text(s, x, y, sz, 'rgba(244,240,232,.96)', 500, 'left', 6); }); g.restore();
+}
 const HEADER = {title: TITLE, place: '', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
 // NIIGATA 旁边的小字：镜头进了哪一段街，就写哪里的地名。换的时候旧的先淡出（.2 秒），新的再淡入（.25 秒）
 const PLACE_AT = (() => { const r = [[0, 0]]; let k = 0;
@@ -156,7 +169,7 @@ function drawPlace(t) {
 let titleCap = null;
 function drawTourTitle(t) {
   if (!titleLayers.shadow) { const c = document.createElement('canvas'); c.width = 860; c.height = 300; titleLayers.shadow = c; }
-  drawHeader(t, {light: 0, lc: [255, 236, 210], x: W / 2}, HEADER); drawPlace(t);
+  drawHeader(t, {light: 0, lc: [255, 236, 210], x: W / 2}, HEADER); drawPlace(t); drawSubtitle();
   if (titleLayers.mask) { if (!titleCap) titleCap = snowCaps(titleLayers.mask, 13); g.drawImage(titleCap, 74 - TX, 404 - TB); }
 }
 // ---- 印章：每一站一个符号（STAMPS 在 trip.js 里）。红色，盖在票上 ----
