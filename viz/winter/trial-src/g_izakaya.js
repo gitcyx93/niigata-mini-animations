@@ -28,16 +28,16 @@ function izaInside(t, u) {
   plane(636, () => { B(-19, 190, -17, 260, '#1c120c'); fP([[-37, -176], [-29, -193, -18, -194], [-7, -193, 1, -176]], '#24160f'); });
   lit(-18, 150, 636, 250, IC.warm, .5 * warm); lit(-18, 172, 636, 44, [255, 226, 170], .6);
   // 对面的三位：举杯、碰、喝
-  [[-64, 1, 4], [30, -1, 6]].forEach(([x, s, sd], i) => stand(x, PF, 680, () => { if (s < 0) g.scale(-1, 1); const r = kp.raise;
+  [[-78, 1, 4], [34, -1, 6]].forEach(([x, s, sd], i) => stand(x, PF, 680, () => { if (s < 0) g.scale(-1, 1); const r = kp.raise;
     guestFig(t, {view: 'f', seed: sd, lean: r * .05, raise: r * (.78 + kp.drink * .16), hold: q => { g.rotate(-.5 * q + kp.drink * 1.0); g.translate(0, 2); mugFig(15, .8 - kp.drink * .25); }}); }));
   // 矮桌、锅、菜
   quad([[-98, PF + 33, 612], [62, PF + 33, 612], [62, PF + 33, 658], [-98, PF + 33, 658]], '#9a6638');
   plane(612, () => { B(-98, PF + 28, 62, PF + 33, '#a87242'); B(-92, PF, -84, PF + 28, '#6a4426'); B(48, PF, 56, PF + 28, '#6a4426'); });
-  stand(-18, PF + 33, 636, () => { fR(-12, -3, 24, 5, '#3a3c44'); if (on) { g.translate(0, -3); nabeFig(t); } });
-  stand(-68, PF + 33, 630, () => { fE(0, -2, 17, 4, '#e9e4d8'); fE(0, -3, 14, 3, '#f6f2ea'); for (let i = 0; i < 5; i++) fE(-9 + i * 4.5, -4.2, 3.2, 1.6, i % 2 ? '#e0705a' : '#f0b8a8', .3); });
+  stand(-44, PF + 33, 636, () => { fR(-12, -3, 24, 5, '#3a3c44'); if (on) { g.translate(0, -3); nabeFig(t); } });
+  stand(-84, PF + 33, 626, () => { fE(0, -2, 17, 4, '#e9e4d8'); fE(0, -3, 14, 3, '#f6f2ea'); for (let i = 0; i < 5; i++) fE(-9 + i * 4.5, -4.2, 3.2, 1.6, i % 2 ? '#e0705a' : '#f0b8a8', .3); });
   stand(34, PF + 33, 628, () => { fE(0, -2, 13, 3.6, '#34506a'); for (let i = 0; i < 8; i++) fE(-7 + (i % 4) * 4.6, -3.6 - Math.floor(i / 4) * 1.8, 3, 1.3, '#7fae6a', i); });
   stand(8, PF + 33, 622, () => { fP([[-4, 0], [-5.5, -9, -2.5, -15], [2.5, -15], [5.5, -9, 4, 0]], '#e9e4d8'); fR(-2.2, -18, 4.4, 4, '#e9e4d8'); });
-  if (on) plane(636, () => { g.translate(-18, -(PF + 48)); fSteam(t, 0, 0, 120, 30, 16, .8 * warm, 5); fSteam(t + 1.3, 0, 0, 84, 22, 9, .6, 12); for (let i = 0; i < 9; i++) fPuff((rnd(i, 91) - .5) * 70 * (1.4 - burst), -20 - (1 - burst) * 110 - rnd(i, 92) * 40, 26 + (1 - burst) * 46, .75 * burst); });   // 锅一上桌，掀盖的那一大团热气
+  if (on) plane(636, () => { g.translate(-44, -(PF + 48)); fSteam(t, 0, 0, 120, 30, 16, .8 * warm, 5); fSteam(t + 1.3, 0, 0, 84, 22, 9, .6, 12); for (let i = 0; i < 9; i++) fPuff((rnd(i, 91) - .5) * 70 * (1.4 - burst), -20 - (1 - burst) * 110 - rnd(i, 92) * 40, 26 + (1 - burst) * 46, .75 * burst); });   // 锅一上桌，掀盖的那一大团热气
   // 店员端着锅从里面走过来（越走越近），放到桌上
   { const k = smoother(ramp(u, T0 - 1.5, T0 - .15)), out = 1 - smoother(ramp(u, T0 + .1, T0 + 1.2)); if (k > 0 && out > 0) stand(lerp(150, 24, k) + (1 - out) * 150, PF, lerp(792, 716, k) + (1 - out) * 60, () => { g.translate(0, -Math.abs(Math.sin(k * 9)) * 1.6); guestFig(t, {view: 'f', sit: 0, seed: 3, coat: '#efeae0', acc: '#2f3a55', hair: '#2b2624', raise: on ? 0 : .5, hold: () => { g.rotate(.9); g.translate(-10, 6); nabeFig(t); }}); fR(-13, -168, 26, 5, '#f3f0e8'); }); }
   if (kp.clink > 0) lit(-18, PF + 104, 646, 46, [255, 240, 200], .5 * kp.clink);

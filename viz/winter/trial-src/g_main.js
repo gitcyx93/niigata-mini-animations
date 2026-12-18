@@ -1,13 +1,13 @@
 // ======== 第 5 版：艺伎体验巴士之旅，全片一个镜头 ========
 // 七段排在同一条街上，镜头从头走到尾不切：苗场上车 → 古町 → 旧斋藤家别邸 → 今代司酒造 → 万代 → 居酒屋 → 夜里回到苗场
-const T = 49.2;
-const DK = [1.3, 6.0, 14.3, 23.6, 30.8, 36.65, 45.6];         // 每一站：人走到门口的时刻
-const LK = [2.8, 11.9, 20.2, 28.4, 33.4, 42.2, 999];          // 每一站：镜头离开的时刻
+const T = 47.6;
+const DK = [1.3, 6.0, 14.3, 23.0, 29.8, 35.65, 44.6];         // 每一站：人走到门口的时刻
+const LK = [2.8, 11.9, 19.6, 27.4, 32.2, 41.2, 999];          // 每一站：镜头离开的时刻
 const ORG = [-2900, 0, 1140, 2240, 3340, 4440, 6600];         // 每一站的门在街上的位置（厘米）
 const TF = DK[1] - 2.6, TI = DK[5] - 19.0;                    // 古町、居酒屋两站自己的钟和全片的钟差多少
 IZ.X0 = ORG[5]; SA.tD = DK[2]; KU.tD = DK[3]; BD.tOn = DK[4] - .2;
 // 一天的光：清晨 → 中午 → 午后 → 黄昏 → 夜里。时间由天、太阳和月亮来说，镜头在站与站之间能看到天
-const dawnAt = t => 1 - smoother(ramp(t, 1.5, 6)), nightAt = t => smoother(ramp(t, 29, 37.5)), duskAt = t => smoother(ramp(t, 18, 31.5)) * (1 - smoother(ramp(t, 33.5, 39)));
+const dawnAt = t => 1 - smoother(ramp(t, 1.5, 6)), nightAt = t => smoother(ramp(t, 28, 36.5)), duskAt = t => smoother(ramp(t, 17.5, 30.5)) * (1 - smoother(ramp(t, 32.5, 38)));
 // 苗场：巴士停在酒店门口右边，车头朝右，门在靠酒店的那一侧（镜头在马路这边，看不到门）。
 // 早上：客人从大门出来往右走，绕到车后面上车，车窗里一个个坐下，车开走。
 // 夜里：车从左边开进来停在同一个位置，车窗里的人一个个起身，客人从车后面走出来往左走回大门。
@@ -113,21 +113,14 @@ function drawActors(t) {
     stand(busXn(t), 0, NB.busZ, () => busFig(t, {lit: 1, seats: 9 - Math.floor(clamp((t - (DK[6] - 3.0)) / .2, 0, 9))})); } });
 }
 // ---- 字：公司传单原话的简体中文译文（和第 3 版同一份）。字后面不垫暗带、不加字影 ----
-const HEADER = {title: '艺伎体验', place: '品味新潟：清酒、历史风情与当地美食', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
-const TITLE2 = ['艺伎体验', '巴士之旅'], TSC = .62, tStash = [{}, {}], tCaps = [null, null];
+// 片名：四个字，按系列原来的大小画（不再把八个字挤成一行）。片名是 agent 暂拟的，等主人定。
+// 字不加投影：系列公用的那层投影在这里换成一张空的；字靠自己的明暗和上面的积雪立住。
+const HEADER = {title: '新潟一日', place: '苗场出发 · 品味清酒、历史风情与当地美食', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
+let titleCap = null;
 function drawTourTitle(t) {
-  g.save(); g.beginPath(); g.rect(0, 0, W, 275); g.clip(); drawHeader(t, {light: 0, lc: [255, 236, 210], x: W / 2}, HEADER); g.restore();
-  let adv = 0;
-  TITLE2.forEach((s, i) => {
-    for (const k in titleLayers) delete titleLayers[k]; Object.assign(titleLayers, tStash[i]);
-    g.save(); g.translate(74, 380); g.scale(TSC, TSC); g.translate(-74 + adv, -404);
-    g.beginPath(); g.rect(-200, 276, 1400, 400); g.clip();
-    drawHeader(t, {light: 0, lc: [255, 236, 210], x: W / 2}, Object.assign({}, HEADER, {title: s}));
-    if (titleLayers.mask) { if (!tCaps[i]) tCaps[i] = snowCaps(titleLayers.mask, 9); g.drawImage(tCaps[i], 74 - TX, 404 - TB); }
-    g.restore();
-    tStash[i] = Object.assign({}, titleLayers);
-    const x = titleLayers.mask.getContext('2d'); adv += x.measureText(s).width + 6;
-  });
+  if (!titleLayers.shadow) { const c = document.createElement('canvas'); c.width = 860; c.height = 300; titleLayers.shadow = c; }
+  drawHeader(t, {light: 0, lc: [255, 236, 210], x: W / 2}, HEADER);
+  if (titleLayers.mask) { if (!titleCap) titleCap = snowCaps(titleLayers.mask, 13); g.drawImage(titleCap, 74 - TX, 404 - TB); }
 }
 const CAPTIONS = [
   ['早上从苗场王子酒店出发', '去新潟体验地道的日本文化'],
