@@ -167,67 +167,174 @@ const CARDS = [
 const CARD = {x: 80, bottom: 1590, pad: 36, r: 22, time: 44, name: 60, line: 38, gap: 52, img: 172, ig: 30};
 // 小动画：只给画面里没拍到、卡上写了的东西。先做两张看样子：古町的午餐（膳）、斋藤家的抹茶和和果子
 const VIGNETTE = {1: drawZen, 2: drawMatcha};
-// 热气：几缕往上飘、左右轻摆、出生和消失时淡
+// 热气：几缕往上飘、左右轻摆、出生和消失时淡。纸上的卡片用深一点的灰，不然看不见
+let VG_DARK = 0;
 function steam(t, cx, y0, n, seed) {
   g.lineCap = 'round'; g.lineWidth = 3;
-  for (let k = 0; k < n; k++) { const ph = fract(t * .42 + k / n + seed * .13), yy = y0 - ph * 58, sx = cx + (k - (n - 1) / 2) * 12;
-    g.strokeStyle = `rgba(236,240,248,${(.55 * Math.sin(Math.PI * ph)).toFixed(3)})`; g.beginPath(); g.moveTo(sx + 5 * Math.sin(ph * 6 + k), yy + 16);
+  for (let k = 0; k < n; k++) { const ph = fract(t * .42 + k / n + seed * .13), yy = y0 - ph * 58, sx = cx + (k - (n - 1) / 2) * 12, al = (.55 * Math.sin(Math.PI * ph)).toFixed(3);
+    g.strokeStyle = VG_DARK ? `rgba(96,100,112,${al})` : `rgba(236,240,248,${al})`; g.beginPath(); g.moveTo(sx + 5 * Math.sin(ph * 6 + k), yy + 16);
     g.quadraticCurveTo(sx - 7 + 4 * Math.sin(ph * 5 + k), yy + 8, sx + 5 * Math.sin(ph * 7 + k + 1), yy); g.stroke(); }
 }
 function ell(cx, cy, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.fill(); }
 function bowl(cx, rimY, rw, depth, footW, c) { g.fillStyle = c; g.beginPath(); g.moveTo(cx - rw, rimY); g.bezierCurveTo(cx - rw, rimY + depth * .8, cx - footW, rimY + depth, cx - footW * .7, rimY + depth); g.lineTo(cx + footW * .7, rimY + depth); g.bezierCurveTo(cx + footW, rimY + depth, cx + rw, rimY + depth * .8, cx + rw, rimY); g.closePath(); g.fill(); }
-function drawZen(t) {                     // 漆盘上一碗饭、一碗汤、一双筷子，热气往上飘
-  ell(86, 128, 80, 14, 'rgba(255,214,150,.10)');                                         // 桌上一点暖光
+const bump = (t, period, at, len) => { const u = fract(t / period) * period - at; return u < 0 || u > len ? 0 : Math.sin(Math.PI * u / len); };
+function drawZen(t) {                     // 漆盘上一碗饭、一碗汤；筷子每隔一会儿从饭碗里夹起一口，举起来，再放回去
+  ell(86, 128, 80, 14, VG_DARK ? 'rgba(120,80,40,.10)' : 'rgba(255,214,150,.10)');
   g.fillStyle = '#4a1e1b'; roundRect(10, 112, 152, 22, 6); g.fill(); g.fillStyle = '#6e2c24'; g.fillRect(14, 112, 144, 4);
   bowl(54, 92, 30, 24, 16, '#e7e0d1'); g.fillStyle = '#3a4a6e'; g.fillRect(28, 100, 52, 4); g.fillStyle = '#cfc6b4'; g.fillRect(41, 112, 26, 3);
-  ell(54, 92, 30, 7, '#d8d0bf'); g.fillStyle = '#f7f4ec'; g.beginPath(); g.ellipse(54, 92, 26, 15, 0, Math.PI, TAU); g.fill();   // 饭
-  bowl(118, 92, 28, 22, 15, '#8e2a22'); ell(118, 92, 28, 7, '#3a1a14'); ell(118, 93, 24, 5, '#a8703e'); ell(112, 92, 5, 1.6, '#d9b07a');      // 汤
-  g.strokeStyle = '#c9a26a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(22, 108); g.lineTo(150, 100); g.moveTo(26, 111); g.lineTo(152, 104); g.stroke();
-  steam(t, 54, 70, 2, 0); steam(t, 118, 80, 3, 1);
+  ell(54, 92, 30, 7, '#d8d0bf'); g.fillStyle = '#f7f4ec'; g.beginPath(); g.ellipse(54, 92, 26, 15, 0, Math.PI, TAU); g.fill();
+  bowl(118, 92, 28, 22, 15, '#8e2a22'); ell(118, 92, 28, 7, '#3a1a14'); ell(118, 93, 24, 5, '#a8703e'); ell(112, 92, 5, 1.6, '#d9b07a');
+  steam(t, 54, 66, 2, 0); steam(t, 118, 80, 3, 1);
+  const lift = bump(t, 2.6, .5, 1.5), tipX = 58 + 6 * lift, tipY = 82 - 46 * lift, ang = -.62 + .12 * lift;      // 筷子尖的位置
+  if (lift > .05) { ell(tipX, tipY + 3, 7, 5, '#f7f4ec'); ell(tipX - 2, tipY + 1, 3, 2, '#ffffff'); }       // 夹起的一口饭
+  g.strokeStyle = '#c9a26a'; g.lineWidth = 3.4; g.lineCap = 'round';
+  for (const d of [-3, 3]) { g.beginPath(); g.moveTo(tipX + d * .4, tipY + d); g.lineTo(tipX + Math.cos(ang) * 96 + d * 2.4, tipY + Math.sin(ang) * 96 + d * 2.4); g.stroke(); }
 }
-function drawMatcha(t) {                  // 一碗抹茶（面上的沫慢慢转）、一块和果子
-  ell(86, 130, 80, 13, 'rgba(255,214,150,.08)');
-  ell(124, 124, 36, 8, '#e3dccd'); ell(124, 122, 30, 5, '#efe9dc');                         // 小碟
-  g.fillStyle = '#e8a6b2'; g.beginPath(); g.ellipse(124, 120, 21, 16, 0, Math.PI, TAU); g.lineTo(145, 121); g.lineTo(103, 121); g.fill();
-  g.fillStyle = '#f3c9d1'; g.beginPath(); g.ellipse(119, 110, 8, 4, -.4, 0, TAU); g.fill();
-  g.fillStyle = '#7d9a4a'; g.beginPath(); g.moveTo(126, 104); g.quadraticCurveTo(138, 96, 146, 102); g.quadraticCurveTo(136, 108, 126, 104); g.fill();
-  bowl(58, 88, 42, 34, 22, '#3f3934'); g.fillStyle = 'rgba(122,98,72,.75)'; g.beginPath(); g.moveTo(17, 92); g.quadraticCurveTo(58, 108, 99, 92); g.lineTo(97, 100); g.quadraticCurveTo(58, 116, 19, 100); g.fill();  // 釉
-  g.fillStyle = '#8a7a62'; g.fillRect(44, 122, 28, 5);
-  ell(58, 88, 42, 9, '#2a2622'); ell(58, 89, 37, 6.5, '#7f9e45');                          // 抹茶
-  g.save(); g.beginPath(); g.ellipse(58, 89, 37, 6.5, 0, 0, TAU); g.clip(); g.strokeStyle = 'rgba(214,230,160,.75)'; g.lineWidth = 2;
-  for (let k = 0; k < 3; k++) { const a0 = t * .9 + k * 2.1; g.beginPath(); g.ellipse(58, 89, 10 + k * 8, 2 + k * 1.3, 0, a0, a0 + 2.2); g.stroke(); } g.restore();
-  steam(t, 58, 68, 3, 2);
+function drawMatcha(t) {                  // 一碗抹茶，茶筅在碗里来回刷，面上的沫转；旁边一块和果子
+  ell(86, 130, 80, 13, VG_DARK ? 'rgba(120,80,40,.08)' : 'rgba(255,214,150,.08)');
+  ell(130, 124, 32, 8, '#e3dccd'); ell(130, 122, 26, 5, '#efe9dc');
+  g.fillStyle = '#e8a6b2'; g.beginPath(); g.ellipse(130, 120, 19, 15, 0, Math.PI, TAU); g.lineTo(149, 121); g.lineTo(111, 121); g.fill();
+  g.fillStyle = '#f3c9d1'; g.beginPath(); g.ellipse(125, 110, 7, 3.5, -.4, 0, TAU); g.fill();
+  g.fillStyle = '#7d9a4a'; g.beginPath(); g.moveTo(132, 105); g.quadraticCurveTo(143, 97, 151, 103); g.quadraticCurveTo(141, 109, 132, 105); g.fill();
+  bowl(56, 88, 42, 34, 22, '#3f3934'); g.fillStyle = 'rgba(122,98,72,.75)'; g.beginPath(); g.moveTo(15, 92); g.quadraticCurveTo(56, 108, 97, 92); g.lineTo(95, 100); g.quadraticCurveTo(56, 116, 17, 100); g.fill();
+  g.fillStyle = '#8a7a62'; g.fillRect(42, 122, 28, 5);
+  ell(56, 88, 42, 9, '#2a2622'); ell(56, 89, 37, 6.5, '#7f9e45');
+  const wk = Math.sin(t * 9), on = 1 - bump(t, 4, 3, .9);                                          // 刷几秒，停一下
+  g.save(); g.beginPath(); g.ellipse(56, 89, 37, 6.5, 0, 0, TAU); g.clip(); g.strokeStyle = 'rgba(214,230,160,.8)'; g.lineWidth = 2;
+  for (let k = 0; k < 3; k++) { const a0 = t * (1.2 + 2 * on) + k * 2.1; g.beginPath(); g.ellipse(56 + wk * 4 * on, 89, 10 + k * 8, 2 + k * 1.3, 0, a0, a0 + 2.2); g.stroke(); }
+  for (let k = 0; k < 6; k++) ell(30 + k * 10 + 3 * Math.sin(t * 3 + k), 89 + (k % 2 ? 2 : -2), 1.6, 1.1, 'rgba(232,240,200,.8)'); g.restore();
+  const wx = 56 + 17 * wk * on, wy = 50 + 6 * (1 - on);                                                        // 茶筅
+  g.strokeStyle = '#d9c38e'; g.lineWidth = 1.6; for (let k = -4; k <= 4; k++) { g.beginPath(); g.moveTo(wx + k * 1.2, wy + 18); g.quadraticCurveTo(wx + k * 3.2, wy + 32, wx + k * 2.4, wy + 40); g.stroke(); }
+  g.fillStyle = '#c9ad72'; roundRect(wx - 6, wy - 22, 12, 42, 4); g.fill(); g.fillStyle = '#a88c54'; g.fillRect(wx - 6, wy + 12, 12, 4);
+  if (!on) steam(t, 56, 66, 3, 2);
 }
+
+// ---- 卡片的三种做法（第 13 版第 3 轮，做来对比）：CARD_VARIANT = 'a' 干脆、'b' 纸片、'c' 车票；不设就是第 2 轮的毛玻璃淡入 ----
+const VAR = typeof CARD_VARIANT === 'string' ? CARD_VARIANT : '0';
+const easeIn2 = x => clamp(x) * clamp(x), easeBack = x => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const PAL = {glass: {time: TYPE.gold, name: '#f6f8fc', line: 'rgba(232,239,249,.9)', rule: 'rgba(214,226,246,.3)', price: TYPE.gold},
+  paper: {time: '#c0392b', name: '#1b2030', line: '#454b5a', rule: 'rgba(27,32,48,.22)', price: '#b23a26'}};
+// 字：钟点（可不画）、地方名、做什么、价格。rv(j) 给每一行的出场 [透明度, 下沉]：j = 1 钟点、2 地方名、3… 做什么、9 价格
+function textBlock(i, tx, y0, w, pal, withTime, rv = () => [1, 0]) {
+  const [tm, name, lines] = CARDS[i], C = CARD; let yy = y0, r;
+  const put = (j, fn) => { r = rv(j); if (r[0] <= 0) return; g.save(); g.globalAlpha *= r[0]; g.translate(0, r[1]); fn(); g.restore(); };
+  if (withTime) { yy += C.time * .78; put(1, () => text(tm, tx, yy, C.time, pal.time, 500, 'left', 1, 'latin')); yy += 28; }
+  yy += C.name * .86; put(2, () => text(name, tx, yy, C.name, pal.name, 600, 'left', 2)); yy += 22;
+  lines.forEach((q, k) => { yy += C.gap; const y1 = yy - 10; put(3 + k, () => text(q, tx, y1, C.line, pal.line, 400, 'left', 1.5)); });
+  if (i === 6) { const fy = yy + 46; put(9, () => { g.fillStyle = pal.rule; g.fillRect(tx, fy - 30, w, 1.5);
+    const w1 = text('每位 ', tx, fy + 26, 40, pal.name, 400, 'left', 2), w2 = text('28,000', tx + w1 + 4, fy + 28, 50, pal.price, 500, 'left', 1, 'latin'); text(' 日元（含税）', tx + w1 + w2 + 10, fy + 26, 40, pal.name, 400, 'left', 2); }); }
+}
+const textH = (i, withTime) => (withTime ? CARD.time * .78 + 28 : 0) + CARD.name * .86 + 22 + CARDS[i][2].length * CARD.gap - 10 + (i === 6 ? 96 : 0);
+const textW = withTime => Math.max(...CARDS.map(([tm, nm, ls]) => Math.max(withTime ? measure(tm, CARD.time, 500, 1, 'latin') : 0, measure(nm, CARD.name, 600, 2), ...ls.map(q => measure(q, CARD.line, 400, 1.5)))));
+// 毛玻璃底：卡片底下那块画面缩到 1/12 再放大（模糊），再压暗。x、y 是画面上的绝对位置
 let cardBuf = null;
-function drawCard(t, s, card, i) {
-  if (!s) return;
-  const [tm, name, lines] = card, C = CARD, vg = VIGNETTE[i], foot = i === 6;
-  if (!C.w) C.w = Math.max(...CARDS.map(([tm, nm, ls]) => Math.max(measure(tm, C.time, 500, 1, 'latin'), measure(nm, C.name, 600, 2), ...ls.map(q => measure(q, C.line, 400, 1.5))))) + C.pad * 2 + C.img + C.ig;     // 七张卡一样宽，换卡时边框不跳
-  const w = C.w, body = C.time * .78 + 28 + C.name * .86 + 22 + lines.length * C.gap - 10;
-  const h = C.pad * 2 + Math.max(body, vg ? C.img : 0) + (foot ? 96 : 0);
-  const a = s.out * clamp(s.age / .45), x = C.x, y = C.bottom - h + 26 * (1 - s.p);
-  CARD.last = [x, y, w, h];
-  if (a <= 0) return;
-  // 底下那一块画面缩到 1/12 再放大，就是模糊（比 canvas 的 blur 滤镜快得多）
+function glassBg(x, y, w, h, r) {
   const M = 24, bw = Math.ceil(w) + M * 2, bh = Math.ceil(h) + M * 2, sw = Math.ceil(bw / 12), sh = Math.ceil(bh / 12);
   if (!cardBuf) cardBuf = document.createElement('canvas'); if (cardBuf.width !== sw || cardBuf.height !== sh) { cardBuf.width = sw; cardBuf.height = sh; }
-  const bc = cardBuf.getContext('2d'); bc.imageSmoothingQuality = 'high'; bc.drawImage(cv, x - M, y - M, bw, bh, 0, 0, sw, sh);
-  g.save(); g.globalAlpha = a;
-  roundRect(x, y, w, h, C.r); g.save(); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(cardBuf, x - M, y - M, bw, bh);
+  const bc = cardBuf.getContext('2d'); bc.clearRect(0, 0, sw, sh); bc.imageSmoothingQuality = 'high'; bc.drawImage(cv, x - M, y - M, bw, bh, 0, 0, sw, sh);
+  roundRect(x, y, w, h, r); g.save(); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(cardBuf, x - M, y - M, bw, bh);
   g.fillStyle = 'rgba(12,16,30,.8)'; g.fillRect(x, y, w, h); g.restore();
-  roundRect(x + .5, y + .5, w - 1, h - 1, C.r); g.strokeStyle = 'rgba(214,226,246,.16)'; g.lineWidth = 1.5; g.stroke();
+  roundRect(x + .5, y + .5, w - 1, h - 1, r); g.strokeStyle = 'rgba(214,226,246,.16)'; g.lineWidth = 1.5; g.stroke();
+}
+// 毛玻璃卡片（第 2 轮和 A 版共用）。dx 是左右的偏移；rv 控制每一行字和小动画的出场（j = 0 是小动画）
+function glassCard(t, i, dx, dy, rv) {
+  const C = CARD, vg = VIGNETTE[i];
+  if (!C.w) C.w = textW(true) + C.pad * 2 + C.img + C.ig;
+  const w = C.w, body = textH(i, true) - (i === 6 ? 96 : 0), h = C.pad * 2 + Math.max(body, vg ? C.img : 0) + (i === 6 ? 96 : 0), x = C.x + dx, y = C.bottom - h + dy;
+  CARD.last = [x, y, w, h];
+  glassBg(x, y, w, h, C.r);
   let tx = x + C.pad;
-  if (vg) { g.save(); g.translate(x + C.pad, y + C.pad + (body - C.img) / 2 * (body > C.img)); vg(t); g.restore(); tx += C.img + C.ig; }
-  let yy = y + C.pad + C.time * .78;
-  text(tm, tx, yy, C.time, TYPE.gold, 500, 'left', 1, 'latin');
-  yy += 28 + C.name * .86; text(name, tx, yy, C.name, '#f6f8fc', 600, 'left', 2);
-  yy += 22; lines.forEach(q => { yy += C.gap; text(q, tx, yy - 10, C.line, 'rgba(232,239,249,.9)', 400, 'left', 1.5); });
-  if (foot) {                             // 最后一张卡带上价格（原来片尾单独的价格条，并到这里）
-    const fy = y + h - C.pad - 40; g.fillStyle = 'rgba(214,226,246,.3)'; g.fillRect(x + C.pad, fy - 26, w - C.pad * 2, 1.5);
-    const w1 = text('每位 ', x + C.pad, fy + 26, 40, '#f6f8fc', 400, 'left', 2), w2 = text('28,000', x + C.pad + w1 + 4, fy + 28, 50, TYPE.gold, 500, 'left', 1, 'latin');
-    text(' 日元（含税）', x + C.pad + w1 + w2 + 10, fy + 26, 40, '#f6f8fc', 400, 'left', 2);
-  }
+  if (vg) { const r = rv(0); if (r[0] > 0) { const cx = x + C.pad + C.img / 2, cy = y + C.pad + (body - C.img) / 2 * (body > C.img) + C.img / 2; g.save(); g.globalAlpha *= r[0]; g.translate(cx, cy); g.scale(r[2] || 1, r[2] || 1); g.translate(-C.img / 2, -C.img / 2); VG_DARK = 0; vg(t); g.restore(); } tx += C.img + C.ig; }
+  textBlock(i, tx, y + C.pad, w - (tx - x) - C.pad, PAL.glass, true, rv);
+}
+// 第 2 轮：淡入、浮起 26 像素
+function drawCard(t, s, card, i) {
+  if (!s) return; const a = s.out * clamp(s.age / .45); if (a <= 0) return;
+  g.save(); g.globalAlpha = a; glassCard(t, i, 0, 26 * (1 - s.p), () => [1, 0]); g.restore();
+}
+// 现在是第几张卡、换上来多久了
+function cardNow(t) { let k = -1; for (let i = 0; i < 7; i++) if (t >= CARD_ON[i]) k = i; return k < 0 ? null : {k, age: t - CARD_ON[k], end: t - (T - .9)}; }
+
+// A 干脆：旧卡往左一抽就没了；新卡从左边甩进来，回弹一下停住；字一行一行跳上来，小动画最后「蹦」出来
+function cardsA(t) {
+  const c = cardNow(t); if (!c) return; const C = CARD, far = -(C.w || 900) - 160;
+  if (c.k > 0 && c.age < .2) glassCard(t, c.k - 1, far * easeIn2(c.age / .2), 0, () => [1, 0, 1]);
+  const p = clamp((c.age - .08) / .36); if (p <= 0) return;
+  const out = c.end > 0 ? far * easeIn2(c.end / .3) : 0;
+  glassCard(t, c.k, far * (1 - easeBack(p)) + out, 0, j => { const q = clamp((c.age - .14 - (j === 0 ? .22 : (j === 9 ? 5 : j) * .04)) / .14); return [q, 18 * (1 - easeOut(q)), j === 0 ? easeBack(q) : 1]; });
+}
+
+// B 纸片：一张纸从上面落到画面上（越近越大、影子越远），落地后晃两下停稳；钟点是一枚红色印章，纸停稳后「啪」地盖上去
+const REST = [-1.8, 1.3, -1.1, 1.7, -1.4, 1.0, -.6];
+function paperCard(t, i, x, y, w, h, rot, sc, lift, stamp) {
+  const C = CARD, vg = VIGNETTE[i];
+  g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(rot * Math.PI / 180); g.scale(sc, sc); g.translate(-w / 2, -h / 2);
+  g.save(); g.shadowColor = 'rgba(4,6,14,.5)'; g.shadowBlur = 14 + 40 * lift; g.shadowOffsetY = 6 + 60 * lift; g.shadowOffsetX = 3 + 20 * lift;
+  g.fillStyle = '#f2ece0'; roundRect(0, 0, w, h, 6); g.fill(); g.restore();
+  const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(160,140,110,.14)'); g.fillStyle = q; roundRect(0, 0, w, h, 6); g.fill();
+  g.fillStyle = 'rgba(120,100,70,.16)'; for (let n = 0; n < 70; n++) g.fillRect(rnd(n, i * 7 + 1) * w, rnd(n, i * 7 + 2) * h, 1 + rnd(n, 3) * 5, 1);        // 纸里的纤维
+  let tx = C.pad;
+  if (vg) { g.save(); g.translate(C.pad, C.pad + 6); VG_DARK = 1; vg(t); VG_DARK = 0; g.restore(); tx += C.img + C.ig; }
+  // 印章：红色细框、字略斜，盖下去时从大到正好，墨色先浓后稳
+  const [tm] = CARDS[i];
+  if (stamp > 0) { const sw2 = measure(tm, 40, 600, 1, 'latin') + 32, s2 = 1.6 - .6 * easeOut(stamp);
+    g.save(); g.translate(tx + sw2 / 2, C.pad + 28); g.rotate(-.06 + .02 * (i % 2)); g.scale(s2, s2); g.globalAlpha *= clamp(stamp * 2.5) * .92;
+    g.strokeStyle = PAL.paper.time; g.lineWidth = 3; roundRect(-sw2 / 2, -28, sw2, 56, 6); g.stroke(); text(tm, -sw2 / 2 + 16, 15, 40, PAL.paper.time, 600, 'left', 1, 'latin'); g.restore(); }
+  textBlock(i, tx, C.pad + 76, w - tx - C.pad, PAL.paper, false);
   g.restore();
+}
+function cardsB(t) {
+  const c = cardNow(t); if (!c) return; const C = CARD;
+  if (!C.wp) C.wp = textW(true) + C.pad * 2 + C.img + C.ig;
+  const size = i => { const h = C.pad * 2 + Math.max(76 + textH(i, false), VIGNETTE[i] ? C.img + 12 : 0); return [C.wp, h]; };
+  const pose = (i, age) => {          // 落下 .3 秒，落地后弹两下
+    const [w, h] = size(i), x = C.x, y = C.bottom - h, sgn = i % 2 ? 1 : -1;
+    if (age < .3) { const f = age / .3; return {x: x - 60 * sgn * (1 - f), y: y - 260 * (1 - f * f), rot: REST[i] + 10 * sgn * (1 - f), sc: 1 + .16 * (1 - f * f), lift: 1 - f * f, a: clamp(age / .08), w, h}; }
+    const u = age - .3; return {x, y: y - 10 * Math.exp(-9 * u) * Math.abs(Math.sin(15 * u)), rot: REST[i] + 2.4 * sgn * Math.exp(-7 * u) * Math.sin(17 * u), sc: 1, lift: .04 * Math.exp(-9 * u), a: 1, w, h};
+  };
+  if (c.k > 0 && c.age < .8) { const o = pose(c.k - 1, 9), fa = 1 - clamp((c.age - .45) / .3); if (fa > 0) { g.save(); g.globalAlpha = fa; paperCard(t, c.k - 1, o.x, o.y + 20 * (1 - fa), o.w, o.h, o.rot, 1, 0, 1); g.restore(); } }
+  const p = pose(c.k, c.age); let {x, y, rot, a} = p;
+  if (c.end > 0) { const e = easeIn2(c.end / .4); y -= 300 * e; rot += 8 * e; a *= 1 - e; }
+  g.save(); g.globalAlpha = a; paperCard(t, c.k, x, y, p.w, p.h, rot, p.sc, p.lift, clamp((c.age - .55) / .14)); g.restore();
+  CARD.last = [x, y, p.w, p.h];
+}
+
+// C 车票：左边票根写钟点（和小动画），右边写地方和做什么。换站时像翻牌：旧票往中间一折，新票翻出来、弹一下；票根上打一个孔，掉出一粒纸屑
+function ticketPath(w, h, sx, r = 13, cr = 10) {
+  g.beginPath(); g.moveTo(cr, 0); g.lineTo(sx - r, 0); g.arc(sx, 0, r, Math.PI, 0, true); g.lineTo(w - cr, 0); g.arcTo(w, 0, w, cr, cr); g.lineTo(w, h - cr); g.arcTo(w, h, w - cr, h, cr);
+  g.lineTo(sx + r, h); g.arc(sx, h, r, 0, Math.PI, true); g.lineTo(cr, h); g.arcTo(0, h, 0, h - cr, cr); g.lineTo(0, cr); g.arcTo(0, 0, cr, 0, cr); g.closePath();
+}
+const SW = 216;
+function ticketSize(i) { const C = CARD; if (!C.wt) C.wt = SW + textW(false) + C.pad * 2; const stubH = (VIGNETTE[i] ? C.img + 8 : 0) + 104; return [C.wt, C.pad * 2 + Math.max(stubH, textH(i, false))]; }
+function ticket(t, i, x, y, sy, punch) {
+  const C = CARD, [w, h] = ticketSize(i), vg = VIGNETTE[i], [tm] = CARDS[i], [t0, t1] = tm.split(' – ');
+  g.save(); g.translate(x, y + h / 2); g.scale(1, sy); g.translate(0, -h / 2);
+  g.save(); g.shadowColor = 'rgba(4,6,14,.5)'; g.shadowBlur = 18; g.shadowOffsetY = 8; g.fillStyle = '#efe7d6'; ticketPath(w, h, SW); g.fill(); g.restore();
+  g.save(); ticketPath(w, h, SW); g.clip(); g.fillStyle = '#e3d6bc'; g.fillRect(0, 0, SW, h);
+  g.fillStyle = 'rgba(120,100,70,.14)'; for (let n = 0; n < 60; n++) g.fillRect(rnd(n, i * 5 + 1) * w, rnd(n, i * 5 + 2) * h, 1 + rnd(n, 4) * 5, 1);
+  if (sy < 1) { g.fillStyle = `rgba(20,24,36,${(.5 * (1 - sy)).toFixed(3)})`; g.fillRect(0, 0, w, h); }        // 折过去时变暗
+  g.restore();
+  g.fillStyle = 'rgba(90,80,60,.5)'; for (let yy = 22; yy < h - 18; yy += 14) g.fillRect(SW - 1, yy, 2, 7);              // 齿孔线
+  let sy0 = C.pad;
+  if (vg) { g.save(); g.translate((SW - C.img) / 2, sy0 - 6); VG_DARK = 1; vg(t); VG_DARK = 0; g.restore(); sy0 += C.img + 8; } else sy0 = (h - 104) / 2;
+  text(t0, SW / 2, sy0 + 44, 50, '#1b2030', 600, 'center', 0, 'latin');
+  if (t1) text('至 ' + t1, SW / 2, sy0 + 92, 30, '#5a5f6c', 400, 'center', 1);
+  else text('出发', SW / 2, sy0 + 92, 30, '#5a5f6c', 400, 'center', 2);
+  textBlock(i, SW + C.pad, C.pad, w - SW - C.pad * 2, PAL.paper, false);
+  if (punch > 0) { const px = SW - 34, py = 30; g.fillStyle = 'rgba(14,16,26,.9)'; g.beginPath(); g.arc(px, py, 9 * easeBack(clamp(punch * 3)), 0, TAU); g.fill();
+    if (punch < 1) { const f = punch; g.fillStyle = '#e3d6bc'; g.beginPath(); g.arc(px + 14 * f, py + 120 * f * f, 8, 0, TAU); g.fill(); } }       // 打下来的那粒纸屑往下掉
+  g.restore();
+}
+function cardsC(t) {
+  const c = cardNow(t); if (!c) return; const C = CARD;
+  const at = i => { const [w, h] = ticketSize(i); return [C.x, C.bottom - h, w, h]; };
+  if (c.k > 0 && c.age < .14) { const [x, y] = at(c.k - 1); ticket(t, c.k - 1, x, y, 1 - easeIn2(c.age / .14), 0); return; }
+  const first = c.k === 0, u = c.age - (first ? 0 : .14); let [x, y, w, h] = at(c.k), sy = easeBack(clamp(u / .34));
+  if (first) y += 120 * (1 - easeOut(u / .4));
+  if (c.end > 0) sy *= 1 - easeIn2(c.end / .25);
+  if (sy <= 0) return;
+  ticket(t, c.k, x, y, sy, clamp((u - .45) / .6));
+  CARD.last = [x, y, w, h];
 }
 const HEADLINES = [[['滑雪之外 发现', 0], ['新潟', 1]], [['古町艺伎', 1], ['的专场表演', 0]], [['旧斋藤家别邸', 1]], [['今代司酒造', 1]], [['万代城', 1], ['自由活动', 0]], [['当地的', 0], ['居酒屋', 1]], null];
 const HL = {size: 72, weight: 400, sp: 8, y: 1440};
@@ -287,6 +394,6 @@ function render(t) {
   if (window.NOTEXT) return;
   drawTourTitle(t);
   headline(win(t, ...HEAD_WINDOWS[0]), HEADLINES[0]);      // 中下方的大字只留片头这一句；各站的大字由卡片代替，价格并进最后一张卡
-  for (let i = 0; i < 7; i++) drawCard(t, win(t, ...TEXT_WINDOWS[i]), CARDS[i], i);
+  if (VAR === 'a') cardsA(t); else if (VAR === 'b') cardsB(t); else if (VAR === 'c') cardsC(t); else for (let i = 0; i < 7; i++) drawCard(t, win(t, ...TEXT_WINDOWS[i]), CARDS[i], i);
 }
 boot(render);
