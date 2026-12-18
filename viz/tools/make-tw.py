@@ -4,19 +4,18 @@
 简体是唯一的原稿：改文字只改简体版，然后重新跑这个脚本，不要直接改生成的繁体版。
   python3 viz/tools/make-tw.py viz/summer/nagaoka-hanabi-a.html --title 長岡花火
   → viz/summer/nagaoka-hanabi-a-tw.html
-  带说明面板的审片页加 --film-only，只留画面。
 
 现在四季的台湾版这样生成：
   python3 viz/tools/make-tw.py viz/spring/takada-yozakura-v14.html --title 高田夜櫻
   python3 viz/tools/make-tw.py viz/summer/nagaoka-hanabi-a.html --title 長岡花火
-  python3 viz/tools/make-tw.py viz/autumn/yahiko-v54-zh.html --film-only --title '彌彥 · 秋日山海'
+  python3 viz/tools/make-tw.py viz/autumn/yahiko-v54-zh-play.html --title '彌彥 · 秋日山海'
+    （弥彦的播放页先用 make-yahiko-play.py 从审片页做出来，步骤见那个文件）
   python3 viz/tools/make-tw.py viz/winter/yuzawa-new-v6.html --title 越後湯澤
 
 转换用 OpenCC 的 s2twp（简体 → 台湾正体，含常用词替换），之后再套用下面的 FIXES：
 OpenCC 会转错的专有名词，以及它不处理的两岸用词差异。每次生成后要人工看一遍输出的文字清单。
 依赖：pip install opencc
 """
-import json
 import re, subprocess, sys
 from pathlib import Path
 import opencc
@@ -50,7 +49,7 @@ FIXES = {
 }
 # 只对某一页的修改：键是简体原稿的文件名
 PAGE_FIXES = {
-    'yahiko-v54-zh.html': [
+    'yahiko-v54-zh-play.html': [
         # 鸟居和拜殿的匾是实物上的日文「彌彦神社」，不按中文转成「彌彥」（画面字幕仍用彌彥）
         ("['彌','彥','神','社']", "['彌','彦','神','社']"),
         ("[...'彌彥神社']", "[...'彌彦神社']"),
@@ -70,26 +69,7 @@ FONT_SWAP = [
 ]
 
 
-FILM_ONLY_CSS = ('<style>/* make-tw --film-only：只留画面 */'
-                 '.panel{display:none!important}'
-                 'body{display:block!important;gap:0!important;padding:0!important;margin:0;background:#0a1018}'
-                 '.film{width:min(100vw,calc(100svh*9/16))!important;margin:0 auto!important;border:0!important}'
-                 '#tap-play{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9%;'
-                 'background:linear-gradient(transparent 60%,#0008);border:0;color:#f3eee4;cursor:pointer;'
-                 'font:500 clamp(15px,2.2vh,22px)/1.6 "Source Han Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.12em}'
-                 '#tap-play span{padding:.7em 1.5em;border:1px solid #f3eee466;border-radius:99px;background:#0a101866;backdrop-filter:blur(6px)}'
-                 '#tap-play[hidden]{display:none}</style>')
-# 带配乐的页面：画面跟着声音走，没点之前停在第一帧。面板藏起来以后，在画面上给一个「點一下播放」。
-FILM_ONLY_JS = ('<script>/* make-tw --film-only */(()=>{const film=document.querySelector(".film"),'
-                'play=document.getElementById("play"),au=document.querySelector("body>audio");'
-                'if(!film||!play||!au)return;const b=document.createElement("button");b.id="tap-play";b.type="button";'
-                'b.innerHTML="<span>▶ 點一下播放 · 有配樂</span>";b.onclick=()=>play.click();film.appendChild(b);'
-                'const sync=()=>{b.hidden=!au.paused};au.addEventListener("play",sync);au.addEventListener("pause",sync);sync();'
-                'const ti=document.querySelector("title"),t=__TITLE__;ti.textContent=t;'
-                'new MutationObserver(()=>{if(ti.textContent!==t)ti.textContent=t}).observe(ti,{childList:true,characterData:true,subtree:true})})();</script>')
-
-
-def main(src, film_only=False, title=None):
+def main(src, title=None):
     src = Path(src)
     out = src.with_name(src.stem + '-tw' + src.suffix)
     html = src.read_text(encoding='utf-8')
@@ -106,12 +86,6 @@ def main(src, film_only=False, title=None):
         html = html.replace(a, b)
     if title:
         html = re.sub(r'<title>[^<]*</title>', lambda _: f'<title>{title}</title>', html, count=1)
-    if film_only:
-        html = html.replace('</head>', FILM_ONLY_CSS + '</head>', 1)
-        i = html.rindex('</body>')
-        # 原页会在标题后面追加「· 音效与配乐」之类的字，播放版固定成 --title 给的标题
-        keep = json.dumps(title or re.search(r'<title>([^<]*)</title>', html).group(1), ensure_ascii=False)
-        html = html[:i] + FILM_ONLY_JS.replace('__TITLE__', keep) + html[i:]
     html = html.replace('<script>', '<script>\n// 由 viz/tools/make-tw.py 从简体版自动生成，不要直接修改\n', 1)
     out.write_text(html, encoding='utf-8')
     subprocess.run([sys.executable, str(Path(__file__).with_name('embed-font.py')), str(out)], check=True)
@@ -133,7 +107,6 @@ if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('src')
-    ap.add_argument('--film-only', action='store_true', help='隐藏右边的说明面板，只留画面（给观众看的版本）')
     ap.add_argument('--title', help='浏览器标签上的标题')
     a = ap.parse_args()
-    main(a.src, a.film_only, a.title)
+    main(a.src, a.title)

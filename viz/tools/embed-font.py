@@ -12,6 +12,7 @@
 页面再用 FontFace 加载。改了页面里的文字之后要重新跑一次，新加的字才会有字形。
 
 用法：python3 viz/tools/embed-font.py viz/summer/nagaoka-hanabi-a.html
+      加 --keep-series 只重做字体，不动页面里嵌的公共代码。
 依赖：pip install fonttools brotli；字体从 npm 下载（都是 SIL Open Font License 1.1）。
 """
 import base64, io, os, re, subprocess, sys, tarfile
@@ -97,9 +98,11 @@ def inline_series(html):
     return re.sub(r'<script>\n/\*SERIES-START.*?/\*SERIES-END\*/\n</script>', lambda _: block, html, flags=re.S)
 
 
-def main(path):
+def main(path, keep_series=False):
     page = Path(path)
-    html = inline_series(page.read_text(encoding='utf-8'))
+    html = page.read_text(encoding='utf-8')
+    if not keep_series:                  # --keep-series：页面自己改过公共代码时，只重做字体
+        html = inline_series(html)
     m = re.search(r'/\*FONTS-START ([^*]+)\*/', html)
     if not m:
         sys.exit('页面里没有找到 /*FONTS-START 字体名|字体名*/ ... /*FONTS-END*/ 占位')
@@ -115,4 +118,4 @@ def main(path):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[1], '--keep-series' in sys.argv[2:])
