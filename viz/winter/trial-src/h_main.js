@@ -161,17 +161,52 @@ const CARDS = [
   ['18:30 – 20:00', '当地居酒屋', ['当季海鲜、乡土菜、越光米', '配本地酒']],
   ['20:00 – 23:00', '送回苗场王子酒店', ['英语导游全程随行']],
 ];
-// 卡片：深色的毛玻璃，底下的画面先模糊再压暗，颜色还是这一段画面自己的，只是暗到字一定看得清。
-// 钟点用 Sora、金色；地方名最大；做什么用浅一点的白。左边和片名对齐
-const CARD = {x: 80, y: 466, pad: 40, r: 22, time: 44, name: 62, line: 40, gap: 56};
+// 卡片（第 13 版第 2 轮挪到下方，代替中下方的大字）：画面下三分之一多是湿路面的倒影，人、门、窗都在中段，卡片放在这里不挡。
+// 卡片底边停在 y 1590：再往下是小红书、抖音这类平台叠按钮和文案的地方。
+// 深色毛玻璃：底下那一块画面模糊后压暗，颜色还是这一段画面自己的，只是暗到字一定看得清。钟点 Sora 金色；地方名最大；做什么用浅一点的白
+const CARD = {x: 80, bottom: 1590, pad: 36, r: 22, time: 44, name: 60, line: 38, gap: 52, img: 172, ig: 30};
+// 小动画：只给画面里没拍到、卡上写了的东西。先做两张看样子：古町的午餐（膳）、斋藤家的抹茶和和果子
+const VIGNETTE = {1: drawZen, 2: drawMatcha};
+// 热气：几缕往上飘、左右轻摆、出生和消失时淡
+function steam(t, cx, y0, n, seed) {
+  g.lineCap = 'round'; g.lineWidth = 3;
+  for (let k = 0; k < n; k++) { const ph = fract(t * .42 + k / n + seed * .13), yy = y0 - ph * 58, sx = cx + (k - (n - 1) / 2) * 12;
+    g.strokeStyle = `rgba(236,240,248,${(.55 * Math.sin(Math.PI * ph)).toFixed(3)})`; g.beginPath(); g.moveTo(sx + 5 * Math.sin(ph * 6 + k), yy + 16);
+    g.quadraticCurveTo(sx - 7 + 4 * Math.sin(ph * 5 + k), yy + 8, sx + 5 * Math.sin(ph * 7 + k + 1), yy); g.stroke(); }
+}
+function ell(cx, cy, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.fill(); }
+function bowl(cx, rimY, rw, depth, footW, c) { g.fillStyle = c; g.beginPath(); g.moveTo(cx - rw, rimY); g.bezierCurveTo(cx - rw, rimY + depth * .8, cx - footW, rimY + depth, cx - footW * .7, rimY + depth); g.lineTo(cx + footW * .7, rimY + depth); g.bezierCurveTo(cx + footW, rimY + depth, cx + rw, rimY + depth * .8, cx + rw, rimY); g.closePath(); g.fill(); }
+function drawZen(t) {                     // 漆盘上一碗饭、一碗汤、一双筷子，热气往上飘
+  ell(86, 128, 80, 14, 'rgba(255,214,150,.10)');                                         // 桌上一点暖光
+  g.fillStyle = '#4a1e1b'; roundRect(10, 112, 152, 22, 6); g.fill(); g.fillStyle = '#6e2c24'; g.fillRect(14, 112, 144, 4);
+  bowl(54, 92, 30, 24, 16, '#e7e0d1'); g.fillStyle = '#3a4a6e'; g.fillRect(28, 100, 52, 4); g.fillStyle = '#cfc6b4'; g.fillRect(41, 112, 26, 3);
+  ell(54, 92, 30, 7, '#d8d0bf'); g.fillStyle = '#f7f4ec'; g.beginPath(); g.ellipse(54, 92, 26, 15, 0, Math.PI, TAU); g.fill();   // 饭
+  bowl(118, 92, 28, 22, 15, '#8e2a22'); ell(118, 92, 28, 7, '#3a1a14'); ell(118, 93, 24, 5, '#a8703e'); ell(112, 92, 5, 1.6, '#d9b07a');      // 汤
+  g.strokeStyle = '#c9a26a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(22, 108); g.lineTo(150, 100); g.moveTo(26, 111); g.lineTo(152, 104); g.stroke();
+  steam(t, 54, 70, 2, 0); steam(t, 118, 80, 3, 1);
+}
+function drawMatcha(t) {                  // 一碗抹茶（面上的沫慢慢转）、一块和果子
+  ell(86, 130, 80, 13, 'rgba(255,214,150,.08)');
+  ell(124, 124, 36, 8, '#e3dccd'); ell(124, 122, 30, 5, '#efe9dc');                         // 小碟
+  g.fillStyle = '#e8a6b2'; g.beginPath(); g.ellipse(124, 120, 21, 16, 0, Math.PI, TAU); g.lineTo(145, 121); g.lineTo(103, 121); g.fill();
+  g.fillStyle = '#f3c9d1'; g.beginPath(); g.ellipse(119, 110, 8, 4, -.4, 0, TAU); g.fill();
+  g.fillStyle = '#7d9a4a'; g.beginPath(); g.moveTo(126, 104); g.quadraticCurveTo(138, 96, 146, 102); g.quadraticCurveTo(136, 108, 126, 104); g.fill();
+  bowl(58, 88, 42, 34, 22, '#3f3934'); g.fillStyle = 'rgba(122,98,72,.75)'; g.beginPath(); g.moveTo(17, 92); g.quadraticCurveTo(58, 108, 99, 92); g.lineTo(97, 100); g.quadraticCurveTo(58, 116, 19, 100); g.fill();  // 釉
+  g.fillStyle = '#8a7a62'; g.fillRect(44, 122, 28, 5);
+  ell(58, 88, 42, 9, '#2a2622'); ell(58, 89, 37, 6.5, '#7f9e45');                          // 抹茶
+  g.save(); g.beginPath(); g.ellipse(58, 89, 37, 6.5, 0, 0, TAU); g.clip(); g.strokeStyle = 'rgba(214,230,160,.75)'; g.lineWidth = 2;
+  for (let k = 0; k < 3; k++) { const a0 = t * .9 + k * 2.1; g.beginPath(); g.ellipse(58, 89, 10 + k * 8, 2 + k * 1.3, 0, a0, a0 + 2.2); g.stroke(); } g.restore();
+  steam(t, 58, 68, 3, 2);
+}
 let cardBuf = null;
-function drawCard(s, card) {
+function drawCard(t, s, card, i) {
   if (!s) return;
-  const [tm, name, lines] = card, C = CARD;
-  if (!C.w) C.w = Math.max(...CARDS.map(([tm, nm, ls]) => Math.max(measure(tm, C.time, 500, 1, 'latin'), measure(nm, C.name, 600, 2), ...ls.map(q => measure(q, C.line, 400, 1.5))))) + C.pad * 2;     // 七张卡一样宽，换卡时边框不跳
-  const w = C.w;
-  const h = C.pad + C.time * .78 + 30 + C.name * .86 + 28 + lines.length * C.gap - 8 + C.pad * .9;
-  const a = s.out * clamp(s.age / .45), x = C.x, y = C.y + 26 * (1 - s.p);
+  const [tm, name, lines] = card, C = CARD, vg = VIGNETTE[i], foot = i === 6;
+  if (!C.w) C.w = Math.max(...CARDS.map(([tm, nm, ls]) => Math.max(measure(tm, C.time, 500, 1, 'latin'), measure(nm, C.name, 600, 2), ...ls.map(q => measure(q, C.line, 400, 1.5))))) + C.pad * 2 + C.img + C.ig;     // 七张卡一样宽，换卡时边框不跳
+  const w = C.w, body = C.time * .78 + 28 + C.name * .86 + 22 + lines.length * C.gap - 10;
+  const h = C.pad * 2 + Math.max(body, vg ? C.img : 0) + (foot ? 96 : 0);
+  const a = s.out * clamp(s.age / .45), x = C.x, y = C.bottom - h + 26 * (1 - s.p);
+  CARD.last = [x, y, w, h];
   if (a <= 0) return;
   // 底下那一块画面缩到 1/12 再放大，就是模糊（比 canvas 的 blur 滤镜快得多）
   const M = 24, bw = Math.ceil(w) + M * 2, bh = Math.ceil(h) + M * 2, sw = Math.ceil(bw / 12), sh = Math.ceil(bh / 12);
@@ -181,10 +216,17 @@ function drawCard(s, card) {
   roundRect(x, y, w, h, C.r); g.save(); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(cardBuf, x - M, y - M, bw, bh);
   g.fillStyle = 'rgba(12,16,30,.8)'; g.fillRect(x, y, w, h); g.restore();
   roundRect(x + .5, y + .5, w - 1, h - 1, C.r); g.strokeStyle = 'rgba(214,226,246,.16)'; g.lineWidth = 1.5; g.stroke();
+  let tx = x + C.pad;
+  if (vg) { g.save(); g.translate(x + C.pad, y + C.pad + (body - C.img) / 2 * (body > C.img)); vg(t); g.restore(); tx += C.img + C.ig; }
   let yy = y + C.pad + C.time * .78;
-  text(tm, x + C.pad, yy, C.time, TYPE.gold, 500, 'left', 1, 'latin');
-  yy += 30 + C.name * .86; text(name, x + C.pad, yy, C.name, '#f6f8fc', 600, 'left', 2);
-  yy += 28; lines.forEach(q => { yy += C.gap; text(q, x + C.pad, yy - 8, C.line, 'rgba(232,239,249,.9)', 400, 'left', 1.5); });
+  text(tm, tx, yy, C.time, TYPE.gold, 500, 'left', 1, 'latin');
+  yy += 28 + C.name * .86; text(name, tx, yy, C.name, '#f6f8fc', 600, 'left', 2);
+  yy += 22; lines.forEach(q => { yy += C.gap; text(q, tx, yy - 10, C.line, 'rgba(232,239,249,.9)', 400, 'left', 1.5); });
+  if (foot) {                             // 最后一张卡带上价格（原来片尾单独的价格条，并到这里）
+    const fy = y + h - C.pad - 40; g.fillStyle = 'rgba(214,226,246,.3)'; g.fillRect(x + C.pad, fy - 26, w - C.pad * 2, 1.5);
+    const w1 = text('每位 ', x + C.pad, fy + 26, 40, '#f6f8fc', 400, 'left', 2), w2 = text('28,000', x + C.pad + w1 + 4, fy + 28, 50, TYPE.gold, 500, 'left', 1, 'latin');
+    text(' 日元（含税）', x + C.pad + w1 + w2 + 10, fy + 26, 40, '#f6f8fc', 400, 'left', 2);
+  }
   g.restore();
 }
 const HEADLINES = [[['滑雪之外 发现', 0], ['新潟', 1]], [['古町艺伎', 1], ['的专场表演', 0]], [['旧斋藤家别邸', 1]], [['今代司酒造', 1]], [['万代城', 1], ['自由活动', 0]], [['当地的', 0], ['居酒屋', 1]], null];
@@ -203,9 +245,10 @@ const win = (u, a, b) => u < a || u > b ? 0 : {p: easeOut((u - a) / .55), out: c
 const CAP_WINDOWS = DK.map((D, i) => i === 0 ? [.2, 3.7] : i === 1 ? [3.8, D + 2.6] : i === 4 ? [LK[3] + .4, LK[4] + .2] : i === 6 ? [D - 2.2, T - .5] : [LK[i - 1] + .5, D + 1.5]);
 // 卡片写着地名，所以等镜头真的走进这一站的街段（越过这一段左边界 2 米）才换卡，不在上一站的门面上提前出下一站。
 // 每张卡一直留到下一张出来前（第 12 版的字幕到门口后 1.5 秒就收了，中间有空档）
-const CARD_ON = DK.map((D, i) => { if (!i) return CAP_WINDOWS[0][0]; for (let t = LK[i - 1]; t < D; t += .05) if (TRK(t)[0] >= BLOCKS[i].xl + 200) return t; return D - .3; });
+const CARD_ON = DK.map((D, i) => { if (!i) return 2.45;     // 片头先出「滑雪之外 发现新潟」（.5–2.4 秒），第一张卡在同一个位置接上
+  for (let t = LK[i - 1]; t < D; t += .05) if (TRK(t)[0] >= BLOCKS[i].xl + 200) return t; return D - .3; });
 const TEXT_WINDOWS = CARD_ON.map((a, i) => [a, i < 6 ? CARD_ON[i + 1] - .15 : T - .5]);
-const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.6, 3.6] : i === 1 ? [D + 5.0, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
+const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.5, 2.4] : i === 1 ? [D + 5.0, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
 
 function render(t) {
   t = ((t % T) + T) % T;
@@ -243,6 +286,7 @@ function render(t) {
   if (dip > 0) { g.fillStyle = `rgba(11,13,20,${dip})`; g.fillRect(0, 0, W, H); }
   if (window.NOTEXT) return;
   drawTourTitle(t);
-  for (let i = 0; i < 7; i++) { drawCard(win(t, ...TEXT_WINDOWS[i]), CARDS[i]); const s = win(t, ...HEAD_WINDOWS[i]); if (HEADLINES[i]) headline(s, HEADLINES[i]); else priceTag(s); }
+  headline(win(t, ...HEAD_WINDOWS[0]), HEADLINES[0]);      // 中下方的大字只留片头这一句；各站的大字由卡片代替，价格并进最后一张卡
+  for (let i = 0; i < 7; i++) drawCard(t, win(t, ...TEXT_WINDOWS[i]), CARDS[i], i);
 }
 boot(render);
