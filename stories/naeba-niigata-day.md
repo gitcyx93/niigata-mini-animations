@@ -945,7 +945,7 @@
 主人：NIIGATA 旁边的小字改成地名，比如新潟市 古町；车票也可以像之前 B 那样一张纸叠上去；做完建一个行程动画的文件夹，这个作为第一个项目，和之前的四季小动画不一样。
 
 **文件搬家**：
-- 片子现在是 `itinerary/naeba-niigata-day/naeba-niigata-day.html`，构建脚本是同目录的 `build.sh`。
+- 片子现在是 `itinerary/naeba-niigata-day/naeba-niigata-day.html`，构建脚本是同目录的 `build.sh`。（后来改名为 `itinerary/niigata-city-day/niigata-city-day.html`，见本轮最后一节。）
 - `viz/winter/niigata-ichinichi-v13.html`、`trial-src/h_main.js`、`h_head.html`、`build_h.sh` 删了或者搬走了，以后不在 `viz/winter/` 里改这部片子。
 - 画面零件从 `trial-src` 复制到 `src/`，复制后两边各自独立：g_cam→cam、g_kit→kit、fig、e_fig→fig_more、g_furumachi→furumachi、g_izakaya→izakaya、g_stops→stops、e_snowcaps→snowcaps。`g_` 文件没改，第 12 版照旧能构建。
 - 行程数据单独放在 `src/trip.js`，包括片名、地名、七张票的字、章、价格。改钟点、价格只动这个文件。
@@ -1013,3 +1013,13 @@
 **没解决的**：
 - 万代那段（约 31 秒），屋顶的积雪压在 NIIGATA 和地名那一行上。这一行原来就在那里，不是这次新加的，这次没改。
 - 斋藤家那段 NIIGATA 小字在亮天上也偏淡，这次没改。
+
+### 第 7 轮补充：文件夹和文件名跟着新片名改（同一天）
+
+主人要求仓库里的名字也跟着改，具体是文件夹和文件名。仓库名、分支名不动。
+
+- 用 `git mv` 改名，保留历史：`itinerary/naeba-niigata-day/` → `itinerary/niigata-city-day/`，`naeba-niigata-day.html` → `niigata-city-day.html`。
+- 英文名取「新潟市一日漫游」的意思：niigata-city（新潟市）+ day（一日），和片名对应，也和以后别的行程（比如别的城市）区分开。
+- 一起改了路径引用：`build.sh`、三种语言的 README、`itinerary/README.md`、项目 README。
+- 本记录文件 `stories/naeba-niigata-day.md` 没改名。它记的是从第 1 版到现在的整段历史（前 12 版在 `viz/winter/`），指向它的链接也照旧。
+- 改完 grep 过一遍：旧名只剩两处，一是本记录文件自己的文件名，二是上面第 7 轮那条历史记录（已注明后来改名）。

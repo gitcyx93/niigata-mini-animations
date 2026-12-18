@@ -21,4 +21,4 @@
 
 | 作品 | 対応言語 |
 | --- | --- |
-| 新潟市一日漫遊（苗場発） | [簡体字中国語](itinerary/naeba-niigata-day/naeba-niigata-day.html) |
+| 新潟市一日漫遊（苗場発） | [簡体字中国語](itinerary/niigata-city-day/niigata-city-day.html) |

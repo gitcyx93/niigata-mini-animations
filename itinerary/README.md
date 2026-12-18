@@ -25,7 +25,7 @@ itinerary/<项目名>/
 
 | 项目 | 说明 |
 | --- | --- |
-| [naeba-niigata-day](naeba-niigata-day/) | 「新潟市一日漫游」：从苗场王子酒店出发的新潟市一日游，七站，约 47.6 秒 |
+| [niigata-city-day](niigata-city-day/) | 「新潟市一日漫游」：从苗场王子酒店出发的新潟市一日游，七站，约 47.6 秒 |
 
 ## 改一条行程时要留意
 

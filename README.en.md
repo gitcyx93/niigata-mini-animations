@@ -21,4 +21,4 @@ Short films for bookable day tours: one ticket per stop, showing the time, the p
 
 | Animation | Available editions |
 | --- | --- |
-| A Day Wandering Niigata City (from Naeba) | [Simplified Chinese](itinerary/naeba-niigata-day/naeba-niigata-day.html) |
+| A Day Wandering Niigata City (from Naeba) | [Simplified Chinese](itinerary/niigata-city-day/niigata-city-day.html) |
