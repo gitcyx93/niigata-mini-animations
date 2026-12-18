@@ -141,28 +141,25 @@ function drawActors(t) {
     stand(busXn(t), 0, NB.busZ, () => busFig(t, {lit: 1, seats: 9 - Math.floor(clamp((t - (DK[6] - 3.0)) / .2, 0, 9))})); } });
 }
 // ---- 字：公司传单原话的简体中文译文（和第 3 版同一份）。字后面不垫暗带、不加字影 ----
-// 片名：第 13 版第 6 轮按行程取名「滑雪休息日」（agent 起的，等主人定）：住在苗场滑雪的人，这一天不滑，下山去新潟。NIIGATA 旁边的小字只写「苗场出发 · 一日游」
-// 字不加投影：系列公用的那层投影在这里换成一张空的；字靠自己的明暗和上面的积雪立住。
-const HEADER = {title: '滑雪休息日', place: '苗场出发 · 一日游', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
+// 片名、地名、每张票上的字都在 trip.js（行程数据）里。这里只管怎么画
+const HEADER = {title: TITLE, place: '', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
+// NIIGATA 旁边的小字：镜头进了哪一段街，就写哪里的地名。换的时候旧的先淡出（.2 秒），新的再淡入（.25 秒）
+const PLACE_AT = (() => { const r = [[0, 0]]; let k = 0;
+  for (let t = 0; t <= T; t += .02) { const x = TRK(t)[0], j = BLOCKS.findIndex(b => x >= b.xl && x < b.xr); if (j >= 0 && j !== k) { k = j; r.push([t, j]); } }
+  return r; })();
+function drawPlace(t) {
+  let n = 0; while (n + 1 < PLACE_AT.length && PLACE_AT[n + 1][0] <= t) n++;
+  const [ts, j] = PLACE_AT[n], u = t - ts, prev = n ? PLACE_AT[n - 1][1] : j;
+  const x = 80 + measure('NIIGATA', 26, 500, 8) + 22, put = (k, a) => { if (a <= 0) return; g.save(); g.globalAlpha = a; text(PLACES[k], x, 262, 26, NARRATION, 400, 'left', 4); g.restore(); };
+  if (n && u < .2) put(prev, 1 - u / .2); else put(j, n ? clamp((u - .2) / .25) : 1);
+}
 let titleCap = null;
 function drawTourTitle(t) {
   if (!titleLayers.shadow) { const c = document.createElement('canvas'); c.width = 860; c.height = 300; titleLayers.shadow = c; }
-  drawHeader(t, {light: 0, lc: [255, 236, 210], x: W / 2}, HEADER);
+  drawHeader(t, {light: 0, lc: [255, 236, 210], x: W / 2}, HEADER); drawPlace(t);
   if (titleLayers.mask) { if (!titleCap) titleCap = snowCaps(titleLayers.mask, 13); g.drawImage(titleCap, 74 - TX, 404 - TB); }
 }
-// ---- 行程卡片（第 13 版，代替左上的字幕）：一站一张，写「几点、在哪、做什么」。文字是 agent 写的，等主人改 ----
-// [钟点, 地方, 做什么（一到两行）]
-const CARDS = [
-  ['9:00', '苗场王子酒店', ['坐巴士出发，去新潟市']],
-  ['11:50 – 13:25', '古町「割烹 螢」', ['日式午餐，古町艺伎专场', '舞蹈、三味线、座敷游戏']],
-  ['13:30 – 14:30', '旧斋藤家别邸', ['1918 年新潟富商的宅邸', '看庭园，喝抹茶、吃和果子']],
-  ['14:50 – 16:20', '今代司酒造', ['导览、试饮、清酒冰淇淋']],
-  ['16:30 – 18:20', '新潟伊势丹、万代', ['自由活动', '符合条件的店铺可免税']],
-  ['18:30 – 20:00', '当地居酒屋', ['当季海鲜、乡土菜、越光米', '配本地酒']],
-  ['20:00 – 23:00', '送回苗场王子酒店', ['英语导游全程随行']],
-];
-// 印章：每一站一个符号，红色，盖在票上。吃饭的站盖「料理」，购物的站盖「购物」，坐车的盖「巴士」
-const STAMPS = ['bus', 'meal', 'tea', 'sake', 'shop', 'meal', 'bus'];
+// ---- 印章：每一站一个符号（STAMPS 在 trip.js 里）。红色，盖在票上 ----
 const stampCache = {};
 function stampImg(kind) {                // 先在一张小画布上画好：双圈、符号，再随机抠掉一些点，像印泥没印满
   if (stampCache[kind]) return stampCache[kind];
@@ -184,23 +181,23 @@ function stampImg(kind) {                // 先在一张小画布上画好：双
 }
 
 // ---- 卡片：车票（第 13 版第 4 轮定下来）。只显示到字读得完就收，不一直挂着 ----
-const easeIn2 = x => clamp(x) * clamp(x), easeBack = x => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const easeIn2 = x => clamp(x) * clamp(x);
 const PAL = {name: '#1b2030', line: '#454b5a', rule: 'rgba(27,32,48,.22)', price: '#b23a26'};
-// C 车票：左边票根写钟点（和小动画），右边写地方和做什么。换站时像翻牌：旧票往中间一折，新票翻出来、弹一下；票根上打一个孔，掉出一粒纸屑
+// 车票：左边票根写钟点，右边写地方和做什么，右端盖这一站的章
 function ticketPath(w, h, sx, r = 13, cr = 10) {
   g.beginPath(); g.moveTo(cr, 0); g.lineTo(sx - r, 0); g.arc(sx, 0, r, Math.PI, 0, true); g.lineTo(w - cr, 0); g.arcTo(w, 0, w, cr, cr); g.lineTo(w, h - cr); g.arcTo(w, h, w - cr, h, cr);
   g.lineTo(sx + r, h); g.arc(sx, h, r, 0, Math.PI, true); g.lineTo(cr, h); g.arcTo(0, h, 0, h - cr, cr); g.lineTo(0, cr); g.arcTo(0, 0, cr, 0, cr); g.closePath();
 }
 // 车票的尺寸：要矮（250 像素以内），才能整张落在路面和倒影上、不碰到人和门。小动画放在右边，缩到八成
 // 小红书：左右各留 8%（86 像素）不放字，底部约 200 像素是点赞、评论那一栏（第三方说法，非官方）。票放在 x 88–992
-const TK = {x: 88, pad: 26, name: 54, line: 36, gap: 48, SW: 178, st: 112, bottom: 1620};
-const textH = i => TK.name * .86 + 18 + CARDS[i][2].length * TK.gap - 10 + (i === 6 ? 80 : 0);
+const TK = {lift: 0, x: 88, pad: 26, name: 54, line: 36, gap: 48, SW: 178, st: 112, bottom: 1620};
+const textH = i => TK.name * .86 + 18 + CARDS[i][2].length * TK.gap - 10 + (i === PRICE_ON ? 80 : 0);
 const textW = () => Math.max(...CARDS.map(([, nm, ls]) => Math.max(measure(nm, TK.name, 600, 2), ...ls.map(q => measure(q, TK.line, 400, 1.5)))));
 function ticketSize(i) { if (!TK.w) TK.w = TK.SW + TK.pad + textW() + 24 + TK.st + TK.pad; return [TK.w, TK.pad * 2 + Math.max(98, textH(i))]; }
 function ticket(t, i, x, y, sy, stamp) {
   const SW = TK.SW, [w, h] = ticketSize(i), [tm, name, lines] = CARDS[i], [t0, t1] = tm.split(' – ');
   g.save(); g.translate(x, y + h / 2); g.scale(1, sy); g.translate(0, -h / 2);
-  g.save(); g.shadowColor = 'rgba(4,6,14,.5)'; g.shadowBlur = 16; g.shadowOffsetY = 7; g.fillStyle = '#efe7d6'; ticketPath(w, h, SW); g.fill(); g.restore();
+  g.save(); g.shadowColor = `rgba(4,6,14,${(.5 - .18 * TK.lift).toFixed(3)})`; g.shadowBlur = 16 + 30 * TK.lift; g.shadowOffsetY = 7 + 26 * TK.lift; g.fillStyle = '#efe7d6'; ticketPath(w, h, SW); g.fill(); g.restore();
   g.save(); ticketPath(w, h, SW); g.clip(); g.fillStyle = '#e3d6bc'; g.fillRect(0, 0, SW, h);
   g.fillStyle = 'rgba(120,100,70,.14)'; for (let n = 0; n < 50; n++) g.fillRect(rnd(n, i * 5 + 1) * w, rnd(n, i * 5 + 2) * h, 1 + rnd(n, 4) * 5, 1);
   if (sy < 1) { g.fillStyle = `rgba(20,24,36,${(.5 * (1 - sy)).toFixed(3)})`; g.fillRect(0, 0, w, h); }        // 折过去时变暗
@@ -212,20 +209,28 @@ function ticket(t, i, x, y, sy, stamp) {
   const tx = SW + TK.pad; let yy = (h - textH(i)) / 2 + TK.name * .86;                                             // 地方、做什么
   text(name, tx, yy, TK.name, PAL.name, 600, 'left', 2); yy += 18;
   lines.forEach(q => { yy += TK.gap; text(q, tx, yy - 10, TK.line, PAL.line, 400, 'left', 1.5); });
-  if (i === 6) { const fy = yy + 40, rw = w - tx - TK.pad - TK.st - 24; g.fillStyle = PAL.rule; g.fillRect(tx, fy - 26, rw, 1.5);
-    const w1 = text('每位 ', tx, fy + 20, 36, PAL.name, 400, 'left', 2), w2 = text('28,000', tx + w1 + 4, fy + 22, 46, PAL.price, 500, 'left', 1, 'latin'); text(' 日元（含税）', tx + w1 + w2 + 8, fy + 20, 36, PAL.name, 400, 'left', 2); }
+  if (i === PRICE_ON) { const fy = yy + 40, rw = w - tx - TK.pad - TK.st - 24; g.fillStyle = PAL.rule; g.fillRect(tx, fy - 26, rw, 1.5);
+    const w1 = text(PRICE[0], tx, fy + 20, 36, PAL.name, 400, 'left', 2), w2 = text(PRICE[1], tx + w1 + 4, fy + 22, 46, PAL.price, 500, 'left', 1, 'latin'); text(PRICE[2], tx + w1 + w2 + 8, fy + 20, 36, PAL.name, 400, 'left', 2); }
   // 盖章：从大到正好、0.12 秒落下，盖下去那一下有点歪；墨色用「正片叠底」压在纸上
   if (stamp > 0) { const k = 1.45 - .45 * easeOut(stamp), cx = w - TK.pad - TK.st / 2, cy = h / 2, sz = TK.st * 160 / 152;
     g.save(); g.globalAlpha *= clamp(stamp * 3) * .92; g.globalCompositeOperation = 'multiply'; g.translate(cx, cy); g.rotate((i % 2 ? .16 : -.12)); g.scale(k, k); g.drawImage(stampImg(STAMPS[i]), -sz / 2, -sz / 2, sz, sz); g.restore(); }
   g.restore();
 }
-// 出来要快：0.18 秒从下面弹上来、翻开；0.26 秒时盖章，票被章压得往下一顿；收也快：0.14 秒往中线一折就没了
+// 第 7 轮：票像一张纸落到画面底下（借第 4 轮 B 方案「纸片落下、叠上去」的感觉）。不从上方滑下来（试过 180、90 像素，都会扫过门口的人；斜得多了，翘起的那一角也会），
+// 而是从镜头这边落下：开始时大一成、往停稳时的反方向斜 2.5 度（这样翘起的角不会比停稳时高）、影子又大又淡（离得远），0.22 秒落到原位、影子变实，弹一下，停在略歪的角度；
+// 0.30 秒盖章，票被章压得一顿；收的时候 0.16 秒往下滑出去、淡掉（往下是小红书的按钮栏，不往画面里走）
+const REST = [-1.2, 1.0, -.8, 1.3, -1.1, .9, -.6].map(d => d * Math.PI / 180);
 function cardsC(t) {
   for (let i = 0; i < 7; i++) { const [a, b] = TICKET_WIN[i]; if (t < a || t > b) continue;
-    const u = t - a, e = b - t, [w, h] = ticketSize(i), sp = clamp((u - .26) / .12), knock = u > .38 ? 5 * Math.exp(-14 * (u - .38)) * Math.sin(30 * (u - .38)) : 0;
-    const x = TK.x, y = TK.bottom - h + 40 * (1 - easeOut(u / .18)) + knock;
-    const sy = easeBack(clamp(u / .18)) * (1 - easeIn2(1 - clamp(e / .14))); if (sy <= 0) continue;
-    ticket(t, i, x, y, sy, sp); TK.last = [x, y, w, h]; }
+    const age = t - a, e = 1 - clamp((b - t) / .16), [w, h] = ticketSize(i), sgn = -Math.sign(REST[i]), D = Math.PI / 180;
+    let y = TK.bottom - h, rot = REST[i], sc = 1, lift = 0, al = clamp(age / .06);
+    if (age < .22) { const f = age / .22, q = f * f; rot += 2.5 * D * sgn * (1 - q); sc = 1 + .1 * (1 - q); lift = 1 - q; }
+    else { const u = age - .22; y -= 3 * Math.exp(-10 * u) * Math.abs(Math.sin(16 * u)); rot += 1 * D * sgn * Math.exp(-8 * u) * Math.sin(18 * u); lift = .04 * Math.exp(-10 * u); }
+    if (age > .42) y += 5 * Math.exp(-14 * (age - .42)) * Math.sin(30 * (age - .42));          // 盖章那一顿
+    if (e > 0) { const k = easeIn2(e); y += 120 * k; rot += 4 * D * sgn * k; al *= 1 - k; }
+    TK.lift = lift; const cx = TK.x + w / 2, cy = y;          // 以上沿为准放大：放大时只往两边和下面长，不往上压画面
+    g.save(); g.globalAlpha = al; g.translate(cx, cy); g.rotate(rot); g.scale(sc, sc); g.translate(-cx, -cy);
+    ticket(t, i, TK.x, y, 1, clamp((age - .30) / .12)); g.restore(); TK.lift = 0; TK.last = [TK.x, y, w, h]; }
 }
 // 车票什么时候出、最晚什么时候收（第 13 版第 4 轮定，第 6 轮第一张提前到 .6 秒）：只放在票所占的那块（x 88–908，y 1414–1620）里只有路面、倒影、
 // 墙脚和屋檐积雪的时候；人、门、窗、拿冰淇淋走过的人都不能压。这些时段是逐帧（每 0.5 秒，画出票的框）看出来的：
@@ -233,7 +238,7 @@ function cardsC(t) {
 // 今代司 25 秒起拿冰淇淋的人从框里走过；万代整段空；居酒屋 37.5–38 秒有人进门，之后只有窗下的墙脚；回苗场整段空
 const TICKET_START = [.6, 9.4, 14.0, 22.4, 29.4, 38.6, 43.0], TICKET_LIMIT = [4.55, 13.6, 19.9, 24.9, 34.0, 42.4, T - .5];
 // 显示多久：读完要的时间，约每秒 9 个字，另加 1 秒反应；最短 2.4 秒，不超过上面的上限
-const READ = CARDS.map(([, nm, ls], i) => Math.max(2.4, 1 + ((nm + ls.join('')).replace(/[\s「」，、]/g, '').length + (i === 6 ? 10 : 0)) / 9));
+const READ = CARDS.map(([, nm, ls], i) => Math.max(2.4, 1 + ((nm + ls.join('')).replace(/[\s「」，、]/g, '').length + (i === PRICE_ON ? 10 : 0)) / 9));
 const TICKET_WIN = TICKET_START.map((a, i) => [a, Math.min(a + READ[i], TICKET_LIMIT[i])]);
 
 function render(t) {

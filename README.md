@@ -14,3 +14,11 @@
 | 越后汤泽雪国 | [简体中文](viz/winter/yuzawa-yukiguni.html) · [繁體中文](viz/winter/yuzawa-yukiguni-tw.html) · [日本語](viz/winter/yuzawa-yukiguni-ja.html) |
 | 高田夜樱 | [简体中文](viz/spring/takada-yozakura-v2.html) · [繁體中文](viz/spring/takada-yozakura-v2-tw.html) |
 | 长冈烟花 | [简体中文](viz/summer/nagaoka-hanabi-a.html) · [繁體中文](viz/summer/nagaoka-hanabi-a-tw.html) |
+
+## 行程动画
+
+介绍可以报名的一日游：一站一张车票，写几点、在哪、做什么。说明见 [itinerary/](itinerary/README.md)。
+
+| 作品 | 可用语言 |
+| --- | --- |
+| 滑雪休息日（苗场出发 · 新潟市一日游） | [简体中文](itinerary/naeba-niigata-day/naeba-niigata-day.html) |

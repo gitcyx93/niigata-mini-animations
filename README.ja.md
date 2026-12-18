@@ -14,3 +14,11 @@
 | 越後湯沢・雪国 | [簡体字中国語](viz/winter/yuzawa-yukiguni.html) · [繁体字中国語](viz/winter/yuzawa-yukiguni-tw.html) · [日本語](viz/winter/yuzawa-yukiguni-ja.html) |
 | 高田の夜桜 | [簡体字中国語](viz/spring/takada-yozakura-v2.html) · [繁体字中国語](viz/spring/takada-yozakura-v2-tw.html) |
 | 長岡花火 | [簡体字中国語](viz/summer/nagaoka-hanabi-a.html) · [繁体字中国語](viz/summer/nagaoka-hanabi-a-tw.html) |
+
+## 旅程アニメーション
+
+申し込める日帰りツアーの紹介。一か所ごとに一枚の切符で、時刻・場所・内容を示します。説明は [itinerary/](itinerary/README.md)。
+
+| 作品 | 対応言語 |
+| --- | --- |
+| スキー休みの一日（苗場発・新潟市日帰り） | [簡体字中国語](itinerary/naeba-niigata-day/naeba-niigata-day.html) |
