@@ -141,9 +141,9 @@ function drawActors(t) {
     stand(busXn(t), 0, NB.busZ, () => busFig(t, {lit: 1, seats: 9 - Math.floor(clamp((t - (DK[6] - 3.0)) / .2, 0, 9))})); } });
 }
 // ---- 字：公司传单原话的简体中文译文（和第 3 版同一份）。字后面不垫暗带、不加字影 ----
-// 片名：四个字，按系列原来的大小画。第 13 版第 4 轮主人让「新潟一日」改掉，现用「下山进城」（agent 起的，等主人定）。
+// 片名：第 13 版第 6 轮按行程取名「滑雪休息日」（agent 起的，等主人定）：住在苗场滑雪的人，这一天不滑，下山去新潟。NIIGATA 旁边的小字只写「苗场出发 · 一日游」
 // 字不加投影：系列公用的那层投影在这里换成一张空的；字靠自己的明暗和上面的积雪立住。
-const HEADER = {title: '下山进城', place: '苗场出发 · 品味清酒、历史风情与当地美食', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
+const HEADER = {title: '滑雪休息日', place: '苗场出发 · 一日游', story: [], sheen: [60, 520, W - 120, 560], reflect: false};
 let titleCap = null;
 function drawTourTitle(t) {
   if (!titleLayers.shadow) { const c = document.createElement('canvas'); c.width = 860; c.height = 300; titleLayers.shadow = c; }
@@ -161,52 +161,26 @@ const CARDS = [
   ['18:30 – 20:00', '当地居酒屋', ['当季海鲜、乡土菜、越光米', '配本地酒']],
   ['20:00 – 23:00', '送回苗场王子酒店', ['英语导游全程随行']],
 ];
-// 卡片（第 13 版第 2 轮挪到下方，代替中下方的大字）：画面下三分之一多是湿路面的倒影，人、门、窗都在中段，卡片放在这里不挡。
-// 卡片底边停在 y 1590：再往下是小红书、抖音这类平台叠按钮和文案的地方。
-// 深色毛玻璃：底下那一块画面模糊后压暗，颜色还是这一段画面自己的，只是暗到字一定看得清。钟点 Sora 金色；地方名最大；做什么用浅一点的白
-const CARD = {x: 80, bottom: 1590, pad: 36, r: 22, time: 44, name: 60, line: 38, gap: 52, img: 172, ig: 30};
-// 小动画：只给画面里没拍到、卡上写了的东西。先做两张看样子：古町的午餐（膳）、斋藤家的抹茶和和果子
-const VIGNETTE = {1: drawZen, 2: drawMatcha};
-// 热气：几缕往上飘、左右轻摆、出生和消失时淡。纸上的卡片用深一点的灰，不然看不见
-let VG_DARK = 0;
-function steam(t, cx, y0, n, seed) {
-  g.lineCap = 'round'; g.lineWidth = 3;
-  for (let k = 0; k < n; k++) { const ph = fract(t * .42 + k / n + seed * .13), yy = y0 - ph * 58, sx = cx + (k - (n - 1) / 2) * 12, al = (.55 * Math.sin(Math.PI * ph)).toFixed(3);
-    g.strokeStyle = VG_DARK ? `rgba(96,100,112,${al})` : `rgba(236,240,248,${al})`; g.beginPath(); g.moveTo(sx + 5 * Math.sin(ph * 6 + k), yy + 16);
-    g.quadraticCurveTo(sx - 7 + 4 * Math.sin(ph * 5 + k), yy + 8, sx + 5 * Math.sin(ph * 7 + k + 1), yy); g.stroke(); }
-}
-function ell(cx, cy, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.fill(); }
-function bowl(cx, rimY, rw, depth, footW, c) { g.fillStyle = c; g.beginPath(); g.moveTo(cx - rw, rimY); g.bezierCurveTo(cx - rw, rimY + depth * .8, cx - footW, rimY + depth, cx - footW * .7, rimY + depth); g.lineTo(cx + footW * .7, rimY + depth); g.bezierCurveTo(cx + footW, rimY + depth, cx + rw, rimY + depth * .8, cx + rw, rimY); g.closePath(); g.fill(); }
-const bump = (t, period, at, len) => { const u = fract(t / period) * period - at; return u < 0 || u > len ? 0 : Math.sin(Math.PI * u / len); };
-function drawZen(t) {                     // 漆盘上一碗饭、一碗汤；筷子每隔一会儿从饭碗里夹起一口，举起来，再放回去
-  ell(86, 128, 80, 14, VG_DARK ? 'rgba(120,80,40,.10)' : 'rgba(255,214,150,.10)');
-  g.fillStyle = '#4a1e1b'; roundRect(10, 112, 152, 22, 6); g.fill(); g.fillStyle = '#6e2c24'; g.fillRect(14, 112, 144, 4);
-  bowl(54, 92, 30, 24, 16, '#e7e0d1'); g.fillStyle = '#3a4a6e'; g.fillRect(28, 100, 52, 4); g.fillStyle = '#cfc6b4'; g.fillRect(41, 112, 26, 3);
-  ell(54, 92, 30, 7, '#d8d0bf'); g.fillStyle = '#f7f4ec'; g.beginPath(); g.ellipse(54, 92, 26, 15, 0, Math.PI, TAU); g.fill();
-  bowl(118, 92, 28, 22, 15, '#8e2a22'); ell(118, 92, 28, 7, '#3a1a14'); ell(118, 93, 24, 5, '#a8703e'); ell(112, 92, 5, 1.6, '#d9b07a');
-  steam(t, 54, 66, 2, 0); steam(t, 118, 80, 3, 1);
-  const lift = bump(t, 2.6, .5, 1.5), tipX = 58 + 6 * lift, tipY = 82 - 46 * lift, ang = -.62 + .12 * lift;      // 筷子尖的位置
-  if (lift > .05) { ell(tipX, tipY + 3, 7, 5, '#f7f4ec'); ell(tipX - 2, tipY + 1, 3, 2, '#ffffff'); }       // 夹起的一口饭
-  g.strokeStyle = '#c9a26a'; g.lineWidth = 3.4; g.lineCap = 'round';
-  for (const d of [-3, 3]) { g.beginPath(); g.moveTo(tipX + d * .4, tipY + d); g.lineTo(tipX + Math.cos(ang) * 96 + d * 2.4, tipY + Math.sin(ang) * 96 + d * 2.4); g.stroke(); }
-}
-function drawMatcha(t) {                  // 一碗抹茶，茶筅在碗里来回刷，面上的沫转；旁边一块和果子
-  ell(86, 130, 80, 13, VG_DARK ? 'rgba(120,80,40,.08)' : 'rgba(255,214,150,.08)');
-  ell(130, 124, 32, 8, '#e3dccd'); ell(130, 122, 26, 5, '#efe9dc');
-  g.fillStyle = '#e8a6b2'; g.beginPath(); g.ellipse(130, 120, 19, 15, 0, Math.PI, TAU); g.lineTo(149, 121); g.lineTo(111, 121); g.fill();
-  g.fillStyle = '#f3c9d1'; g.beginPath(); g.ellipse(125, 110, 7, 3.5, -.4, 0, TAU); g.fill();
-  g.fillStyle = '#7d9a4a'; g.beginPath(); g.moveTo(132, 105); g.quadraticCurveTo(143, 97, 151, 103); g.quadraticCurveTo(141, 109, 132, 105); g.fill();
-  bowl(56, 88, 42, 34, 22, '#3f3934'); g.fillStyle = 'rgba(122,98,72,.75)'; g.beginPath(); g.moveTo(15, 92); g.quadraticCurveTo(56, 108, 97, 92); g.lineTo(95, 100); g.quadraticCurveTo(56, 116, 17, 100); g.fill();
-  g.fillStyle = '#8a7a62'; g.fillRect(42, 122, 28, 5);
-  ell(56, 88, 42, 9, '#2a2622'); ell(56, 89, 37, 6.5, '#7f9e45');
-  const wk = Math.sin(t * 9), on = 1 - bump(t, 4, 3, .9);                                          // 刷几秒，停一下
-  g.save(); g.beginPath(); g.ellipse(56, 89, 37, 6.5, 0, 0, TAU); g.clip(); g.strokeStyle = 'rgba(214,230,160,.8)'; g.lineWidth = 2;
-  for (let k = 0; k < 3; k++) { const a0 = t * (1.2 + 2 * on) + k * 2.1; g.beginPath(); g.ellipse(56 + wk * 4 * on, 89, 10 + k * 8, 2 + k * 1.3, 0, a0, a0 + 2.2); g.stroke(); }
-  for (let k = 0; k < 6; k++) ell(30 + k * 10 + 3 * Math.sin(t * 3 + k), 89 + (k % 2 ? 2 : -2), 1.6, 1.1, 'rgba(232,240,200,.8)'); g.restore();
-  const wx = 56 + 17 * wk * on, wy = 50 + 6 * (1 - on);                                                        // 茶筅
-  g.strokeStyle = '#d9c38e'; g.lineWidth = 1.6; for (let k = -4; k <= 4; k++) { g.beginPath(); g.moveTo(wx + k * 1.2, wy + 18); g.quadraticCurveTo(wx + k * 3.2, wy + 32, wx + k * 2.4, wy + 40); g.stroke(); }
-  g.fillStyle = '#c9ad72'; roundRect(wx - 6, wy - 22, 12, 42, 4); g.fill(); g.fillStyle = '#a88c54'; g.fillRect(wx - 6, wy + 12, 12, 4);
-  if (!on) steam(t, 56, 66, 3, 2);
+// 印章：每一站一个符号，红色，盖在票上。吃饭的站盖「料理」，购物的站盖「购物」，坐车的盖「巴士」
+const STAMPS = ['bus', 'meal', 'tea', 'sake', 'shop', 'meal', 'bus'];
+const stampCache = {};
+function stampImg(kind) {                // 先在一张小画布上画好：双圈、符号，再随机抠掉一些点，像印泥没印满
+  if (stampCache[kind]) return stampCache[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'), R = 70, ink = '#c0392b';
+  x.translate(80, 80); x.strokeStyle = ink; x.fillStyle = ink; x.lineCap = x.lineJoin = 'round';
+  x.lineWidth = 6; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.stroke(); x.lineWidth = 2.5; x.beginPath(); x.arc(0, 0, R - 9, 0, TAU); x.stroke();
+  x.scale(1.2, 1.2); x.lineWidth = 5; const P = (...pts) => { x.beginPath(); x.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) x.lineTo(pts[k], pts[k + 1]); x.stroke(); };
+  if (kind === 'bus') { x.beginPath(); x.roundRect(-34, -24, 68, 42, 9); x.stroke(); P(-34, -6, 34, -6); P(-12, -24, -12, -6); P(10, -24, 10, -6); x.beginPath(); x.arc(-18, 22, 7, 0, TAU); x.arc(18, 22, 7, 0, TAU); x.fill(); }
+  if (kind === 'meal') { P(-36, 0, 36, 0); x.beginPath(); x.arc(0, 0, 30, 0, Math.PI); x.stroke(); P(-12, 30, 12, 30); x.beginPath(); x.arc(-2, 0, 18, Math.PI, TAU); x.stroke(); P(6, -10, 34, -40); P(14, -6, 40, -34);
+    x.lineWidth = 3.5; for (const dx of [-20, -8]) { x.beginPath(); x.moveTo(dx, -26); x.quadraticCurveTo(dx - 7, -34, dx, -42); x.quadraticCurveTo(dx + 7, -50, dx, -56); x.stroke(); } }
+  if (kind === 'tea') { x.beginPath(); x.moveTo(-36, -4); x.lineTo(36, -4); x.quadraticCurveTo(34, 28, 16, 30); x.lineTo(-16, 30); x.quadraticCurveTo(-34, 28, -36, -4); x.stroke(); P(-14, 30, -14, 36, 14, 36, 14, 30);
+    x.lineWidth = 3.5; for (const dx of [-12, 2, 16]) { x.beginPath(); x.moveTo(dx, -14); x.quadraticCurveTo(dx - 6, -24, dx, -32); x.quadraticCurveTo(dx + 6, -40, dx, -48); x.stroke(); } }
+  if (kind === 'sake') { x.beginPath(); x.moveTo(-14, -42); x.lineTo(-4, -42); x.lineTo(-4, -30); x.quadraticCurveTo(14, -12, 12, 14); x.quadraticCurveTo(10, 36, -9, 36); x.quadraticCurveTo(-28, 36, -30, 14); x.quadraticCurveTo(-32, -12, -14, -30); x.closePath(); x.stroke();
+    P(-30, 0, 11, 0); x.beginPath(); x.moveTo(20, 14); x.lineTo(40, 14); x.lineTo(36, 36); x.lineTo(24, 36); x.closePath(); x.stroke(); }
+  if (kind === 'shop') { x.beginPath(); x.moveTo(-30, -14); x.lineTo(30, -14); x.lineTo(34, 38); x.lineTo(-34, 38); x.closePath(); x.stroke(); x.beginPath(); x.arc(0, -14, 15, Math.PI, TAU); x.stroke(); x.lineWidth = 3.5; P(-16, 14, 16, 14); }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-out';
+  for (let n = 0; n < 260; n++) { const r = .6 + rnd(n, 71) * 2.4; x.globalAlpha = .4 + rnd(n, 72) * .6; x.beginPath(); x.arc(rnd(n, 73) * 160, rnd(n, 74) * 160, r, 0, TAU); x.fill(); }
+  return stampCache[kind] = c;
 }
 
 // ---- 卡片：车票（第 13 版第 4 轮定下来）。只显示到字读得完就收，不一直挂着 ----
@@ -219,12 +193,12 @@ function ticketPath(w, h, sx, r = 13, cr = 10) {
 }
 // 车票的尺寸：要矮（250 像素以内），才能整张落在路面和倒影上、不碰到人和门。小动画放在右边，缩到八成
 // 小红书：左右各留 8%（86 像素）不放字，底部约 200 像素是点赞、评论那一栏（第三方说法，非官方）。票放在 x 88–992
-const TK = {x: 88, pad: 26, name: 54, line: 36, gap: 48, SW: 178, vg: .74, bottom: 1620};
+const TK = {x: 88, pad: 26, name: 54, line: 36, gap: 48, SW: 178, st: 112, bottom: 1620};
 const textH = i => TK.name * .86 + 18 + CARDS[i][2].length * TK.gap - 10 + (i === 6 ? 80 : 0);
 const textW = () => Math.max(...CARDS.map(([, nm, ls]) => Math.max(measure(nm, TK.name, 600, 2), ...ls.map(q => measure(q, TK.line, 400, 1.5)))));
-function ticketSize(i) { if (!TK.w) TK.w = TK.SW + TK.pad + textW() + 14 + 172 * TK.vg + TK.pad; return [TK.w, TK.pad * 2 + Math.max(98, textH(i), VIGNETTE[i] ? 150 * TK.vg : 0)]; }
-function ticket(t, i, x, y, sy, punch) {
-  const SW = TK.SW, [w, h] = ticketSize(i), vg = VIGNETTE[i], [tm, name, lines] = CARDS[i], [t0, t1] = tm.split(' – ');
+function ticketSize(i) { if (!TK.w) TK.w = TK.SW + TK.pad + textW() + 24 + TK.st + TK.pad; return [TK.w, TK.pad * 2 + Math.max(98, textH(i))]; }
+function ticket(t, i, x, y, sy, stamp) {
+  const SW = TK.SW, [w, h] = ticketSize(i), [tm, name, lines] = CARDS[i], [t0, t1] = tm.split(' – ');
   g.save(); g.translate(x, y + h / 2); g.scale(1, sy); g.translate(0, -h / 2);
   g.save(); g.shadowColor = 'rgba(4,6,14,.5)'; g.shadowBlur = 16; g.shadowOffsetY = 7; g.fillStyle = '#efe7d6'; ticketPath(w, h, SW); g.fill(); g.restore();
   g.save(); ticketPath(w, h, SW); g.clip(); g.fillStyle = '#e3d6bc'; g.fillRect(0, 0, SW, h);
@@ -238,43 +212,29 @@ function ticket(t, i, x, y, sy, punch) {
   const tx = SW + TK.pad; let yy = (h - textH(i)) / 2 + TK.name * .86;                                             // 地方、做什么
   text(name, tx, yy, TK.name, PAL.name, 600, 'left', 2); yy += 18;
   lines.forEach(q => { yy += TK.gap; text(q, tx, yy - 10, TK.line, PAL.line, 400, 'left', 1.5); });
-  if (i === 6) { const fy = yy + 40, rw = w - tx - TK.pad; g.fillStyle = PAL.rule; g.fillRect(tx, fy - 26, rw, 1.5);
+  if (i === 6) { const fy = yy + 40, rw = w - tx - TK.pad - TK.st - 24; g.fillStyle = PAL.rule; g.fillRect(tx, fy - 26, rw, 1.5);
     const w1 = text('每位 ', tx, fy + 20, 36, PAL.name, 400, 'left', 2), w2 = text('28,000', tx + w1 + 4, fy + 22, 46, PAL.price, 500, 'left', 1, 'latin'); text(' 日元（含税）', tx + w1 + w2 + 8, fy + 20, 36, PAL.name, 400, 'left', 2); }
-  if (vg) { const s2 = TK.vg; g.save(); g.translate(w - TK.pad - 172 * s2, (h - 150 * s2) / 2 - 14 * s2); g.scale(s2, s2); VG_DARK = 1; vg(t); VG_DARK = 0; g.restore(); }
-  if (punch > 0) { const px = SW - 30, py = 24; g.fillStyle = 'rgba(14,16,26,.9)'; g.beginPath(); g.arc(px, py, 8 * easeBack(clamp(punch * 3)), 0, TAU); g.fill();
-    if (punch < 1) { const f = punch; g.fillStyle = '#e3d6bc'; g.beginPath(); g.arc(px + 14 * f, py + 120 * f * f, 7, 0, TAU); g.fill(); } }       // 打下来的那粒纸屑往下掉
+  // 盖章：从大到正好、0.12 秒落下，盖下去那一下有点歪；墨色用「正片叠底」压在纸上
+  if (stamp > 0) { const k = 1.45 - .45 * easeOut(stamp), cx = w - TK.pad - TK.st / 2, cy = h / 2, sz = TK.st * 160 / 152;
+    g.save(); g.globalAlpha *= clamp(stamp * 3) * .92; g.globalCompositeOperation = 'multiply'; g.translate(cx, cy); g.rotate((i % 2 ? .16 : -.12)); g.scale(k, k); g.drawImage(stampImg(STAMPS[i]), -sz / 2, -sz / 2, sz, sz); g.restore(); }
   g.restore();
 }
-// 出来：从下面升上来 60 像素、像翻牌一样展开、弹一下；收：往中线折起来（.2 秒）
+// 出来要快：0.18 秒从下面弹上来、翻开；0.26 秒时盖章，票被章压得往下一顿；收也快：0.14 秒往中线一折就没了
 function cardsC(t) {
-  const C = CARD;
   for (let i = 0; i < 7; i++) { const [a, b] = TICKET_WIN[i]; if (t < a || t > b) continue;
-    const u = t - a, e = b - t, [w, h] = ticketSize(i), x = TK.x, y = TK.bottom - h + 60 * (1 - easeOut(u / .4));
-    const sy = easeBack(clamp(u / .34)) * (1 - easeIn2(1 - clamp(e / .2))); if (sy <= 0) continue;
-    ticket(t, i, x, y, sy, clamp((u - .45) / .6)); CARD.last = [x, y, w, h]; }
+    const u = t - a, e = b - t, [w, h] = ticketSize(i), sp = clamp((u - .26) / .12), knock = u > .38 ? 5 * Math.exp(-14 * (u - .38)) * Math.sin(30 * (u - .38)) : 0;
+    const x = TK.x, y = TK.bottom - h + 40 * (1 - easeOut(u / .18)) + knock;
+    const sy = easeBack(clamp(u / .18)) * (1 - easeIn2(1 - clamp(e / .14))); if (sy <= 0) continue;
+    ticket(t, i, x, y, sy, sp); TK.last = [x, y, w, h]; }
 }
-const HEADLINES = [[['滑雪之外 发现', 0], ['新潟', 1]], [['古町艺伎', 1], ['的专场表演', 0]], [['旧斋藤家别邸', 1]], [['今代司酒造', 1]], [['万代城', 1], ['自由活动', 0]], [['当地的', 0], ['居酒屋', 1]], null];
-const HL = {size: 72, weight: 400, sp: 8, y: 1440};
-function headline(s, segs) {
-  rise(s, () => { const ws = segs.map(([q]) => measure(q, HL.size, HL.weight, HL.sp) + HL.sp); let x = (W - ws.reduce((p, q) => p + q, 0) + HL.sp) / 2;
-    segs.forEach(([q, key], i) => { text(q, x, HL.y, HL.size, key ? TYPE.gold : TYPE.text, HL.weight, 'left', HL.sp); x += ws[i]; }); });
-}
-// 价格：左对齐的两行，左边一条竖线，不用大字。全片只出现一次
-function priceTag(s) {
-  rise(s, () => { g.fillStyle = TYPE.accent; g.fillRect(80, 1386, 3, 124);
-    const w1 = text('每位 ', 104, 1440, 50, TYPE.text, 300, 'left', 4), w2 = text('28,000', 104 + w1 + 6, 1440, 56, TYPE.gold, 400, 'left', 1);
-    text(' 日元', 104 + w1 + w2 + 12, 1440, 50, TYPE.text, 300, 'left', 4); text('含税', 104, 1500, 34, 'rgba(232,239,249,.78)', 400, 'left', 4); });
-}
-const win = (u, a, b) => u < a || u > b ? 0 : {p: easeOut((u - a) / .55), out: clamp((b - u) / .4), age: u - a};
-// 车票什么时候出、最晚什么时候收（第 13 版第 4 轮）：只放在票所占的那块（x 80–1017，y 1414–1620）里只有路面、倒影、
+// 车票什么时候出、最晚什么时候收（第 13 版第 4 轮定，第 6 轮第一张提前到 .6 秒）：只放在票所占的那块（x 88–908，y 1414–1620）里只有路面、倒影、
 // 墙脚和屋檐积雪的时候；人、门、窗、拿冰淇淋走过的人都不能压。这些时段是逐帧（每 0.5 秒，画出票的框）看出来的：
 // 苗场早上整段空；古町进门时（7.5–9 秒）框正好压在进门的人身上，艺伎表演那段框里只有一楼屋檐的雪；斋藤家路面和庭园地面都空；
 // 今代司 25 秒起拿冰淇淋的人从框里走过；万代整段空；居酒屋 37.5–38 秒有人进门，之后只有窗下的墙脚；回苗场整段空
-const TICKET_START = [1.95, 9.4, 14.0, 22.4, 29.4, 38.6, 43.0], TICKET_LIMIT = [4.55, 13.6, 19.9, 24.9, 34.0, 42.4, T - .5];
+const TICKET_START = [.6, 9.4, 14.0, 22.4, 29.4, 38.6, 43.0], TICKET_LIMIT = [4.55, 13.6, 19.9, 24.9, 34.0, 42.4, T - .5];
 // 显示多久：读完要的时间，约每秒 9 个字，另加 1 秒反应；最短 2.4 秒，不超过上面的上限
 const READ = CARDS.map(([, nm, ls], i) => Math.max(2.4, 1 + ((nm + ls.join('')).replace(/[\s「」，、]/g, '').length + (i === 6 ? 10 : 0)) / 9));
 const TICKET_WIN = TICKET_START.map((a, i) => [a, Math.min(a + READ[i], TICKET_LIMIT[i])]);
-const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.4, 1.9] : i === 1 ? [D + 5.0, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
 
 function render(t) {
   t = ((t % T) + T) % T;
@@ -312,7 +272,7 @@ function render(t) {
   if (dip > 0) { g.fillStyle = `rgba(11,13,20,${dip})`; g.fillRect(0, 0, W, H); }
   if (window.NOTEXT) return;
   drawTourTitle(t);
-  headline(win(t, ...HEAD_WINDOWS[0]), HEADLINES[0]);      // 中下方的大字只留片头这一句；各站的大字由卡片代替，价格并进最后一张卡
+  // 中下方的大字全部去掉（第 6 轮连片头「滑雪之外 发现新潟」也去掉了）；各站由车票代替，价格在最后一张票上
   cardsC(t);
 }
 boot(render);
