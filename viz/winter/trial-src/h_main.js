@@ -218,10 +218,11 @@ function ticketPath(w, h, sx, r = 13, cr = 10) {
   g.lineTo(sx + r, h); g.arc(sx, h, r, 0, Math.PI, true); g.lineTo(cr, h); g.arcTo(0, h, 0, h - cr, cr); g.lineTo(0, cr); g.arcTo(0, 0, cr, 0, cr); g.closePath();
 }
 // 车票的尺寸：要矮（250 像素以内），才能整张落在路面和倒影上、不碰到人和门。小动画放在右边，缩到八成
-const TK = {pad: 28, name: 54, line: 36, gap: 48, SW: 196, vg: .8, bottom: 1620};
+// 小红书：左右各留 8%（86 像素）不放字，底部约 200 像素是点赞、评论那一栏（第三方说法，非官方）。票放在 x 88–992
+const TK = {x: 88, pad: 26, name: 54, line: 36, gap: 48, SW: 178, vg: .74, bottom: 1620};
 const textH = i => TK.name * .86 + 18 + CARDS[i][2].length * TK.gap - 10 + (i === 6 ? 80 : 0);
 const textW = () => Math.max(...CARDS.map(([, nm, ls]) => Math.max(measure(nm, TK.name, 600, 2), ...ls.map(q => measure(q, TK.line, 400, 1.5)))));
-function ticketSize(i) { if (!TK.w) TK.w = TK.SW + TK.pad + textW() + 24 + 172 * TK.vg + TK.pad; return [TK.w, TK.pad * 2 + Math.max(98, textH(i), VIGNETTE[i] ? 150 * TK.vg : 0)]; }
+function ticketSize(i) { if (!TK.w) TK.w = TK.SW + TK.pad + textW() + 14 + 172 * TK.vg + TK.pad; return [TK.w, TK.pad * 2 + Math.max(98, textH(i), VIGNETTE[i] ? 150 * TK.vg : 0)]; }
 function ticket(t, i, x, y, sy, punch) {
   const SW = TK.SW, [w, h] = ticketSize(i), vg = VIGNETTE[i], [tm, name, lines] = CARDS[i], [t0, t1] = tm.split(' – ');
   g.save(); g.translate(x, y + h / 2); g.scale(1, sy); g.translate(0, -h / 2);
@@ -248,7 +249,7 @@ function ticket(t, i, x, y, sy, punch) {
 function cardsC(t) {
   const C = CARD;
   for (let i = 0; i < 7; i++) { const [a, b] = TICKET_WIN[i]; if (t < a || t > b) continue;
-    const u = t - a, e = b - t, [w, h] = ticketSize(i), x = C.x, y = TK.bottom - h + 60 * (1 - easeOut(u / .4));
+    const u = t - a, e = b - t, [w, h] = ticketSize(i), x = TK.x, y = TK.bottom - h + 60 * (1 - easeOut(u / .4));
     const sy = easeBack(clamp(u / .34)) * (1 - easeIn2(1 - clamp(e / .2))); if (sy <= 0) continue;
     ticket(t, i, x, y, sy, clamp((u - .45) / .6)); CARD.last = [x, y, w, h]; }
 }
