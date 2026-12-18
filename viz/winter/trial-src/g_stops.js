@@ -21,9 +21,10 @@ function busFig(t, o = {}) {
 // ---- 苗场王子酒店：白色的板式高楼，一层是亮着的大堂，门廊在左；右边是雪墙和杉树 ----
 // late：夜里回来。busX 是巴士前门的位置
 const NB = {Z: 700, busZ: 520, walkZ: 470};
-function cedar(x, h, seed) { fR(x - 7, -h * .25, 14, h * .25, '#3a2f2a'); for (let i = 0; i < 4; i++) { const y = h * (.18 + i * .2), w = h * (.3 - i * .055); fP([[x - w, -y], [x, -y - h * .34], [x + w, -y]], '#274436'); fP([[x - w * .5, -y - h * .14], [x, -y - h * .34], [x + w * .5, -y - h * .14]], '#e6ecf3'); } }
+function cedar(x, h, seed) { return cedarK(x, 0, h * 1.25, seed); }
+function cedarOld(x, h, seed) { fR(x - 7, -h * .25, 14, h * .25, '#3a2f2a'); for (let i = 0; i < 4; i++) { const y = h * (.18 + i * .2), w = h * (.3 - i * .055); fP([[x - w, -y], [x, -y - h * .34], [x + w, -y]], '#274436'); fP([[x - w * .5, -y - h * .14], [x, -y - h * .34], [x + w * .5, -y - h * .14]], '#e6ecf3'); } }
 function drawNaeba(t, late) {
-  plane(860, (a, b) => { for (let x = Math.floor(a / 150) * 150; x < b + 150; x += 150) if (x > 420 || x < -1500) cedar(x + rnd(x, 3) * 40, 470 + rnd(x, 4) * 260, x); });
+  plane(860, (a, b) => { for (let x = Math.floor(a / 150) * 150; x < b + 150; x += 150) if (x > 420 || x < -1500) cedar(x + rnd(x, 3) * 40, 250 + rnd(x, 4) * 90, x); });
   plane(NB.Z, (a, b) => {
     const wall = late ? '#2c3550' : '#6b7c9c', band = late ? '#1c2236' : '#42516e';
     B(-1400, 0, 400, 3200, wall);
@@ -41,7 +42,8 @@ function drawNaeba(t, late) {
 // ---- 旧斋藤家别邸：白灰墙、瓦顶的门。镜头跟着两位客人走进门，里面是庭园：池、假山、带雪吊的松，左边是主屋的缘侧 ----
 const SA = {Z: 520, tD: 0};
 function yukitsuri(x, h) { fP([[x, 0], [x, -h]], '#6b5a44', 1, 5); g.strokeStyle = 'rgba(196,170,120,.85)'; g.lineWidth = 1.1; for (let i = 0; i < 11; i++) { const q = (i / 10 - .5) * 2; g.beginPath(); g.moveTo(x, -h); g.lineTo(x + q * h * .42, -h * .32 - Math.abs(q) * 6); g.stroke(); } fC(x, -h, 4, '#8a7448'); }
-function pine(x, h, seed) { fP([[x - 4, 0], [x - 10, -h * .5, x + 6, -h * .8]], '#4a3a30', 1, 13); for (const [dx, dy, r] of [[-h * .2, .62, .24], [h * .17, .74, .26], [-h * .02, .92, .22], [h * .24, .5, .17]]) { fE(x + dx, -h * dy, h * r, h * r * .46, '#2f4d3d'); fE(x + dx, -h * dy - h * r * .2, h * r * .9, h * r * .3, '#eef2f7'); } yukitsuri(x + 6, h * 1.24); }
+function pine(x, h, seed) { return pineK(x, 0, h * 1.15, seed + 2, true); }
+function pineOld(x, h, seed) { fP([[x - 4, 0], [x - 10, -h * .5, x + 6, -h * .8]], '#4a3a30', 1, 13); for (const [dx, dy, r] of [[-h * .2, .62, .24], [h * .17, .74, .26], [-h * .02, .92, .22], [h * .24, .5, .17]]) { fE(x + dx, -h * dy, h * r, h * r * .46, '#2f4d3d'); fE(x + dx, -h * dy - h * r * .2, h * r * .9, h * r * .3, '#eef2f7'); } yukitsuri(x + 6, h * 1.24); }
 const phoneFig = () => { g.rotate(-.05); fR(-5, -19, 10, 19, '#1c1f28'); fR(-4, -18, 8, 17, '#cfd9e6'); };
 // 走进门的两位：背影，往里走，走到池边停下，一位举起手机拍假山，一位抬手指给同伴看
 function saitoPair(t, i) { const d = clamp(108 * (t - SA.tD + 1.5 - i * .25), 0, 545 - i * 30); return {x: (i ? 62 : -8) - (i ? 20 : 50) * smoother(clamp((d - 330) / 200)), z: 462 + d, d, stop: d >= 545 - i * 30 ? 1 : 0, since: t - SA.tD + 1.5 - i * .25 - (545 - i * 30) / 108}; }
@@ -136,7 +138,7 @@ function drawBandai(t) {
   const Z = BD.Z;
   plane(1000, (a, b) => { B(-420, 0, 330, 2900, '#3a3148'); for (let y = 640; y < 2900; y += 96) for (let x = -400; x < 310; x += 58) { const r = rnd(Math.round(x / 58), Math.round(y / 96) + 7); B(x, y, x + 42, y + 58, r < .5 ? '#f0cc8c' : '#2a2438'); } });
   plane(Z, (a, b) => {
-    B(-520, 0, 440, 560, '#57292c'); g.fillStyle = '#4a2226'; for (let x = Math.max(-520, Math.floor(a / 60) * 60); x < Math.min(440, b); x += 60) g.fillRect(x, -560, 2, 290); for (let y = 330; y < 560; y += 78) B(-520, y, 440, y + 2, '#4a2226');
+    B(-520, 0, 440, 560, '#57292c'); g.fillStyle = vg(-560, -270, 'rgba(20,8,10,.35)', 'rgba(20,8,10,0)'); g.fillRect(-520, -560, 960, 290); g.fillStyle = 'rgba(0,0,0,.12)'; for (let x = Math.max(-520, Math.floor(a / 120) * 120); x < Math.min(440, b); x += 120) g.fillRect(x, -560, 1.6, 290);
     B(-520, 0, 440, 24, '#55585f');
     for (const [x0, x1, kind] of [[-490, -300, 0], [-270, -80, 1], [170, 380, 2]]) {                                            // 橱窗
       B(x0, 30, x1, 232, '#f6ead0'); { const q = g.createLinearGradient(0, -232, 0, -30); q.addColorStop(0, 'rgba(255,255,255,.3)'); q.addColorStop(1, 'rgba(210,150,90,.25)'); g.fillStyle = q; g.fillRect(x0, -232, x1 - x0, 202); }

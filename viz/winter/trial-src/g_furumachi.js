@@ -12,7 +12,7 @@ function lattice(X0, X1, Y0, Y1, a, b, pitch = 7.2, bar = 3.3, back = FC.paper, 
   g.fillStyle = col; for (let i = i0; i <= i1; i++) g.fillRect(X0 + i * pitch, -Y1, bar, Y1 - Y0);
   B(X0, Y1 - 5, X1, Y1, col); B(X0, Y0, X1, Y0 + 5, col); B(X0, (Y0 + Y1) / 2 - 2, X1, (Y0 + Y1) / 2 + 2, col);
 }
-function boards(X0, X1, Y0, Y1, a, b, pitch = 19) { g.fillStyle = FC.board; for (let x = Math.max(X0, Math.floor(a / pitch) * pitch); x < Math.min(X1, b); x += pitch) g.fillRect(x, -Y1, 1.3, Y1 - Y0); }
+function boards(X0, X1, Y0, Y1, a, b, pitch = 19) { for (let x = Math.max(X0, Math.floor(a / pitch) * pitch); x < Math.min(X1, b); x += pitch) { g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(x, -Y1, 1.5, Y1 - Y0); g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(x + 2, -Y1, 1, Y1 - Y0); } }
 // 一楼的庇：瓦、压在上面的雪、檐口挂的几根冰柱
 function eave(X0, X1, Y, a, b, seed = 0, snowC = FC.snow, shC = FC.snowSh) {
   B(X0, Y, X1, Y + 9, '#1f1b1a'); B(X0, Y + 9, X1, Y + 30, FC.tile);

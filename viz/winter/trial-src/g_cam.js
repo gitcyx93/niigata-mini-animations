@@ -22,13 +22,15 @@ function gEll(X, Z, rx, rz, c) { const d = Z - CAM.z; if (d < 60) return; const 
 function gGlow(X, Z, rx, rz, rgb, a) { const d = Z - CAM.z; if (d < 60) return; const k = FOC / d; g.globalCompositeOperation = 'lighter'; glowAt(rgb, a, SX(X, Z), SY(0, Z), rx * k, Math.max(1, rz * CAM.y * FOC / (d * d)), 1.4); g.globalCompositeOperation = 'source-over'; }
 const lit = (X, Y, Z, r, rgb, a, fall = 1.5) => { if (Z - CAM.z < 40) return; const k = kZ(Z); g.globalCompositeOperation = 'lighter'; glowAt(rgb, a, SX(X, Z), SY(Y, Z), r * k, r * k, fall); g.globalCompositeOperation = 'source-over'; };
 // 上沿起伏的一条雪（平面里）：从 X0 到 X1，底在 Y，厚 th。起伏按世界坐标算，镜头动它不变形
-function snowRun(X0, X1, Y, th, seed = 0, c = '#f2f5f9', under = 0, amp = 1) {
+function snowBand(X0, X1, Y, th, seed = 0, c = '#f2f5f9', under = 0, amp = 1) {
   const st = 7, n = Math.ceil((X1 - X0) / st), top = x => Y + th * (.72 + amp * (.2 * Math.sin(x * .031 + seed) + .1 * Math.sin(x * .083 + seed * 2.3)));
-  g.fillStyle = c; g.beginPath(); g.moveTo(X0, -Y + under);
+  g.fillStyle = typeof c === 'string' ? c : c(-Y - th, -Y + under); g.beginPath(); g.moveTo(X0, -Y + under);
   g.quadraticCurveTo(X0 - th * .35, -Y - th * .4, X0 + 2, -top(X0 + 2));
   for (let i = 1; i <= n; i++) { const x = Math.min(X1, X0 + i * st); g.lineTo(x - 2 * (i === n), -top(x)); }
   g.quadraticCurveTo(X1 + th * .35, -Y - th * .4, X1, -Y + under); g.closePath(); g.fill();
 }
+// 盖在一条边上的雪（长度固定的那种）：带明暗、两头收圆
+function snowRun(X0, X1, Y, th, seed = 0) { snowK(X0, X1, -Y, Math.max(6, th * .9), seed); }
 // 有重量的跟随：镜头追着一个目标点走。临界阻尼，所以起步慢、停得慢、会落在目标后面一点，速度永远连续。
 // 目标 target(u) 给出 [x, y, z]；w 是三个方向各自的“灵敏度”（越小越重）。开场前先跑一段，进画面时已经在匀速走。
 function makeTrack(len, target, w, pre = 6) {

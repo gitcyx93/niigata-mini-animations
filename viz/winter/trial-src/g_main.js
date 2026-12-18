@@ -40,6 +40,7 @@ const tri = (c, n, d) => { const a = c[0].map((v, i) => v + (c[2][i] - v) * n); 
 function drawSky(t) {
   const n = nightAt(t), d = duskAt(t), dw = dawnAt(t), top = tri(SKY.top, n, d).map((v, i) => lerp(v, [62, 76, 112][i], dw * .8)), hor = tri(SKY.hor, n, d).map((v, i) => lerp(v, [222, 178, 168][i], dw * .8));
   const q = g.createLinearGradient(0, 0, 0, H / 2 + 80); q.addColorStop(0, `rgb(${top.map(Math.round)})`); q.addColorStop(1, `rgb(${hor.map(Math.round)})`); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 5; i++) { const cx = ((rnd(i, 81) * 1700 + t * 9 - CAM.x * .03) % 1700 + 1700) % 1700 - 300, cy = 120 + rnd(i, 82) * 560; glowAt(hor.map(v => Math.min(255, v + 26)), .2, cx, cy, 420 + rnd(i, 83) * 260, 70 + rnd(i, 84) * 60, 1.3); }      // 几道很淡的云
   // 太阳：隔着雪云是一个发白的圆。早上低，中午最高，往右下落到城市后面，越低越橙
   const s = ramp(t, 1.5, 33.5), sx = 850 + 160 * s, sy = 800 - 480 * Math.sin(Math.PI * Math.min(1, s / .82)) + 260 * clamp((s - .82) / .18), low = clamp((sy - 520) / 330), sc = [255, Math.round(lerp(246, 172, low)), Math.round(lerp(228, 106, low))];
   if (s < 1) { g.globalCompositeOperation = 'lighter'; glowAt(sc, .45, sx, sy, 300, 300, 1.6); glowAt(sc, .55, sx, sy, 110, 110, 1.4); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgb(${sc})`; g.beginPath(); g.arc(sx, sy, 34, 0, TAU); g.fill(); }
@@ -56,9 +57,8 @@ function drawSky(t) {
       if (n > .2) { g.fillStyle = `rgba(255,214,150,${.7 * ramp(n, .2, .9)})`; for (let j = 0; j < 40; j++) { if (rnd(i * 31 + j, 66) > .5) continue; g.fillRect(x + 40 + Math.floor(rnd(j, i + 67) * ((w - 110) / 70)) * 70, -(h - 90 - Math.floor(rnd(j, i + 68) * ((h - 700) / 110)) * 110), 36, 50); } } }
   });
 }
-// 屋顶上的雪（从正面看是檐口上面厚厚的一条），颜色跟着天光
-function roofSnow(t, list) { const n = nightAt(t), d = duskAt(t), snow = tri([[186, 198, 216], [214, 180, 176], [112, 124, 158]], n, d), sh = tri([[160, 174, 196], [180, 148, 156], [84, 96, 130]], n, d);
-  plane(520, () => { for (const [x0, x1, y] of list) { snowRun(x0 + 14, x1 - 14, y + 4, 92, y, `rgb(${sh.map(Math.round)})`, 6, .22); snowRun(x0 - 6, x1 + 6, y, 78, y + 3, `rgb(${snow.map(Math.round)})`, 2, .22); } }); }
+// 屋顶：朝街的一条瓦斜面，盖着厚雪
+function roofSnow(t, list) { plane(520, () => { for (const [x0, x1, y] of list) roofK(x0, x1, -y, 84, {seed: x0, th: 26}); }); }
 function drawGround(t) {
   if (CAM.y > 340 || CAM.z > 440) return;
   const n = nightAt(t), y0 = SY(0, 540), q = g.createLinearGradient(0, y0, 0, Math.max(y0 + 1, H));
@@ -68,8 +68,8 @@ function drawGround(t) {
 }
 function drawNear(t) {
   if (CAM.z > 150 || CAM.y > 340) return; const n = nightAt(t);
-  plane(232, (a, b) => snowRun(a - 40, b + 40, -20, 30, 11, mixc([214, 223, 235], [111, 124, 156], n), 60, .3));
-  plane(206, (a, b) => snowRun(a - 40, b + 40, -26, 30, 4, mixc([244, 247, 250], [143, 156, 186], n), 80, .3));
+  KN = n; plane(232, (a, b) => snowBand(a - 40, b + 40, -20, 30, 11, (y0, y1) => vg(y0, y1 + 40, kc('#dfe6f0', '#7f8cab'), kc('#a9b8d4', '#4f5c84')), 60, .3));
+  plane(206, (a, b) => snowBand(a - 40, b + 40, -26, 30, 4, (y0, y1) => vg(y0, y1 + 60, kc('#f6f8fc', '#a3b0cc'), kc('#bccae2', '#5f6e98')), 80, .3));
 }
 // 房子之间的横街：往画面深处去，一排街灯越来越小，有人背对着我们往里走
 function sideStreet(t, x0, x1, tPass, seed) {
@@ -82,11 +82,11 @@ function sideStreet(t, x0, x1, tPass, seed) {
 // ---- 街：七段各占一段。xl、xr 是这一段在街上的范围；nb 是这一段的画本来是按多暗的天画的 ----
 const BLOCKS = [
   {o: ORG[0], xl: -9000, xr: -1700, nb: 1, draw: t => drawNaeba(t, false)},
-  {o: ORG[1], xl: -1700, xr: 640, nb: 0, top: 690, roofs: [[-1700, -560, 600], [-566, 646, 600]], draw: t => drawFurumachi(t - TF)},
+  {o: ORG[1], xl: -1700, xr: 640, nb: 0, top: 690, shade: 600, roofs: [[-1700, -560, 600], [-566, 646, 600]], draw: t => drawFurumachi(t - TF)},
   {o: ORG[2], xl: 640, xr: 1700, nb: 0, draw: t => drawSaito(t)},
-  {o: ORG[3], xl: 1700, xr: ORG[3] + 300, nb: .1, top: 740, draw: t => drawKura(t)},
-  {o: ORG[4], xl: ORG[4] - 524, xr: ORG[4] + 444, nb: 1, roofs: [[-524, 444, 560]], draw: t => drawBandai(t)},
-  {o: ORG[5], xl: ORG[5] - 420, xr: 4990, nb: 1, roofs: [[-420, 700, 560]], draw: t => drawIzakaya(t - TI)},
+  {o: ORG[3], xl: 1700, xr: ORG[3] + 300, nb: .1, top: 740, shade: 520, draw: t => drawKura(t)},
+  {o: ORG[4], xl: ORG[4] - 524, xr: ORG[4] + 444, nb: 1, shade: 560, roofs: [[-524, 444, 560]], draw: t => drawBandai(t)},
+  {o: ORG[5], xl: ORG[5] - 420, xr: 4990, nb: 1, shade: 560, roofs: [[-420, 700, 560]], draw: t => drawIzakaya(t - TI)},
   {o: ORG[6], xl: 4990, xr: 12000, nb: 1, draw: t => drawNaeba(t, true)},
 ];
 const at = (o, fn) => { CAM.x -= o; fn(); CAM.x += o; };
@@ -160,7 +160,7 @@ function priceTag(s) {
 }
 const win = (u, a, b) => u < a || u > b ? 0 : {p: easeOut((u - a) / .55), out: clamp((b - u) / .4), age: u - a};
 const TEXT_WINDOWS = DK.map((D, i) => i === 0 ? [.2, 3.9] : i === 1 ? [4.2, D + 3.3] : i === 2 ? [LK[1] + .5, D + 3.6] : i === 3 ? [LK[2] + 1.6, D + 3.2] : i === 4 ? [LK[3] + .5, LK[4] + .2] : i === 6 ? [D - .6, T - .5] : [D - 2.2, D + 3.3]);
-const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.6, 3.6] : i === 1 ? [D + 4.4, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
+const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.6, 3.6] : i === 1 ? [D + 5.0, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
 
 function render(t) {
   t = ((t % T) + T) % T;
@@ -174,14 +174,24 @@ function render(t) {
     const deep = CAM.z > 440; if (deep && b.o !== ORG[2]) continue;
     const x0 = deep ? 0 : SX(b.xl, 520), x1 = deep ? W : SX(b.xr, 520); if (x1 < -500 || x0 > W + 500) continue;
     g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, H); g.clip();
-    at(b.o, () => { if (b.roofs) roofSnow(t, b.roofs); b.draw(t); });
+    KN = Math.max(b.nb, n); at(b.o, () => { if (b.roofs) roofSnow(t, b.roofs); b.draw(t); });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (b.shade && !deep) { const yt = SY(b.shade, 520), yb = SY(0, 520), q = g.createLinearGradient(0, yt, 0, yb); q.addColorStop(0, 'rgba(8,10,18,.3)'); q.addColorStop(.45, 'rgba(8,10,18,0)'); q.addColorStop(.9, 'rgba(8,10,18,0)'); q.addColorStop(1, 'rgba(8,10,18,.28)'); g.fillStyle = q; g.fillRect(x0, yt, x1 - x0, yb - yt); }
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (b.top && n > b.nb) { g.fillStyle = `rgba(14,17,30,${.72 * (n - b.nb)})`; const y0 = SY(b.top, 520); g.fillRect(x0, y0, x1 - x0, SY(0, 520) - y0); }      // 天黑了，白天画的那几段也暗下来
     g.restore();
   }
+  KN = n;
+  if (CAM.z < 400 && CAM.y < 330) {                       // 湿的路面：把路面以上的一截画面倒过来映在地上，拉长、压淡
+    const yg = Math.round(SY(0, 520)); if (yg > 300 && yg < H - 40) { const hh = Math.min(420, yg), dh = Math.min(H - yg, hh * 1.7);
+      g.save(); g.globalAlpha = lerp(.16, .3, n); g.beginPath(); g.rect(0, yg + 6, W, dh); g.clip(); g.translate(0, yg + 6); g.scale(1, -dh / hh); g.drawImage(cv, 0, yg - hh, W, hh, 0, -hh, W, hh); g.restore();
+      const q = g.createLinearGradient(0, yg, 0, yg + dh); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, mixc([61, 68, 82], [23, 26, 36], n).replace('rgb', 'rgba').replace(')', ',.9)')); g.fillStyle = q; g.fillRect(0, yg, W, dh); } }
+  // 电线杆和电线把整条街连起来
+  if (CAM.z < 300 && CAM.y < 330) plane(540, (a, b) => { for (let x = Math.floor(a / 760) * 760 - 760 + 170; x < b + 760; x += 760) { const no = v => v < -1500 || v > 5000 || (v > -260 && v < 760) || (v > 900 && v < 1760); if (no(x)) continue; poleK(x, 470); if (!no(x + 760)) wiresK(x, x + 760, -470, 34); } });
   drawActors(t); drawNear(t);
   snow3d(t, 170, [244, 247, 252].map((v, i) => Math.round(lerp(v, [214, 222, 240][i], n))), 22, CAM.z > 300 && Math.abs(CAM.x - ORG[2]) < 300 ? 5000 : 505);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  { const q = g.createRadialGradient(W / 2, H * .5, H * .36, W / 2, H * .5, H * .72); q.addColorStop(0, 'rgba(6,8,16,0)'); q.addColorStop(1, 'rgba(6,8,16,.3)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }      // 四角略暗
   const dip = Math.max(1 - ramp(t, 0, .4), ramp(t, T - .4, T));             // 首尾压黑：片子从清晨开始、在深夜结束
   if (dip > 0) { g.fillStyle = `rgba(11,13,20,${dip})`; g.fillRect(0, 0, W, H); }
   if (window.NOTEXT) return;
