@@ -24,11 +24,11 @@ const NB = {Z: 700, busZ: 520, walkZ: 470};
 function cedar(x, h, seed) { return cedarK(x, 0, h * 1.25, seed); }
 function cedarOld(x, h, seed) { fR(x - 7, -h * .25, 14, h * .25, '#3a2f2a'); for (let i = 0; i < 4; i++) { const y = h * (.18 + i * .2), w = h * (.3 - i * .055); fP([[x - w, -y], [x, -y - h * .34], [x + w, -y]], '#274436'); fP([[x - w * .5, -y - h * .14], [x, -y - h * .34], [x + w * .5, -y - h * .14]], '#e6ecf3'); } }
 function drawNaeba(t, late) {
-  plane(860, (a, b) => { for (let x = Math.floor(a / 150) * 150; x < b + 150; x += 150) if (x > 420 || x < -1500) cedar(x + rnd(x, 3) * 40, 250 + rnd(x, 4) * 90, x); });
+  plane(860, (a, b) => { for (let x = Math.floor(a / 150) * 150; x < b + 150; x += 150) if ((x > 420 && x < 1250) || (x < -1500 && x > -2400)) cedar(x + rnd(x, 3) * 40, 250 + rnd(x, 4) * 90, x); });
   plane(NB.Z, (a, b) => {
     const wall = late ? '#2c3550' : '#6b7c9c', band = late ? '#1c2236' : '#42516e';
     B(-1400, 0, 400, 3200, wall);
-    for (let y = 340; y < 3200; y += 112) { B(-1400, y - 6, 400, y, late ? '#3a4462' : '#8494b2'); for (let x = Math.max(-1388, Math.floor(a / 124) * 124 + 100); x < Math.min(380, b); x += 124) { const r = rnd(Math.round(x / 62), Math.round(y / 112)), on = y > 700 && r < (late ? .3 : .12); B(x, y + 8, x + 96, y + 70, on ? (late ? '#f0cc8c' : '#e9d3a4') : band); B(x + 46, y + 8, x + 50, y + 70, wall); if (on) { g.fillStyle = 'rgba(150,90,40,.25)'; g.fillRect(x, -(y + 70), 96, 22); } B(x - 4, y + 2, x + 100, y + 8, late ? '#1c2236' : '#55647f'); } }
+    for (let y = 340; y < 3200; y += 112) { B(-1400, y - 6, 400, y, late ? '#3a4462' : '#8494b2'); for (let x = Math.max(-1388, Math.floor(a / 124) * 124 + 100); x < Math.min(380, b); x += 124) { const r = rnd(Math.round(x / 62), Math.round(y / 112)), on = x > 250 && r < (late ? .45 : .2); B(x, y + 8, x + 96, y + 70, on ? (late ? '#f0cc8c' : '#e9d3a4') : band); B(x + 46, y + 8, x + 50, y + 70, wall); if (on) { g.fillStyle = 'rgba(150,90,40,.25)'; g.fillRect(x, -(y + 70), 96, 22); } B(x - 4, y + 2, x + 100, y + 8, late ? '#1c2236' : '#55647f'); } }
     g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(-1400, -3200, 14, 3200); g.fillStyle = 'rgba(10,14,30,.28)'; g.fillRect(360, -3200, 40, 3200);
     B(-1400, 0, 400, 300, late ? '#1a2032' : '#33405a'); B(-1380, 20, 380, 280, '#f0cf96');                                   // 一层大堂的玻璃
     { const q = g.createLinearGradient(0, -280, 0, -20); q.addColorStop(0, 'rgba(150,90,40,.35)'); q.addColorStop(1, 'rgba(255,244,220,.2)'); g.fillStyle = q; g.fillRect(Math.max(a, -1380), -280, Math.min(b, 380) - Math.max(a, -1380), 260); }
@@ -48,10 +48,11 @@ function pineOld(x, h, seed) { fP([[x - 4, 0], [x - 10, -h * .5, x + 6, -h * .8]
 const phoneFig = () => { g.rotate(-.05); fR(-5, -19, 10, 19, '#1c1f28'); fR(-4, -18, 8, 17, '#cfd9e6'); };
 // 走进门的两位：背影，往里走，走到池边停下，一位举起手机拍假山，一位抬手指给同伴看
 function saitoPair(t, i) { const d = clamp(108 * (t - SA.tD + 1.5 - i * .25), 0, 545 - i * 30); return {x: (i ? 62 : -8) - (i ? 20 : 50) * smoother(clamp((d - 330) / 200)), z: 462 + d, d, stop: d >= 545 - i * 30 ? 1 : 0, since: t - SA.tD + 1.5 - i * .25 - (545 - i * 30) / 108}; }
-function drawSaito(t) {
+function drawSaito(t, part) {
   const Z = SA.Z, kp = kpAt(t);
+  if (part === 0) {
   // 最里面：围墙和树
-  plane(1700, () => { B(-1400, 0, 1400, 190, '#cfccc4'); B(-1400, 190, 1400, 206, '#3a3f4a'); snowRun(-1400, 1400, 204, 16, 3, '#eef2f7'); for (let i = 0; i < 7; i++) { const x = -1250 + i * 400 + rnd(i, 71) * 150; cedar(x, 360 + rnd(i, 72) * 120, i); } });
+  plane(1700, () => { B(-1100, 0, 1300, 190, '#cfccc4'); B(-1100, 190, 1300, 206, '#3a3f4a'); snowRun(-1100, 1300, 204, 16, 3, '#eef2f7'); for (let i = 0; i < 6; i++) { const x = -950 + i * 400 + rnd(i, 71) * 150; cedar(x, 360 + rnd(i, 72) * 120, i); } });
   quad([[-1500, 0, Z], [1500, 0, Z], [1500, 0, 1700], [-1500, 0, 1700]], '#e6ebf3');                                           // 雪地
   // 假山：盖着雪的土丘，露出几块石头；上面三棵松，一座石灯笼，一道结了冰的小瀑布
   plane(1340, () => { g.translate(-20, 0); g.scale(1.25, 1.25);
@@ -85,6 +86,7 @@ function drawSaito(t) {
   // 刚走进来的两位
   for (const i of [1, 0]) { const q = saitoPair(t, i); if (q.z <= Z + 6) continue; const up = smoother(clamp(q.since / .5));
     footShadow(q.x, q.z, 26, .25); stand(q.x, 0, q.z, () => guestBack(t, {seed: i ? 4 : 2, step: q.d, moving: 1 - q.stop, raise: q.stop ? up * (i ? .55 : .86) : 0, hold: i ? undefined : phoneFig})); }
+  return; }
   // 临街：白灰墙，石墙脚，瓦墙帽；中间是瓦顶的门；墙头探出一枝松
   plane(Z, (a, b) => {
     for (const [x0, x1] of [[-560, -96], [96, 620]]) { B(x0, 0, x1, 34, '#6d7179'); B(x0, 34, x1, 206, '#d6d3cb'); B(x0, 196, x1, 206, '#bdb9af'); B(x0 - 4, 206, x1 + 4, 224, '#3a3f4a'); snowRun(x0 - 6, x1 + 6, 222, 20, x0, '#f2f5f9'); snowRun(x0, x1, 0, 22, x1, '#e6ecf4', 0, 1.6); }
@@ -145,9 +147,11 @@ function drawKura(t) {
 function kuraActors(t) { const q = kuraOut(t); if (q.z <= KU.Z && q.dist < 900) iceGuest(t, q); }
 // ---- 万代：百货店的橱窗和门，暗红色的墙板，后面是亮着窗的高楼。檐下一排灯从左到右亮起来 ----
 const BD = {Z: 520, tOn: 0};
-function drawBandai(t) {
+function drawBandai(t, part) {
   const Z = BD.Z;
+  if (part === 0) {
   plane(1000, (a, b) => { B(-420, 0, 330, 2900, '#3a3148'); for (let y = 640; y < 2900; y += 96) for (let x = -400; x < 310; x += 58) { const r = rnd(Math.round(x / 58), Math.round(y / 96) + 7); B(x, y, x + 42, y + 58, r < .5 ? '#f0cc8c' : '#2a2438'); } });
+  return; }
   plane(Z, (a, b) => {
     // 红砖色的老百货店：石头墙脚，一根根壁柱，拱顶的橱窗，檐下一排灯
     g.fillStyle = vg(-560, 0, '#431e22', '#62302f'); g.fillRect(-520, -560, 960, 560); B(-520, 0, 440, 30, '#6a6560'); B(-520, 28, 440, 32, '#4a4642');

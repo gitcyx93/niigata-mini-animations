@@ -19,15 +19,16 @@ const avg = (f, t) => (f(t, 0).x + f(t, 2).x) / 2;
 const MID = [t => ORG[0] + 120 + 40 * t, t => -4, t => ORG[2] + 20, t => ORG[3] - 40,
   t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[6] + 60];
 // 每一站镜头最后停在哪（左右、高度、往前多少）和从跟人到停下用几秒
-const POSE = [null, [284, 414, 246], [ORG[2] + 120, 150, 640], [ORG[3] + 2, 125, 262], [ORG[4] + 230, 150, 70], [ORG[5] + 6, 113, 262], [ORG[6] + 120, 170, 0]], ARC = [0, 3.2, 3.4, 2.3, 1.6, 2.3, 1.6];
+const ZW = -690, YW = 347;                                   // 站与站之间镜头退到的位置：离房子十来米、三米多高，看得到屋顶、天和远处
+const POSE = [null, [284, 414, 246], [ORG[2] + 120, 150, 640], [ORG[3] + 2, 125, 262], [ORG[4] + 230, 150, 70], [ORG[5] + 6, 113, 262], [ORG[6] + 40, 300, -520]], ARC = [0, 3.2, 3.4, 2.3, 1.6, 2.3, 1.6];
 // 镜头的目标点。目标匀速地挪，缓急交给镜头自己的重量；每一段都在上一段还没停的时候接上
 function camTarget(t) {
-  let x = MID[0](Math.min(t, LK[0])), y = 170, z = 0;
+  let x = MID[0](Math.min(t, LK[0])), y = 300, z = -520;
   for (let i = 1; i < 7; i++) {
     const L = LK[i - 1], D = DK[i]; if (t <= L) break;
-    x = lerp(x, MID[i](Math.min(t, D + .3)), ramp(t, L + (i === 3 ? 1.5 : 0), D - .5)); y = lerp(y, i === 6 ? 170 : 142, ramp(t, L, D - .4)); z *= 1 - ramp(t, L, L + (i === 3 ? 1.9 : 1.8));
+    x = lerp(x, MID[i](Math.min(t, D + .3)), ramp(t, L + (i === 3 ? 1.5 : 0), D - .5)); y = lerp(y, YW, ramp(t, L + (i === 3 ? 1.2 : 0), L + (i === 3 ? 2.6 : 1.6))); z = lerp(z, ZW, ramp(t, L, L + (i === 3 ? 2.4 : 1.8)));
     const p = POSE[i], h = clamp(t - (D + ARC[i] + 1.2), 0, LK[i] - (D + ARC[i] + 1.2));
-    x = lerp(x, p[0], ramp(t, D + .3, D + .3 + ARC[i])) + h * 2.2; y = lerp(y, p[1], ramp(t, D + .5, D + .5 + ARC[i])); z = lerp(z, p[2], ramp(t, D + .3, D + .3 + ARC[i])) + (p[2] ? h * 2.5 : 0);
+    x = lerp(x, p[0], ramp(t, D - .5, D - .5 + ARC[i])) + h * 2.2; y = lerp(y, p[1], ramp(t, D - .7, D - .7 + ARC[i])); z = lerp(z, p[2], ramp(t, D - .7, D - .7 + ARC[i])) + (p[2] > 0 ? h * 2.5 : 0);
   }
   return [x, y, z];
 }
@@ -46,30 +47,59 @@ function drawSky(t) {
   if (s < 1) { g.globalCompositeOperation = 'lighter'; glowAt(sc, .45, sx, sy, 300, 300, 1.6); glowAt(sc, .55, sx, sy, 110, 110, 1.4); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgb(${sc})`; g.beginPath(); g.arc(sx, sy, 34, 0, TAU); g.fill(); }
   const m = smoother(ramp(t, 33.5, 43)), mx = 930 - 70 * m, my = 1010 - 560 * m;                                              // 月亮
   if (m > 0) { glowAt([190, 206, 255], .34 * m, mx, my, 240, 240, 1.6); g.fillStyle = '#eef1fb'; g.beginPath(); g.arc(mx, my, 27, 0, TAU); g.fill(); g.fillStyle = 'rgba(150,164,210,.35)'; for (const [dx, dy, r] of [[-8, -6, 6], [7, 4, 8], [-3, 11, 4]]) { g.beginPath(); g.arc(mx + dx, my + dy, r, 0, TAU); g.fill(); } }
-  plane(3000, (a, b) => {
-    // 山：只在苗场那两头，离城市越近越矮
-    const mc = `rgb(${tri([[214, 224, 238], [220, 186, 184], [58, 68, 100]], n, d).map((v, i) => Math.round(lerp(v, [150, 164, 200][i], dw * .7)))})`, amp = x => clamp((-1200 - x) / 1800) + clamp((x - 5200) / 1800);
-    if (amp(a) + amp(b) > 0) { g.fillStyle = mc; g.beginPath(); g.moveTo(a - 80, 0); for (let x = Math.floor(a / 80) * 80 - 80; x < b + 160; x += 80) g.lineTo(x, -amp(x) * (2100 + 900 * Math.sin(x * .00093 + 1) + 380 * Math.sin(x * .0031) + 120 * Math.sin(x * .0127))); g.lineTo(b + 160, 0); g.closePath(); g.fill(); }
-    // 城市：很远，镜头怎么走它都几乎不动。天黑以后窗一点点亮
-    const c = mixc(tri([[128, 142, 166], [150, 120, 138], [24, 28, 46]], n, d), hor, .25);
-    for (let i = Math.floor(a / 900) - 1; i * 900 < b + 900; i++) { const x = i * 900 + rnd(i, 61) * 200; if (x < -1300 || x > 5300) continue; const w = 620 + rnd(i, 62) * 520, h = 900 + rnd(i, 63) * 1100 + (rnd(i, 64) > .86 ? 1200 : 0);
-      B(x, 0, x + w, h, c); if (rnd(i, 65) > .5) B(x + w * .3, h, x + w * .5, h + 90, c);
-      if (n > .2) { g.fillStyle = `rgba(255,214,150,${.7 * ramp(n, .2, .9)})`; for (let j = 0; j < 40; j++) { if (rnd(i * 31 + j, 66) > .5) continue; g.fillRect(x + 40 + Math.floor(rnd(j, i + 67) * ((w - 110) / 70)) * 70, -(h - 90 - Math.floor(rnd(j, i + 68) * ((h - 700) / 110)) * 110), 36, 50); } } }
+  // 最远的山：苗场一带高，城里只剩天边一线
+  const kn = Math.max(n, dw * .55), nearN = x => Math.max(clamp(1 - Math.abs(x - ORG[0] + 300) / 4200), clamp(1 - Math.abs(x - ORG[6] + 300) / 4200));
+  plane(9000, (a, b) => { const hgt = x => (700 + 3600 * Math.pow(nearN(x), .7)) * (.8 + .1 * Math.sin(x * .0011 + 1) + .06 * Math.sin(x * .0027 + 2) + .035 * Math.sin(x * .0051) + .015 * Math.sin(x * .011));
+    const path = (dx, dy) => { g.beginPath(); g.moveTo(a - 400 + dx, 200); for (let x = Math.floor(a / 160) * 160 - 320; x < b + 480; x += 160) g.lineTo(x + dx, -hgt(x) + dy); g.lineTo(b + 480 + dx, 200); g.closePath(); };
+    path(0, 0); g.fillStyle = vg(-4300, 0, mixc([238, 242, 250], [70, 82, 118], kn), mixc([163, 179, 208], [40, 48, 76], kn)); g.fill();
+    g.save(); path(0, 0); g.clip(); path(360, 420); g.fillStyle = `rgba(92,116,168,${lerp(.3, .2, kn)})`; g.fill(); g.restore(); });
+  // 中景：苗场是长满杉树的雪山和雪道；城里是远处高高低低的屋顶
+  plane(2600, (a, b) => { for (const [cv2, cvn, x0, w, h, lt] of MIDS) { if (x0 + w < a || x0 > b) continue; g.globalAlpha = 1; g.drawImage(cv2, x0, -h, w, h); if (kn > 0) { g.globalAlpha = kn; g.drawImage(cvn, x0, -h, w, h); } if (lt && n > .15) { g.globalAlpha = ramp(n, .15, .8); g.drawImage(lt, x0, -h, w, h); } g.globalAlpha = 1; } });
+}
+// 中景的三张图：先画好（它们很远，镜头再怎么走也只放大一点点），白天和夜里各一张，中间按天色叠
+function bake(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g0 = g; g = c.getContext('2d'); g.translate(0, h); fn(); g = g0; return c; }
+function bakeHill(night) {
+  const S = .4, Wp = 1920, Hp = 960, cx = Wp / 2, hill = x => { const k = clamp(1 - Math.abs(x - cx) / 900), e = Math.pow(k * k * (3 - 2 * k), .6); return 70 + 800 * e * (.8 + .13 * Math.sin(x / 150 + 1) + .07 * Math.sin(x / 66)) + 9 * Math.sin(x / 40); };
+  return bake(Wp, Hp, () => {
+    g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= Wp; x += 6) g.lineTo(x, -hill(x)); g.lineTo(Wp, 0); g.closePath(); g.fillStyle = night ? vg(-880, 0, '#55628a', '#2c3552') : vg(-880, 0, '#e3e9f4', '#b8c5dc'); g.fill();
+    const runs = (c, w0, w1) => { for (const [dx, sw] of [[-430, 1], [-70, -1], [360, 1]]) { g.strokeStyle = c; g.lineCap = 'round'; for (let i = 0; i < 44; i++) { const k = i / 43, y = -hill(cx + dx) * .93 * (1 - k) - 14, x = cx + dx + sw * Math.sin(k * 5.2) * 80 * (.4 + k) + sw * k * 100; g.lineWidth = w0 + k * w1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + .1, y + 22); g.stroke(); } } };
+    runs(night ? '#7482ac' : '#f3f6fb', 26, 44);
+    for (let i = 0; i < 3400; i++) { const x = cx + (rnd(i, 1) * 2 - 1) * 900, hh = hill(x), k = rnd(i, 2), y = -hh * (1 - k) * .98 - 2, s = 11 + 15 * k + rnd(i, 3) * 6;
+      if (k < .82 && Math.sin(x / 104 + 1) + Math.sin(x / 40 + k * 11) + (k - .5) * 1.2 < .55) continue;
+      g.fillStyle = night ? ['#141d30', '#19243a', '#111a2c'][i % 3] : ['#2c435c', '#35506a', '#27394f'][i % 3]; g.beginPath(); g.moveTo(x, y - s * 2.3); g.lineTo(x + s * .6, y); g.lineTo(x - s * .6, y); g.fill();
+      g.fillStyle = night ? 'rgba(120,134,176,.7)' : 'rgba(236,242,250,.8)'; g.beginPath(); g.moveTo(x, y - s * 2.3); g.lineTo(x + s * .28, y - s * 1.2); g.lineTo(x - s * .08, y - s * 1.4); g.lineTo(x - s * .34, y - s * 1.0); g.fill(); }
+    runs(night ? '#6c7aa6' : '#eef2f9', 13, 28);
+    if (night) for (const [dx, sw] of [[-430, 1], [-70, -1], [360, 1]]) for (let i = 2; i < 44; i += 3) { const k = i / 43, y = -hill(cx + dx) * .93 * (1 - k) - 14, x = cx + dx + sw * Math.sin(k * 5.2) * 80 * (.4 + k) + sw * k * 100 + 30; g.fillStyle = '#ffe2a6'; g.beginPath(); g.arc(x, y, 3.2, 0, TAU); g.fill(); }     // 夜场的灯
+    for (const [dx, hh2] of [[-520, 90], [-200, 100], [430, 84]]) { const x = cx + dx, y = -hill(x) + 8; g.strokeStyle = 'rgba(58,70,96,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 15, y); g.lineTo(x - 3, y - hh2); g.lineTo(x + 3, y - hh2); g.lineTo(x + 15, y); g.moveTo(x - 20, y - hh2 * .62); g.lineTo(x + 20, y - hh2 * .62); g.moveTo(x - 15, y - hh2 * .84); g.lineTo(x + 15, y - hh2 * .84); g.stroke(); }
+    g.strokeStyle = 'rgba(40,52,74,.7)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(cx + 150, -50); g.lineTo(cx - 250, -hill(cx - 250) + 6); g.stroke();
+    for (let k = 0; k < 6; k++) { const x = cx + 150 - k * 73, y = -50 - k * (hill(cx - 250) - 56) / 5.45; g.fillStyle = '#3a4a64'; g.fillRect(x - 3, y, 6, 60); g.fillRect(x - 15, y, 30, 5); }
   });
 }
+function bakeTown(mode) {            // mode 0 白天，1 夜里，2 只有亮着的窗
+  const Wp = 2880, Hp = 420;
+  return bake(Wp, Hp, () => {
+    for (let i = 0; i < 190; i++) { const x = rnd(i, 11) * (Wp - 90), st = x / Wp, tall = clamp((st - .52) / .08) * clamp((.84 - st) / .06);
+      const w = 44 + rnd(i, 12) * 66, h = 40 + rnd(i, 13) * 64 + tall * (70 + rnd(i, 14) * 250) * (rnd(i, 15) > .35 ? 1 : .2);
+      if (mode < 2) { g.fillStyle = mode ? (rnd(i, 16) > .5 ? '#232b45' : '#1d2540') : (rnd(i, 16) > .5 ? '#7c8aa6' : '#6f7d9a'); g.fillRect(x, -h - 70, w, h + 70); }
+      if (h > 130) { if (mode === 2) for (let yy = -h - 54; yy < -84; yy += 22) for (let xx = x + 8; xx < x + w - 10; xx += 17) if (rnd(xx, yy) > .45) { g.fillStyle = rnd(xx, yy + 1) > .3 ? '#ffd08a' : '#cfe0ff'; g.fillRect(xx, yy, 9, 12); } if (mode < 2) { g.fillStyle = mode ? '#6a779e' : '#e6ebf4'; g.fillRect(x - 2, -h - 76, w + 4, 8); } }
+      else { if (mode < 2) { g.fillStyle = mode ? '#6a779e' : '#e4e9f3'; g.beginPath(); g.moveTo(x - 8, -h - 68); g.lineTo(x + w / 2, -h - 90 - rnd(i, 17) * 14); g.lineTo(x + w + 8, -h - 68); g.fill(); } else if (rnd(i, 18) > .55) { g.fillStyle = '#ffd08a'; g.fillRect(x + w * .3, -h - 46, 10, 12); } } }
+    if (mode < 2) { for (let i = 0; i < 110; i++) bareK(rnd(i, 21) * Wp, -60, 64 + rnd(i, 22) * 64, i, mode ? '#2c3552' : '#55627c'); g.fillStyle = mode ? vg(-84, 0, '#4a5680', '#2a3350') : vg(-84, 0, '#dfe6f2', '#c2cde0'); g.fillRect(0, -74, Wp, 74); }
+  });
+}
+const MIDS = (() => { const hd = bakeHill(0), hn = bakeHill(1); return [[hd, hn, ORG[0] - 300 - 2400, 4800, 2400, null], [hd, hn, ORG[6] - 300 - 2400, 4800, 2400, null], [bakeTown(0), bakeTown(1), -1300, 7200, 1050, bakeTown(2)]]; })();
 // 屋顶：朝街的一条瓦斜面，盖着厚雪
 function roofSnow(t, list) { plane(520, () => { for (const [x0, x1, y] of list) roofK(x0, x1, -y, 84, {seed: x0, th: 26}); }); }
 function drawGround(t) {
-  if (CAM.y > 340 || CAM.z > 440) return;
+  if (CAM.y > 400 || CAM.z > 440) return;
   const n = nightAt(t), y0 = SY(0, 540), q = g.createLinearGradient(0, y0, 0, Math.max(y0 + 1, H));
   q.addColorStop(0, mixc([89, 97, 110], [38, 42, 54], n)); q.addColorStop(1, mixc([61, 68, 82], [23, 26, 36], n)); g.fillStyle = q; g.fillRect(0, y0, W, Math.max(0, H - y0));
   quad([[-19000, 0, 352], [19000, 0, 352], [19000, 0, 322], [-19000, 0, 322]], `rgba(128,92,66,${lerp(.34, .22, n)})`); quad([[-19000, 0, 339], [19000, 0, 339], [19000, 0, 335], [-19000, 0, 335]], mixc([44, 48, 56], [16, 18, 26], n));
   for (let x = Math.floor((CAM.x - 500) / 110) * 110; x < CAM.x + 500; x += 110) { gEll(x, 337, 3.4, 3.4, mixc([154, 163, 176], [90, 97, 112], n)); const k = fract(t * 1.6 + x * .013); gEll(x + 9 + k * 12, 337, 8 + k * 14, 5 + k * 8, `rgba(200,214,236,${.28 * (1 - k)})`); }
 }
 function drawNear(t) {
-  if (CAM.z > 150 || CAM.y > 340) return; const n = nightAt(t);
-  KN = n; plane(232, (a, b) => snowBand(a - 40, b + 40, -20, 30, 11, (y0, y1) => vg(y0, y1 + 40, kc('#dfe6f0', '#7f8cab'), kc('#a9b8d4', '#4f5c84')), 60, .3));
-  plane(206, (a, b) => snowBand(a - 40, b + 40, -26, 30, 4, (y0, y1) => vg(y0, y1 + 60, kc('#f6f8fc', '#a3b0cc'), kc('#bccae2', '#5f6e98')), 80, .3));
+  if (CAM.z > -340 || CAM.y > 400) return; const n = nightAt(t);
+  KN = n; plane(-250, (a, b) => snowBand(a - 40, b + 40, -20, 30, 11, (y0, y1) => vg(y0, y1 + 40, kc('#dfe6f0', '#7f8cab'), kc('#a9b8d4', '#4f5c84')), 60, .3));
+  plane(-276, (a, b) => snowBand(a - 40, b + 40, -26, 30, 4, (y0, y1) => vg(y0, y1 + 60, kc('#f6f8fc', '#a3b0cc'), kc('#bccae2', '#5f6e98')), 80, .3));
 }
 // 房子之间的横街：往画面深处去，一排街灯越来越小，有人背对着我们往里走
 function sideStreet(t, x0, x1, tPass, seed) {
@@ -81,13 +111,13 @@ function sideStreet(t, x0, x1, tPass, seed) {
 }
 // ---- 街：七段各占一段。xl、xr 是这一段在街上的范围；nb 是这一段的画本来是按多暗的天画的 ----
 const BLOCKS = [
-  {o: ORG[0], xl: -9000, xr: -1700, nb: 1, draw: t => drawNaeba(t, false)},
+  {o: ORG[0], xl: -9000, xr: -1700, nb: 1, back: t => drawNaeba(t, false), draw: t => {}},
   {o: ORG[1], xl: -1700, xr: 640, nb: 0, top: 690, shade: 600, roofs: [[-1700, -560, 600], [-566, 646, 600]], draw: t => drawFurumachi(t - TF)},
-  {o: ORG[2], xl: 640, xr: 1700, nb: 0, draw: t => drawSaito(t)},
+  {o: ORG[2], xl: 640, xr: 1700, nb: 0, back: t => drawSaito(t, 0), draw: t => drawSaito(t, 1)},
   {o: ORG[3], xl: 1700, xr: ORG[3] + 300, nb: .1, top: 740, shade: 520, draw: t => drawKura(t)},
-  {o: ORG[4], xl: ORG[4] - 524, xr: ORG[4] + 444, nb: 1, shade: 560, roofs: [[-524, 444, 560]], draw: t => drawBandai(t)},
+  {o: ORG[4], xl: ORG[4] - 524, xr: ORG[4] + 444, nb: 1, shade: 560, roofs: [[-524, 444, 560]], back: t => drawBandai(t, 0), draw: t => drawBandai(t, 1)},
   {o: ORG[5], xl: ORG[5] - 420, xr: 4990, nb: 1, shade: 560, roofs: [[-420, 700, 560]], draw: t => drawIzakaya(t - TI)},
-  {o: ORG[6], xl: 4990, xr: 12000, nb: 1, draw: t => drawNaeba(t, true)},
+  {o: ORG[6], xl: 4990, xr: 12000, nb: 1, back: t => drawNaeba(t, true), draw: t => {}},
 ];
 const at = (o, fn) => { CAM.x -= o; fn(); CAM.x += o; };
 // 路边的钟：立在每一站门口左边，镜头跟着人慢下来的时候正好在画面里，看得清。几点钟是传单上的时刻
@@ -152,7 +182,7 @@ function priceTag(s) {
     text(' 日元', 104 + w1 + w2 + 12, 1440, 50, TYPE.text, 300, 'left', 4); text('含税', 104, 1500, 34, 'rgba(232,239,249,.78)', 400, 'left', 4); });
 }
 const win = (u, a, b) => u < a || u > b ? 0 : {p: easeOut((u - a) / .55), out: clamp((b - u) / .4), age: u - a};
-const TEXT_WINDOWS = DK.map((D, i) => i === 0 ? [.2, 3.9] : i === 1 ? [4.2, D + 3.3] : i === 2 ? [LK[1] + .5, D + 3.6] : i === 3 ? [LK[2] + 1.6, D + 3.2] : i === 4 ? [LK[3] + .5, LK[4] + .2] : i === 6 ? [D - .6, T - .5] : [D - 2.2, D + 3.3]);
+const TEXT_WINDOWS = DK.map((D, i) => i === 0 ? [.2, 3.7] : i === 1 ? [3.8, D + 2.6] : i === 4 ? [LK[3] + .4, LK[4] + .2] : i === 6 ? [D - 2.2, T - .5] : [LK[i - 1] + .5, D + 1.5]);
 const HEAD_WINDOWS = DK.map((D, i) => i === 0 ? [.6, 3.6] : i === 1 ? [D + 5.0, LK[1] + .2] : i === 2 ? [D + 3.9, LK[2] + .3] : i === 4 ? [D - .4, LK[4] + .2] : i === 6 ? [D, T - .5] : [D + 2.7, LK[i] + .3]);
 
 function render(t) {
@@ -162,6 +192,8 @@ function render(t) {
   const n = nightAt(t);
   drawSky(t); drawGround(t);
   if (CAM.z < 400) { const wc = mixc([58, 60, 70], [22, 24, 34], n); sideWall(640, 600, wc); sideWall(ORG[3] + 300, 520, mixc([150, 152, 154], [40, 42, 52], n)); sideWall(ORG[4] - 520, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[4] + 440, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[5] - 420, 560, wc); }
+  for (const b of BLOCKS) { if (!b.back || Math.abs(b.o - CAM.x) > 4200 || (CAM.z > 440 && b.o !== ORG[2])) continue; KN = Math.max(b.nb, n); at(b.o, () => b.back(t)); }      // 每一站靠后的东西（酒店、庭园、高楼）先画，不裁
+  g.setTransform(1, 0, 0, 1, 0, 0);
   sideStreet(t, ORG[3] + 300, ORG[4] - 524, LK[3] + 1.2, 1); sideStreet(t, ORG[4] + 444, ORG[5] - 420, LK[4] + 1.6, 6);
   for (const b of BLOCKS) {
     const deep = CAM.z > 440; if (deep && b.o !== ORG[2]) continue;
@@ -175,12 +207,12 @@ function render(t) {
     g.restore();
   }
   KN = n;
-  if (CAM.z < 400 && CAM.y < 330) {                       // 湿的路面：把路面以上的一截画面倒过来映在地上，拉长、压淡
+  if (CAM.z < 400 && CAM.y < 400) {                       // 湿的路面：把路面以上的一截画面倒过来映在地上，拉长、压淡
     const yg = Math.round(SY(0, 520)); if (yg > 300 && yg < H - 40) { const hh = Math.min(420, yg), dh = Math.min(H - yg, hh * 1.7);
       g.save(); g.globalAlpha = lerp(.16, .3, n); g.beginPath(); g.rect(0, yg + 6, W, dh); g.clip(); g.translate(0, yg + 6); g.scale(1, -dh / hh); g.drawImage(cv, 0, yg - hh, W, hh, 0, -hh, W, hh); g.restore();
       const q = g.createLinearGradient(0, yg, 0, yg + dh); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, mixc([61, 68, 82], [23, 26, 36], n).replace('rgb', 'rgba').replace(')', ',.9)')); g.fillStyle = q; g.fillRect(0, yg, W, dh); } }
   // 电线杆和电线把整条街连起来
-  if (CAM.z < 300 && CAM.y < 330) plane(540, (a, b) => { for (let x = Math.floor(a / 760) * 760 - 760 + 170; x < b + 760; x += 760) { const no = v => v < -1500 || v > 5000 || (v > -260 && v < 760) || (v > 900 && v < 1760); if (no(x)) continue; poleK(x, 470); if (!no(x + 760)) wiresK(x, x + 760, -470, 34); } });
+  if (CAM.z < 300 && CAM.y < 400) plane(540, (a, b) => { for (let x = Math.floor(a / 760) * 760 - 760 + 170; x < b + 760; x += 760) { const no = v => v < -1500 || v > 5000 || (v > -260 && v < 760) || (v > 900 && v < 1760); if (no(x)) continue; poleK(x, 470); if (!no(x + 760)) wiresK(x, x + 760, -470, 34); } });
   drawActors(t); drawNear(t);
   snow3d(t, 170, [244, 247, 252].map((v, i) => Math.round(lerp(v, [214, 222, 240][i], n))), 22, CAM.z > 300 && Math.abs(CAM.x - ORG[2]) < 300 ? 5000 : 505);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
