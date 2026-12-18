@@ -1,13 +1,9 @@
 // ======== 古町的小巷，中午，下着雪 ========
 // 两位艺伎沿小巷走，不停步，斜着走进门；镜头跟着她们贴近，顺势升到二楼窗前看表演
-const FA = {Z: 520, v: 85, tDoor: 2.6, open0: 5.0, open1: 5.9, cross: [3.76, 5.0], win: [164, 400, 335, 485], door: [-85, 85, 0, 215], floor2: 300};
+const FA = {Z: 520, tDoor: 2.6, open0: 5.0, open1: 5.9, cross: [3.4, 3.76, 4.12], win: [164, 400, 335, 485], door: [-85, 85, 0, 215], floor2: 300};
 const DANCE = 3.6;
-const GPATH = [[-3000, 440], [-130, 440], [50, 690], [420, 700]];
-// 两位艺伎各自在哪：一路侧面走，走到门前不停、不转身，斜着进门，进去以后往右走到墙后面
-function geikoAt(t, i) {
-  const d = FA.v * (t - FA.tDoor) - i * 105, p = pathAt(GPATH, d);
-  return {x: p.x, z: p.z, dist: d, um: 1 - smoother(ramp(d, -120, -15)), inside: p.z > FA.Z, gone: p.z > FA.Z && p.x > 150};
-}
+// 三位客人站在料亭门前，女将在门边鞠躬迎客，客人一个个掀暖帘走进去（背影，越走越远）
+function guestIn(u, i) { const d = Math.max(0, 100 * (u - 1.2 - i * .36)); return {x: lerp([-34, 34, -78][i], [-6, 14, -22][i], smoother(clamp(d / 200))), z: 300 + d, d, inside: 300 + d > FA.Z, gone: 300 + d > 716}; }
 const FC = {wall: '#2b2d35', wall2: '#30323a', board: '#24262d', wood: '#3b2c25', lat: '#43271f', paper: '#9c8767', stone: '#6d7179', snow: '#f2f5f9', snowSh: '#cbd6e6', tile: '#3a3f4a'};
 // 竖格子：一排细木条，后面是纸
 function lattice(X0, X1, Y0, Y1, a, b, pitch = 7.2, bar = 3.3, back = FC.paper, col = FC.lat) {
@@ -34,7 +30,7 @@ function furuGenkan(t, u) {
   plane(700, () => { B(-150, 0, 150, 32, '#5d4230'); B(-150, 28, 150, 32, '#7a583c'); B(-34, 0, 34, 14, '#77797c'); });                         // 上框和踏脚石
   stand(-72, 32, 760, () => { fR(-15, -64, 30, 56, '#fff1cf'); fR(-17, -68, 34, 5, '#3a2c24'); fR(-17, -9, 34, 6, '#3a2c24'); fR(-12, -3, 4, 3, '#3a2c24'); fR(8, -3, 4, 3, '#3a2c24'); });
   lit(-72, 70, 760, 150, [255, 214, 150], .5); lit(0, 90, 700, 260, [255, 206, 140], .22);
-  for (const i of [1, 0]) { const q = geikoAt(t, i); if (q.inside && !q.gone) stand(q.x, 0, q.z, () => geikoSide(t, {kim: i ? '#9fc3d6' : '#e6c35a', obi: i ? '#7a3550' : '#b23a32', seed: i * 2 + 1, ph: q.dist / 38 * Math.PI, um: 0, umc: i ? '#6a4a7a' : '#b23a32'})); }
+  for (const i of [2, 1, 0]) { const q = guestIn(u, i); if (q.inside && !q.gone) stand(q.x, 0, q.z, () => { const w = GUESTS[i]; g.scale(w.s, w.s); guestBack(t, {seed: w.seed, step: q.d, moving: 1}); }); }
   quad([[-150, 300, Z], [150, 300, Z], [150, 150, Z], [-150, 150, Z]], 'rgba(20,16,14,.35)');
 }
 // 二楼的座敷：金屏风前两位艺伎起舞，后面是弹三味线的，窗边是客人的背影
@@ -53,7 +49,8 @@ function furuRoom(t, u) {
   stand(80, F2, 770, () => { fR(-15, -64, 30, 56, '#fff1cf'); fR(-17, -68, 34, 5, '#3a2c24'); fR(-17, -9, 34, 6, '#3a2c24'); }); lit(80, F2 + 40, 770, 130, [255, 214, 150], .45);
   stand(284, F2, 772, () => jikataFig(t));
   const start = smoother(ramp(u, FA.open0 + .2, FA.open1 + .6));                                          // 窗拉开的时候她们抬手起舞
-  [[210, '#e6c35a', '#b23a32', 1], [360, '#9fc3d6', '#7a3550', 2]].forEach(([x, kim, obi, sd]) => stand(x + Math.sin(ph + sd) * 9 * start, F2, 712, () => geikoFig(t, {kim, obi, seed: sd, sway: Math.sin(ph + sd * 1.3) * start, lift: (.5 + .5 * Math.sin(ph + sd * 2)) * start, fan: 1, fanTurn: .5 + .5 * Math.sin(ph * 2 + sd)})));
+  const beat = clamp(.5 + 1.5 * Math.sin((u - FA.open1) * TAU / 2.6 - 1.2)) * start;                      // 两位一起抬扇、一起停住，再一起放下
+  [[210, '#e6c35a', '#b23a32', 1, 1], [360, '#9fc3d6', '#7a3550', 2, -1]].forEach(([x, kim, obi, sd, s]) => stand(x + s * 10 * beat, F2, 712, () => { g.scale(s, 1); geikoFig(t, {kim, obi, seed: sd, sway: (beat - .5) * .9 * start, lift: beat, fan: 1, fanTurn: beat}); }));
   lit(284, F2 + 120, 700, 330, [255, 232, 190], .16);
   // 窗边的客人：背影。右边那位举起手机
   const up = smoother(ramp(u, 7.0, 7.7));
@@ -96,7 +93,7 @@ function drawFurumachi(t) {
     // 暖帘：人从底下过去时被带起来，再晃几下停住
     const push = FA.cross.reduce((s, tc) => s + (u > tc - .25 ? Math.exp(-Math.max(0, u - tc) * 1.5) * Math.cos((u - tc) * 6.5) * smoother(ramp(u, tc - .25, tc)) : 0), 0);
     B(dx0 - 4, dh - 4, dx1 + 4, dh, '#2a201b');
-    for (let i = 0; i < 4; i++) { const xa = dx0 + 3 + i * 41.5, sw = Math.sin(t * 1.3 + i * 1.7) * 1.2 + push * (i === 1 ? 15 : 5); fP([[xa, -(dh - 4)], [xa + 40, -(dh - 4)], [xa + 40 + sw, -150 + Math.abs(push) * 5], [xa + sw, -150 + Math.abs(push) * 5]], i % 2 ? '#efe9db' : '#e8e1d0'); }
+    for (let i = 0; i < 4; i++) { const xa = dx0 + 3 + i * 41.5, sw = Math.sin(t * 1.3 + i * 1.7) * 1.2 + push * (i === 1 || i === 2 ? 13 : 4) * (i < 2 ? -1 : 1); fP([[xa, -(dh - 4)], [xa + 40, -(dh - 4)], [xa + 40 + sw, -150 + Math.abs(push) * 5], [xa + sw, -150 + Math.abs(push) * 5]], i % 2 ? '#efe9db' : '#e8e1d0'); }
     eave(-566, 646, 246, a, b, 1);
     // 窗下的栏杆、窗台上的雪
     B(wx0 - 14, wy0 - 4, wx1 + 14, wy0 + 3, '#3b2c25'); snowRun(wx0 - 12, wx1 + 12, wy0 + 3, 7, 9);
@@ -107,11 +104,9 @@ function drawFurumachi(t) {
   lit(118, 173, Z, 90, [255, 220, 160], .4);
 }
 function furuActors(t) {
-  if (CAM.y < 330) {
-    // 路上的艺伎（还没进门的）
-    for (const i of [1, 0]) { const q = geikoAt(t, i); if (q.inside) continue; const kim = i ? '#9fc3d6' : '#e6c35a', obi = i ? '#7a3550' : '#b23a32', umc = i ? '#6a4a7a' : '#b23a32';
-      footShadow(q.x, q.z, 24);
-      stand(q.x, 0, q.z, () => geikoSide(t, {kim, obi, seed: i * 2 + 1, ph: q.dist / 38 * Math.PI, um: q.um, umc})); }
-    // 近处：路这一边的雪堤和一根路灯杆
-  }
+  if (CAM.y > 330) return; const u = t;
+  // 女将：站在门左边，客人走近时鞠躬
+  const bow = smoother(ramp(u, 1.3, 2.0)) * (1 - smoother(ramp(u, 4.3, 5.0)));
+  footShadow(-128, 506, 24); stand(-128, 0, 506, () => bowFig(() => geikoFig(t, {view: 'f', kim: '#7d8a86', obi: '#3d4450', seed: 9, pattern: 0}), 104, .42 * bow));
+  for (const i of [0, 1, 2]) { const q = guestIn(u, i); if (q.inside) continue; footShadow(q.x, q.z, 26, .3); stand(q.x, 0, q.z, () => { const w = GUESTS[i]; g.scale(w.s, w.s); guestBack(t, {seed: w.seed, step: q.d, moving: q.d > 0 ? 1 : 0}); }); }
 }

@@ -12,7 +12,7 @@ const IC = {wall: '#1b1d25', wood: '#33261e', woodD: '#261c16', snow: '#aab6ce',
 function redLantern(t, X, Y, s = 1, seed = 0) { const sw = Math.sin(t * 1.2 + seed) * 1.6; g.save(); g.translate(X, -Y); g.scale(s, s); fR(-.7 + sw * .3, 0, 1.4, 8, '#1c120c'); fE(sw, 34, 19, 25, '#c8402c'); fE(sw, 34, 11, 25, '#d9523a'); fE(sw, 34, 3.5, 25, '#e0644a'); fR(-10 + sw, 8, 20, 4, '#1c120c'); fR(-8.5 + sw, 57, 17, 4, '#1c120c'); g.restore(); }
 // 店里：小上がり（架高的榻榻米）上一张矮桌，五个人围着一口锅
 function izaInside(t, u) {
-  const Z = IZ.Z, zb = 800, PF = 35, kp = kpAt(t - .3), warm = .9 + .1 * Math.sin(t * 2.3);
+  const Z = IZ.Z, zb = 800, PF = 35, T0 = IZ.tDoor + 3.3, on = u > T0, kp = on ? kpAt(u - T0) : {k: 0, raise: 0, clink: 0, drink: 0}, burst = Math.exp(-Math.max(0, u - T0) * 1.1) * smoother(ramp(u, T0 - .1, T0 + .15)), warm = .9 + .1 * Math.sin(t * 2.3);
   plane(zb, () => {
     const q = g.createLinearGradient(0, -260, 0, 0); q.addColorStop(0, '#2a1a12'); q.addColorStop(1, '#6a4326'); g.fillStyle = q; g.fillRect(-420, -260, 840, 260);
     for (let i = 0; i < 12; i++) { const x = -250 + i * 22; fR(x, -150, 16, 52, '#efe6d0'); for (let j = 0; j < 3; j++) fR(x + 5.5, -144 + j * 13, 5, 9, 'rgba(50,36,26,.55)'); if (i % 3 === 0) fR(x + 4, -106, 8, 5, '#c8402c'); }    // 墙上的菜单条
@@ -33,11 +33,13 @@ function izaInside(t, u) {
   // 矮桌、锅、菜
   quad([[-98, PF + 33, 612], [62, PF + 33, 612], [62, PF + 33, 658], [-98, PF + 33, 658]], '#9a6638');
   plane(612, () => { B(-98, PF + 28, 62, PF + 33, '#a87242'); B(-92, PF, -84, PF + 28, '#6a4426'); B(48, PF, 56, PF + 28, '#6a4426'); });
-  stand(-18, PF + 33, 636, () => { fR(-12, -3, 24, 5, '#3a3c44'); g.translate(0, -3); nabeFig(t); });
+  stand(-18, PF + 33, 636, () => { fR(-12, -3, 24, 5, '#3a3c44'); if (on) { g.translate(0, -3); nabeFig(t); } });
   stand(-68, PF + 33, 630, () => { fE(0, -2, 17, 4, '#e9e4d8'); fE(0, -3, 14, 3, '#f6f2ea'); for (let i = 0; i < 5; i++) fE(-9 + i * 4.5, -4.2, 3.2, 1.6, i % 2 ? '#e0705a' : '#f0b8a8', .3); });
   stand(34, PF + 33, 628, () => { fE(0, -2, 13, 3.6, '#34506a'); for (let i = 0; i < 8; i++) fE(-7 + (i % 4) * 4.6, -3.6 - Math.floor(i / 4) * 1.8, 3, 1.3, '#7fae6a', i); });
   stand(8, PF + 33, 622, () => { fP([[-4, 0], [-5.5, -9, -2.5, -15], [2.5, -15], [5.5, -9, 4, 0]], '#e9e4d8'); fR(-2.2, -18, 4.4, 4, '#e9e4d8'); });
-  plane(636, () => { g.translate(-18, -(PF + 48)); fSteam(t, 0, 0, 120, 30, 16, .8 * warm, 5); fSteam(t + 1.3, 0, 0, 84, 22, 9, .6, 12); });
+  if (on) plane(636, () => { g.translate(-18, -(PF + 48)); fSteam(t, 0, 0, 120, 30, 16, .8 * warm, 5); fSteam(t + 1.3, 0, 0, 84, 22, 9, .6, 12); for (let i = 0; i < 9; i++) fPuff((rnd(i, 91) - .5) * 70 * (1.4 - burst), -20 - (1 - burst) * 110 - rnd(i, 92) * 40, 26 + (1 - burst) * 46, .75 * burst); });   // 锅一上桌，掀盖的那一大团热气
+  // 店员端着锅从里面走过来（越走越近），放到桌上
+  { const k = smoother(ramp(u, T0 - 1.5, T0 - .15)), out = 1 - smoother(ramp(u, T0 + .1, T0 + 1.2)); if (k > 0 && out > 0) stand(lerp(150, 24, k) + (1 - out) * 150, PF, lerp(792, 716, k) + (1 - out) * 60, () => { g.translate(0, -Math.abs(Math.sin(k * 9)) * 1.6); guestFig(t, {view: 'f', sit: 0, seed: 3, coat: '#efeae0', acc: '#2f3a55', hair: '#2b2624', raise: on ? 0 : .5, hold: () => { g.rotate(.9); g.translate(-10, 6); nabeFig(t); }}); fR(-13, -168, 26, 5, '#f3f0e8'); }); }
   if (kp.clink > 0) lit(-18, PF + 104, 646, 46, [255, 240, 200], .5 * kp.clink);
   // 近处两位的背影
   [[-106, 1, 8], [72, -1, 11]].forEach(([x, s, sd]) => stand(x, PF, 592, () => { if (s < 0) g.scale(-1, 1); guestFig(t, {seed: sd, lean: kp.raise * .04, raise: kp.raise * .8, hold: q => { g.rotate(.45 * q); mugFig(15, .8); }}); }));

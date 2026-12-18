@@ -1,8 +1,8 @@
 // ======== 第 5 版：艺伎体验巴士之旅，全片一个镜头 ========
 // 七段排在同一条街上，镜头从头走到尾不切：苗场上车 → 古町 → 旧斋藤家别邸 → 今代司酒造 → 万代 → 居酒屋 → 夜里回到苗场
-const T = 48.6;
-const DK = [1.3, 6.0, 14.3, 23.6, 30.8, 36.65, 45.0];         // 每一站：人走到门口的时刻
-const LK = [2.8, 11.9, 20.2, 28.4, 33.4, 41.6, 999];          // 每一站：镜头离开的时刻
+const T = 49.2;
+const DK = [1.3, 6.0, 14.3, 23.6, 30.8, 36.65, 45.6];         // 每一站：人走到门口的时刻
+const LK = [2.8, 11.9, 20.2, 28.4, 33.4, 42.2, 999];          // 每一站：镜头离开的时刻
 const ORG = [-2900, 0, 1140, 2240, 3340, 4440, 6600];         // 每一站的门在街上的位置（厘米）
 const TF = DK[1] - 2.6, TI = DK[5] - 19.0;                    // 古町、居酒屋两站自己的钟和全片的钟差多少
 IZ.X0 = ORG[5]; SA.tD = DK[2]; KU.tD = DK[3]; BD.tOn = DK[4] - .2;
@@ -16,7 +16,7 @@ const mornAt = (t, i) => { const x = 250 - 110 * (DK[0] - t) - i * 66; return {x
 const nightWalk = (t, i) => { const d = 110 * (t - (DK[6] - 2.6)) - i * 66; return {x: 250 - d, z: NWZ, dist: d}; };
 const busX = t => BUSP + (t > 2.35 ? .5 * 900 * (t - 2.35) * (t - 2.35) : 0), busXn = t => BUSP - (t < DK[6] - 3.2 ? .5 * 700 * (DK[6] - 3.2 - t) * (DK[6] - 3.2 - t) : 0);
 const avg = (f, t) => (f(t, 0).x + f(t, 2).x) / 2;
-const MID = [t => ORG[0] + 120 + 40 * t, t => (geikoAt(t - TF, 0).x + geikoAt(t - TF, 1).x) / 2, t => ORG[2] + 20, t => ORG[3] - 40,
+const MID = [t => ORG[0] + 120 + 40 * t, t => -4, t => ORG[2] + 20, t => ORG[3] - 40,
   t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[5] + avg((u, i) => walkerAt(u - TI, i), t), t => ORG[6] + 60];
 // 每一站镜头最后停在哪（左右、高度、往前多少）和从跟人到停下用几秒
 const POSE = [null, [284, 414, 246], [ORG[2] + 120, 150, 640], [ORG[3] + 2, 125, 262], [ORG[4] + 230, 150, 70], [ORG[5] + 6, 113, 262], [ORG[6] + 120, 170, 0]], ARC = [0, 3.2, 3.4, 2.3, 1.6, 2.3, 1.6];
@@ -71,12 +71,20 @@ function drawNear(t) {
   plane(232, (a, b) => snowRun(a - 40, b + 40, -20, 30, 11, mixc([214, 223, 235], [111, 124, 156], n), 60, .3));
   plane(206, (a, b) => snowRun(a - 40, b + 40, -26, 30, 4, mixc([244, 247, 250], [143, 156, 186], n), 80, .3));
 }
+// 房子之间的横街：往画面深处去，一排街灯越来越小，有人背对着我们往里走
+function sideStreet(t, x0, x1, tPass, seed) {
+  if (CAM.z > 400 || SX(x1, 520) < -200 || SX(x0, 520) > W + 200) return; const n = nightAt(t), cx = (x0 + x1) / 2;
+  quad([[x0, 0, 520], [x1, 0, 520], [x1, 0, 2600], [x0, 0, 2600]], mixc([104, 112, 126], [44, 48, 62], n));
+  quad([[x0, 0, 520], [x0 + 26, 0, 520], [x0 + 26, 0, 2600], [x0, 0, 2600]], mixc([226, 232, 240], [120, 132, 160], n)); quad([[x1 - 26, 0, 520], [x1, 0, 520], [x1, 0, 2600], [x1 - 26, 0, 2600]], mixc([226, 232, 240], [120, 132, 160], n));
+  for (const z of [2100, 1500, 1050, 740]) { stand(x1 - 34, 0, z, () => { fR(-3, -300, 6, 300, '#262a31'); fP([[0, -296], [0, -318], [-10, -334, -34, -332]], '#262a31', 1, 4.5); fE(-36, -326, 9, 5.5, n > .3 ? '#ffe9b0' : '#aeb4be'); }); if (n > .3) { lit(x1 - 70, 322, z, 110, [255, 222, 160], .5); gGlow(x1 - 80, z, 110, 60, [255, 222, 160], .2); } }
+  const d = 78 * (t - tPass + 3.2); if (d > 0) { footShadow(cx - 20, 600 + d, 26, .25); stand(cx - 20, 0, 600 + d, () => guestBack(t, {seed, step: d, moving: 1})); footShadow(cx + 44, 560 + d * .92, 26, .25); stand(cx + 44, 0, 560 + d * .92, () => { g.scale(.94, .94); guestBack(t, {seed: seed + 3, step: d * .92 + 30, moving: 1}); }); }
+}
 // ---- 街：七段各占一段。xl、xr 是这一段在街上的范围；nb 是这一段的画本来是按多暗的天画的 ----
 const BLOCKS = [
   {o: ORG[0], xl: -9000, xr: -1700, nb: 1, draw: t => drawNaeba(t, false)},
   {o: ORG[1], xl: -1700, xr: 640, nb: 0, top: 690, roofs: [[-1700, -560, 600], [-566, 646, 600]], draw: t => drawFurumachi(t - TF)},
   {o: ORG[2], xl: 640, xr: 1700, nb: 0, draw: t => drawSaito(t)},
-  {o: ORG[3], xl: 1700, xr: ORG[3] + 462, nb: .1, top: 740, draw: t => drawKura(t)},
+  {o: ORG[3], xl: 1700, xr: ORG[3] + 300, nb: .1, top: 740, draw: t => drawKura(t)},
   {o: ORG[4], xl: ORG[4] - 524, xr: ORG[4] + 444, nb: 1, roofs: [[-524, 444, 560]], draw: t => drawBandai(t)},
   {o: ORG[5], xl: ORG[5] - 420, xr: 4990, nb: 1, roofs: [[-420, 700, 560]], draw: t => drawIzakaya(t - TI)},
   {o: ORG[6], xl: 4990, xr: 12000, nb: 1, draw: t => drawNaeba(t, true)},
@@ -90,16 +98,17 @@ function drawActors(t) {
   if (!inGarden) for (const [X, hh, mm, nt, Z] of CLOCKS) if (Math.abs(X - CAM.x) < 800) clockPole(X, hh, mm, nt, Z);
   // 苗场，早上
   at(ORG[0], () => { if (t < 7) {
-    stand(-196, 0, 664, () => { g.translate(0, -88); g.rotate(-.42 * smoother(ramp(t, .5, 1.1)) * (1 - smoother(ramp(t, 2.2, 2.8)))); g.translate(0, 88); guestFig(t, {view: 'f', sit: 0, seed: 12, coat: '#2f3a55', acc: '#e8e4da'}); });     // 门口鞠躬送行的酒店员工
+    stand(-196, 0, 664, () => bowFig(() => guestFig(t, {view: 'f', sit: 0, seed: 12, coat: '#2f3a55', acc: '#e8e4da'}), 88, .4 * smoother(ramp(t, .5, 1.1)) * (1 - smoother(ramp(t, 2.2, 2.8)))));     // 门口鞠躬送行的酒店员工
     for (let i = 2; i >= 0; i--) { const q = mornAt(t, i); if (q.x < 262) drawGuest(t, q, i); }
     stand(busX(t), 0, NB.busZ, () => busFig(t, {seats: Math.floor(clamp((t - DK[0] - .1) / .28, 0, 9))})); } });
   at(ORG[1], () => furuActors(t - TF)); if (t > LK[1] - .5 && !inGarden) at(ORG[2], () => saitoActors(t)); if (t > LK[2] - .5) at(ORG[3], () => kuraActors(t));
   // 万代：两位提着袋子的人迎面往左走过去
   if (t > LK[3] - .5 && t < LK[4] + 2) [[0, 5, 1], [1, 9, 0]].forEach(([i, seed, hat]) => { const x = ORG[4] + 700 - 104 * (t - DK[4] + 2.6) - i * 150, ph = (x * .9 + i * 40) / 70 * Math.PI; footShadow(x, 470 - i * 22, 26, .3); flipAt(x, 470 - i * 22, () => guestSide(t, {seed, ph, hat, bag: 1, coat: i ? '#5a4a58' : '#3d4a5c'})); });
+  if (t > LK[3] - .5 && t < LK[4] + 2) { const k = smoother(ramp(t, DK[4] - 1.9, DK[4] + .1)), z = lerp(560, 452, k); footShadow(ORG[4] + 96, z, 26, .3); stand(ORG[4] + 96, 0, z, () => { g.translate(0, -Math.abs(Math.sin(k * 8)) * 1.6 * (k < 1)); guestFig(t, {view: 'f', sit: 0, seed: 10, coat: '#8a6a4a', acc: '#e8e4da', raise: .46 * smoother(ramp(t, DK[4] + .2, DK[4] + .8)), hold: phoneFig}); fR(20, -60, 22, 26, '#c8402c'); fP([[24, -60], [31, -72, 38, -60]], '#e9dfc6', 1, 1.4); }); }
   if (t > LK[3] - .4) at(ORG[5], () => izaActors(t - TI));
   // 苗场，夜里
   at(ORG[6], () => { if (t > LK[5] - 1) {
-    stand(-196, 0, 664, () => { g.translate(0, -88); g.rotate(-.42 * smoother(ramp(t, DK[6] - 1.2, DK[6] - .6)) * (1 - smoother(ramp(t, T - 1.4, T - .8)))); g.translate(0, 88); guestFig(t, {view: 'f', sit: 0, seed: 12, coat: '#2f3a55', acc: '#e8e4da'}); });
+    stand(-196, 0, 664, () => bowFig(() => guestFig(t, {view: 'f', sit: 0, seed: 12, coat: '#2f3a55', acc: '#e8e4da'}), 88, .4 * smoother(ramp(t, DK[6] - 1.2, DK[6] - .6)) * (1 - smoother(ramp(t, T - 1.4, T - .8)))));
     for (let i = 2; i >= 0; i--) { const q = nightWalk(t, i); if (q.dist > 0 && q.x > -30) { footShadow(q.x, q.z, 26, .3); flipAt(q.x, q.z, () => { const w = GUESTS[i]; g.scale(w.s, w.s); guestSide(t, {seed: w.seed, ph: q.dist / 70 * Math.PI, hat: w.hat, bag: 1}); }); } }
     stand(busXn(t), 0, NB.busZ, () => busFig(t, {lit: 1, seats: 9 - Math.floor(clamp((t - (DK[6] - 3.0)) / .2, 0, 9))})); } });
 }
@@ -159,7 +168,8 @@ function render(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const n = nightAt(t);
   drawSky(t); drawGround(t);
-  if (CAM.z < 400) { const wc = mixc([58, 60, 70], [22, 24, 34], n); sideWall(640, 600, wc); sideWall(ORG[3] + 440, 520, mixc([150, 152, 154], [40, 42, 52], n)); sideWall(ORG[4] - 520, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[4] + 440, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[5] - 420, 560, wc); }
+  if (CAM.z < 400) { const wc = mixc([58, 60, 70], [22, 24, 34], n); sideWall(640, 600, wc); sideWall(ORG[3] + 300, 520, mixc([150, 152, 154], [40, 42, 52], n)); sideWall(ORG[4] - 520, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[4] + 440, 560, mixc([70, 34, 38], [36, 20, 26], n)); sideWall(ORG[5] - 420, 560, wc); }
+  sideStreet(t, ORG[3] + 300, ORG[4] - 524, LK[3] + 1.2, 1); sideStreet(t, ORG[4] + 444, ORG[5] - 420, LK[4] + 1.6, 6);
   for (const b of BLOCKS) {
     const deep = CAM.z > 440; if (deep && b.o !== ORG[2]) continue;
     const x0 = deep ? 0 : SX(b.xl, 520), x1 = deep ? W : SX(b.xr, 520); if (x1 < -500 || x0 > W + 500) continue;

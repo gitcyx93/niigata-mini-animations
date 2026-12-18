@@ -81,3 +81,8 @@ function guestBack(t, o = {}) {
   fP([[-29, -87], [29, -87], [31, -58], [0, -55, -31, -58]], coat); fR(-.6, -84, 1.2, 27, fMix(coat, '#000000', .18));
   g.restore();
 }
+// 鞠躬：腿不动，从腰往前弯。draw 画整个人，pivot 是腰的高度（厘米），a 是弯多少（弧度，正数往右）
+function bowFig(draw, pivot, a) {
+  g.save(); g.beginPath(); g.rect(-90, -pivot, 180, pivot + 20); g.clip(); draw(); g.restore();
+  g.save(); g.translate(0, -pivot); g.rotate(a); g.translate(0, pivot); g.beginPath(); g.rect(-120, -320, 240, 320 - pivot + .5); g.clip(); draw(); g.restore();
+}
