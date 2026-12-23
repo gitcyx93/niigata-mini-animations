@@ -7,3 +7,4 @@
 - 改钟点、地方、价格、片名、地名：只改 `src/trip.js`，然后 `bash build.sh`。
 - 古町：`src/furumachi.js` 负责撑伞、收伞、过门与二楼表演；`src/main.js` 控制跟拍和升镜。过门时刻按步速和路线计算，与暖帘联动。
 - 旧斋藤家别邸：调整 `src/stops.js` 的门洞或 `src/main.js` 的进退轨迹后，检查 17–21 秒，确保镜头从门内通过。
+- 从第 1 版起每一版改了什么、为什么、怎么检查的，记在 [`stories/naeba-niigata-day.md`](../../stories/naeba-niigata-day.md)；前 12 版的源文件在 `viz/winter/`。
