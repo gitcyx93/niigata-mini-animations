@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>人物样张</title>
+<style>body{margin:0;background:#888;font:14px sans-serif}canvas{display:block}#c{display:none}</style></head><body>
+<!-- 直接用浏览器打开。?sheet=poses 所有姿势各三个角度　near 近景头和手　tiny 60 像素小人　seq 从内八字摔到坐下　slope 斜坡、起伏雪面和逆光。每格左下角是毫秒 -->
+<canvas id="c" width="1080" height="1920"></canvas><canvas id="o"></canvas>
+<script src="../../../viz/common/series.js"></script><script src="../src/core.js"></script><script src="../src/palette.js"></script><script src="../src/view.js"></script><script src="../src/people.js"></script>
+<script>
+const out = document.getElementById('o'), sheet = params.get('sheet') || 'poses', only = params.get('only'), MS = [];
+// 一格：把 1080×1920 的画面中间 cw×ch 的一块搬到样张上
+function cell(X, Y, cw, ch, label, fn, scale = 1) {
+  const c = out.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); fR(0, 0, W, H, PAL.paper); const s = performance.now(); fn(); const ms = window.LAST ?? performance.now() - s; MS.push([label, +ms.toFixed(1)]);
+  c.drawImage(cv, (W - cw) / 2, (H - ch) / 2, cw, ch, X, Y, cw * scale, ch * scale); c.fillStyle = '#a33'; c.font = '13px sans-serif'; c.fillText(label + '　' + ms.toFixed(1), X + 5, Y + ch * scale - 6);
+}
+const timed = (o, sh = true) => { if (sh) personShadow(o).draw(PAL.sh1); let r; const a = performance.now(); r = drawPerson(o); window.LAST = performance.now() - a; return r; };
+const size = (w, h) => { out.width = w; out.height = h; };
+const orbit = (at, d, yaw, pit, fov) => { const p = Math.cos(pit) * d; return {eye: [at[0] + Math.sin(yaw) * p, at[1] + Math.sin(pit) * d, at[2] - Math.cos(yaw) * p], at, fov}; };
+const SUN = [-.62, .62, -.42], GR = {kind: 'chopsticks'}, BR = {kind: 'brush'};
+const LIST = [['stand', 'hero'], ['wedge', 'hero'], ['wobble', 'hero'], ['fall', 'hero'], ['sitSnow', 'hero'], ['carveL', 'hero'], ['carveR', 'skierA'], ['tuck', 'skierA'], ['chairSit', 'hero'], ['chairSit', 'friend'], ['stand', 'friend'], ['carveL', 'skierB'], ['stand', 'skierB'], ['brush', 'dyer', {hold: BR}], ['brush', 'heroIndoor', {hold: BR}], ['kneelGrill', 'hero', {hold: GR, noSkis: 1}], ['stand', 'heroIndoor'], ['soak', 'heroIndoor']];
+const MID = {stand: .8, wedge: .7, wobble: .7, fall: .5, sitSnow: .3, carveL: .55, carveR: .55, tuck: .5, chairSit: .2, brush: .8, kneelGrill: .4, soak: 0};
+if (sheet === 'poses') {
+  const cw = 420, ch = 420, L = only ? LIST.filter((_, i) => only.split(',').includes(String(i))) : LIST, n = 2; size(cw * 3 * n, ch * Math.ceil(L.length / n));
+  L.forEach(([p, who, x], i) => [[.55, .62, Math.PI], [.9, -.12, Math.PI], [p === 'soak' ? 0 : 2.7, p === 'soak' ? 1.5 : i % 2 ? 1.45 : .3, Math.PI]].forEach(([yaw, pit, face], j) => { const at = [0, MID[p], 0];
+    cell(((i % n) * 3 + j) * cw, Math.floor(i / n) * ch, cw, ch, p + ' ' + who, () => { view3(orbit(at, 8.4, yaw, pit, 60)); timed({pose: p, who, at: [0, 0, 0], face, sun: SUN, ...x}, p !== 'soak' && p !== 'chairSit' && pit > 0); }); }));
+}
+if (sheet === 'near') {
+  const L = [['wedge', 'hero', 'tense', .35, .1], ['wobble', 'hero', 'shock', -.5, 0], ['soak', 'heroIndoor', 'relax', .5, .7], ['kneelGrill', 'hero', 'joy', .5, .05, {hold: GR, noSkis: 1}], ['brush', 'dyer', 'focus', .5, -.55, {hold: BR}], ['stand', 'heroIndoor', 'smile', -.9, .1], ['stand', 'skierA', 'calm', .4, 0], ['stand', 'friend', 'smile', 2.4, .2]]; const cw = 760, ch = 760, s = .75; size(cw * s * 4, ch * s * 4);
+  L.forEach(([p, who, mood, yaw, pit, x], i) => cell((i % 4) * cw * s, Math.floor(i / 4) * ch * s, cw, ch, p + ' ' + who + ' ' + mood, () => { const o = {pose: p, who, mood, at: [0, 0, 0], face: Math.PI, sun: SUN, ...x}, J = solvePerson(o); view3(orbit(v3.add(J.head, [0, .03, 0]), 1.6, yaw, pit, 48)); timed(o, false); }, s));
+  const T = [['kneelGrill', 'hero', .3, .35, {hold: GR, noSkis: 1}], ['kneelGrill', 'heroIndoor', -.9, .1, {hold: GR}], ['brush', 'dyer', .7, .5, {hold: BR}], ['brush', 'dyer', -.9, .15, {hold: BR}], ['stand', 'hero', .6, .2], ['wedge', 'hero', -.9, .1], ['sitSnow', 'hero', .3, .5], ['stand', 'heroIndoor', .7, .1, {pose: null}]];
+  T.forEach(([p, who, yaw, pit, x], i) => cell((i % 4) * cw * s, (2 + Math.floor(i / 4)) * ch * s, cw, ch, 'hand ' + p + ' ' + who, () => { const o = {who, at: [0, 0, 0], face: Math.PI, sun: SUN, ...x, pose: i === 7 ? pose('stand', {curl: {R: 0}, hand: {R: [.3, 1.35, .3]}}) : p}, J = solvePerson(o); view3(orbit(J.side.R.grip, 1.0, yaw, pit, 48)); timed(o, false); }, s));
+}
+if (sheet === 'tiny') { size(1080, 460); let i = 0; for (const [p, who, x] of LIST) { const at = [0, MID[p], 0]; for (const [yaw, pit] of [[.55, .62], [-.8, .2]]) { cell((i % 12) * 90, Math.floor(i / 12) * 110, 90, 110, '', () => { view3(orbit(at, 47, yaw, pit, 60)); timed({pose: p, who, at: [0, 0, 0], face: Math.PI, sun: SUN, ...x}, p !== 'soak' && p !== 'chairSit'); }); i++; } } }
+if (sheet === 'seq') { const n = 12; size(300 * n / 2, 760); for (let i = 0; i < n; i++) { const u = i / (n - 1) * 1.7; cell((i % 6) * 300, Math.floor(i / 6) * 380, 300, 380, u.toFixed(2) + '秒', () => { view3(orbit([.1, .6, 0], 11, .5, .45, 60)); timed({pose: fallPose(u), at: [0, 0, 0], face: Math.PI, sun: SUN}); }); } }
+if (sheet === 'slope') {
+  size(1080 * 3 * .6, 1200 * .6); const hy = (x, z) => .32 * z + .12 * Math.sin(x * 2.3 + z) + .05 * Math.sin(z * 4), up = v3.norm([0, 1, -.32]);
+  const ground = () => { for (let z = 7; z > -5; z -= .25) for (let x = -5; x < 5; x += .25) { const q = [[x, z], [x + .26, z], [x + .26, z - .26], [x, z - .26]].map(([a, b]) => P3([a, hy(a, b), b])); if (q.some(p => p[2] < .3)) continue; const n = v3.norm([hy(x, z) - hy(x + .1, z), .1, hy(x, z) - hy(x, z + .1)]); fP(q, v3.dot(n, SUN2) > .25 ? PAL.paper : PAL.half); } };
+  let SUN2 = SUN; cell(0, 0, 1080, 1200, '坡 俯视', () => { view3({eye: [1, 5.2, -4.5], at: [0, .5, 0], fov: 50}); ground(); const o = {pose: 'carveL', at: [0, hy(0, 0), 0], up, face: Math.PI, sun: SUN, height: hy}; timed(o); }, .6);
+  SUN2 = [.35, .42, .8]; cell(648, 0, 1080, 1200, '逆光 仰视', () => { view3({eye: [.4, -.9, -4.2], at: [0, .7, 0], fov: 50}); fR(0, 0, W, H, PAL.gold); ground(); timed({pose: 'carveR', at: [0, hy(0, 0), 0], up, face: Math.PI - .3, sun: SUN2, height: hy, tone: {lit: PAL.gold, k: .35, shade: PAL.rose, s: .15}}); }, .6);
+  cell(1296, 0, 1080, 1200, '缆椅 自己的板 / 正上方', () => { view3({eye: [.7, 3.6, 1.6], at: [0, 0, -.2], fov: 45}); fR(0, 0, W, H, PAL.night2); timed({pose: 'chairSit', at: [0, 0, 0], face: 0, sun: [.3, .9, .2], tone: {lit: PAL.lampO, k: .2, shade: PAL.night, s: .5}}, false); }, .6);
+}
+// ?sheet=time：热身以后每样各画 40 遍取中位数，画完读一个像素逼它真的画
+if (sheet === 'time') { size(10, 10); const med = (lab, f, n = 40) => { const v = []; for (let i = 0; i < n + 15; i++) { const a = performance.now(); f(i); const js = performance.now() - a; cv.getContext('2d').getImageData(0, 0, 1, 1); if (i >= 15) v.push([performance.now() - a, js]); } const m = k => v.map(x => x[k]).sort((a, b) => a - b)[n >> 1]; MS.push([lab, +m(0).toFixed(1), +m(1).toFixed(1)]); };
+  const T = (lab, d, o, at = [0, .8, 0]) => med(lab, i => { view3(orbit(at, d, .5 + i * .002, .3, 60)); drawPerson({at: [0, 0, 0], face: Math.PI, sun: SUN, ...o}); });
+  med('空画面（读像素本身）', () => fR(0, 0, W, H, '#fff')); T('60 像素', 47, {pose: 'wedge'}); T('150 像素', 19, {pose: 'wedge'}); T('半幅高 900 像素', 3.1, {pose: 'wedge'}); T('满幅高', 1.8, {pose: 'carveL'}); T('大头', 1.1, {pose: 'wedge'}, [0, 1.3, .1]); T('染布 900 像素', 3.1, {pose: 'brush', who: 'dyer', hold: BR}); med('影子', () => { view3(orbit([0, .8, 0], 5, .5, .5, 60)); personShadow({pose: 'wedge', at: [0, 0, 0], sun: SUN}).draw(PAL.sh1); }); }
+window.READY = true; window.MS = MS;
+</script></body></html>
