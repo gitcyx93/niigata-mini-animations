@@ -149,12 +149,12 @@ const drawType = (() => {
     g.shadowColor = `rgba(4,6,14,${(.42 - .16 * lift).toFixed(3)})`; g.shadowBlur = 14 + 26 * lift; g.shadowOffsetY = 6 + 20 * lift;          // 影子跟着纸的实际形状走，弯起来也对
     if (curl < .3) g.drawImage(img, 0, 0, w, h);
     else {                                           // 纸弯着：切成竖条，越靠右抬得越高、离镜头越近；弯上去的那一段受光变亮
-      const N = 48, M = 60; flex = flex || canvas(2 * (w + 40), 2 * (300 + 2 * M));
-      on(flex, x => { x.clearRect(0, 0, flex.width, flex.height); x.scale(2, 2);
+      const N = 48, M = 60; flex = flex || canvas(w + 40, 300 + 2 * M);
+      on(flex, x => { x.clearRect(0, 0, flex.width, flex.height); 
         for (let k = 0; k < N; k++) { const x0 = Math.round(k * w / N), x1 = Math.round((k + 1) * w / N), s = clamp((k / N - .3) / .7), up = curl * s * s, grow = 1 + up / 900; x.drawImage(img, x0 * 2, 0, (x1 - x0) * 2, h * 2, x0, M + h * (1 - grow) / 2 - up * .35, x1 - x0, h * grow); }
         x.globalCompositeOperation = 'source-atop'; const q = x.createLinearGradient(w * .3, 0, w, 0); q.addColorStop(0, 'rgba(255,252,240,0)'); q.addColorStop(.55, `rgba(90,74,50,${.16 * lift})`); q.addColorStop(1, `rgba(255,252,240,${.3 * lift})`); x.fillStyle = q; x.fillRect(0, 0, w, h + 2 * M);
       });
-      g.drawImage(flex, 0, -M, flex.width / 2, flex.height / 2);
+      g.drawImage(flex, 0, -M);
     }
     g.shadowColor = 'transparent';
     if (u < 0 && u > -.1) { const q = 1 + u / .1; mark(i, 1.5 - .5 * q * q, .35 + .5 * q); }              // 章落下来，越落越快
