@@ -3,6 +3,7 @@
 // 节拍：年糕鼓起来，夹起来。1.2 秒表面绷紧，2.0 秒「噗」地鼓出来（关键姿势），3.4 秒夹住，3.86 秒丝扯断，4.4 秒吹一口气，5.3 秒咬下，拉出一条丝，5.9 秒断，然后嚼；6.5 秒以后只剩小动作，洞外雪慢慢大
 (() => {
 // 米。炭炉的圆心在原点，铁丝网面高 GY。人跪在炉子那一边，洞口在右后方。主光只有炭火（从下往上），洞口的暮光只勾一条冷边
+const D8 = 8.5;      // 这一镜自己的长度；8.5 秒以后是回到第 1 镜的路，画在 links/7-home.js
 const GY = .4, PR = .185, MO = [.05, GY + .002, -.035], FIRE = [.02, GY - .02, .1];
 const VIEW = {eye: [.03, .655, -.92], at: [.02, .637, .2], fov: 47};
 const {add, sub, mul, dot, len, norm, mix} = v3, keep = {}, once = (k, f) => keep[k] || (keep[k] = f()), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -73,8 +74,8 @@ const bakeOut = () => once('out', () => {
   [['cv1', 2.35, 18, 4.2], ['cv2', .45, 30, 2.7], ['cv3', 1.75, 38, 3.4]].sort((a, b) => b[2] - a[2]).forEach(([k, x, z, h]) => snowTree(k, x, z, h, {sun: EVE, height: outH, colors: C, px: 240})); fR(420, 640, 560, 760, PAL.eve2 + '66'); g = old; return c;
 });
 function outside(u) {
-  g.drawImage(bakeOut(), 420, 640); g.save(); g.beginPath(); g.rect(420, 640, 560, 760); g.clip(); g.save(); g.translate(412, 632); g.scale(.55, .55); snowfall(u / .55, {seed: 4, density: 1.6, wind: .12, loop: DUR[7] / .55, color: PAL.sh1, size: 1.15 / .55, near: .5}); g.restore();      // 整幅雪缩到洞口这么大，速度和雪片大小照旧，免得大半画在洞口外面
-  const m = sm(5.4, 8.2, u); if (m > .02) { g.fillStyle = PAL.sh2; g.globalAlpha = .34 * m; g.fillRect(420, 640, 560, 760); g.globalAlpha = 1; g.translate(410, 620); g.scale(.52, .52); snowfall(u * 1.2, {seed: 9, density: 2.05, wind: .2, loop: DUR[7] * 1.2, color: PAL.half, size: 2.4, near: 1.4, alpha: m}); }      // 最后雪下大，白茫茫一层
+  g.drawImage(bakeOut(), 420, 640); g.save(); g.beginPath(); g.rect(420, 640, 560, 760); g.clip(); g.save(); g.translate(412, 632); g.scale(.55, .55); snowfall(u / .55, {seed: 4, density: 1.6, wind: .12, loop: D8 / .55, color: PAL.sh1, size: 1.15 / .55, near: .5}); g.restore();      // 整幅雪缩到洞口这么大，速度和雪片大小照旧，免得大半画在洞口外面
+  const m = sm(5.4, 8.2, u); if (m > .02) { g.fillStyle = PAL.sh2; g.globalAlpha = .34 * m; g.fillRect(420, 640, 560, 760); g.globalAlpha = 1; g.translate(410, 620); g.scale(.52, .52); snowfall(u * 1.2, {seed: 9, density: 2.05, wind: .2, loop: D8 * 1.2, color: PAL.half, size: 2.4, near: 1.4, alpha: m}); }      // 最后雪下大，白茫茫一层
   g.restore();
 }
 
@@ -107,7 +108,7 @@ const key = (u, ...k) => { if (u <= k[0][0]) return k[0][1]; for (let i = 1; i <
 const drag = (f, u) => { let v = 0; for (let j = 1; j < 14; j++) { const t = j * .055; v -= (f(u - t + .055) - f(u - t)) * Math.exp(-3.2 * t) * Math.cos(7.5 * t - .7); } return v; };
 const POP = 2, GRIP = 3.4, SNAP = 3.86, BLOW = [4.36, 4.94], BITE = 5.3, BREAK = 5.9;
 // 嚼：一下一下，间隔和轻重都不一样，越来越轻
-const chew = u => [[6.14, 1], [6.43, .85], [6.78, .7], [7.28, .42], [7.62, .34], [8.16, .3]].reduce((v, [t, a]) => v + a * Math.exp(-Math.pow((u - t) / .085, 2)), 0);
+const chew = u => [[6.14, 1], [6.43, .85], [6.78, .7], [7.28, .42], [7.62, .34], [8.16, .3], [8.74, .5]].reduce((v, [t, a]) => v + a * Math.exp(-Math.pow((u - t) / .085, 2)), 0);
 const hump = u => .9 * sm(1.2, 1.95, u) + .05 * sm(1.6, 1.95, u) * Math.sin(u * 38), puffAt = u => key(u, [1.96, 0], [2.0, .1], [2.13, 1.2], [2.3, .92], [2.48, 1.04], [2.7, 1]) - .03 * sm(4.4, 5, u);
 const fire = u => .5 * Math.sin(u * 7.3) + .3 * Math.sin(u * 12.1 + 1) + .2 * Math.sin(u * 3.1 + 2) + .9 * sm(1.96, 2.04, u) * (1 - sm(2.05, 2.6, u)), breath = (u, s) => Math.sin(u * 1.9 + s), blow = u => sm(BLOW[0], BLOW[0] + .12, u) * (1 - sm(BLOW[1] - .12, BLOW[1] + .08, u));
 
@@ -183,7 +184,7 @@ function bulge(cx, cy, d) {
 }
 function heroHead(u) { const p = heroAt(u), q = face('h', heroPose(heroT(u)), p, [540, 720, 260, 330], 1.16, heroFace); return [p[0] + q.mouth[0] * 1.16, p[1] + q.mouth[1] * 1.16]; }
 function heroPose(u) {
-  const sw = .42 * Math.tanh(drag(v => heroAt(v)[0], u) / 42), talk = key(u, [6.75, 0], [7.25, .7], [8.2, .55]), k = key(u, [1.2, .3], [1.9, .08], [2.0, 0], [2.7, 0], [3.0, .95], [3.5, .75], [4.0, .45], [4.16, 0], [4.94, 0], [5.06, .5], [5.22, .5], [5.34, .15], [5.9, .15], [6.12, .9]), m = key(u, [1.2, .1], [1.9, .1], [2.01, .04], [2.09, .7], [2.16, 1], [2.45, .85], [2.64, .6], [2.74, .05], [3.02, .8], [3.5, .5], [4.0, .25], [4.16, .04], [4.23, .45], [4.36, .66], [4.88, .56], [4.95, .04], [5.08, .5], [5.21, 1], [5.27, .9], [5.34, .06], [6, .04]);
+  const sw = .42 * Math.tanh(drag(v => heroAt(v)[0], u) / 42), talk = key(u, [6.75, 0], [7.25, .7], [8.2, .55]), k = key(u, [1.2, .3], [1.9, .08], [2.0, 0], [2.7, 0], [3.0, .95], [3.5, .75], [4.0, .45], [4.16, 0], [4.94, 0], [5.06, .5], [5.22, .5], [5.34, .15], [5.9, .15], [6.12, .9], [8.5, .9], [8.8, 1.1]), m = key(u, [1.2, .1], [1.9, .1], [2.01, .04], [2.09, .7], [2.16, 1], [2.45, .85], [2.64, .6], [2.74, .05], [3.02, .8], [3.5, .5], [4.0, .25], [4.16, .04], [4.23, .45], [4.36, .66], [4.88, .56], [4.95, .04], [5.08, .5], [5.21, 1], [5.27, .9], [5.34, .06], [6, .04]);
   const pitch = key(u, [2.02, .3], [2.2, .12], [2.7, .16], [3.2, .32], [3.9, .24], [4.4, .26], [5.04, .22], [5.27, .34], [5.4, .34], [5.84, .2], [5.97, .16], [6.4, .26]) - .12 * talk + .008 * chew(u), roll = key(u, [.3, .3], [1.9, .36], [2.04, .36], [2.24, .16], [2.7, .2], [3.25, .36], [4.0, .32], [5.04, .33], [5.27, .38], [5.84, .26], [6.4, .31]) - .08 * talk + .006 * breath(u, .8);
   return {chew: chew(u), c: sm(5.97, 6.14, u) * (1 - .4 * sm(7.2, 8.4, u)), yaw: .52 + .2 * talk, pitch, roll, k, mouth: m, eye: Math.min(key(u, [1.2, 1], [1.9, 1.2], [2.0, 1.2], [2.09, 1.9], [2.6, 1.7], [3.0, 1.15], [4.1, 1], [4.3, .62], [4.86, .58], [5.02, 1.1], [5.2, 1], [5.29, .1], [5.5, .1], [5.6, 1.15], [5.9, 1.3], [5.95, 1.5], [6.06, 1.1], [6.16, 0], [7.0, 0], [7.12, .95]), blink(u, .72, 7.95)), round: u > 2.005 && u < 2.75 || u > 4.155 && u < 4.955, brow: key(u, [1.2, 0], [1.9, 3], [2.0, 3], [2.1, 11], [2.6, 9], [3.05, 4], [4.1, 2], [4.35, -1], [4.9, -1], [5.2, 5], [5.34, -1], [5.9, 6], [6.2, 2]), look: [key(u, [3.4, .6], [4.0, .95]) + .05 * talk, key(u, [3.4, .9], [4.0, .75]) - .7 * talk], hat: 1, swing: [.12 + sw, .3 + sw * 1.15]};
 }
@@ -249,7 +250,7 @@ const giggle = u => sm(2.5, 2.75, u) * (1 - sm(3.3, 4.3, u)) + .5 * sm(6.1, 6.25
 const cupTilt = u => -2.2 * drag(v => friendB(v).lean, u) + .016 * giggle(u) * Math.sin((u - 2.62) * 21), turnCup = (u, [x, y]) => { const a = cupTilt(u), c = Math.cos(a), n = Math.sin(a), X = x - 1010, Y = y - 1000; return swayPt(friendB(u), [1010 + X * c - Y * n, 1000 + X * n + Y * c]); };
 function friendPose(u) {
   const talk = key(u, [5.0, 0], [5.3, .8], [6.2, 1]), sh = giggle(u);
-  return {yaw: -.5 - .1 * talk, pitch: key(u, [2.12, .2], [2.32, .04], [2.75, .14]) - .05 * talk, roll: -.1 + key(u, [2.14, 0], [2.36, .07], [2.85, -.04], [4.2, 0]) + .02 * sh * Math.sin((u - 2.55) * 21) - .03 * talk, k: key(u, [2.1, .45], [2.24, .2], [2.6, .95], [4.2, .9], [5.2, .7], [5.9, .6], [6.15, .98], [7.2, .85]), eye: Math.min(key(u, [2.1, 1], [2.22, 1.5], [2.42, 1.2], [2.58, 0], [5.05, 0], [5.2, .95], [5.9, 1.15], [6.02, 1.1], [6.14, 0], [7.2, 0], [7.34, .9]), blink(u, 1.05, 8.05)), mouth: key(u, [2.1, .1], [2.24, .55], [2.45, .4], [2.7, .7], [3.6, .5], [4.4, .25], [5.9, .3], [6.16, .8], [6.8, .6], [7.4, .25]), look: [-.9, .9 - .75 * talk], brow: key(u, [2.12, 0], [2.26, 7], [2.7, 1]), hat: 1};
+  return {yaw: -.5 - .1 * talk, pitch: key(u, [2.12, .2], [2.32, .04], [2.75, .14]) - .05 * talk, roll: -.1 + key(u, [2.14, 0], [2.36, .07], [2.85, -.04], [4.2, 0]) + .02 * sh * Math.sin((u - 2.55) * 21) - .03 * talk, k: key(u, [2.1, .45], [2.24, .2], [2.6, .95], [4.2, .9], [5.2, .7], [5.9, .6], [6.15, .98], [7.2, .85], [8.5, .85], [8.8, 1.05]), eye: Math.min(key(u, [2.1, 1], [2.22, 1.5], [2.42, 1.2], [2.58, 0], [5.05, 0], [5.2, .95], [5.9, 1.15], [6.02, 1.1], [6.14, 0], [7.2, 0], [7.34, .9]), blink(u, 1.05, 8.05)), mouth: key(u, [2.1, .1], [2.24, .55], [2.45, .4], [2.7, .7], [3.6, .5], [4.4, .25], [5.9, .3], [6.16, .8], [6.8, .6], [7.4, .25]), look: [-.9, .9 - .75 * talk], brow: key(u, [2.12, 0], [2.26, 7], [2.7, 1]), hat: 1};
 }
 const friendFace = P => HEROINE.head('friend', {...P, light: GLOW(1)});
 function friend(u) {
@@ -342,26 +343,49 @@ function shade(u, x, m, y) {
   // 把照着火的那张按影子擦淡，底下垫上没照着火的那张
   full(x); const y0 = 170, hh = 520; if (!keep.wallBase) { keep.wallBase = 1; x.clearRect(0, 0, w, h); x.drawImage(lit, 0, 0); } x.clearRect(0, y0, w, hh); x.drawImage(lit, 0, y0, w, hh, 0, y0, w, hh); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = .78; x.save(); x.beginPath(); x.rect(0, y0, w, hh); x.clip(); x.drawImage(m, 0, 0, w, h); x.restore(); x.globalAlpha = 1; x.globalCompositeOperation = 'destination-over'; x.drawImage(dark, 0, y0, w, hh, 0, y0, w, hh);
 }
-const push = u => 1 + .032 * (u / DUR[7]);                                                          // 镜头很慢地推，全程不停
-function draw(u) {
-  view3(VIEW); fR(390, 600, 690, 840, PAL.eve2); g.save(); { const z = push(u); g.translate(560, 1360); g.scale(z, z); g.translate(-560, -1360); }
-  const fl = 1 + .09 * fire(u), k = puffAt(u), HB1 = heroB(u), at = cakeAt(u), held = sm(3.5, 3.9, u);
-  outside(u); wall(u);
-  friend(u); steam(u, t => { const p = turnCup(t, CUP); return [p[0], p[1] - 44]; }, 190, 18, -14, .34, 1);
-  sway(HB1, () => put(heroBody())); const mouth = heroHead(u);
+const push = u => 1 + .032 * (u / D8);                                                          // 镜头很慢地推，全程不停
+const lens = u => { const z = push(u); g.translate(560, 1360); g.scale(z, z); g.translate(-560, -1360); };
+// 从后到前五层
+let mouth = null;
+const far = u => { outside(u); wall(u); }, back = () => { view3(VIEW); fR(390, 600, 690, 840, PAL.eve2); };
+function mid(u) { friend(u); tea(u); }
+function tea(u) { steam(u, t => { const p = turnCup(t, CUP); return [p[0], p[1] - 44]; }, 190, 18, -14, .34, 1); }
+function body(u) { const B = heroB(u); sway(B, () => put(heroBody())); mouth = heroHead(u); }
+function stove(u) {
+  const fl = 1 + .09 * fire(u);
   g.drawImage(bakePot(), HB[0], HB[1], HB[2], HB[3]);
   const c = P3([0, GY - .02, 0]); g.globalCompositeOperation = 'lighter'; glowAt(C3(PAL.ember), .34 * fl, c[0], c[1], 460, 170, 1.5); g.globalCompositeOperation = 'source-over';
   const gr = once('gr', () => { const old = g, c = document.createElement('canvas'); c.width = 920; c.height = 290; g = c.getContext('2d'); g.setTransform(1.03, 0, 0, 1.03, -30 * 1.03, -1420 * 1.03); try { grate(0); } finally { g = old; } return c; }); g.drawImage(gr, 30, 1420, 920 / 1.03, 290 / 1.03); cakes(u);
+}
+function food(u) {
+  const k = puffAt(u), HB1 = heroB(u), at = cakeAt(u), held = sm(3.5, 3.9, u);
   const droop = 24 * held + key(u, [3.5, 0], [3.86, 44], [4.12, 4], [4.3, 26], [4.5, 12], [4.75, 18], [5.27, 6], [5.4, 4], [5.86, -6], [5.95, 26], [6.12, 10], [6.3, 17]), pull = key(u, [3.5, 0], [3.84, 52], [3.96, 8], [4.15, 22], [4.4, 12]), h = hand(u);
   const turnStick = (B, a, s) => inHand(h, () => { g.translate(B[0], B[1]); g.rotate(a); g.translate(-B[0], -B[1]); put(s); }), hold = sm(3.3, 3.42, u);
   turnStick(B1, .11 - .045 * held + open(u), nearStick());                                  // 底下那根：先画，被年糕压住
   strings(u, at, droop, pull); bigCake(at, k, k > .3 ? 0 : hump(slot(u, .08, .04)), .2 + .8 * sm(.2, 3.2, slot(u, .08, .04)), droop, pull, 1 - held, hold, u > BITE ? 1 : 0);
   turnStick(B2, .12 - open(u) * 1.6, farStick());                                            // 上面那根：压在年糕面上
   thread(u, mouth, at, droop, pull); heroArm(u, HB1);
-  gush(u, 668, 1440); const top = t => { const p = cakeAt(t); return [p[0] + 56, p[1] - 84]; };
+  vapor(u);
+}
+function vapor(u) {
+  gush(u, 668, 1440); const at = cakeAt(u), top = t => { const p = cakeAt(t); return [p[0] + 56, p[1] - 84]; };
   steam(u, top, 520, 34, 6, .62 * sm(2.05, 2.9, u) * (1 - .75 * sm(5.0, 5.25, u) * (1 - sm(5.6, 6.3, u))) + .16 * sm(1.3, 1.9, u) * (1 - sm(1.95, 2.1, u)), 0, blow);
   if (blow(u) > .02) { g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 9; i++) { const q = fract(i / 9 + (u - BLOW[0]) * 2.1), r = 10 + 34 * q; glowAt(C3(PAL.half), .16 * blow(u) * sm(0, .15, q) * (1 - q), lerp(mouth[0] + 14, at[0] + 40, q), lerp(mouth[1] + 4, at[1] - 60, q) + 6 * Math.sin(i * 2.3), r, r * .8, 1.6); } g.restore(); }      // 吹出来的那口气
-  g.restore(); paperGrain();
 }
-shot(7, {cam: u => [3, 70, -92 + 3 * (u || 0) / DUR[7]], draw, moments: () => [['s8_swell', '年糕表面绷紧，慢慢鼓', 1.2, POP], ['s8_pop', '噗，年糕从裂口鼓出来，热气一冲', POP, POP + .13], ['s8_recoil', '主角往后一缩', 2.02, 2.24, {who: 'hero'}], ['s8_giggle', '朋友笑，杯子一晃', 2.5, 4.3, {who: 'friend'}], ['s8_small', '旁边那块年糕边上轻轻鼓一下', 2.75, 3.25], ['s8_grip', '筷子夹住年糕', GRIP], ['s8_lift', '提起来，拉长', 3.52, 4.14, {who: 'hero'}], ['s8_snap', '粘着网的丝扯断', SNAP], ['s8_blow', '吹一口气', BLOW[0], BLOW[1], {who: 'hero'}], ['s8_bite', '咬下一口', BITE, BITE + .06, {who: 'hero'}], ['s8_thread', '年糕拉出一条丝，断了弹回', BITE + .06, BREAK, {who: 'hero'}], ['s8_chew', '鼓着腮帮子嚼，眯眼笑', 6.05, 7.0, {who: 'hero'}], ['s8_laugh', '朋友看着她笑，肩膀耸两下', 6.14, 6.7, {who: 'friend'}], ['s8_smile', '两人相视一笑', 7.1, 8.2], ['s8_snow', '洞外的雪下大', 5.4, 8.2]]});
+function draw(u) {
+  if (u > D8) return home(u);
+  back(); g.save(); lens(u); far(u); mid(u); body(u); stove(u); food(u); g.restore(); paperGrain();
+}
+// 洞口的边：洞壁那张图小，放大了边上有台阶。照它的透明处量一圈，磨顺了，推近时洞外沿这圈现画
+const rimLine = () => once('rim', () => {
+  const [c] = WALL().a, d = c.getContext('2d').getImageData(0, 0, 432, 768).data, A = (x, y) => { const i = x | 0, j = y | 0, a = x - i, b = y - j, v = (p, q) => d[(q * 432 + p) * 4 + 3]; return lerp(lerp(v(i, j), v(i + 1, j), a), lerp(v(i, j + 1), v(i + 1, j + 1), a), b); }, n = 240, R = [];
+  for (let i = 0; i < n; i++) { const a = TAU * i / n, X = Math.cos(a), Y = Math.sin(a); let q = 10; while (q < 220 && 320 + X * q < 430 && A(320 + X * q, 430 + Y * q) < 128) q += .25; R.push(320 + X * q >= 430 ? q + 30 : q); }
+  return R.map((_, i) => { let v = 0, w = 0; for (let k = -4; k <= 4; k++) { const e = Math.exp(-k * k / 6); v += e * R[(i + k + n) % n]; w += e; } v = v / w + .9; const a = TAU * i / n; return [(320 + Math.cos(a) * v) * 2.5, (430 + Math.sin(a) * v) * 2.5]; });
+});
+// 8.5 秒以后：雪、火、热气、人都照着时间往下演，一层层交给 HOME 去推
+function home(u) {
+  const at = fn => () => { view3(VIEW); g.save(); lens(u); fn(u); g.restore(); };
+  HOME.draw(u - D8, {far: () => { back(); g.save(); lens(u); wall(u); g.beginPath(); rimLine().forEach(p => g.lineTo(p[0], p[1])); g.closePath(); g.clip(); outside(u); g.restore(); }, friend: at(mid), body: at(body), stove: at(stove), food: at(food)});
+}
+shot(7, {cam: u => [3, 70, -92 + 3 * (u || 0) / D8], draw, moments: () => [['s8_swell', '年糕表面绷紧，慢慢鼓', 1.2, POP], ['s8_pop', '噗，年糕从裂口鼓出来，热气一冲', POP, POP + .13], ['s8_recoil', '主角往后一缩', 2.02, 2.24, {who: 'hero'}], ['s8_giggle', '朋友笑，杯子一晃', 2.5, 4.3, {who: 'friend'}], ['s8_small', '旁边那块年糕边上轻轻鼓一下', 2.75, 3.25], ['s8_grip', '筷子夹住年糕', GRIP], ['s8_lift', '提起来，拉长', 3.52, 4.14, {who: 'hero'}], ['s8_snap', '粘着网的丝扯断', SNAP], ['s8_blow', '吹一口气', BLOW[0], BLOW[1], {who: 'hero'}], ['s8_bite', '咬下一口', BITE, BITE + .06, {who: 'hero'}], ['s8_thread', '年糕拉出一条丝，断了弹回', BITE + .06, BREAK, {who: 'hero'}], ['s8_chew', '鼓着腮帮子嚼，眯眼笑', 6.05, 7.0, {who: 'hero'}], ['s8_laugh', '朋友看着她笑，肩膀耸两下', 6.14, 6.7, {who: 'friend'}], ['s8_smile', '两人相视一笑', 7.1, 8.2], ['s8_snow', '洞外的雪下大', 5.4, 8.2], ['s8_push', '镜头从两人中间朝洞口推出去', D8, D8 + .7], ['s8_cover', '积雪一道道从下往上厚起来', D8 + .36, D8 + .99], ['s8_trees', '树从雪里露出来', D8 + .7, D8 + .99], ['s8_words', '「妙高」两个字从底下堆起来', D8 + 1, D8 + 1.54]]});
 })();
