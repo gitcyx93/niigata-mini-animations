@@ -28,10 +28,11 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k)
     const ms = []; for (const i of S) for (let t = CUT[i]; t < CUT[i + 1]; t += .5) render(t);          // 先画一遍，把烘焙的时间排除在外
     for (const i of S) for (const k of [.1, .35, .6, .85]) { const t = CUT[i] + (CUT[i + 1] - CUT[i]) * k;
       window.NOTEXT = false; const s = performance.now(); render(t); grab(0, 0, 1, 1); ms.push(performance.now() - s); const h1 = hash(grab()); render((t + 13.7) % T); render(t); if (hash(grab()) !== h1) bad.push(`${t.toFixed(2)} 秒：两次画的不是同一帧`);
-      window.NOTEXT = true; render(t); const q = contrast(80, 236, 460, 34); if (q < 3) bad.push(`${t.toFixed(2)} 秒：地名小字处的底色太亮，对白字 ${q.toFixed(1)}:1，要 3:1 以上`);
+      window.NOTEXT = true; render(t); const q = QUIET.some(([a, b]) => t > a && t < b + .3) ? 9 : contrast(80, 236, 460, 34); if (q < 3) bad.push(`${t.toFixed(2)} 秒：地名小字处的底色太亮，对白字 ${q.toFixed(1)}:1，要 3:1 以上`);
       if (TITLE.some(([a, b]) => t >= a && t <= b)) { const v = contrast(80, 300, 800, 200); if (v < 3) bad.push(`${t.toFixed(2)} 秒：片名处的底色太亮，对白字 ${v.toFixed(1)}:1，要 3:1 以上`); } }
     window.NOTEXT = false;
-    if (only === null) for (let k = 0; k < N - 1; k++) { window.WIPE_ONLY = true;
+    if (only === null) for (let k = 0; k < N - 1; k++) { if (LINK[k] !== 'wipe') { window.NOTEXT = true; render(CUT[k + 1] - .0005); const p = grab(); render(CUT[k + 1] + .0005); const q = grab(); window.NOTEXT = false; let s = 0; for (let i = 0; i < p.length; i += 4) s += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]); s /= p.length * .75; if (s > 2) bad.push(`接缝 ${k}→${k + 1}：两边不是同一个画面，平均差 ${s.toFixed(1)}`); continue; }
+      window.WIPE_ONLY = true;
       for (const e of [-.04, 0, .04]) { render(CUT[k + 1] + e); const d = grab(); let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) n++; if (n) bad.push(`接缝 ${k}→${k + 1}（${(CUT[k + 1] + e).toFixed(2)} 秒）：遮挡没盖满，漏 ${(n / (W * H) * 100).toFixed(2)}%`); }
       window.WIPE_ONLY = false; const v = (t, i) => { const q = camFor(t), r = camFor(t + .002); return (r.x - q.x) / .002 * FOC / (SEAM.plane - q.z); }, v0 = v(CUT[k + 1] - .003), v1 = v(CUT[k + 1]);
       if (Math.abs(v0 - v1) > 220) bad.push(`接缝 ${k}→${k + 1}：镜头速度不接，${v0.toFixed(0)} 和 ${v1.toFixed(0)} 像素/秒。检查 cam 在头尾有没有自己的横移`); }

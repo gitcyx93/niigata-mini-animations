@@ -40,7 +40,7 @@ const SEAM = {px: 1500, settle: 1.1, go: .8, plane: 520};
 function camFor(t) {
   const i = sceneAt(t), d = CUT[i + 1] - CUT[i], u = t - CUT[i], p = SCN[i].cam(u, d);
   const v = SEAM.px * (SEAM.plane - p[2]) / FOC; let x = p[0];
-  if (i > 0 && u < SEAM.settle) x -= v * SEAM.settle / 3 * Math.pow(1 - u / SEAM.settle, 3);
-  if (i < SCN.length - 1 && u > d - SEAM.go) x += v * SEAM.go / 3 * Math.pow((u - d + SEAM.go) / SEAM.go, 3);
+  if (i > 0 && LINK[i - 1] === 'wipe' && u < SEAM.settle) x -= v * SEAM.settle / 3 * Math.pow(1 - u / SEAM.settle, 3);
+  if (i < SCN.length - 1 && LINK[i] === 'wipe' && u > d - SEAM.go) x += v * SEAM.go / 3 * Math.pow((u - d + SEAM.go) / SEAM.go, 3);
   return {i, u, d, x, y: p[1], z: p[2]};
 }

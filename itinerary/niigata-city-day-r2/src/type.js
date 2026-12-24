@@ -4,11 +4,14 @@ const drawType = (() => {
   // ---- 地名小字 ----
   // 系列里 NIIGATA 用雾蓝。这里底色有亮有暗，雾蓝在亮底上不够清楚，所以全片都用白，靠字重分主次
   function place(t) {
+    let q = 1; for (const [a, b] of QUIET) q = Math.min(q, Math.max(1 - clamp((t - a) / .3), clamp((t - b) / .3)));
+    if (q <= 0) return; g.globalAlpha = q;
     const x = 80 + text('NIIGATA', 80, 262, 26, TYPE.text, 600, 'left', 8) + 22;
     const i = sceneAt(t), u = t - CUT[i], left = CUT[i + 1] - t, last = PLACES.length - 1;
     // 换镜那一刻遮挡物盖满画面：旧的在这之前 .2 秒走完，新的在这之后才来
     const a = Math.min(i ? clamp((u - .08) / .22) : 1, i < last ? clamp((left - .04) / .2) : 1);
-    if (a > 0) { g.globalAlpha = a; text(PLACES[i], x, 262, 26, TYPE.text, 400, 'left', 4); g.globalAlpha = 1; }
+    if (a > 0) { g.globalAlpha = a * q; text(PLACES[i], x, 262, 26, TYPE.text, 400, 'left', 4); }
+    g.globalAlpha = 1;
   }
 
   // ---- 片名 ----
@@ -54,10 +57,10 @@ const drawType = (() => {
     let x = 80 - OX; const y = 492 - OY, sz = 44;
     SUBTITLE.forEach((s, k) => { if (k) x += text('·', x + 12, y, sz, TYPE.text, 500) + 24; x += text(s, x, y, sz, TYPE.text, 500, 'left', 5) + (k < SUBTITLE.length - 1 ? 2 : 0); });
   }
-  let work = null, block = null;
+  let work = null;
   function title(t) {
     const n = TITLE.findIndex(([a, b]) => t >= a && t <= b); if (n < 0) return;
-    const [a, b] = TITLE[n], morning = n === 0, i = sceneAt(t); if (morning && i > 0) return;          // 过了接缝，已经被挡住带走了
+    const [a, b] = TITLE[n], morning = n === 0, i = sceneAt(t); 
     const c = camFor(t), dx = -(c.x - SCN[c.i].cam(c.u, c.d)[0]) * kZ(SEAM.plane);                      // 只跟接缝的横移，不跟分镜自己的推拉
     work = work || canvas(CW, CH);
     on(work, x => {
@@ -72,11 +75,7 @@ const drawType = (() => {
         const q = ease(ramp(age, 0, .6));
         if (q < 1) { const f = lerp(CH, -300, q), m = x.createLinearGradient(0, f, 0, f + 300); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = m; x.fillRect(0, 0, CW, CH); }
       }
-      const p = (t - CUT[1]) / WIPE_HALF;
-      if (morning && p > -1) {                                                                          // 近处的遮挡物在字前面：照它的轮廓把字挖掉
-        block = block || canvas(W, H); on(block, y => { y.clearRect(0, 0, W, H); wipe(0, p, t); });
-        x.globalCompositeOperation = 'destination-out'; x.drawImage(block, -(OX + dx), -OY);
-      }
+      if (morning && t > b - .7) { const f = lerp(-330, CW + 40, ease(ramp(t, b - .7, b))), m = x.createLinearGradient(f, 0, f + 260, 60); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = m; x.fillRect(0, 0, CW, CH); }      // 走的时候光从左到右扫过去，字跟着没
     });
     if (!morning) g.globalAlpha = 1 - ease(ramp(t, b - .45, b));                                        // 灯灭
     g.drawImage(work, OX + dx, OY); g.globalAlpha = 1;
