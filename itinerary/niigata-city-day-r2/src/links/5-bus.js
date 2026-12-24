@@ -4,13 +4,13 @@
 // 往后退只有一次，从头退到尾，先快后慢；横着走全程跟车，不自己甩。车速最高约每小时 50 公里，所以这条路画得短。
 // 坐标用第 0、6 镜的世界。居酒屋的门面立在 (D, 0, F)，用第 4 段的那一面。
 (() => {
-  const LEN = 5.9, TRIM = .6, F = 1330, D = -3750, GO = 1.2, STOP = 5.05;      // TRIM：车票一收镜头就动，第 5 镜尾巴上不动的那段剪掉；门面多深；窗的正中；车几秒起步、几秒停稳
+  const LEN = 5.6, TRIM = .6, F = 1330, D = -3750, GO = 1.2, STOP = 5.05;      // TRIM：车票一收镜头就动，第 5 镜尾巴上不动的那段剪掉；门面多深；窗的正中；车几秒起步、几秒停稳
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
   // 离门面多远：从 70（第 5 镜的机位）退到 1816（第 6 镜的机位）。按倍数退：门面在画面里缩小的快慢，就是看的人觉得的快慢。
   // 缩小的快慢从 0 升起来，匀一小段，再一直慢下来，到头正好是 0
-  const back = (() => { const n = 590, v = s => smoother(s / .9) * Math.pow(1 - clamp((s - 1.1) / (LEN - 1.5)), 2.6), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return 70 * Math.pow(1816 / 70, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
+  const back = (() => { const n = 560, v = s => smoother(s / .9) * Math.pow(1 - clamp((s - 1.1) / (LEN - 1.5)), 2.6), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return 70 * Math.pow(1816 / 70, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
   // 车开了多远：慢慢起步，匀着开，慢慢停。速度积分成一张表
-  const RUN = (() => { const n = 590, v = s => mv(s, GO, GO + 1.4) * (1 - mv(s, STOP - 1.5, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
+  const RUN = (() => { const n = 560, v = s => mv(s, GO, GO + 1.4) * (1 - mv(s, STOP - 1.5, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
   const NOSE0 = D - 118, busX = s => lerp(NOSE0, S0().BUS.X, RUN(s));
   const eye = s => ({
     x: busX(s) + lerp(D - NOSE0, -120, mv(s, 1.55, 3.3)) + (120 - S0().BUS.X) * mv(s, 3.3, STOP + .5),      // 车先动，镜头再跟，整辆车都在画面里；车刹住的时候镜头慢慢赶上来
@@ -71,8 +71,8 @@
       now = s; clock = t; g.save(); LNK[4].lens(1 - mv(s, .1, 2.3));
       if (F - CAM.z < 200) izakaya();
       else {
-        const u = s - LEN, off = i => mv(s, STOP + .12 + i * .16, STOP + .5 + i * .16);      // 车停稳，三位一个个起身下车
-        S0().stage({h: hourAt(t), t: t - T, busX: busX(s), people: s > STOP - 1.2 ? SCN[6].people(u, DUR[6]) : [], road, wall: walled(), plain: clamp(-CAM.x / 900), seats: s < STOP + 1 ? 1 : 0, up: s > STOP ? off : null, spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * (1 - mv(s, 2.6, 4.2))});
+        const u = s - LEN, off = i => mv(s, STOP - .62 + i * .07, STOP - .2 + i * .07);      // 车快停稳时三位一起起身
+        S0().stage({h: hourAt(t), t: t - T, busX: busX(s), people: s > STOP - 1.2 ? SCN[6].people(u, DUR[6], S0().BUS.X - busX(s)) : [], road, wall: walled(), plain: clamp(-CAM.x / 900), seats: 1, up: s > STOP - .62 ? off : null, spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * (1 - mv(s, 2.6, 4.2))});
       }
       g.restore();
       const a = mv(s, 2, 4.2); if (a > 0) snowing(t - T, hourAt(t), {n: 80, a, lights: [[770, 1100, 330]]});
