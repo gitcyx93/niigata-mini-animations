@@ -118,7 +118,7 @@ function limb(A, Q, l1, l2, hint) {                     // 两节的反向求解
 }
 // 算出全身关节的世界坐标。pin: {handL, handR, footL, footR, hip, tool} 是世界坐标，写了就把那一处钉在那里（tool 是手里东西的尖）
 function solvePerson(o) {
-  const p = typeof o.pose === 'string' ? POSES[o.pose] : o.pose, soak = p === POSES.soak, name = o.who || 'hero', w = WHO[soak && name === 'heroIndoor' || o.bath ? 'heroBath' : name], S = w.h / 1.7, a = o.face || 0, pin = o.pin || {};
+  const p = typeof o.pose === 'string' ? POSES[o.pose] : o.pose, soak = p === POSES.soak, name = o.who || 'hero', w0 = WHO[soak && name === 'heroIndoor' || o.bath ? 'heroBath' : name], w = o.gloves === false ? {...w0, bare: 1, glove: SKIN} : w0, S = w.h / 1.7, a = o.face || 0, pin = o.pin || {};
   let R0 = {r: [Math.cos(a), 0, -Math.sin(a)], u: [0, 1, 0], f: [Math.sin(a), 0, Math.cos(a)]};
   if (o.up) { const u = norm(o.up), f = orth(R0.f, u); R0 = {r: cross(u, f), u, f}; }
   const at = o.at || [0, 0, 0], M = q => inB(at, R0, q[0] * S, q[1] * S, q[2] * S), D = q => inB([0, 0, 0], R0, ...q);
@@ -323,6 +323,7 @@ function grain(col) { if (!grains[col]) { const n = 96, q = document.createEleme
 // sun   指向太阳的方向     tone  {lit, k, shade, s} 整个人的受光面、背光面往哪个颜色偏多少（夜灯、火光、逆光）
 // pin   {handL, handR, footL, footR, hip, tool} 世界坐标     hold  {kind: 'chopsticks' | 'brush', dir, len, tip}    toolHand 'R'
 // mood  表情名字或数字     look  [左右, 上下] 眼睛看哪     goggles 'up' | 'on' | 'none'     noPoles、noSkis     clipY  世界高度，以下的不画（水面、埋在雪里）
+// gloves  false 摘掉手套     cup  true 或颜色，两手中间拢一只杯子（返回的 cup 是杯口，热气从那里出）
 // lod   0 最细，1 去掉手指和褶，2 最简；不写就按画面大小自己挑
 function drawPerson(o) {
   const J = solvePerson(o); if (P3(J.waist)[2] < .3) return null;
@@ -422,6 +423,10 @@ function drawPerson(o) {
         if (h.kind === 'brush') { const nk = ma(q.grip, h.dir, h.len - .045), a = orth(J.R0.r, h.dir); rodDraw(bk, nk, .008, .008, wd); const col = tint([0, 0, h.tip || P.verm])[2]; poly([ma(nk, a, -.014), ma(nk, a, .014), ma(ma(nk, h.dir, .016), a, .019), ma(ma(nk, h.dir, .016), a, -.019)], wd[2]); poly([ma(ma(nk, h.dir, .014), a, -.019), ma(ma(nk, h.dir, .014), a, .019), ma(e, a, .021), ma(e, a, -.021)], cM(P.bark, P.paper, .5)); poly([ma(ma(nk, h.dir, .026), a, -.02), ma(ma(nk, h.dir, .026), a, .02), ma(ma(e, a, .017), h.dir, .004), ma(ma(e, a, -.02), h.dir, .001)], col); }
         else { const a = q.td, op = h.open === undefined ? .012 : h.open; for (const i of [-1, 1]) rodDraw(ma(bk, a, i * .012), ma(e, a, i * op), .0055, .003, wd); } }}); }
   }
+  if (o.cup) {                                          // 两手拢着的杯子：中心在两个掌心中间，立着，画在近的那只手的手指后面
+    const S = J.S, a = J.side.L, b = J.side.R, c = mix(a.grip, b.grip, .5), rr = Math.max(.03, Math.min(.042, len(sub(a.grip, b.grip)) / 2)) * S, u = J.R0.u, ring = (y, k) => Array.from({length: 24}, (_, i) => ma(ma(ma(c, u, y * S), J.R0.r, Math.cos(i / 24 * TAU) * rr * k), J.R0.f, Math.sin(i / 24 * TAU) * rr * k)), m = tint(dk(typeof o.cup === 'string' ? o.cup : P.cloth2, .5));
+    pts.cup = W2(ma(c, u, .05 * S)); items.push({z: Math.min(a.zr, b.zr) + 1e-6, draw() { const lo = ring(-.045, .82), hi = ring(.05, 1), k = E.sun[0] > 0 ? 1 : -1, q = [...lo, ...hi].map(P3), x = q.map(v => v[0]), x0 = Math.min(...x), x1 = Math.max(...x); g.save(); poly(lo, m[2]); const L = P3(ma(c, u, .05 * S)), B0 = P3(ma(c, u, -.045 * S)), w1 = rr * L[3], w2 = rr * .82 * B0[3];
+      fP([[L[0] - w1, L[1]], [L[0] + w1, L[1]], [B0[0] + w2, B0[1]], [B0[0] - w2, B0[1]]], m[1]); fP(k < 0 ? [[L[0] + w1 * .25, L[1]], [L[0] + w1, L[1]], [B0[0] + w2, B0[1]], [B0[0] + w2 * .25, B0[1]]] : [[L[0] - w1, L[1]], [L[0] - w1 * .25, L[1]], [B0[0] - w2 * .25, B0[1]], [B0[0] - w2, B0[1]]], m[2]); poly(hi, m[0]); poly(ring(.044, .84), tint([0, 0, cM(P.leaf, P.bark, .45)])[2]); g.restore(); }}); }
   items.sort((a, b) => b.z - a.z); for (const i of items) i.draw();
   Object.assign(pts, {head: W2(J.head), top: W2(J.h(0, w.hat === 'pom' ? .23 : .15, 0)), mouth: W2(J.h(0, -.075, .1)), hip: W2(J.hip), chest: W2(J.chest), neck: W2(J.neck), scale: E.k0, px: E.px, lod, J}); return pts;
 }
