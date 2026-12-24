@@ -126,7 +126,7 @@ const drawType = (() => {
       x.scale(2, 2); shape(w, h); x.clip(); fR(0, 0, w, h, '#efe7d6'); fR(0, 0, K.stub, h, '#e3d6bc');
       x.fillStyle = 'rgba(120,100,70,.14)'; for (let n = 0; n < 50; n++) x.fillRect(rnd(n, i * 5 + 1) * w, rnd(n, i * 5 + 2) * h, 1 + rnd(n, 4) * 5, 1);
       x.fillStyle = 'rgba(90,80,60,.5)'; for (let y = 20; y < h - 16; y += 13) x.fillRect(K.stub - 1, y, 2, 6);
-      text(t0, K.stub / 2, h / 2 + 8, 48, INK.name, 600, 'center', 0, 'latin'); text(t1 ? '至 ' + t1 : '出发', K.stub / 2, h / 2 + 48, 28, INK.stub, 400, 'center', t1 ? 1 : 2);
+      text(t0, K.stub / 2, h / 2 + 7, 43, INK.name, 600, 'center', 0, 'latin'); text(t1 ? '至 ' + t1 : '出发', K.stub / 2, h / 2 + 48, 28, INK.stub, 400, 'center', t1 ? 1 : 2);
       const tx = K.stub + K.pad; let y = (h - textH(i)) / 2 + K.name * .86;
       text(name, tx, y, K.name, INK.name, 600, 'left', 2); y += 18; lines.forEach(q => { y += K.gap; text(q, tx, y - 10, K.line, INK.line, 400, 'left', 1.5); });
       if (i === PRICE_ON) { const by = y + 62; fR(tx, y + 6, w - tx - K.pad - K.st - 24, 1.5, INK.rule); let px = tx; px += text(PRICE[0].trim(), px, by, K.line, INK.name, 400, 'left', 2) + 12; px += text(PRICE[1], px, by + 1, K.price, INK.price, 600, 'left', 0, 'latin') + 12; text(PRICE[2].trim(), px, by, K.line, INK.name, 400, 'left', 2); }
