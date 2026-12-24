@@ -158,7 +158,8 @@ function soften(P, who, o, K, u) {                                           // 
   const x0 = Math.round(px - R), y0 = Math.max(0, Math.round(py - 1.9 * R)), h = Math.round(py) - y0, w = Math.round(2 * R), d = clamp(lag * .95 * free * P.k, -13, 13);
   if (h > 0 && Math.abs(d) > .1) { q.clearRect(0, 0, 200, 200); q.drawImage(bodyA, x0, y0, w, h, 0, 0, w, h); c.clearRect(x0, y0, w, h); for (let y = 0; y < h; y += 2) c.drawImage(PATCH, 0, y, w, 2, x0 + d * ((h - y) / h) ** 1.3, y0 + y, w, 2.4); }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const wy = P.y - 92 * P.k - PB.y, hy = P.y - (who === 'g0' ? 62 : 40) * P.k - PB.y, ex = clamp(lag * .42 * P.k, -8, 8);
-  for (let y = 0; y < PB.h; y += 4) { const k = y < wy ? 0 : y < hy ? ((y - wy) / (hy - wy)) ** 1.4 : 1 - smooth(clamp((y - hy) / ((who === 'g0' ? 44 : 30) * P.k))); g.drawImage(bodyA, 0, y, PB.w, 4, ex * k, y, PB.w, 4); } g.restore();
+  const X = who === 'g0' ? 0 : 230, w2 = who === 'g0' ? 420 : PB.w - 230, top = Math.floor(wy / 4) * 4; g.drawImage(bodyA, X, 0, w2, top, X, 0, w2, top);      // 腰以上不动，整块贴
+  for (let y = top; y < PB.h; y += 4) { const k = y < wy ? 0 : y < hy ? ((y - wy) / (hy - wy)) ** 1.4 : 1 - smooth(clamp((y - hy) / ((who === 'g0' ? 44 : 30) * P.k))); g.drawImage(bodyA, X, y, w2, 4, X + ex * k, y, w2, 4); } g.restore();
 }
 function peopleSheet(u, t) {
   sheet.getContext('2d').clearRect(0, 0, PB.w, PB.h); const mo = {...manOpt(u, t), ...MANWHO, shadow: 0}, ko = {...kidOpt(u, t), shadow: 0};
@@ -379,7 +380,7 @@ function picture(b, q, ask) {                                                 //
 let QUEUE = null;
 function warm(u) {
   if (!QUEUE) { QUEUE = []; const seen = {}; for (let a = 2; a < 10.6; a += 1 / 30) for (const b of BIRDS) { const q = state(b, a, U0 + a), id = picture(b, q, true); if (id && !seen[id] && q.x > -230 * q.s && q.x < W + 230 * q.s) { seen[id] = 1; QUEUE.push({b, q, id}); } } }
-  for (let n = u < 4 ? 2 : 1; n > 0 && QUEUE.length;) { const e = QUEUE.shift(); if (!SPR[e.id]) { picture(e.b, e.q); n--; } }
+  for (let n = u < 4.5 ? 2 : 0; n > 0 && QUEUE.length;) { const e = QUEUE.shift(); if (!SPR[e.id]) { picture(e.b, e.q); n--; } }
 }
 function bird(b, q, t, flip) {
   const m = 230 * q.s; if (q.x < -m || q.x > W + m) return;
