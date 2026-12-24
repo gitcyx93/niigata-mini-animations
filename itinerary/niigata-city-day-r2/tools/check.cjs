@@ -25,7 +25,7 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k)
     const lum = (r, gg, bl) => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(gg) + .0722 * f(bl); };
     // 一块地方里偏亮的底色（第 90 百分位）对白字的对比度
     const contrast = (X, Y, w, h) => { const d = grab(X, Y, w, h), L = []; for (let i = 0; i < d.length; i += 28) L.push(lum(d[i], d[i + 1], d[i + 2])); L.sort((a, b) => a - b); return 1.05 / (L[Math.floor(L.length * .9)] + .05); };
-    const ms = [];
+    const ms = []; for (const i of S) for (let t = CUT[i]; t < CUT[i + 1]; t += .5) render(t);          // 先画一遍，把烘焙的时间排除在外
     for (const i of S) for (const k of [.1, .35, .6, .85]) { const t = CUT[i] + (CUT[i + 1] - CUT[i]) * k;
       window.NOTEXT = false; const s = performance.now(); render(t); grab(0, 0, 1, 1); ms.push(performance.now() - s); const h1 = hash(grab()); render((t + 13.7) % T); render(t); if (hash(grab()) !== h1) bad.push(`${t.toFixed(2)} 秒：两次画的不是同一帧`);
       window.NOTEXT = true; render(t); const q = contrast(80, 236, 460, 34); if (q < 3) bad.push(`${t.toFixed(2)} 秒：地名小字处的底色太亮，对白字 ${q.toFixed(1)}:1，要 3:1 以上`);
