@@ -288,11 +288,11 @@
   // ---- 柜台边的人。都看着杯子；脸往暖暗里压一点，不比杯子亮 ----
   const ZG = ZC + 58, ZK = ZC + 31, DIM = '#6b3a4e';
   const onto = (u, X, Y, Z) => { const q = kZ(ZC) / kZ(Z), x = cam(u)[0]; return [x + (X - x) * q, CAM.y + (Y - CAM.y) * q, q]; };      // 杯子那一层上的点，落到深度 Z 上是哪里
-  const lift = v => smoother(ramp(v, 4.55, 5.1));  // 满杯停住以后，冰淇淋才举起来
+  const lift = v => smoother(ramp(v, 4.84, 5.36));  // 满杯停住以后，冰淇淋才举起来
   function guests(u, t) {
     const b1 = wink(t, 1), b2 = wink(t, 2), n = Math.round(lift(u) * 14), w = n / 14;
     doll('g1' + b1, [-48, -205, 100, 150], 8, CX - 49, 0, ZG + 6, () => person('g1', {pose: 'stand', view: 'q', headYaw: 42, headPitch: -20, indoor: 1, blink: b1, tone: [DIM, .13]}));
-    doll('g2' + n + b2, [-48, -190, 96, 135], 8, CX + 15, 0, ZG, () => person('g2', {pose: 'stand', view: 'f', headYaw: -20, headPitch: lerp(-20, -10, w), face: w > .5 ? 'smile' : 'calm', indoor: 1, blink: b2, tone: [DIM, .13], hold: icecream, reach: [lerp(5, -13, w), lerp(-62, -112, w)]}));
+    doll('g2' + n + b2, [-48, -190, 96, 135], 8, CX + 15, 0, ZG, () => person('g2', {pose: 'stand', view: 'f', headYaw: -20, headPitch: lerp(-20, -10, w), face: w > .5 ? 'smile' : 'calm', indoor: 1, blink: b2, tone: [DIM, .13], hold: () => { g.translate(0, 16 * (1 - ramp(w, 0, .2))); icecream(); }, reach: [lerp(5, -3, w), lerp(-62, -107, w)]}));
   }
   function sipper(u, t) {                           // 红毛衣的客人：先看着酒满，再弯腰去够杯沿，杯子不动
     const s = v => smoother(ramp(v, ...SIP)), k = s(u), Z = lerp(ZG - 2, ZC + 24, k);
@@ -315,7 +315,7 @@
     ready = true; for (const [X, , R, H, seed, light] of OKE) staves(X, R, H, seed, light);
     const o = g, c = document.createElement('canvas'); c.width = c.height = 8; g = c.getContext('2d');
     for (let n = 0; n <= STEP; n++) for (const [, , who, f] of FOLK) bake('hall' + who + n, -46, -205, 110, 212, 2.4, () => person(who, f(.28 + n / STEP * 1.02)));
-    for (let n = 0; n <= 14; n++) guests(4.55 + n / 14 * .55, 0); g = o;
+    for (let n = 0; n <= 14; n++) guests(4.84 + n / 14 * .52, 0); g = o;
   }
 
   shot(3, {
