@@ -175,6 +175,17 @@
     CAM.y += GY; snowOn(() => snowField(CAM.z + 100, SHOPZ - 14, [70, 50, 112], [226, 178, 210], 1)); CAM.y -= GY;
     lit(SHOPX + 6, -GY - 14, SHOPZ, 130, [255, 150, 74], .3 + .12 * q, 1.6);
   }
+  // 从楼上垂下来的长竖幅，底下压着一根杆：不起竖褶，整条慢慢弯，风一道道从上往下走，杆子最后才跟上。
+  // 不用 cloth()：它的褶深按布长算，这幅布长 316、宽 18，字会被揉碎。布和字只画一次存成图，再一截一截错开贴
+  let banner = null; const BW = 18, BH = 316, BS = 4;
+  function oseibo(x, y, seed, t, q) {
+    if (!banner) { const c = document.createElement('canvas'), keep = g; c.width = BW * BS; c.height = BH * BS; g = c.getContext('2d'); g.scale(BS, BS); fR(0, 0, BW, BH, '#8c3a42'); fR(1.6, 0, .9, BH, 'rgba(232,196,150,.5)'); fR(BW - 2.5, 0, .9, BH, 'rgba(232,196,150,.5)');
+      g.fillStyle = '#e8c8a6'; g.font = `600 13px ${FONTS.cjk}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'お歳暮'].forEach((c, i) => g.fillText(c, BW / 2, 234 + i * 17)); g = keep; banner = c; }
+    const N = 20, d = BH / N, gust = .6 + .4 * Math.sin(t * .8 + seed), at = v => v * (3.2 * Math.sin(t * 1.5 - v * 1.1 + seed) + 1.6) * gust + 1.5 * Math.sin(Math.PI * v) * Math.sin(t * 3.1 - v * 6.5 + seed * 2);
+    for (let i = 0; i < N; i++) { const a = at(i / N), b = at((i + 1) / N), e = i < N - 1 ? .35 : 0, k = (b - a) / d; g.save(); g.transform(1, 0, k, 1, x + a, y + i * d); g.drawImage(banner, 0, i * d * BS, BW * BS, (d + e) * BS, 0, 0, BW, d + e);
+      if (Math.abs(k) > .01) fR(0, 0, BW, d, k > 0 ? `rgba(40,12,50,${Math.min(.28, k * 1.6)})` : `rgba(255,190,140,${Math.min(.2, -k * 1.2)})`); if (q > .01) fR(0, 0, BW, d, `rgba(36,22,74,${.3 * q})`); g.restore(); }
+    g.save(); g.translate(x + at(1), y + BH); g.rotate((at(1) - at(.95)) / d * -.25); fR(-1.4, -1.4, BW + 2.8, 2.8, '#2c2038'); g.restore();
+  }
   function shop(u, q, t) {
     plane(SHOPZ, (x0, x1) => { g.translate(SHOPX, 46); const wall = css(RGB([66, 40, 78], [40, 30, 64], q));
       fR(0, -520, 700, GY + 474, wall); fR(0, -520, 7, GY + 474, css(RGB([196, 110, 104], [110, 66, 100], q)));       // 转角上一道落日的边光
@@ -187,7 +198,7 @@
       const w0 = 10, wy = 78, wh = 246; const l = vg(wy, wy + wh, css(RGB([226, 160, 104], [246, 190, 118], q)), css(RGB([186, 104, 80], [206, 122, 78], q)));
       for (const [x, w] of [[w0, 186], [218, 186]]) { fR(x - 5, wy - 5, w + 10, wh + 10, '#2c2038'); g.fillStyle = l; g.fillRect(x, wy, w, wh); fR(x, wy + wh - 34, w, 34, css(RGB([128, 68, 66], [140, 76, 62], q))); }
       const coat = (x, c, d) => { fR(x - 1.5, 200, 3, 90, '#6b4636'); fE(x, 291, 20, 4, '#7d5038'); fP([[x - 13, 122], [x, 116], [x + 13, 122], [x + 27, 132, x + 27, 172], [x + 18, 176], [x + 24, 236], [x - 24, 236], [x - 18, 176], [x - 27, 172], [x - 27, 132, x - 13, 122]], c); fP([[x, 118], [x + 3, 236], [x - 3, 236]], d); fE(x, 106, 8, 10, '#a8744c'); }, put = (x, k, c, d) => { g.save(); g.translate(x, 236); g.scale(k, k); g.translate(-x, -236); coat(x, c, d); g.restore(); };
-      for (const [x, c] of [[w0 + 3, '#8c3f3c'], [w0 + 27, '#35606a'], [w0 + 120, '#8c3f3c'], [w0 + 146, '#6b4636']]) { g.save(); g.translate(x + 9.5, 110); g.rotate(.07 * Math.sin(t * 1.7 + x * .4) + .03 * Math.sin(t * 2.9 + x)); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, 13); g.quadraticCurveTo(-5, 1, 0, 0); g.quadraticCurveTo(5, 1, 6, 13); g.stroke(); fP([[-10, 27], [-7, 12], [7, 12], [10, 27]], c); g.restore(); }      // 包挂在横杆上，轻轻晃
+      for (const [x, c] of [[w0 + 3, '#8c3f3c'], [w0 + 27, '#35606a'], [w0 + 120, '#8c3f3c'], [w0 + 146, '#6b4636']]) { g.save(); g.translate(x + 9.5, 110); g.rotate(hang(t, x, 60, .09)); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, 13); g.quadraticCurveTo(-5, 1, 0, 0); g.quadraticCurveTo(5, 1, 6, 13); g.stroke(); fP([[-10, 27], [-7, 12], [7, 12], [10, 27]], c); g.restore(); }      // 包挂在横杆上，轻轻晃
       fR(w0, 108.6, 50, 2, '#7d4a3a'); fR(w0 + 114, 108.6, 60, 2, '#7d4a3a');
       put(w0 + 84, .72, '#3f6a72', '#2d4d58'); put(218 + 74, .72, '#a07a42', '#7c5f36');
       // 年末送礼的陈列：上面一层摆罐子和瓶子，下面是叠起来、系着缎带的礼盒，旁边放着纸袋
@@ -199,15 +210,13 @@
       for (const [x, y, w, h, c] of [[w0 + 2, 268, 15, 22, '#e0c6a4'], [w0 + 106, 262, 20, 28, '#a65248'], [218 + 108, 262, 20, 28, '#5a8286']]) { fR(x, y, w, h, c); g.strokeStyle = '#8a5a44'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + w * .3, y); g.quadraticCurveTo(x + w / 2, y - 10, x + w * .7, y); g.stroke(); }
       for (const [x, w] of [[w0, 186], [218, 186]]) fR(x, wy, w, wh, 'rgba(70,32,74,.2)');          // 整面橱窗压暗一层，不和太阳抢
       // 从楼上垂下来的直幅：「お歳暮」，日本百货店年末送礼季的招牌字
-      for (const x of [9, 258]) cloth(x, -330, 18, 316, {t, seed: x, wind: .3, cols: [RGB([104, 40, 58], [82, 32, 58], q), RGB([140, 58, 66], [112, 46, 64], q), RGB([176, 82, 80], [140, 64, 80], q)].map(c => css(c)), paint: (w, h) => {
-        fR(1.6, 0, .9, h, 'rgba(232,196,150,.5)'); fR(w - 2.5, 0, .9, h, 'rgba(232,196,150,.5)'); fR(-1, h - 2.6, w + 2, 2.6, '#2c2038');
-        g.fillStyle = css(RGB([232, 200, 166], [214, 180, 156], q)); g.font = `600 13px ${FONTS.cjk}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'お歳暮'].forEach((c, i) => g.fillText(c, w / 2, 234 + i * 17)); }});
+      for (const x of [9, 258]) oseibo(x, -330, x, t, q);
       // 雨棚和雪
       const ST = 22, sway = x => [1.6 * Math.sin(t * 1.9 - x * .021) + .8 * Math.sin(t * 3.4 - x * .05), 1.5 * Math.sin(t * 2.3 - x * .026 - .8)];      // 篷边垂下来的布：风从左往右一路推过去
       for (let i = 0; i < 20; i++) { const a = -13 + i * ST, b = a + ST, [ax, ay] = sway(a), [bx, by] = sway(b), [mx, my] = sway(a + ST / 2 - 14); g.fillStyle = i % 2 ? '#c9a08e' : '#8a3a40'; g.beginPath(); g.moveTo(Math.max(0, a * .97 + 2), 22); g.lineTo(b * .97 + 2, 22); g.quadraticCurveTo(b, 46, b + bx, 61 + by * .5); g.bezierCurveTo(b + bx + mx * .5, 76 + my, a + ax + mx * .5, 76 + my, a + ax, 61 + ay * .5); g.quadraticCurveTo(a, 46, Math.max(0, a * .97 + 2), 22); g.closePath(); g.fill(); }      // 直条和下摆是一个形状，中间没有接缝
       snowOn(() => wdPlant('awning', 0, 0, [-10, 0, 450, 34], () => snowK(-2, 430, 24, 14, 6)));
       // 挂着的灯：一阵微风，轻轻晃
-      for (let i = 0; i < 4; i++) { g.save(); g.translate(24 + i * 88, 72); g.rotate(Math.sin(t * 1.5 + i * .8) * .035); fR(-.8, 0, 1.6, 10, '#2c2038'); fE(0, 24, 9, 12, '#ec8f4c'); fE(0, 25, 6, 8, '#ffc67c'); fR(-4, 11, 8, 3, '#2c2038'); fR(-3, 34, 6, 2.5, '#2c2038'); g.restore(); }
+      for (let i = 0; i < 4; i++) { g.save(); g.translate(24 + i * 88, 72); g.rotate(hang(t, i + 3, 50, .05)); fR(-.8, 0, 1.6, 10, '#2c2038'); fE(0, 24, 9, 12, '#ec8f4c'); fE(0, 25, 6, 8, '#ffc67c'); fR(-4, 11, 8, 3, '#2c2038'); fR(-3, 34, 6, 2.5, '#2c2038'); g.restore(); }
       fR(0, GY - 86, 700, 26, css([44, 30, 58]));  });
     lit(SHOPX + 24, -143, SHOPZ, 44, [255, 150, 74], .2, 1.8);
   }

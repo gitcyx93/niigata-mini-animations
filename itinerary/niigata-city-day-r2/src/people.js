@@ -15,6 +15,7 @@
 //   yaw       身体朝向的角度，代替 view：0 正面，90 朝右，180 背面，-90 朝左。转身就让它连续变
 //   headYaw   头朝哪边，同一套角度（最多比身体多转 80 度）；headPitch 抬头的度数，低头为负
 //   face      calm smile wow eat laugh；blink 0–1 闭眼（给了就用它，0 就是一直睁着；不写才自动眨）
+//   blush     0–1，喝了酒脸红几成，两颊和鼻尖晕开；不写就是没有
 //   t         全片时间。给了才有呼吸、眨眼、咀嚼、旗子飘
 //   k         也可以给函数 dt => 数字（dt 秒后的 k，如 dt => kAt(t + dt)）。这样袖子、衣摆会晚一点到。或者另给 kLag：0.15 秒前的 k
 //   ph        任何站着的姿势给了 ph 就边走边做（端菜走、边走边挥手）。go 0–1：步子的大小，停下时收到 0
@@ -35,6 +36,7 @@
 //   bend      0–1，sip 时弯腰把嘴凑到柜台上的杯沿，手不端杯，扶在两边台面上，杯子由分镜画。counter 台面高（默认 95），cup 杯子高（默认 8）；杯沿放在 personHand(…, 'mouth') 的 x 处
 //   吃冰淇淋：{pose: 'eat', item: 'ice'} 或 eat 加 hold，站着单手举到嘴边（不拿筷子和碗）
 //   fan       dance 扇子打开几成；ph 在 play 里是按弦的手滑动的相位，k 是拨子落下几成
+//   soft      {hair: [x, y], cuff: [x, y]}：长头发、短发的发梢，作务衣和法被的袖口，此刻落在后面多少（厘米，画面方向，用了 flip 的 x 要自己反过来）。由分镜拿 0.15 秒前的位置减现在的给；不写就跟以前一样
 //   tone      [颜色, 0–1] 整个人往这个颜色偏，用在逆光、夜里；shadow 0 不画脚下的影子；seed 路人的编号
 // personHand(who, o, 'l' | 'r')：手心的局部坐标 [x, y]，单位、方向同上（用了 flip 的，x 要自己反过来）。
 //   第三个参数还可以是 'item'（手里东西的中心）'tip'（筷子尖、酒瓶口）'mouth' 'head'（头的中心）
@@ -250,7 +252,7 @@ function headFig(R) {
   const blobs = [], blob = (x, y, z, rx, ry, col, rr = 0) => { const p = off(x, y, z); blobs.push([p[2], () => { const S = new Shape(), pts = [], a0 = roll + rr; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, X = cos(a) * rx, Y = sin(a) * ry; pts.push([p[0] + X * cos(a0) - Y * sin(a0), p[1] + X * sin(a0) + Y * cos(a0)]); } S.poly(pts).fill(col); }]); };
   const scalp = (x, y, z, rx, ry) => { blob(x, y, z, rx, ry, H); blobs[blobs.length - 1][0] = -20; };      // 头发的厚度：永远在脸后面，低头也不压住额头
   const sc = abs(fz);      // 正对时为 1，侧面为 0
-  if (c.style === 'bob') { blobs.push([-fz * 4 - .8, () => { const a = off(0, 3, -2.5), l = off(-9.5, -9, -3), r = off(9.5, -9, -3), k = off(0, -9, -9); new Shape().hull([[a[0], a[1], 15.4], [l[0], l[1], 6.6], [r[0], r[1], 6.6], [k[0], k[1], 6.4]]).fill(H); }]); }
+  if (c.style === 'bob') { blobs.push([-fz * 4 - .8, () => { const a = off(0, 3, -2.5), l = off(-9.5, -9, -3), r = off(9.5, -9, -3), k = off(0, -9, -9); if (o.soft && o.soft.hair) for (const e of [l, r, k]) { e[0] += o.soft.hair[0] * .6; e[1] += o.soft.hair[1] * .6; } new Shape().hull([[a[0], a[1], 15.4], [l[0], l[1], 6.6], [r[0], r[1], 6.6], [k[0], k[1], 6.4]]).fill(H); }]); }
   if (c.style === 'short') scalp(1, 8, -1, 14.6, 10.4);
   if (c.style === 'long') scalp(0, 3, -3, 15.6, 14.4);
   if (c.style === 'bun') { if (c.wear.kind === 'kimono') blob(0, 11, -11, 7.6, 7, H); else blob(0, 18.5, -5, 7.4, 6.6, H); scalp(0, 2, -2, 15.4, 14.6); }
@@ -264,9 +266,13 @@ function headFig(R) {
   const side = clamp(1 - abs(fz) * 1.25), vis = p => clamp((p[2] - .06) / .2), face = o.face || 'calm', ink = '#4a3230';
   if (fz > -.65) {
     const brow = face === 'wow' ? 5 : face === 'laugh' || face === 'smile' ? 1.5 : 0, t = o.t, auto = t === undefined ? 0 : (() => { const f = fract(t / 3.7 + c.s * 7.3 + (o.seed || 0) * .37); return f > .965 ? 1 : 0; })(), blink = o.blink !== undefined ? o.blink : auto;
+    // 酒意上脸：两颊和鼻尖晕开一层红，边缘化掉，不出脸的轮廓
+    const soft = (x, y, rx, ry, a) => { g.save(); g.beginPath(); g.ellipse(C[0], C[1], HR * .97, HR, 0, 0, TAU); g.clip(); g.translate(x, y); g.rotate(roll); g.scale(rx, ry); const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); for (const [p, k] of [[0, 1], [.35, .72], [.7, .22], [1, 0]]) G.addColorStop(p, `rgba(226,84,72,${a * k})`); g.fillStyle = G; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    if (o.blush && ns[2] > .1) soft(ns[0], ns[1], 3.6, 2.6, .26 * o.blush);
     for (const s of [-1, 1]) {
       const w = lon => { const p = at(lon, 0); return max(.25, sqrt(max(0, 1 - Math.pow((p[0] - C[0]) / HR, 2)))); };
       const ck = at(s * 37, -21); if (ck[2] > .05) { g.globalAlpha = vis(ck) * (c.geiko ? .3 : c.cheek ? .5 : .3) * (face === 'calm' ? .75 : 1); el(ck[0], ck[1], 3.3 * w(s * 37), 2.1, '#ee8d7c', roll); g.globalAlpha = 1; }
+      if (o.blush && ck[2] > .05) soft(ck[0], ck[1] + .2, 6.6 * w(s * 37), 4.6, .38 * o.blush * vis(ck));
       const eo = 22 + 14 * side, e = at(s * eo, -3.5), W = w(s * eo); if (e[2] > .06) { g.save(); g.globalAlpha = vis(e); g.translate(e[0], e[1]); g.rotate(roll); g.scale(W, 1);
         if (c.geiko) { if (face === 'wow') el(0, 0, 1.5, 1.6, ink); curve([-2.8, -.5], [0, 1.6], [2.8, -.5], ink, 1.1); curve([s * 2, .1], [s * 3, .1], [s * 3.7, -.8], '#c4433a', .8); }
         else if (blink > .5 || face === 'eat') curve([-2.4, -.3], [0, 1.9], [2.4, -.3], ink, 1.1);
@@ -356,7 +362,8 @@ function person(who, o = {}) {
     if (kim) { sleeve(side, S0b, E, wr, H, frontal, hnd); }
     else { const wide = kind === 'happi' || kind === 'samue', end = wide ? VM(E, wr, kind === 'happi' ? .5 : .62) : V(wr, dir, 1.2), r = wide ? 7.4 : slR[2], cc = kind === 'happi' || kind === 'samue' ? W.trim : kind === 'blazer' ? W.gold ? W.trim : W.collar : W.trim, wd = kind === 'coat' || kind === 'blazer' ? 1.5 : wide ? 2 : 3;
       const hand = () => { if (wide) limb([rP(near ? end : E, 4.7), rP(wr, 3.9)]).fill(kind === 'happi' ? W.under : skin, .6); hnd(); };
-      if (!near) hand(); limb([rP(S0b, slR[0]), rP(E, slR[1]), rP(V(end, dir, -r * .75), r)]).fill(col, .6); new Shape().poly(hullPts(ell2(V(end, dir, -r * .75), dir, r).concat(ell2(V(end, dir, -wd), dir, r)))).fill(dk(col, .05), .5);
+      if (!near) hand(); if (wide && o.soft && o.soft.cuff) { const e0 = P(E), e1 = P(end), [x, y] = o.soft.cuff; new Shape().hull([[e0[0], e0[1] + 1, 6.4], [e1[0], e1[1], 6.4], [e1[0] + x, e1[1] + 5.5 + y, 4.4]]).fill(dk(col, .1), .5); }      // 袖口垂下来的一块布
+      limb([rP(S0b, slR[0]), rP(E, slR[1]), rP(V(end, dir, -r * .75), r)]).fill(col, .6); new Shape().poly(hullPts(ell2(V(end, dir, -r * .75), dir, r).concat(ell2(V(end, dir, -wd), dir, r)))).fill(dk(col, .05), .5);
       if (kind === 'puffer') for (const u of [.35, .72]) { const a0 = VM(S0b, E, u), a1 = VM(E, wr, u); for (const [p, d] of [[a0, norm(V(E, S0b, -1))], [a1, dir]]) { const v = P(p), v2 = P(V(p, d, 4)), n = hypot(v2[0] - v[0], v2[1] - v[1]); if (n > 2) { const nx = -(v2[1] - v[1]) / n, ny = (v2[0] - v[0]) / n; curve([v[0] - nx * 6.4, v[1] - ny * 6.4], [v[0] + (v2[0] - v[0]) / n * 2, v[1] + (v2[1] - v[1]) / n * 2], [v[0] + nx * 6.4, v[1] + ny * 6.4], dk(W.c, .15), .8); } } }
       cuff(end, dir, r, wd, cc); if (near) hand(); }
     // 手里的东西，再盖上手指
@@ -409,7 +416,7 @@ function person(who, o = {}) {
 
   // ---- 顺序：远的腿、远的手、身子、近的腿、头、近的手 ----
   const bz = y => y > b.mid[1] ? VM(b.mid, b.sc, clamp((y - b.mid[1]) / max(1, b.sc[1] - b.mid[1]))) : VM(b.P, b.mid, clamp((y - b.P[1]) / max(1, b.mid[1] - b.P[1]))), dA = a => (dep(a.end) - dep(bz(a.end[1]))) * .6 + (dep(a.mid) - dep(bz(a.mid[1]))) * .4, fR0 = dA(R.ar) > -5.5 || (abs(ct) < .5 && st > 0 && dA(R.ar) > -9), fL0 = dA(R.al) > -5.5; const chinDown = b.sp.lean > .7;
-  const longHair = () => { const n = P(V(b.head, hrot(b.hm, [0, -2, -8]))), l = P(V(V(b.neck, b.X, -7), b.F, -10 - 3 * abs(st))), r = P(V(V(b.neck, b.X, 7), b.F, -10 - 3 * abs(st))), dn = norm(V(b.ub, [0, 1, 0], 1.4)), l2 = P(V(V(V(b.neck, b.X, -6), dn, -17), b.F, -12.5)), r2 = P(V(V(V(b.neck, b.X, 6), dn, -17), b.F, -12.5)); new Shape().hull([[n[0], n[1], 11.5], [l[0], l[1], 7], [r[0], r[1], 7]]).hull([[l[0], l[1], 7], [r[0], r[1], 7], [l2[0], l2[1], 4.8], [r2[0], r2[1], 4.8]]).fill(c.hair, .5); };
+  const longHair = () => { const n = P(V(b.head, hrot(b.hm, [0, -2, -8]))), l = P(V(V(b.neck, b.X, -7), b.F, -10 - 3 * abs(st))), r = P(V(V(b.neck, b.X, 7), b.F, -10 - 3 * abs(st))), dn = norm(V(b.ub, [0, 1, 0], 1.4)), l2 = P(V(V(V(b.neck, b.X, -6), dn, -17), b.F, -12.5)), r2 = P(V(V(V(b.neck, b.X, 6), dn, -17), b.F, -12.5)); if (o.soft && o.soft.hair) for (const [e, f] of [[l, .35], [r, .35], [l2, 1], [r2, 1]]) { e[0] += o.soft.hair[0] * f; e[1] += o.soft.hair[1] * f; } new Shape().hull([[n[0], n[1], 11.5], [l[0], l[1], 7], [r[0], r[1], 7]]).hull([[l[0], l[1], 7], [r[0], r[1], 7], [l2[0], l2[1], 4.8], [r2[0], r2[1], 4.8]]).fill(c.hair, .5); };
   const lhFront = -ct > -.2;
   if (!sit) for (const [l, n] of legs) legFig(l, n || same); else for (const [l, n] of legs) if (!front(l.K) || (!n && !same && abs(st) > .3)) legFig(l, n);
   if (c.style === 'long' && !lhFront) longHair();
