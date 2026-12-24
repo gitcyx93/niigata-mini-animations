@@ -2,12 +2,12 @@
 // 一间剖开的座敷，正午。前半：近处一张朱漆膳占画面下半；后半：镜头往前推、往上抬，落在金屏风前。
 // 尺寸都是厘米。HZ 是视平线在画面上的高度：镜头抬头低头，靠整幅画面上下平移（移轴），竖线始终是直的。
 (() => {
-  const MOVE = [2.3, 5.7];                                               // 唯一一次镜头运动的起止（进入本镜后的秒数）
+  const MOVE = [2.3, 6.75];                                               // 唯一一次镜头运动的起止（进入本镜后的秒数）
   const BACK = 700, CEIL = 252, SCR = {z: 628, w: 49, h: 168, n: 6, fold: 15};
   // 站位：[X, Z]
-  const AT = {g0: [-90, 456], g1: [101, 456], g2: [-131, 500], A: [-60, 520], B: [60, 520], jikata: [0, 596]};
+  const AT = {g0: [-95, 456], g1: [94, 456], g2: [-131, 500], A: [-60, 520], B: [60, 520], jikata: [0, 596]};
   const go = u => smoother(ramp(u, ...MOVE));
-  const HZ = u => lerp(660, 728, go(u));
+  const HZ = u => lerp(660, 640, go(u));
 
   // ---- 时间：每个动作几成。起因是三味线的第一拨：碗里起涟漪，热气往上走，客人先后回头，镜头抬起来 ----
   const mv = (u, a, b) => smoother(ramp(u, a, b));
@@ -204,7 +204,7 @@
   function tsuke(r, k) { fE(1.2, .3, 5.2, 5 * r, 'rgba(50,8,4,.32)'); oval(0, 4.7, r, '#1f2f49'); oval(-.7, 5, r, '#3c5a86'); oval(-.6, 4.3, r, '#2c4569'); for (const [x, z, c, d] of [[-1.7, .8, '#f0c93f', '#c99a20'], [.2, 1.2, '#f0c93f', '#c99a20'], [1.8, -.2, '#8e4a86', '#6a3164'], [.2, -1.2, '#a45a9a', '#6a3164'], [-1.9, -1.2, '#7fae4e', '#55803a']]) { fE(x, -z * r - .7, 1.35, 1, d); fE(x, -z * r - 1.15, 1.35, 1, c); } }
   // 一张朱漆膳。s 是大小；客人面前的那几张用同一套菜，缩一点
   function zen(X, Z, s, full) {
-    const a = 34 * s, b = 23.5 * s, h = 19 * s, hi = kZ(Z) > 7;
+    const a = 34 * s, b = 23.5 * s, h = 19 * s, hi = s === 1;
     slab(X + 5 * s, Z - 1, a, b, 6 * s, 0, 'rgba(52,44,18,.42)');
     for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const x = X + sx * (a - 7 * s), z = Z + sz * (b - 5 * s); if (z - CAM.z > 32) stand(x, 0, z, () => { fP([[-3 * s, 0], [-2 * s, -h * .5, -4 * s, -h], [4 * s, -h], [2 * s, -h * .5, 3 * s, 0]], lg(-4 * s, 0, 4 * s, 0, '#a42a1d', '#5e130f')); }); }
     block(X, Z, a, b, 6 * s, h - 1, h + 1.7 * s, '#7c1a13'); block(X, Z, a, b, 6 * s, h + 1.6 * s, h + 2.4 * s, '#9c2519');
@@ -212,7 +212,7 @@
     const f = h + .6 * s, y0 = SY(f, Z + b), y1 = SY(f, Math.max(CAM.z + 40, Z - b)); slab(X, Z - .4 * s, a - 1.9 * s, b - 1.7 * s, 5 * s, f, lg(0, y0, 0, y1, '#d4492f', '#bb3322', '#a62a1c'));
     if (hi) { const k = kZ(Z), q = g.createRadialGradient(SX(X - 24, Z), SY(f, Z + 6), 0, SX(X - 24, Z), SY(f, Z + 6), 17 * k); q.addColorStop(0, 'rgba(255,150,110,.42)'); q.addColorStop(1, 'rgba(255,150,110,0)'); g.fillStyle = q; g.fill(); }     // 漆面上映着窗光
     const put = (dx, dz, fn, m = 1) => at(X + dx * s, f, Z + dz * s, (r, k) => { g.scale(s * m, s * m); fn(r, k * s); });
-    if (hi) sashimi(X - 11 * s, f, Z + 10.2 * s); else at(X - 11 * s, f, Z + 10 * s, r => { g.scale(s, s); fE(0, 0, 14, 8 * r, '#c6dce3'); fE(-1, -1, 11, 5 * r, '#eef4f2'); fR(-9, -3.4, 7, 3.4, '#c5262c'); fR(1, -3.4, 7, 3.4, '#f4bdae'); });
+    if (hi) sashimi(X - 11 * s, f, Z + 10.2 * s); else at(X - 11 * s, f, Z + 10 * s, r => { g.scale(s, s); fE(0, 0, 14, 8 * r, '#c6dce3'); fE(-1, -1, 11, 5 * r, '#eef4f2'); for (let i = 0; i < 8; i++) { const x = -9.4 + i * 2.3, y = 1 - r * 1.5, c = i < 4 ? ['#c5262c', '#e88f88'] : ['#f1b1a1', '#fff1ea']; fP([[x - 1.6, y], [x, y + .5, x + 1.5, y], [x + 2.6, y - 2, x + 2, y - 4], [x + .4, y - 4.6, x - .8, y - 4]], c[0]); fP([[x - .9, y - 1], [x + .4, y - 1.6, x + 1.2, y - 3.6]], c[1], 1, .3); } fE(7.5, 2.6 * r, 1.5, 1.1, '#93bf57'); });
     put(18.5, 10.8, nimono, .98); put(-2.2, -6.6, tsuke, .95); put(26.5, -5.5, cup, .95);
     put(-18.5, -11, rice, 1.02); put(16.5, -11.4, soup, 1.02);
     // 筷子搁在筷枕上
@@ -260,7 +260,7 @@
   }
 
   shot(1, {
-    cam: (u, d) => { const m = go(u); return [0, lerp(86, 150, m), 147 + 5 * (1 - (1 - ramp(u, 0, MOVE[1])) ** 2) + 27 * m]; },
+    cam: (u, d) => { const m = go(u); return [0, lerp(86, 150, m), 147 + 5 * (1 - (1 - ramp(u, 0, MOVE[1])) ** 2) + 115 * m]; },
     draw(u, d, t) {
       now = u; g.translate(0, HZ(u) - H / 2);
       // 镜头停稳以后屋子不再动：画一次存成底图，每帧只补窗外的雪
@@ -270,10 +270,10 @@
       } else { room(t); byobu(); }
       stand(AT.jikata[0], 1.3, AT.jikata[1], () => person('jikata', {pose: 'play', yaw: 0, k: pluck(u), ph: u > PLUCK ? (u - PLUCK) * 2.6 : 0, t}));
       dancer('geikoA', u, t); dancer('geikoB', u, t);
-      guest('g2', u, t); zen(-97, 496, .5);
+      guest('g2', u, t); zen(-108, 496, .5);
       guest('g0', u, t); guest('g1', u, t);
-      zen(-51, 450, .56); zen(61, 450, .56);
-      steam(-42, 18, 444, t, 2, .6, .7); steam(70, 18, 444, t, 4, .6, .7);
+      zen(-62, 425, .56); zen(68, 425, .56);
+      steam(-52, 18, 419, t, 2, .6, .7); steam(78, 18, 419, t, 4, .6, .7);
       hibachi(76, 352, t); sakeSet(-52, 339);
       const up = mv(u, PLUCK, PLUCK + 1.1);
       const near = 1 - mv(u, 3.1, 3.9); zen(0, 238, 1); if (near > 0) { steam(16.5, 27, 227, t, 1, .9 * near, .85, up); steam(19, 27, 249, t, 3, .75 * near, .8, up); }
