@@ -3,7 +3,7 @@
 #                     bash build.sh dev 路径  预览版，不嵌字体，写到指定路径（分镜 agent 用这个）
 set -e; [ "$1" = clip ] && CLIP="$(realpath -m "$3")"
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; cd "$HERE/src"
-FILES="core.js world.js people.js $(ls links/*.js 2>/dev/null) plan.js link.js trip.js type.js $(ls scenes/*.js) main.js"
+FILES="core.js world.js cloth.js people.js $(ls links/*.js 2>/dev/null) plan.js link.js trip.js type.js $(ls scenes/*.js) main.js"
 for f in $FILES; do node --check "$f"; done
 OUT="$HERE/niigata-city-day-r2.html"; if [ "$1" = dev ]; then OUT="$2"; elif [ "$1" = clip ]; then OUT="$CLIP"; fi
 { cat head.html; for f in $FILES; do echo "<script>"; cat "$f"; echo "</script>"; done; echo "</body>"; echo "</html>"; } > "$OUT.tmp"

@@ -31,6 +31,8 @@ const mixc = (a, b, k) => `rgb(${[0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[
 // ======== 分镜登记 ========
 // 每个分镜文件整个包在一个函数里，只通过 shot(编号, {cam, draw}) 登记，不往全局留任何名字。
 //   cam(u, d)  → [x, y, z]   这一镜自己的机位。u 是进入这一镜后的秒数，d 是这一镜的长度
+//   vin、vout                [x, y, z]，镜头进这一镜那一刻、离开那一刻的速度，厘米每秒，不写就是 0。写了，前后两段路会自动带着这个速度交接，
+//                            cam 自己在 u = 0 和 u = d 时也要正好是这个速度，这样接缝上不会停死一下
 //   draw(u, d, t)            画这一镜。画之前 CAM 已经放好；t 是全片时间
 const SCN = [];
 const shot = (i, def) => { SCN[i] = def; };
@@ -45,9 +47,16 @@ const link = (k, def) => { LNK[k] = def; };
 // 接缝：每一镜进来时镜头还在往右走，由快到停；离开时又从停到快。这段位移由这里统一加，分镜不用管，
 // 所以相邻两镜在接缝上的横向速度一定相同（主体平面 Z = 520 上，都是每秒 SEAM.px 像素）
 const SEAM = {px: 1500, settle: 1.1, go: .8, plane: 520};
+// 停顿不停死（moving hold）：路的两头本来都刹到 0，这里补上分镜写的速度。只动 EASE 秒，两头的位置不变
+const EASE = .8;
+function carry(p, k, s) {
+  const a = SCN[k].vout, b = SCN[k + 1].vin, q = s / EASE, r = 1 - (LNK[k].len - s) / EASE;
+  if (a && q < 1) for (let i = 0; i < 3; i++) p[i] += a[i] * EASE * q * (1 - q) * (1 - q);
+  if (b && r > 0) for (let i = 0; i < 3; i++) p[i] += b[i] * EASE * r * r * (r - 1);
+}
 function camFor(t) {
   const i = sceneAt(t), k = linkAt(t), d = CUT[i + 1] - CUT[i] - (GAP[i] || 0), u = t - CUT[i];
-  if (k >= 0) { const p = LNK[k].cam(u - d, t); return {i, k, u, d, s: u - d, x: p[0], y: p[1], z: p[2]}; }
+  if (k >= 0) { const p = [...LNK[k].cam(u - d, t)]; carry(p, k, u - d); return {i, k, u, d, s: u - d, x: p[0], y: p[1], z: p[2]}; }
   const p = SCN[i].cam(u, d);
   const v = SEAM.px * (SEAM.plane - p[2]) / FOC; let x = p[0];
   if (i > 0 && LINK[i - 1] === 'wipe' && u < SEAM.settle) x -= v * SEAM.settle / 3 * Math.pow(1 - u / SEAM.settle, 3);

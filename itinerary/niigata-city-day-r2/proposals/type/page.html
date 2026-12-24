@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文字提案 · 新潟市一日漫游</title>
+<style>
+  :root{--ink:#1b2030;--sub:#5a5f6c;--paper:#f6f1e7;--line:#d9cfba;--on:#b23a26}
+  *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.7 "Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+  main{max-width:1240px;margin:0 auto;padding:36px 20px 80px} h1{font-size:30px;line-height:1.35;margin:0 0 8px;font-weight:600} h2{font-size:24px;margin:56px 0 6px;font-weight:600} p{margin:0 0 12px;max-width:46em}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0} button{white-space:nowrap;font:inherit;font-size:16px;color:var(--ink);background:#fffdf8;border:1px solid #b9ae97;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer} button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)} button:focus-visible{outline:3px solid #6f97d2;outline-offset:2px}
+  .row{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:16px} figure{margin:0;min-width:0} canvas.v{width:100%;aspect-ratio:9/16;display:block;border-radius:6px;background:#0b1224}
+  figcaption{padding-top:10px;font-size:16px;line-height:1.6} figcaption b{font-weight:600;display:block;font-size:18px} .rec{color:var(--on)}
+  .seek{display:flex;align-items:center;gap:12px;margin:0 0 14px} input[type=range]{flex:1;accent-color:var(--on);height:32px} .seek output{min-width:9em;color:var(--sub);font-size:15px}
+  .tw{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:16px} th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)} th{font-weight:600} .short{color:var(--on);font-weight:600} a{color:#2d5590}
+  @media(max-width:760px){.row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px} figure{scroll-snap-align:start} table{min-width:640px} h1{font-size:26px}}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920" style="display:none"></canvas>
+<main>
+<h1>片名选哪个字体、哪种排法</h1>
+<p>画面是片子里真的那几秒。夜里巴士进站时片名慢慢起雾显出来，一直留到片尾；天亮时从雪夜蓝变成晨光金，接上片头，早上巴士开走时散掉。</p>
+<p id="load" role="status">正在准备画面……</p>
+<section id="s1">
+<div class="bar" data-k="part"></div>
+<div class="seek"><button data-play>暂停</button><input type="range" min="0" max="1" step=".001" value="0" aria-label="拖动看某一刻"><output></output></div>
+<div class="row"></div>
+</section>
+</main>
+<script>
+/*FONTS-START Source Han Sans SC|Sora*/
+const FONT_DATA = [
+];
+/*FONTS-END*/
+</script>
+<script src="../common/series.js"></script>
+<!--ENGINE-->
+<script>
+window.NOTEXT = true;
+const $ = (q, r = document) => r.querySelector(q);
+const NIGHT = TITLE[1][0] - .3, SECTIONS = [
+  {el: $('#s1'), parts: [['夜里接到早上', [NIGHT, T + 4.6]], ['只看天亮那一下', [T - 1.6, T + 1]]], views: [
+    ['MiSans 两行', '「古町花街」最大，「一日游」小一级', VIEW('mi', 2)],
+    ['OPPO Sans 两行', '同样排法，换字体', VIEW('oppo', 2)],
+    ['MiSans 一行', '一大一小排在同一行', VIEW('mi', 1)],
+    ['OPPO Sans 一行', '同样排法，换字体', VIEW('oppo', 1)]]},
+];
+const paint = (v, t) => { const x = v.x, keep = g; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, v.c.width, v.c.height); g = x; g.save(); g.scale(v.c.width / W, v.c.height / H); try { v.fn(t % T); } finally { g.restore(); g = keep; } };
+SECTIONS.forEach(s => {
+  s.t = s.parts[0][1][0]; s.cur = 0; s.play = true; const row = $('.row', s.el), bar = $('.bar', s.el), rg = $('input', s.el), pb = $('[data-play]', s.el); row.style.setProperty('--n', s.views.length);
+  s.v = s.views.map(([n, d, fn]) => { const f = document.createElement('figure'); f.innerHTML = `<canvas class="v" width="720" height="1280"></canvas><figcaption><b>${n}</b>${d}</figcaption>`; row.append(f); const c = $('canvas', f); c.setAttribute('role', 'img'); c.setAttribute('aria-label', n + '：' + d); return {c, x: c.getContext('2d'), fn}; });
+  s.go = k => { s.cur = k; s.t = s.parts[k][1][0]; s.dirty = true; s.setPlay && s.setPlay(true); [...bar.children].forEach((b, i) => b.setAttribute('aria-pressed', i === k)); };
+  s.parts.forEach(([n], k) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { s.auto = false; s.go(k); }; bar.append(b); });
+  s.setPlay = v => { s.play = v; pb.textContent = v ? '暂停' : '播放'; }; pb.onclick = () => s.setPlay(!s.play);
+  rg.oninput = () => { const [a, b] = s.parts[s.cur][1]; s.setPlay(false); s.t = a + (b - a) * rg.value; s.dirty = true; };
+  s.show = t => { frame(t); s.v.forEach(v => paint(v, t)); const [a, b] = s.parts[s.cur][1]; rg.value = (t - a) / (b - a); $('output', s.el).textContent = `${s.parts[s.cur][0]} ${(t - a).toFixed(1)} / ${(b - a).toFixed(1)} 秒`; };
+  s.go(0); new IntersectionObserver(e => { s.seen = e[e.length - 1].intersectionRatio; }, {threshold: [0, .1, .25, .5, .75, 1]}).observe(row);
+});
+// 先把要播的几段空画一遍，播的时候不卡；?record 时不自动播，等检查脚本调用
+const todo = SECTIONS.flatMap(s => s.parts.flatMap(([, [a, b]]) => Array.from({length: Math.ceil((b - a) / .5) + 1}, (_, i) => Math.min(b, a + i * .5)))); const all = todo.length;
+loadFonts().catch(() => {}).then(() => {
+  window.READY = true; if (params.has('record')) return;
+  let last = 0;
+  const tick = now => {
+    if (todo.length) { const t0 = performance.now(); while (todo.length && performance.now() - t0 < 60) frame(todo.shift()); $('#load').textContent = `正在准备画面 ${Math.round((1 - todo.length / all) * 100)}%`; if (!todo.length) { $('#load').remove(); window.WARMED = true; } last = now; return requestAnimationFrame(tick); }
+    const dt = Math.min(.1, (now - last) / 1000); last = now; const s = SECTIONS.reduce((a, b) => (b.seen || 0) > (a.seen || 0) ? b : a);
+    if (s.seen > 0) { if (s.play) { s.t += dt; if (s.t > s.parts[s.cur][1][1]) s.go(s.auto ? (s.cur + 1) % s.parts.length : s.cur); s.show(s.t); } else if (s.dirty) s.show(s.t); s.dirty = false; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>
