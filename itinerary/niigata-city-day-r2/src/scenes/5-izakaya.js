@@ -9,7 +9,7 @@
   // 这一镜的节拍（进入这一镜后的秒数）。先有导游举杯，别人跟上；碰一次，停住，再喝
   const BEAT = {lead: .7, follow: [1.02, .94, 1.12], hit: 1.95, hold: 2.72};
   // 黄开衫喝完，把杯子放下，拿筷子去夹一片刺身：放杯、手收到桌下、伸出去、夹住、提起来
-  const PICK = {cup: 3.95, hide: 4.12, out: 4.9, grip: 5.08, up: 5.75};
+  const PICK = {cup: 3.97, hide: 4.2, out: 4.9, grip: 5.08, up: 5.75};
   const WARM = [255, 206, 134], STEAM = [255, 238, 214];
 
   // 四个人：x、y、z 是座面，yaw 朝中间转多少，in 是碰杯时往中间探多少，meet 是碰杯时杯子中心在世界里的位置（都换算到 ZT 这个深度），rest 是平时端着杯子的位置（局部厘米）
@@ -267,6 +267,8 @@
   const seatX = (i, u) => { const s = SEAT[i], a = i === 3 ? BEAT.lead : BEAT.follow[i]; return s.x + (s.flip ? -1 : 1) * (s.in || 0) * smoother(ramp(u, a, BEAT.hit)) * (1 - smoother(ramp(u, s.sip[0] - .1, s.sip[0] + .6))); };
   // 杯子到嘴边时手在哪。按整数角度记下来，不用每帧重算骨架
   const lips = {}, lipAt = (i, yaw) => { const y = Math.round(yaw), k = i + '|' + y; return lips[k] = lips[k] || personHand(SEAT[i].who, {sit: 'seiza', yaw: y, indoor: 1, pose: 'sip', k: 1}, 'r'); };
+  // 黄开衫把杯子放在桌沿里面一点，这是杯底在她自己坐标里的位置
+  const setDown = () => { const s = SEAT[2], q = kZ(536.5) / kZ(s.z); return [s.x - CAM.x - (9 - CAM.x) * q, s.y - CY - (TH - CY) * q]; };
   // 一个人此刻的样子。手的位置全由这里给：端着 → 举到碰点前停一下 → 一起碰上 → 停住 → 嘴边 → 放低
   function pose(i, u, t) {
     const s = SEAT[i], up0 = i === 3 ? BEAT.lead : BEAT.follow[i], q = kZ(ZT) / kZ(s.z), dir = s.flip ? -1 : 1;
@@ -277,16 +279,17 @@
     const base = {sit: 'seiza', yaw, indoor: 1, t, seed: s.seed};
     const lip = sip > 0 && dn < 1 ? lipAt(i, yaw) : s.rest;
     let h = [0, 1].map(k => lerp(s.rest[k], M[k], up * near)); h[1] += Math.sin(t * 1.3 + i) * .3 * (1 - up);
-    h = h.map((v, k) => lerp(lerp(v, lip[k], sip), s.rest[k], dn));
+    const low = i === 2 ? [setDown()[0], setDown()[1] - 6] : s.rest;
+    h = h.map((v, k) => lerp(lerp(v, lip[k], sip), low[k], dn));
     const happy = smoother(ramp(u, s.sip[1] + .1, s.sip[1] + .5)), sake = u < s.sip[0] + .4 ? 1 : lerp(1, .3, ramp(u, s.sip[0] + .4, s.sip[1]));
     const lean = .1 * up * near * (1 - sip), wob = u > BEAT.hit ? Math.exp(-(u - BEAT.hit) * 3) * Math.sin((u - BEAT.hit) * 22) * .5 : 0;
     const look = i === 2 ? 0 : smoother(ramp(u, 4.72 + [.12, 0, 0, .3][i], 5.15 + [.12, 0, 0, .3][i]));
     if (i === 2 && u > PICK.hide) return reachOut(u, t, base);
-    if (i === 2 && u > s.sip[1] + .45) { const q = smoother(ramp(u, s.sip[1] + .5, PICK.hide)); h = h.map((v, k) => lerp(v, [16, 8][k], q)); }
+    if (i === 2 && u > PICK.cup) { const q = smoother(ramp(u, PICK.cup + .03, PICK.hide)); h = h.map((v, k) => lerp(v, [16, 8][k], q)); }
     const o = {...base, pose: 'toast', k: up * (1 - sip), to: {pose: 'sip', k: 1}, mix: drink, reach: h,
       face: drink > .5 ? 'calm' : happy > 0 ? 'smile' : up > .3 && u < s.sip[0] ? (i === 1 || i === 3 ? 'laugh' : 'smile') : 'smile',
       headYaw: lerp(lerp(s.yaw > 40 ? 32 : 16, 10, happy), [52, 44, 0, 50][i], look), headPitch: lerp(lerp(6 * up * (1 - sip), i === 0 ? 9 : 2, happy), -13, look),
-      hold: i === 2 && u > s.sip[1] + .45 ? () => {} : f => { g.rotate(lerp(lean, f.tilt, drink)); g.translate(0, 6); cup(t + i, 0, sake, wob); }};
+      hold: i === 2 && u > PICK.cup ? () => {} : f => { g.rotate(lerp(lean, f.tilt, drink)); g.translate(0, 6); cup(t + i, 0, sake, wob); }};
     // 红毛衣那位喝完，闭上眼，停一会儿
     const shut = i === 0 ? smoother(ramp(u, s.sip[1] - .3, s.sip[1] - .1)) * (1 - smoother(ramp(u, 4.75, 4.95))) : drink > .9 ? .8 : 0;
     if (shut > 0) o.blink = shut;
@@ -349,8 +352,8 @@
     plane(496, () => { g.translate(-50, -(TH + 14)); steam(t, 0, 0, 108, 17, 12, .27, 5, 66); });
     plane(490, () => { g.translate(63, -(TH + 24)); steam(t + 2, 0, 0, 38, 7, 6, .26, 17); });
     plane(430, () => { g.translate(-34, -(TH + 7)); steam(t + 1, 0, 0, 34, 15, 6, .15, 27); });
-    // 黄开衫放下的杯子；她手里的筷子伸到桌子上面来，这一段在桌沿前面，再画一遍
-    if (u > SEAT[2].sip[1] + .45) { const s = SEAT[2], a = smoother(ramp(u, s.sip[1] + .45, PICK.cup)); stand(lerp(s.x - 9, 5, a), lerp(s.y + 38, TH, a), lerp(s.z, 521, a), () => cup(t, 0, .3)); }
+    // 黄开衫的杯子：落稳以后才从手里换到桌上，位置和大小跟换之前一样。她手里的筷子伸到桌子上面来，这一段在桌沿前面，再画一遍
+    if (u > PICK.cup) { const s = SEAT[2], b = setDown(); stand(s.x, s.y, s.z, () => { g.translate(b[0], b[1]); cup(t, 0, .3); }, s.flip); }
     if (u > PICK.hide) { const s = SEAT[2], p = pick(u); if (p.over) stand(s.x, bodyY(2, u), s.z, () => { g.translate(p.h[0], p.h[1]); sticks(u, p, 5); }, s.flip); }
     splash(u);
     g.restore();
