@@ -256,14 +256,14 @@
     g.strokeStyle = jk[3]; g.lineWidth = .02 * k; g.lineCap = 'round'; g.globalAlpha = .55; for (const v of [-.6, -.2, .2]) { g.beginPath(); g.moveTo(...P(c0, r0, v, .12)); g.lineTo(...P(c1, r1, v, .3 * Math.sqrt(1 - v * v) - .1)); g.stroke(); } g.restore();
   }
   // 人分四层：远处那条腿 → 躯干和左胳膊 → 近处这条腿 → 右胳膊和头。蹲着的时候腿和胯不动，只烘焙一次，远的那条直接印进石台和倒影的底图。layerOf 只画名字对得上的那几层，head 为 0 就不画头
-  const layerOf = (A, only, head, lod) => { const w = cast.w, face = w.face; if (!head) w.face = 0; try { return drawPerson({...man(A), braidFront: 1, hide: new RegExp(`^(?!${only})`), ...(lod === undefined ? {} : {lod})}); } finally { w.face = face; } };
+  const layerOf = (A, only, head, lod) => { const w = cast.w, face = w.face; if (!head) w.face = 0; try { return drawPerson({...man(A), hide: new RegExp(`^(?!${only})`), ...(lod === undefined ? {} : {lod})}); } finally { w.face = face; } };
   const LEGBOX = [0, 940, 520, 400];
   const legs = mirrored => keep(mirrored ? 'legs2' : 'legs', () => {
     const [x, y, w, h] = LEGBOX, c = mirrored ? canvas(QW, QH, 1) : canvas(w, h), old = g; g = c.x; if (mirrored) g.setTransform(Q, 0, 0, -Q, 0, QH); else g.translate(-x, -y); layerOf(act(0), 'legR|bootR', 0, mirrored ? 1 : undefined); g = old; return c; });
   const farLeg = lod => dressed(() => layerOf(act(0), 'legL|bootL|seat', 0, lod));
   function hero(A, mirrored) {
     dressed(() => { const lod = 2; layerOf(A, 'torso|collar|armL', 0, lod); const c = legs(mirrored);
-      const leg = () => { if (mirrored) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 700, 330, QH - 700, 0, 700, 330, QH - 700); g.restore(); } else g.drawImage(c, LEGBOX[0], LEGBOX[1]); }, arm = () => { const P = layerOf(A, 'armR', 1, lod); hand(A, P.J, mirrored ? null : c); };
+      const leg = () => { if (mirrored) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 700, 330, QH - 700, 0, 700, 330, QH - 700); g.restore(); } else g.drawImage(c, LEGBOX[0], LEGBOX[1]); }, arm = () => { g.save(); if (!mirrored && A.home > .3) { const p = new Path2D(); p.rect(-200, -200, 1500, 2400); p.rect(-200, 985, 526, 1200); g.clip(p, 'evenodd'); } layerOf(A, '-', 1, lod); g.restore(); const P = layerOf(A, 'armR', 0, lod); hand(A, P.J, mirrored ? null : c); };      // 头和辫子先画，袖子和手整个压在辫子上面；搭膝以后近侧的辫梢全在袖子后头，从手腕边上漏出来的一点不画
       if (mirrored && A.home > .6) { arm(); leg(); } else { leg(); arm(); } });      // 手搭在膝上以后，从水底下往上看，是膝盖挡着手
   }
 
