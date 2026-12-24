@@ -99,11 +99,12 @@ const MK = [
 const KK = [
   [2.1, -12, -80, 0], [3.4, -12, -80, -2], [4.3, -12, -82, 0], [5.6, 14, -90, 2], [5.85, -12, -182, -7], [6.22, -13, -184, -8], [6.4, 42, -150, 8], [6.6, 46, -112, 9], [7.2, 6, -92, 1], [8, -8, -86, 0],
 ];
+const calling = u => ramp(u, 1.8, 2) * (1 - ramp(u, 2.6, 2.8)) > .5, laughing = u => u > 4.2;      // 大叔张嘴喊、孩子张嘴笑
 function manOpt(u, t) {
   const [hx, hy] = key(MK, u), call = ramp(u, 1.8, 2) * (1 - ramp(u, 2.6, 2.8)), look = ramp(u, 5.8, 6.15) * (1 - ramp(u, 6.75, 7.05)), up = ramp(u, 3.1, 3.4) * (1 - ramp(u, 4.0, 4.2));
-  return {seed: 0, pose: 'stand', view: 'q', t, reach: [hx, hy], reachL: [25, -86], item: '', itemL: '', hat: true, face: call > .5 ? 'wow' : u > 4.3 ? 'smile' : 'calm', headYaw: 34 + 6 * look, headPitch: 6 * call + 7 * up - 13 * look, shadow: .12, holdL: bucket, ...(u > 1.8 && u < 4.4 ? {blink: 0} : {})};
+  return {seed: 0, pose: 'stand', view: 'q', t, reach: [hx, hy], reachL: [25, -86], item: '', itemL: '', hat: true, face: calling(u) ? 'wow' : u > 4.3 ? 'smile' : 'calm', headYaw: 34 + 6 * look, headPitch: 6 * call + 7 * up - 13 * look, shadow: .12, holdL: bucket, ...(u > 1.8 && u < 4.4 ? {blink: 0} : {})};
 }
-const kidOpt = (u, t) => ({pose: 'stand', view: 'q', t, reach: key(KK, u), item: '', itemL: '', face: u > 4.2 ? 'laugh' : 'smile', headYaw: 34, headPitch: 10 * ramp(u, 2.9, 3.4) * (1 - ramp(u, 4.4, 5)), shadow: .12});
+const kidOpt = (u, t) => ({pose: 'stand', view: 'q', t, reach: key(KK, u), item: '', itemL: '', face: laughing(u) ? 'laugh' : 'smile', headYaw: 34, headPitch: 10 * ramp(u, 2.9, 3.4) * (1 - ramp(u, 4.4, 5)), shadow: .12});
 // 食桶：提手在手心，桶挂在下面
 // 人是左右翻过来画的：局部的右边是画面的左边，也就是受光的那边
 let HANG = 0;                                                                // 桶总是往下垂，晚半拍荡回来
@@ -161,9 +162,10 @@ function soften(P, who, o, K, u) {                                           // 
   const X = who === 'g0' ? 0 : 230, w2 = who === 'g0' ? 420 : PB.w - 230, top = Math.floor(wy / 4) * 4; g.drawImage(bodyA, X, 0, w2, top, X, 0, w2, top);      // 腰以上不动，整块贴
   for (let y = top; y < PB.h; y += 4) { const k = y < wy ? 0 : y < hy ? ((y - wy) / (hy - wy)) ** 1.4 : 1 - smooth(clamp((y - hy) / ((who === 'g0' ? 44 : 30) * P.k))); g.drawImage(bodyA, X, y, w2, 4, X + ex * k, y, w2, 4); } g.restore();
 }
+const hang = u => clamp(-key(MK, u)[2] + 1.6 * sway(MK, u, 5.6, 1.7), -14, 14);      // 桶相对身子转多少度
 function peopleSheet(u, t) {
   sheet.getContext('2d').clearRect(0, 0, PB.w, PB.h); const mo = {...manOpt(u, t), ...MANWHO, shadow: 0}, ko = {...kidOpt(u, t), shadow: 0};
-  HANG = clamp(-key(MK, u)[2] + 1.6 * sway(MK, u, 5.6, 1.7), -14, 14) * Math.PI / 180;
+  HANG = hang(u) * Math.PI / 180;
   for (const [P, K, who, o] of [[MAN, MK, 'extra', mo], [KID, KK, 'g0', ko]]) {
     bodyA.getContext('2d').clearRect(0, 0, PB.w, PB.h);
     into(bodyA, () => { g.translate(-PB.x, -PB.y); g.translate(P.x, P.y); g.scale(-P.k, P.k); g.rotate(key(K, u)[2] * Math.PI / 180); if (who === 'g0') person(who, o); else { dyed(() => person(who, o)); boots(); } });
@@ -314,12 +316,14 @@ const BIRDS = [
 const smooth = k => k * k * (3 - 2 * k);
 const paddle = k => { k = clamp(k); const a = .3, d = .45, v = 1 / (1 - (a + d) / 2); return k < a ? v * k * k / (2 * a) : k > 1 - d ? 1 - v * (1 - k) ** 2 / (2 * d) : v * (k - a / 2); };
 const stroke = k => k <= 0 || k >= 1 ? 0 : Math.min(1, k / .3, (1 - k) / .45);             // 此刻有多快，0–1
+const PECK = [-.35, .05, .3, .85], FLAP = .85, BEAT = 5.5;                   // 啄一口：开始低头、嘴到水面、抬头、抬完；扑腾多久、一秒拍几下
+const grazes = b => b.y < 1441 && b.ph < .45, headUp = b => 1.86 + .3 * b.ph, HEAD_UP = .28;      // 远处低头找食的几只，听见喊抬起头
 function state(b, u, t) {
   const p = paddle((u - b.go) / b.dur), y = lerp(b.y0, b.y, p), s = sOf(y); let x = lerp(b.x0, b.x, p) + 3 * s * p * Math.sin(TAU * (t * .3 + b.ph)), peck = 0;
-  for (const k of b.peck) { const a = u - k.u; if (a < -.35 || a > .85) continue; const v = ramp(a, -.35, .05) * (1 - ramp(a, .3, .85)); peck = Math.max(peck, v); x += k.dx * v; }
-  const w = .5 - .5 * Math.cos(TAU * (t * b.hz + b.ph)), up = 1.86 + .3 * b.ph, graze = b.y < 1441 && b.ph < .45 ? .95 * Math.sqrt(w) * (1 - ramp(u, up, up + .28)) : 0, low = b.low ? .74 + .12 * ramp(u, b.go + b.dur - .5, b.go + b.dur + .4) : 0, dip = Math.max(graze, peck, low);
+  for (const k of b.peck) { const a = u - k.u; if (a < PECK[0] || a > PECK[3]) continue; const v = ramp(a, PECK[0], PECK[1]) * (1 - ramp(a, PECK[2], PECK[3])); peck = Math.max(peck, v); x += k.dx * v; }
+  const w = .5 - .5 * Math.cos(TAU * (t * b.hz + b.ph)), up = headUp(b), graze = grazes(b) ? .95 * Math.sqrt(w) * (1 - ramp(u, up, up + HEAD_UP)) : 0, low = b.low ? .74 + .12 * ramp(u, b.go + b.dur - .5, b.go + b.dur + .4) : 0, dip = Math.max(graze, peck, low);
   return {x, y, s, v: stroke((u - b.go) / b.dur), nod: .014 * Math.sin(TAU * (t * b.hz + b.ph)), dip: dip < .004 ? 0 : clamp(dip), by: b.d0 > 0 ? 1 : -Math.cos(Math.PI * ramp(u, b.turn + .16, b.turn + .62)), hc: b.d0 > 0 ? 1 : -Math.cos(Math.PI * ramp(u, b.turn, b.turn + .24)),
-    fl: b.fl ? ramp(u, b.fl, b.fl + .15) * (1 - ramp(u, b.fl + .6, b.fl + .85)) : 0, ph: TAU * 5.5 * t + b.ph * 9};
+    fl: b.fl ? ramp(u, b.fl, b.fl + .15) * (1 - ramp(u, b.fl + .6, b.fl + FLAP)) : 0, ph: TAU * BEAT * t + b.ph * 9};
 }
 // 每只鸟先画成一张图、照好光，再贴上去。姿势不动的存起来，在动的当场画
 const BOX = {1: [-152, -214, 372, 226], 0: [-108, -150, 216, 168]}, SPR = {}, TMP = layer(1260, 780);
@@ -387,8 +391,9 @@ function bird(b, q, t, flip) {
   const e = picture(b, q); g.save(); g.translate(q.x, q.y + (flip ? 0 : swell(q.x, q.y, t) * Math.min(1.4, q.s))); g.scale(q.s, q.s * (flip ? -1 : 1));
   if (!flip) wake(b, q); g.rotate(q.nod); g.imageSmoothingQuality = 'low'; g.drawImage(e.c, 0, 0, e.w, e.h, e.x, e.y, e.w / e.k, e.h / e.k); g.restore();
 }
+const chest = b => b.sw ? 98 : 52;                                           // 前胸离身子正中多远
 function wake(b, q) {                                                         // 前胸推开的水痕：两道淡淡的斜线，停下就没了
-  if (q.v < .03) return; const x0 = b.sw ? 98 : 52, l = (b.sw ? 230 : 140) * (.4 + .6 * q.v); g.save(); g.scale(b.face, 1); g.lineCap = 'round'; g.lineWidth = 2.2;
+  if (q.v < .03) return; const x0 = chest(b), l = (b.sw ? 230 : 140) * (.4 + .6 * q.v); g.save(); g.scale(b.face, 1); g.lineCap = 'round'; g.lineWidth = 2.2;
   for (const [dy, a] of [[15, .5], [-7, .3]]) { const c = g.createLinearGradient(x0, 0, x0 - l, 0); c.addColorStop(0, css(GOLD, a * q.v)); c.addColorStop(1, css(GOLD, 0)); g.strokeStyle = c; g.beginPath(); g.moveTo(x0 + 4, 0); g.quadraticCurveTo(x0 - l * .3, dy * .55, x0 - l, dy); g.stroke(); } g.restore();
 }
 
@@ -414,5 +419,47 @@ function draw(u, t) {
   grains(u, 'water'); const near = list.filter(o => !behind(o)); near.filter(o => o.q.s < 2.4).forEach(o => bird(o.b, o.q, t));
   grains(u, 'air'); near.filter(o => o.q.s >= 2.4).forEach(o => bird(o.b, o.q, t)); grains(u, 'close');
 }
-shot(2, {light: () => L, deep: DEEP, draw});
+// ======== 动作时刻表（给声音用） ========
+// 时刻都从上面画画用的常量和函数算。镜头沉到水下以后看不见的不登记，起止只算到看得见为止
+// x 是停下或发生的地方；near 是在画面里有多大：一厘米画几个像素，和最近的那只鸟比
+function moments() {
+  prep(); const out = [], end = CUT[3] - U0, add = (id, what, a, z, more) => out.push(['feed_' + id, what, a, z, more]), CM = 1.6;                    // 鸟的一套单位里，s 为 1 时一厘米约 1.6 像素（白鸟身长 1.5 米合 240）
+  const top = Math.max(...BIRDS.map(b => b.s)), r2 = v => +clamp(v).toFixed(2), nr = s => r2(s / top), at = x => r2(x / W), avg = L => L.reduce((a, b) => a + b, 0) / L.length;
+  const off = u => ease(clamp((u - end + HALF) / HALF)) * (H + 800), gone = y => { let u = end - HALF; while (off(u) < y) u += 1 / 240; return u; };                 // 高度 y 的东西什么时候移出画面顶
+  const spans = f => { const L = []; let a = null; for (let i = 0; i <= end * 240; i++) { const u = i / 240, on = f(u); if (on && a === null) a = u; if (!on && a !== null) { L.push([a, u]); a = null; } } if (a !== null) L.push([a, end]); return L; };
+  const man = {who: '大叔', x: at(MAN.x), near: nr(MAN.k / CM)}, kid = {who: '孩子', x: at(KID.x), near: nr(KID.k / CM)};
+  // 大叔喊、孩子笑
+  add('man_inhale', '大叔吸气，身子往后仰', MK[0][0], MK[1][0], man); const [c] = spans(calling); add('man_call', '大叔张嘴喊', ...c, man);
+  const [l] = spans(laughing); add('kid_laugh', '孩子张嘴笑，一直笑到出画', l[0], gone(KID.y - 150 * KID.k), kid);
+  const heads = BIRDS.filter(grazes); add('far_lookup', '远处低头找食的几只听见喊抬起头', Math.min(...heads.map(headUp)), Math.max(...heads.map(b => headUp(b) + HEAD_UP)), {who: '白鸟和野鸭', n: heads.length, x: at(avg(heads.map(b => b.x))), near: nr(avg(heads.map(b => b.s)))});
+  // 手：抓、扬、停、甩；谷粒：出手、落水
+  for (const [K, w, tag] of [[MK, man, 'man'], [KK, kid, 'kid']]) { let n = 0; const T1 = TOSS.filter(s => s.who === +(tag === 'kid'));
+    for (let i = 1; i < K.length; i++) { const high = k => k[1] < 0 && k[2] < -170; if (!high(K[i]) || high(K[i - 1])) continue;
+      let j = i; while (high(K[j + 1])) j++; let e = j + 1; while (K[e][2] < -125) e++; const id = tag === 'kid' ? 'kid' : 'man_' + ++n, N = tag === 'kid' ? '孩子' : `大叔第 ${n} 把：`;
+      if (tag === 'man') add(id + '_grab', N + '手到桶口抓谷子（画了手过去，没画伸进去）', K[i - 2][0], K[i - 1][0], {...w, drawn: false});
+      add(id + '_raise', N + '手扬起', K[i - 1][0], K[i][0], w); add(id + '_hold', N + '手在最高处停住', K[i][0], K[j][0], w); add(id + '_swing', N + '手甩出去', K[j][0], K[e][0], w);
+      const s = T1[tag === 'kid' ? 0 : n - 1], G = GRAINS.filter(f => f.u0 >= s.u0 && f.u0 <= s.u1), P = G.map(f => f.u0); add(id + '_toss', N + '谷子出手', Math.min(...P), Math.max(...P), {...w, n: G.length});
+      const F = G.filter(f => !f.near && f.u0 + f.d < gone(f.y1)).map(f => ({u: f.u0 + f.d, x: f.x1, s: sOf(f.y1)})).sort((a, b) => a.u - b.u); if (F.length) { const m = {who: '谷粒', n: F.length, x: at(avg(F.map(f => f.x))), near: nr(avg(F.map(f => f.s)))};
+        let best = 0, pk = 0; for (const f of F) { const L = F.filter(e => Math.abs(e.u - f.u) <= .05); if (L.length > best) { best = L.length; pk = avg(L.map(e => e.u)); } }
+        add(id + '_land', N + '谷粒落到水面', F[0].u, F[F.length - 1].u, m); add(id + '_land_peak', N + '谷粒落水最密的时刻（前后各 0.05 秒里落了 n 粒）', pk, null, {...m, n: best}); }
+    } }
+  GRAINS.filter(f => f.near).sort((a, b) => a.u0 - b.u0).forEach((f, i) => add('big_grain_' + (i + 1), '镜头前的一粒大谷子落水', f.u0 + f.d, null, {who: '谷粒', n: 1, x: at(f.x1), near: nr(sOf(f.y1))}));
+  spans(u => Math.abs(hang(u) + key(MK, u)[2]) > 1.5).forEach(([a, z], i) => add('bucket_' + (i + 1), '桶晃（偏离竖直超过 1.5 度）', a, z, {who: '桶', x: at(MAN.x - 25 * MAN.k), near: man.near}));
+  // 鸟来
+  const name = b => b.sw ? '白鸟' : ['绿头鸭', '长尾鸭', '褐鸭'][b.kind], come = BIRDS.filter(b => b.y >= 1441).map(b => ({b, a: spans(u => { const q = state(b, u, U0 + u), c = q.x + b.face * chest(b) * q.s; return c > 0 && c < W; })[0][0], z: b.go + b.dur}));
+  for (const [i, id, what] of [[1, 'near_mallard', '近处的绿头鸭从左边滑进来，停住'], [0, 'near_swan', '近处的大白鸟从右边滑进来，停住']]) { const e = come.find(e => e.b === BIRDS[i]); add(id, what, e.a, e.z, {who: name(e.b), n: 1, x: at(e.b.x), near: nr(e.b.s)}); }
+  const edge = [0, ...TOSS.slice(0, 3).map(s => s.u0), end], when = ['第一把撒出前', '第一把撒出后', '第二把撒出后', '孩子撒出后'];
+  when.forEach((w, i) => [['left', '左', 1], ['right', '右', -1]].forEach(([id, side, f]) => { const L = come.filter(e => e.b !== BIRDS[0] && e.b !== BIRDS[1] && e.b.face === f && e.a >= edge[i] && e.a < edge[i + 1]); if (!L.length) return;
+    const sw = L.filter(e => e.b.sw).length; add(`come_${i + 1}_${id}`, `${w}，从${side}边游进来一批：白鸟 ${sw} 只、野鸭 ${L.length - sw} 只（起是头一只前胸进画，止是最后一只停下）`, Math.min(...L.map(e => e.a)), Math.max(...L.map(e => e.z)), {who: '白鸟和野鸭', n: L.length, x: at(avg(L.map(e => e.b.x))), near: nr(Math.max(...L.map(e => e.b.s)))}); }));
+  const far = BIRDS.filter(b => b.y < 1441); add('far_come', '远处的听见喊往这边挪', Math.min(...far.map(b => b.go)), Math.max(...far.map(b => b.go + b.dur)), {who: '白鸟和野鸭', n: far.length, x: at(avg(far.map(b => b.x))), near: nr(avg(far.map(b => b.s)))});
+  // 啄食、扑腾。一直埋着头的那只单独一条；大的一口一条，小的按每把谷子合成一条
+  const small = [], cut = (b, z) => Math.min(z, gone(b.y)); BIRDS.forEach((b, i) => {
+    if (b.low) { const e = come.find(e => e.b === b); add('swan_sift', '左边近处的白鸟一直埋着头找食', e.a, gone(b.y), {who: name(b), n: 1, x: at(b.x), near: nr(b.s)}); return; }
+    b.peck.forEach((k, j) => { if (k.u + PECK[1] >= gone(b.y)) return; const e = {b, a: k.u + PECK[0], z: cut(b, k.u + PECK[3])}; if (nr(b.s) < .4) small.push(e); else add(`peck_${i}_${j + 1}`, `${name(b)}低头啄一口（低头 ${(PECK[1] - PECK[0]).toFixed(1)} 秒后嘴到水面）`, e.a, e.z, {who: name(b), n: 1, x: at(b.x), near: nr(b.s)}); });
+    if (b.fl && b.fl < gone(b.y)) add('flap_' + i, `${name(b)}扑腾翅膀，一秒拍 ${BEAT} 下`, b.fl, cut(b, b.fl + FLAP), {who: name(b), n: 1, x: at(b.x), near: nr(b.s)}); });
+  const hit = [...TOSS.map(s => Math.min(...GRAINS.filter(f => !f.near && f.u0 >= s.u0 && f.u0 <= s.u1).map(f => f.u0 + f.d))), Infinity];
+  hit.slice(0, 4).forEach((h, i) => { const L = small.filter(e => e.a - PECK[0] >= h && e.a - PECK[0] < hit[i + 1]); if (L.length) add('peck_small_' + (i + 1), `第 ${i + 1} 次撒的谷子落水后，远一些的鸟陆续啄了 ${L.length} 口`, Math.min(...L.map(e => e.a)), Math.max(...L.map(e => e.z)), {who: '白鸟和野鸭', n: new Set(L.map(e => e.b)).size, x: at(avg(L.map(e => e.b.x))), near: nr(avg(L.map(e => e.b.s)))}); });
+  return out;
+}
+shot(2, {light: () => L, deep: DEEP, draw, moments});
 })();
