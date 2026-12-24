@@ -332,6 +332,11 @@
 
   shot(3, {
     cam, vin: VIN, vout: VOUT, ball: sugidama,
+    moments: d => {
+      const hit = s => s + firstAt(a => surfY(s + a) - pos(s, a)[1], 0, 0, .5);                            // s 秒离开瓶口的酒，第几秒碰到杯里的水面
+      const on = firstAt(sipAt, LIP, 0, d);
+      return [['pour', '酒从瓶口出来，到断', ...POUR], ['pour_in_cup', '酒落进杯里，到断', ...POUR.map(hit)], ['last_drop', '最后一滴离开瓶口，到落进杯里', DROP, hit(DROP)], ['sake_sip', '酒杯碰到嘴边，到离开', on, firstAt(u => -sipAt(u), -LIP, SIP[2][0], d)]];
+    },
     hall: (u, t) => { if (!ready) prepare(); hall(u, t); steam(t, -40, 60, 640, 700, 520, 8, .18, 40); hallFolk(u); rays(t, true); hallNear(u, t); },      // 从门外走进来的那段路要用：开头这一间
     draw: (u, d, t) => {
       if (!ready) prepare();

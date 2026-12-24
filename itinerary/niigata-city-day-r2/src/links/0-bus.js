@@ -7,8 +7,9 @@
   const WIN = {x: 165, y0: 18, y1: 214};                                   // 二楼的窗，用座敷的坐标
   const rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
+  const PULL = [0, 1], BRAKE = [STOP - 1.5, STOP], SHOJI = [3.25, 3.75];     // 车起步、刹车；二楼的纸窗拉开
   // 车开了多远：慢慢起步，匀着开，慢慢停。速度积分成一张表
-  const RUN = (() => { const n = 640, v = s => mv(s, 0, 1) * (1 - mv(s, STOP - 1.5, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
+  const RUN = (() => { const n = 640, v = s => mv(s, ...PULL) * (1 - mv(s, ...BRAKE)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
   const busX = s => lerp(S0().BUS.X, D + 250, RUN(s));
   // 往前走分两口气：车停下时已经升到窗前，慢慢靠近，等窗拉开；窗开到能过人，一口气冲进去，落到膳前收住。按离屏风（窗里 7 米）还有多远、一秒缩短几成来算，看的人觉得的快慢才是匀的。全程只往前一次，中间不停死
   const GOZ = (() => { const n = 640, v = s => (.09 * mv(s, .6, 1.8) + .2 * mv(s, 1.7, 2.8) + .67 * mv(s, 3.4, 3.85)) * (1 - mv(s, 3.85, LEN)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); const R = F + 700, d0 = R + 486, d1 = R - F - 147; return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return R - d0 * Math.pow(d1 / d0, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
@@ -81,7 +82,7 @@
     // 门面。座敷先画，隔着窗才看得见
     const s = now, e = eye(s);
     if (see(D - 520, D + 520, F) && F - CAM.z > 30) {
-      const k = mv(s, 3.25, 3.75), hx = [D - WIN.x, D + WIN.x, FL + WIN.y0, FL + WIN.y1, F];
+      const k = mv(s, ...SHOJI), hx = [D - WIN.x, D + WIN.x, FL + WIN.y0, FL + WIN.y1, F];
       if (k > .002) hole(...hx, () => room(s, e));
       hole(...hx, () => { plane(F, () => { g.translate(D, -FL); shoji(k); }); });
       plane(F, () => { g.translate(D, 0); b('inn', -530, 530, -850, 30, 1.5, inn); innSoft(clock); });
@@ -106,6 +107,7 @@
   link(0, {
     len: LEN, place: 2.2, quiet: [2.9, 4], hour: s => lerp(HOUR[0][1], HOUR[1][0], mv(s, .2, 3)),
     cam: pinned0,
+    moments: () => [['bus_am_go', '巴士起步，到跑匀', ...PULL], ['bus_am_stop', '巴士刹车，到停稳', ...BRAKE], ['shoji_open', '二楼纸窗拉开', ...SHOJI]],
     draw(s, t) {
       now = s; clock = t; const e = eye(s); g.translate(0, e.hz - H / 2);
       if (F - CAM.z <= 30) return room(s, e);                              // 已经进了窗

@@ -34,8 +34,10 @@ const mixc = (a, b, k) => `rgb(${[0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[
 //   vin、vout                [x, y, z]，镜头进这一镜那一刻、离开那一刻的速度，厘米每秒，不写就是 0。写了，前后两段路会自动带着这个速度交接，
 //                            cam 自己在 u = 0 和 u = d 时也要正好是这个速度，这样接缝上不会停死一下
 //   draw(u, d, t)            画这一镜。画之前 CAM 已经放好；t 是全片时间
+//   moments(d)               这一镜里要对声音的动作和时刻，见 moments.js。路（link）也一样写
 const SCN = [];
 const shot = (i, def) => { SCN[i] = def; };
+const STRIDE = 70;                        // 走路一步多少厘米。走路的相位 = 走过的厘米 / STRIDE × π
 // ======== 衔接登记 ========
 // 第 k 镜走到第 k + 1 镜的一段路，每段一个文件 links/k-名字.js，整个包在函数里，只调用 link(k, {…})。这几秒整幅画面都归它画：
 //   len        这段路多少秒；trim 前一镜的尾巴剪掉多少秒（可不写）

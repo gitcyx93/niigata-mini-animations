@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 合同检查：机器能判的都在这里。node tools/check.cjs --out /tmp/x [--scene 3]
-// 管：报错、同一时刻两次画的是不是同一帧、分镜有没有往全局留名字、字有没有加阴影、接缝有没有盖满、接缝两边速度、片名和到站说明处的底色够不够暗、每帧耗时
+// 管：报错、同一时刻两次画的是不是同一帧、分镜有没有往全局留名字、字有没有加阴影、接缝有没有盖满、接缝两边速度、片名和到站说明处的底色够不够暗、每帧耗时、动作时刻表 moments.json 是不是最新的
 // 不管：好不好看、焦点对不对、动作顺不顺。那些要人看，或者交给评审
-const {chromium} = require('playwright'), fs = require('fs'), path = require('path'), {execFileSync} = require('child_process');
+const {chromium} = require('playwright'), fs = require('fs'), path = require('path'), {execFileSync} = require('child_process'), moments = require('./moments.cjs');
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1]; };
 (async () => {
   const out = path.resolve(opt('out', '/tmp/check')); fs.mkdirSync(out, {recursive: true}); const html = path.join(out, 'dev.html'), src = path.join(__dirname, '../src');
@@ -41,6 +41,7 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k)
     ms.sort((a, b) => a - b); if (ms[ms.length - 1] > 60) note.push(`最慢一帧 ${ms[ms.length - 1].toFixed(0)} 毫秒，目标 60 以内`);
     return {bad, note, med: ms[ms.length >> 1]};
   }, only);
+  try { const d = moments.stale(await moments.read(p)); if (d.length) bad.push(`moments.json 不是最新的，跑一遍 node tools/moments.cjs：${d.slice(0, 5).join('；')}${d.length > 5 ? `；还有 ${d.length - 5} 处` : ''}`); } catch (e) { bad.push('动作时刻表导不出来：' + e.message.split('\n')[0]); }
   bad.push(...r.bad); note.push(...r.note); await b.close();
   console.log(`中位 ${r.med.toFixed(1)} 毫秒一帧`); if (note.length) console.log('留意：\n- ' + note.join('\n- ')); console.log(bad.length ? '不通过：\n- ' + bad.join('\n- ') : '合同检查通过（只说明机器能判的这几项）'); process.exitCode = bad.length ? 1 : 0;
 })();

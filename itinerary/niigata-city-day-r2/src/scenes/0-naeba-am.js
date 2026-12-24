@@ -221,17 +221,18 @@
   const gaze = (yaw, k) => ({yaw: turn(yaw, -132, k), headYaw: turn(yaw, -72, k), headPitch: 24 * k, face: k > .5 ? 'wow' : 'smile'});
   const staff = k => [DOOR.X - 128, DOOR.X + 128].map((X, i) => ({who: 'hotel', X, Z: 1500, o: {pose: k > .01 ? 'bow' : 'stand', yaw: i ? -38 : -18, k}}));
   const START = -92;                                          // 起步前面朝巴士（朝左）
+  const WALK = [['g1', .02, 250], ['g2', .06, 250], ['g0', .1, 285]], LAST_ON = [1.35, 250];      // 谁、第几秒动身、每秒走多少厘米；LAST_ON 是导游，最后一个上车
   function morning(u) {
     const out = staff(0);
     // 三位一起动身，边走边抬头看一眼山；离车头远的走得快一点，到车头正好前后脚
-    for (const [who, a, v] of [['g1', .02, 250], ['g2', .06, 250], ['g0', .1, 285]]) {
+    for (const [who, a, v] of WALK) {
       const dist = walked(u, a, v), q = at([SPOT[who], ...NOSE], dist); if (q.end) continue;
       const go = clamp((u - a) / .2), look = smoother((u - .1) / .3) * (1 - smoother((u - .75) / .3)), yaw = turn(START, q.yaw, smoother((u - a) / .3));
-      out.push({who, X: q.X, Z: q.Z, o: {pose: go > 0 ? 'walk' : 'stand', go, ph: dist / 70 * Math.PI, yaw, headYaw: turn(yaw, -72, look), headPitch: 24 * look, face: look > .5 ? 'wow' : 'smile'}});
+      out.push({who, X: q.X, Z: q.Z, o: {pose: go > 0 ? 'walk' : 'stand', go, ph: dist / STRIDE * Math.PI, yaw, headYaw: turn(yaw, -72, look), headPitch: 24 * look, face: look > .5 ? 'wow' : 'smile'}});
     }
     // 导游招手，看他们都过去了，最后一个上车
-    const dg = walked(u, 1.35, 250), q = at([SPOT.guide, ...NOSE], dg), wave = smoother((u - .05) / .3) * (1 - smoother((u - 1.0) / .3));
-    if (!q.end) out.push({who: 'guide', X: q.X, Z: q.Z, o: dg > 0 ? {pose: 'walk', yaw: turn(50, q.yaw, smoother((u - 1.35) / .3)), ph: dg / 70 * Math.PI} : {pose: wave > .01 ? 'wave' : 'stand', yaw: 50, k: wave, face: 'smile'}});
+    const dg = walked(u, ...LAST_ON), q = at([SPOT.guide, ...NOSE], dg), wave = smoother((u - .05) / .3) * (1 - smoother((u - 1.0) / .3));
+    if (!q.end) out.push({who: 'guide', X: q.X, Z: q.Z, o: dg > 0 ? {pose: 'walk', yaw: turn(50, q.yaw, smoother((u - LAST_ON[0]) / .3)), ph: dg / STRIDE * Math.PI} : {pose: wave > .01 ? 'wave' : 'stand', yaw: 50, k: wave, face: 'smile'}});
     return out;
   }
   const am = u => ({h: lerp(...HOUR[0], clamp(u / DUR[0])), t: u, busX: BUS.X, people: morning(u)});
@@ -239,6 +240,11 @@
   shot(0, {
     cam: u => drift(u), vout: driftV(DUR[0]),
     draw: u => stage(am(u)),
+    // 车门在背面，画面里没有关门的动作：导游上了车就算关门
+    moments: d => {
+      const who = [...WALK, ['guide', ...LAST_ON]], path = w => len([SPOT[w], ...NOSE]), end = d + 1;
+      return [...who.flatMap(([w, ...q]) => footfalls('step_am', w, u => walked(u, ...q), path(w), 0, end)), ['bus_door_close', '人齐了，关车门', firstAt(u => walked(u, ...LAST_ON), path('guide'), 0, end), undefined, {drawn: false}]];
+    },
     // 给第 6 镜用
     stage, baked, am, at, len, walked, turn, gaze, staff, NOSE, START, SPOT, BUS, drift, driftV,
   });

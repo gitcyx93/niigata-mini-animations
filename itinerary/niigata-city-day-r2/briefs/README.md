@@ -4,7 +4,7 @@
 
 1. 读 `../PLAN.md`，特别是「合同」和色彩脚本。再读 `../src/core.js`、`../src/plan.js`，以及自己要用到的文件。
 2. 读主人的设计语言（私有仓库 `gitcyx93/personal-design-language`，会话里没有就用 `add_repo` 加进来，只读；加不进就跳过，在交付里说明）：`sensibility/README.md`、`dialects/motion/DIALECT.md`、`dialects/motion/PRECEDENTS.md`。不读 `taste/`。里面的内容不抄进本仓库。
-3. 同系列画得好的片子拿来对照水准：`viz/winter/yuzawa-yukiguni.html`、`viz/autumn/yahiko-v38.html`。旧片的画法在 `../../niigata-city-day/src/`，能用的可以搬，不好的重画。
+3. 画得好的四季片拿来对照水准，不照搬风格：`viz/winter/yuzawa-yukiguni.html`、`viz/autumn/yahiko-v38.html`。旧片的画法在 `../../niigata-city-day/src/`，能用的可以搬，不好的重画。
 4. 只写任务书里归你的文件。不改别人的文件，不提交 `niigata-city-day-r2.html`。
 5. **画完要自己看。** `node tools/look.cjs --scene N --out <你的临时目录>`，用 Read 打开那张图。至少三轮：看，挑出最差的一处，改，再看。关键的一帧用 `--times 秒 --scale .6` 看大图；用 `--thumb` 缩到拇指大小，看第一眼落在哪。
 6. 停顿和动作用密的时刻看，例如 `--times 11.0,11.1,11.2,…`。

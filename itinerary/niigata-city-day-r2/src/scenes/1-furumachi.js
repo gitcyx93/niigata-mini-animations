@@ -20,6 +20,7 @@
   const bite = u => mv(u, .75, 1.35) * (1 - mv(u, 1.75, 2.2)) + .42 * mv(u, 2.15, 2.65);               // 第一口吃下去；第二块夹到一半，忘了
   const turn = {g0: u => mv(u, 2.1, 2.85), g1: u => mv(u, 2.4, 3.8), g2: u => mv(u, 2.8, 3.8)};      // 三个人先后回头
   const FAN = [3.6, 4.7, 5.35, 6.45];                                      // 开始举，快合拢，合拢，放下。后一段越走越慢地经过，不停
+  const LAG = {geikoA: 0, geikoB: .07};                                     // 右边那位晚半拍
   const spin = (u, s) => mv(u, 2.65 + s, 3.9 + s);
   const lift = u => .1 * mv(u, 1.95, 2.55) * (1 - mv(u, 2.65, 3.45)) + (.84 * mv(u, FAN[0], FAN[1]) + .16 * mv(u, FAN[1] - .45, FAN[2] + .1)) * (1 - .8 * mv(u, FAN[2], FAN[3]));      // 袖子先动一下，转身，再举
   // 软的东西：挂在弹簧上跟着 f 走，晚半拍到，过一点头，再荡回来。先算成一张表，同一时刻永远同一个值
@@ -252,7 +253,7 @@
     for (const y of [y1 - 7, y1 - 4.4]) { const m = L(-.98, y), n = L(.98, y); fP([m, [(m[0] + n[0]) / 2, (m[1] + n[1]) / 2 + 1, n[0], n[1]]], c[2], 1, .9); }
   }
   function dancer(who, u, t) {
-    const a = who === 'geikoA', [X, Z] = AT[a ? 'A' : 'B'], lag = a ? 0 : .07;
+    const a = who === 'geikoA', [X, Z] = AT[a ? 'A' : 'B'], lag = LAG[who];
     gEll(X, Z, 30, 11, 'rgba(70,12,8,.36)');
     const v = u - lag, k = lift(v), dk = liftS(v) - k + 1.2 * (spinS(v) - spin(v, 0)), yaw = 180 * (1 - spin(u, lag));
     const body = t => person(who, {pose: 'dance', yaw, k, kLag: clamp(k + dk), fan: 1, face: 'calm', t, shadow: 0});
@@ -276,6 +277,10 @@
     cam: u => { const c = path(CUT[1] + u); return [c.x, c.y, c.z]; },
     vin: [0, DRIFT.y, DRIFT.z0],                                                                     // 落到膳前时已经在往上抬、往前走
     path, draw: (u, d, t) => draw(u + HEAD, t, path(t).hz),
+    moments: d => [
+      ...beats.map((b, i) => ['pluck_' + String(i + 1).padStart(2, '0'), '三味线，拨子落下', b - HEAD]).filter(m => m[2] < d),      // 这一镜走完以后的几拨，画面里看不见，不算
+      ...Object.entries(LAG).flatMap(([who, s]) => { const q = who === 'geikoA' ? 'a' : 'b', at = i => FAN[i] - HEAD + s; return [['fan_up_' + q, '举扇', at(0), at(2), {who}], ['fan_down_' + q, '放扇', at(2), at(3), {who}]]; }),
+    ],
     inside: (u, t, hz) => draw(u + HEAD, t, hz),                                                        // 从街上隔着窗看进来时用：inside(u, t, 视平线)
   });
   function draw(u, t, eye) {
