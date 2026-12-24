@@ -10,6 +10,7 @@ const inTag = (x, y) => y > 1172 && y < 1345 && x < 640;                   // �
 const TP = 4.5;                                    // 队形最满的一刻：整群排成一条往右上的斜带，领头那只在最前、最大
 const RUN = 1.35, TA = 1.6;
 const gone = q => q < TA ? .12 * q + .88 * q * q / (2 * TA) : .12 * q + .88 * (q - TA / 2);       // 助跑加速，之后匀速
+const beat = (ph, t) => FLAP_HZ * t + ph;           // 第几拍：小数 .25 翅膀在最高处，.5 往下扇到正中，.75 最低
 const FLAP0 = (tt, j) => .25 - FLAP_HZ * tt + j;   // 开始助跑时翅膀正举在最高处，第一下就是往下扇
 const LEAD = {px: 250, py: 1216, s: .47, tt: 1.72, tl: 35.5, prep: .82, ph: FLAP0(1.72, 0), V: 290, sT: .86, yT: 838};
 const BIRDS = [LEAD];
@@ -64,7 +65,7 @@ function flight(a, t) {                            // 助跑、离水、飞走
   } else y = climb(yw, h + a.V * .4 * up * up / (up + .55), s, t);
   return {mode: 'fly', x: a.px + a.V * gone(q), y, yw, s, sw, pitch: (1 - sw) * (-9 - 9 * ramp(q, .5, 1.6) + 7 * ramp(q, 2.2, 3.6)), neck: 1 - ramp(q, .1, 1), gear: 1 - ramp(q, RUN, RUN + .5), amp: 1, bias: 0, run: 1};
 }
-const GLIDE = 1.15, SLIDE = 1.35;
+const GLIDE = 1.15, SLIDE = 1.35, OPEN = .3, FOLD = [.75, 1.3];      // 滑翔、水上滑行、张翅用几秒；触水后几秒开始收翅、收好
 const TILT = -.16;                                 // 触水那一刻身子往后仰多少
 function landing(a, t) {                           // 撑开翅膀滑下来，脚伸到前面；最后一小段把姿势走到浮着的样子
   const q = a.tl - t, x0 = a.px - .3 * a.V * SLIDE, g1 = 1 - ramp(q, GLIDE - .3, GLIDE + .3), sw = 1 - ramp(q, 0, JOIN);
@@ -73,11 +74,11 @@ function landing(a, t) {                           // 撑开翅膀滑下来，�
 }
 function actor(a, t) {
   if (a.off && (t < a.tt || t >= 12)) return null;
-  if (t < a.tt) return {mode: 'swim', x: a.px, y: a.py, yw: a.py, s: a.s, wing: ramp(t, a.tt - a.prep, a.tt - a.prep + .3), pose: 0};
+  if (t < a.tt) return {mode: 'swim', x: a.px, y: a.py, yw: a.py, s: a.s, wing: ramp(t, a.tt - a.prep, a.tt - a.prep + OPEN), pose: 0};
   if (t < a.tt + 8 && t < 12) { const b = flight(a, t); return b.x > W + 330 * b.s || b.x < -330 * b.s ? null : b; }
   if (t < a.tl) { const b = landing(a, t); return b.x < -330 * b.s ? null : b; }
   const k = clamp((t - a.tl) / SLIDE);                                     // 触水：撑着翅膀往右滑，慢下来，收翅
-  return {mode: 'swim', x: a.px - .3 * a.V * SLIDE * Math.pow(1 - k, 3), y: a.py, yw: a.py, s: a.s, wing: 1 - ramp(t, a.tl + .75, a.tl + 1.3), pose: 0, tilt: 1 - ramp(k, 0, .5)};
+  return {mode: 'swim', x: a.px - .3 * a.V * SLIDE * Math.pow(1 - k, 3), y: a.py, yw: a.py, s: a.s, wing: 1 - ramp(t, a.tl + FOLD[0], a.tl + FOLD[1]), pose: 0, tilt: 1 - ramp(k, 0, .5)};
 }
 function passer(p, t) {
   const k = (t - p.t0) / p.dur; if (k <= 0 || k >= 1) return null;
@@ -150,7 +151,7 @@ function fly(L, b, ph, fine) {
   { const d = ramp(e1, -.15, .35) * (1 - sw); wing(true, mix3(body, under, d), d); }
 }
 function drawBird(t, L, b, up) {                   // up：1 画本身，-1 画倒影
-  const ph = TAU * (FLAP_HZ * t + b.ph);
+  const ph = TAU * beat(b.ph, t);
   g.save(); g.translate(b.x, up > 0 ? b.y + (b.mode === 'swim' ? 1 : b.sw) * swell(b.x, b.yw, t) * Math.min(1, b.s * 1.4) : 2 * b.yw - b.y); g.scale(b.s, up * b.s);
   if (b.mode === 'swim') { if (b.tilt) g.rotate(TILT * b.tilt); const d = up > 0 && b.s > .2, w = b.wing;
     if (w > .02) fly(L, {sw: 1, wing: w, neck: 1, gear: 1, amp: 1, bias: 0, s: b.s}, ph, d);                       // 张着翅膀浮着：和飞着的是同一种画法，羽毛不会突然没了
@@ -160,11 +161,12 @@ function drawBird(t, L, b, up) {                   // up：1 画本身，-1 画�
 }
 
 // ---- 涟漪和水花：每只起飞踩三四脚，触水一下。越远越小 ----
+const stepsOf = a => a === LEAD ? 6 : 4, stepAt = (a, i) => a.tt + .1 + i * .2;      // 起跑踩几脚、每一脚什么时候落在水上
 const SRC = [];
 BIRDS.forEach((a, n) => {
   if (a.off) return;                               // 画面外起落的，看不见水花
   const u = a.s / .82, lead = a === LEAD;
-  if (a.tt < 90) for (let i = 0; i < (lead ? 6 : 4); i++) { const ts = a.tt + .1 + i * .2; SRC.push({t0: ts, x: flight(a, ts).x - 16 * a.s, y: a.py, a: (lead ? .07 : .045) * (1 - i / 9), u, k: .9 - i / 12, n: lead ? 26 : a.s > .3 ? 14 : 7, seed: 800 + n * 20 + i}); }
+  if (a.tt < 90) for (let i = 0; i < stepsOf(a); i++) { const ts = stepAt(a, i); SRC.push({t0: ts, x: flight(a, ts).x - 16 * a.s, y: a.py, a: (lead ? .07 : .045) * (1 - i / 9), u, k: .9 - i / 12, n: lead ? 26 : a.s > .3 ? 14 : 7, seed: 800 + n * 20 + i}); }
   SRC.push({t0: a.tl, x: a.px - .3 * a.V * SLIDE, y: a.py, a: lead ? .1 : .05, u, k: lead ? 1.4 : 1, n: lead ? 70 : a.s > .3 ? 26 : 12, seed: 1400 + n * 20});
   for (let i = 1; i <= (lead ? 4 : 2); i++) { const ts = a.tl + i * .15; SRC.push({t0: ts, x: actor(a, ts).x - 30 * a.s, y: a.py, a: .03, u, k: .75 - i / 8, n: lead ? 22 : 8, seed: 1401 + n * 20 + i}); }
 });
@@ -222,5 +224,55 @@ function drawLake(t, L) {
 }
 const light = t => t < 20 ? mixL(BLUE, DAWN, ramp(t, 0, 6.6)) : mixL(DUSK, BLUE, ramp(t, 32.4, 36));
 const S = {light, deep: [22, 36, 66], draw(u, t) { drawLake(t, light(t)); drawTitle(); }};
-shot(0, S); shot(4, S);
+
+// ======== 动作时刻表（给声音用，不影响画面）。时刻都从上面画动画的常量和函数算 ========
+const rd = v => +v.toFixed(3), poseOf = (a, t) => a.dur ? passer(a, t) : actor(a, t);
+// 镜头抬起、落下时整幅画往下挪了多少（和 main.js 的 join 同一条式子；只拿来判断看不看得见）
+const camera = t => { for (const c of [CUT[1], CUT[4]]) { const k = (t - c + HALF) / (2 * HALF); if (k > 0 && k < 1) return (k < .5 ? ease(k * 2) : 1 - ease(k * 2 - 1)) * (H + 800); } return 0; };
+const reach = b => { const p = (b.pitch || 0) * Math.PI / 180, f = b.mode === 'fly'; return [b.x + b.s * (f ? -152 : -120) * Math.cos(p), b.x + b.s * (f ? 269 * Math.cos(p) + 38 * Math.sin(p) : 134)]; };      // 尾巴尖、嘴尖
+const seen = (a, t) => { const b = poseOf(a, t); if (!b || (t > CUT[1] && t < CUT[4])) return false; const [x0, x1] = reach(b); return x1 > 0 && x0 < W && b.y + camera(t) < H; };
+const flip = (f, a, z) => { const v = f(a); for (let i = 0; i < 30; i++) { const m = (a + z) / 2; f(m) === v ? a = m : z = m; } return z; };      // a、z 之间 f 变号的那一刻
+const spans = (f, a, z) => { const o = []; let s = f(a) ? a : null; for (let t = a; t < z - 1e-9; t += .01) { const u = Math.min(z, t + .01); if (f(t) !== f(u)) { const c = flip(f, t, u); if (s === null) s = c; else { o.push([s, c]); s = null; } } } if (s !== null) o.push([s, z]); return o; };
+const at = (a, t) => { const b = poseOf(a, t); return b ? {x: rd(clamp(b.x / W)), near: rd(clamp(b.s / PASSERS[0].s1))} : {}; };                    // near：画出来有多大，掠过镜头那只最大时算 1
+const footUp = a => { const f = t => { const b = flight(a, t), p = b.pitch * Math.PI / 180; return b.y + b.s * (-30 * Math.sin(p) + lerp(12, 76, b.gear) * Math.cos(p)) < b.yw; }; let t = a.tt + JOIN; while (!f(t) && t < a.tt + 3) t += .01; return flip(f, t - .01, t); };      // 离水：脚往下伸到头也够不到水面
+const downs = (ph, a, z) => { const o = []; for (let k = Math.ceil(beat(ph, a) - .5); (k + .5 - ph) / FLAP_HZ <= z; k++) o.push((k + .5 - ph) / FLAP_HZ); return o; };      // 每一下往下扇到正中的时刻
+const shown = (a, t) => seen(a, t) ? {} : {drawn: false};
+const FLYERS = BIRDS.filter(a => a.tt < 90), isFar = a => !a.off && a.s < .2;
+const nameOf = a => a === LEAD ? ['lead', '领头那只'] : a.off ? (n => ['flock' + n, '画面外飞来的第 ' + n + ' 只'])(FLYERS.filter(b => b.off).indexOf(a) + 1) : isFar(a) ? (n => ['far' + n, '远处第 ' + n + ' 只'])(FLYERS.filter(isFar).indexOf(a) + 1) : ['near' + BIRDS.indexOf(a), '近处第 ' + BIRDS.indexOf(a) + ' 只'];
+// 扇翅记成一段：第 k 下在 start + k / hz，一共 beats 下
+const flaps = (id, what, who, a, from, to, u0) => { const d = downs(a.ph, from, to); return d.length < 2 ? [] : [[id, what, d[0] - u0, d[d.length - 1] - u0, {who, hz: FLAP_HZ, beats: d.length, ...at(a, d[0]), xEnd: at(a, d[d.length - 1]).x}]]; };
+const group = (id, what, list, f, u0) => { if (!list.length) return []; const e = list.map(a => [f(a), a]).sort((m, n) => m[0] - n[0]), mean = k => rd(e.reduce((v, [t, a]) => v + at(a, t)[k], 0) / e.length);
+  return [[id, what, e[0][0] - u0, e[e.length - 1][0] - u0, {n: e.length, each: e.map(([t]) => rd(t)), xs: e.map(([t, a]) => at(a, t).x), x: mean('x'), near: mean('near')}]]; };
+function morning() {
+  const o = [], u0 = CUT[0], end = CUT[1];
+  o.push(['lake_lead_open', '领头那只张开翅膀', LEAD.tt - LEAD.prep, LEAD.tt - LEAD.prep + OPEN, {who: '领头那只', ...at(LEAD, LEAD.tt - LEAD.prep)}], ['lake_lead_hold', '翅膀举着停住', LEAD.tt - LEAD.prep + OPEN, LEAD.tt, {who: '领头那只', ...at(LEAD, LEAD.tt - .01)}]);
+  BIRDS.filter(a => a.tt < 90 && !a.off && !isFar(a)).forEach(a => { const [id, who] = nameOf(a);
+    if (a !== LEAD) o.push([`lake_${id}_open`, '张开翅膀', a.tt - a.prep, a.tt - a.prep + OPEN, {who, ...at(a, a.tt - a.prep)}]);
+    o.push([`lake_${id}_run`, '起跑', a.tt, null, {who, ...at(a, a.tt)}]);
+    for (let i = 0; i < stepsOf(a); i++) { const t = stepAt(a, i); o.push([`lake_${id}_step${i + 1}`, '踩水，溅起水花', t, null, {who, ...at(a, t), ...shown(a, t)}]); }
+    const up = footUp(a); o.push([`lake_${id}_lift`, '离水', up, null, {who, ...at(a, up), ...shown(a, up)}]); });
+  FLYERS.concat(PASSERS).forEach(a => { const far = isFar(a), ps = !!a.dur, [id, who] = ps ? ['pass', '贴着镜头掠过去的那只'] : nameOf(a);
+    const from = ps ? a.t0 : a.tt; spans(t => seen(a, t), from, end - 1e-6).forEach(([s, z], i) => { const tag = i ? '_' + (i + 1) : '';
+      if (a.off || ps) o.push([`lake_${id}_in${tag}`, '从左边飞进画面', s, null, {who, ...at(a, s)}]);
+      if (a === LEAD) downs(a.ph, s, z).forEach((t, k) => o.push([`lake_lead_flap${k + 1}`, '翅膀往下扇', t, null, {who, ...at(a, t)}]));
+      else if (!far || a.sT >= .2) o.push(...flaps(`lake_${id}_flaps${tag}`, '扇翅，每一下往下扇的时刻从起到止均匀排开', who, a, s, z, u0));
+      const b = poseOf(a, z - 1e-4), cam = b && reach(b)[0] < W - 1;
+      if (!far) o.push([`lake_${id}_out${tag}`, cam ? '镜头抬起，留在画面下方外' : '从右边飞出画面', z, null, {who, ...at(a, z - 1e-4)}]); }); });
+  const far = FLYERS.filter(isFar), L = far.filter(a => a.yT), R = far.filter(a => !a.yT);
+  for (const [k, w, l] of [['farL', '左边远处的小鸟', L], ['farR', '右边远处的小鸟', R]]) o.push(...group(`lake_${k}_run`, w + '一只只起跑，each 是每只的时刻', l, a => a.tt, u0), ...group(`lake_${k}_lift`, w + '一只只离水，each 是每只的时刻', l, footUp, u0));
+  const left = far.map(a => [a, spans(t => seen(a, t), a.tt, end - 1e-6)[0][1]]).filter(([a, z]) => reach(flight(a, z - 1e-4))[0] > W - 1), when = new Map(left);
+  o.push(...group('lake_far_out', '远处的小鸟一只只从右边飞出画面，each 是每只的时刻', left.map(([a]) => a), a => when.get(a) - 1e-4, u0));
+  return o;
+}
+function evening() {
+  const o = [], u0 = CUT[4], home = BIRDS.filter(a => a.tt < 90 && !a.off);
+  home.filter(a => !isFar(a)).forEach(a => { const last = a === LEAD, [id0, who0] = nameOf(a), id = last ? 'last' : id0, who = last ? '最后落水的领头那只' : who0, m = (k, w, s0, z) => { const v = z === null ? null : spans(t => seen(a, t), Math.max(s0, u0 + 1e-6), z)[0], s = v ? v[0] : s0;      // 有起止的，从看得见的那一刻算起
+      o.push([`lake_${id}_${k}`, w, s - u0, z === null ? null : z - u0, {who, ...at(a, s), ...(v ? s > s0 + .001 ? {cutIn: true} : {} : shown(a, s))}]); };
+    const sp = spans(t => seen(a, t), u0 + 1e-6, a.tl - GLIDE)[0]; if (sp) o.push(...flaps(`lake_${id}_homeflaps`, '飞回来扇翅，每一下往下扇的时刻从起到止均匀排开', who, a, sp[0], sp[1], u0));
+    m('glide', '撑开翅膀滑下来，不再扇', a.tl - GLIDE, a.tl); m('touch', last ? '最后一只触水' : '触水', a.tl, null); m('slide', '在水上滑行，慢下来', a.tl, a.tl + SLIDE); m('fold', '收翅', a.tl + FOLD[0], a.tl + FOLD[1]); });
+  const far = home.filter(isFar), vis = far.filter(a => seen(a, a.tl)), hid = far.filter(a => !seen(a, a.tl));
+  o.push(...group('lake_far_touch', '远处的小鸟一只只触水，each 是每只的时刻', vis, a => a.tl, u0), ...group('lake_far_touch_hidden', '远处的小鸟触水，那一刻在画面外', hid, a => a.tl, u0).map(e => (e[4].drawn = false, e)));
+  return o;
+}
+shot(0, {...S, moments: morning}); shot(4, {...S, moments: evening});
 })();
