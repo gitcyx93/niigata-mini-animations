@@ -357,7 +357,7 @@ function wdNaebaLit(i) {
       const lim = lerp(e + Math.max(0, X - 650) * .28 - Math.max(0, 650 - X) * 1.3, e2 + (X - 960) * .2, wdStep(X, 790, 905)), low = 1 - wdStep(y, lim - 7, lim + 7); im.data[k * 4 + 3] = 255 * face * low; }
     x.putImageData(im, 0, 0); const sm = document.createElement('canvas'); sm.width = S.w; sm.height = S.h; const y = sm.getContext('2d'); y.imageSmoothingQuality = 'high'; [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]].forEach(([a, b], n) => { y.globalAlpha = 1 / (n + 1); y.drawImage(c, a, b); });      // 地形是两像素一格，边上抹平锯齿
     x.clearRect(0, 0, S.w, S.h); x.drawImage(sm, 0, 0); x.globalCompositeOperation = 'source-in'; x.drawImage(wdNaeba('dawn'), 0, 0);
-    g.drawImage(wdNaeba('shade'), 0, 0); g.drawImage(c, 0, 0);
+    g.drawImage(wdNaeba('shade'), 0, 0); g.drawImage(c, 0, 0); c.width = sm.width = 0;      // 两张草稿用完就放掉，不等浏览器回收：手机上画布占得太多会丢图
   });
 }
 // 缆车的线：[沿线的点, 支架]，都是山那张图里的坐标
@@ -494,4 +494,4 @@ function wipe(k, p, t) {
   const st = 12, sw = 96 * Math.sin((p + .22) * 2.5) * Math.exp(-.35 * (p + 1)); for (let y = 0; y < H; y += st) { const u = y / H, dx = -sw * Math.pow(u, 1.7) + 9 * u * Math.sin(u * 5 - p * 6); g.drawImage(im, 0, y / 2, WD_WW / 2, st / 2, x + dx, y, WD_WW, st + .6); }
 }
 // 打开页面以后趁空先烘焙好，免得播到那里顿一下。烘焙只看编号，不影响画出来的样子
-if (!params.has('record')) [() => wdCloudMask('cu'), () => wdCloudMask('st'), ...['shade', 'dawn', 'night'].map(m => () => wdNaeba(m)), ...[3, 4, 5, 6, 7, 8].map(i => () => wdNaebaLit(i)), ...WD_WIPE.map((f, k) => () => wdSmear(k, WD_WIPE_KN[k], f))].forEach((f, i) => setTimeout(f, 60 + i * 30));
+if (!params.has('record')) [() => wdCloudMask('cu'), () => wdCloudMask('st'), ...['shade', 'dawn', 'night'].map(m => () => wdNaeba(m)), ...[3, 4, 5, 6, 7, 8].map(i => () => wdNaebaLit(i)), ...(LINK.includes('wipe') ? WD_WIPE : []).map((f, k) => () => wdSmear(k, WD_WIPE_KN[k], f))].forEach((f, i) => setTimeout(f, 60 + i * 30));
