@@ -207,12 +207,11 @@
   }
 
   // ======== 早上的动作 ========
-  // 导游站在车头边招手；三位先后走来，一起停下抬头看山（.95–1.75 秒停住），再绕过车头上车；人齐了车起步
+  // 导游站在车头边招手；三位一起走过来，边走边抬头看山，绕过车头上车；导游跟着上，人齐了车起步
   const at = (pts, d) => { for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], n = Math.hypot(bx - ax, bz - az); if (d <= n || i === pts.length - 1) { const k = clamp(d / n); return {X: lerp(ax, bx, k), Z: lerp(az, bz, k), end: d >= n && i === pts.length - 1, yaw: Math.atan2(bx - ax, -(bz - az)) * 180 / Math.PI}; } d -= n; } };
   const len = pts => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
   const walked = (u, a, v) => { const s = Math.max(0, u - a), r = .3; return s < r ? v * s * s / (2 * r) : v * (s - r / 2); };     // 起步有 .3 秒加速
   const NOSE = [[4, 1010], [0, 1110], [-80, 1120]];           // 绕过车头的路
-  const STOP = {g0: [160, 895], g1: [48, 935], g2: [106, 968]};
   const turn = (a, b, k) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
   // 抬头看山：身体转向左后方，头仰起来，脸还看得见。k 是做到几成
   const gaze = (yaw, k) => ({yaw: turn(yaw, -132, k), headYaw: turn(yaw, -72, k), headPitch: 24 * k, face: k > .5 ? 'wow' : 'smile'});
@@ -220,13 +219,15 @@
   const START = -92;                                          // 起步前面朝巴士（朝左）
   function morning(u) {
     const out = staff(0);
-    for (const [who, a, go] of [['g1', .0, 1.86], ['g2', .08, 1.98], ['g0', .14, 1.92]]) {
-      const p1 = [SPOT[who], STOP[who]], l1 = len(p1), k1 = smoother((u - a) / .86), p2 = [STOP[who], ...NOSE], d2 = walked(u, go, who === 'g0' ? 235 : 215), q1 = at(p1, l1 * k1), q = d2 > 0 ? at(p2, d2) : q1; if (q.end && d2 > 0) continue;
-      const look = smoother((u - .7) / .25) * (1 - smoother((u - 1.75) / .3)), base = turn(START, q.yaw, smoother((u - a) / .3)), dist = d2 > 0 ? l1 + d2 : l1 * k1, moving = d2 > 0 ? clamp((u - go) / .25) : Math.min(clamp((u - a) / .2), clamp((a + .86 - u) / .2));
-      out.push({who, X: q.X, Z: q.Z, o: {pose: moving > 0 ? 'walk' : 'stand', go: moving, ph: dist / 70 * Math.PI, ...gaze(base, look)}});
+    // 三位一起动身，边走边抬头看一眼山；离车头远的走得快一点，到车头正好前后脚
+    for (const [who, a, v] of [['g1', .02, 250], ['g2', .06, 250], ['g0', .1, 285]]) {
+      const dist = walked(u, a, v), q = at([SPOT[who], ...NOSE], dist); if (q.end) continue;
+      const go = clamp((u - a) / .2), look = smoother((u - .1) / .3) * (1 - smoother((u - .75) / .3)), yaw = turn(START, q.yaw, smoother((u - a) / .3));
+      out.push({who, X: q.X, Z: q.Z, o: {pose: go > 0 ? 'walk' : 'stand', go, ph: dist / 70 * Math.PI, yaw, headYaw: turn(yaw, -72, look), headPitch: 24 * look, face: look > .5 ? 'wow' : 'smile'}});
     }
-    const dg = walked(u, 1.2, 200), q = at([SPOT.guide, ...NOSE], dg), wave = smoother((u - .05) / .3) * (1 - smoother((u - .85) / .35));
-    if (!q.end) out.push({who: 'guide', X: q.X, Z: q.Z, o: dg > 0 ? {pose: 'walk', yaw: turn(50, q.yaw, smoother((u - 1.2) / .3)), ph: dg / 70 * Math.PI} : {pose: wave > .01 ? 'wave' : 'stand', yaw: 50, k: wave, face: 'smile'}});
+    // 导游招手，看他们都过去了，最后一个上车
+    const dg = walked(u, 1.35, 250), q = at([SPOT.guide, ...NOSE], dg), wave = smoother((u - .05) / .3) * (1 - smoother((u - 1.0) / .3));
+    if (!q.end) out.push({who: 'guide', X: q.X, Z: q.Z, o: dg > 0 ? {pose: 'walk', yaw: turn(50, q.yaw, smoother((u - 1.35) / .3)), ph: dg / 70 * Math.PI} : {pose: wave > .01 ? 'wave' : 'stand', yaw: 50, k: wave, face: 'smile'}});
     return out;
   }
   const am = u => ({h: lerp(...HOUR[0], clamp(u / DUR[0])), t: u, busX: BUS.X, people: morning(u)});

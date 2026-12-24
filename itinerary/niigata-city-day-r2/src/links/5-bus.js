@@ -3,7 +3,7 @@
 // 街灯和招牌往后滑，换成黑下来的雪田、远处几点灯，再到酒店；车停在第 6 镜的位置，镜头停在第 6 镜的机位。
 // 坐标用第 0、6 镜的世界。居酒屋的门面立在 (D, 0, F)，用第 4 段的那一面。
 (() => {
-  const LEN = 4.5, F = 1330, D = -5200, GO = .78, STOP = 3.42;                // 门面多深；窗的正中；车几秒起步、几秒停稳
+  const LEN = 3.95, F = 1330, D = -5200, GO = .78, STOP = 3.42;                // 门面多深；窗的正中；车几秒起步、几秒停稳
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
   const FAR = [70, 1090];                                                  // 离门面多远：起点（就是第 5 镜的机位）、退到街上
   // 车开了多远：慢慢起步，匀着开，慢慢停。速度积分成一张表
@@ -11,8 +11,8 @@
   const NOSE0 = D - 118, busX = s => lerp(NOSE0, S0().BUS.X, RUN(s));
   const eye = s => ({
     x: busX(s) + lerp(D - NOSE0, -S0().BUS.X, mv(s, .8, 3.6)),
-    y: 226 + 134 * mv(s, 1.2, 4.1),
-    z: F - FAR[0] * Math.pow(FAR[1] / FAR[0], mv(s, 0, 1.95)) - (F - FAR[1] + 486) * mv(s, 1.35, 4.2)});
+    y: 226 + 134 * mv(s, 1.2, 3.8),
+    z: F - FAR[0] * Math.pow(FAR[1] / FAR[0], mv(s, 0, 1.95)) - (F - FAR[1] + 486) * mv(s, 1.35, 3.9)});
 
   // ---- 夜里的老街。白天的画法压成夜色，再把亮着的窗、门、灯笼点上 ----
   const dusk = a => { g.globalCompositeOperation = 'source-atop'; fR(-2000, -2000, 6000, 4000, `rgba(13,17,48,${a})`); g.globalCompositeOperation = 'source-over'; };
@@ -68,8 +68,8 @@
       now = s; clock = t; g.save(); LNK[4].lens(1 - mv(s, .1, 1.7));
       if (F - CAM.z < 200) izakaya();
       else {
-        const u = s - LEN, off = i => mv(s, STOP + .12 + i * .16, STOP + .5 + i * .16);      // 车停稳，三位一个个起身下车
-        S0().stage({h: hourAt(t), t: t - T, busX: busX(s), people: s > 1.8 ? SCN[6].people(u, DUR[6]) : [], road, wall: walled(), plain: clamp(-CAM.x / 900), seats: s < STOP + 1 ? 1 : 0, up: s > STOP ? off : null, spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * (1 - mv(s, 1.2, 2.4))});
+        const u = s - LEN, off = i => mv(s, STOP - .62 + i * .07, STOP - .2 + i * .07);      // 车快停稳时三位一起起身
+        S0().stage({h: hourAt(t), t: t - T, busX: busX(s), people: s > 1.8 ? SCN[6].people(u, DUR[6], S0().BUS.X - busX(s)) : [], road, wall: walled(), plain: clamp(-CAM.x / 900), seats: 1, up: s > STOP - .62 ? off : null, spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * (1 - mv(s, 1.2, 2.4))});
       }
       g.restore();
       const a = mv(s, 1.7, 3.5); if (a > 0) snowing(t - T, hourAt(t), {n: 80, a, lights: [[770, 1100, 330]]});
