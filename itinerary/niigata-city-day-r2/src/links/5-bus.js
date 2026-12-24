@@ -53,7 +53,7 @@
     const b = S0().baked, see = (a, z, Z) => SX(z, Z) > -80 && SX(a, Z) < W + 80;
     // 街后面更高的屋顶，田那头的杉和农家的灯
     if (see(D - 500, END, 2300)) plane(2300, () => { for (let i = 0; i < 2; i++) { g.save(); g.translate(D - 560 + i * 560, 0); b('nback' + i % 3, -40, 560, -900, 0, .5, () => { const h = 560 + 110 * (i % 3); fR(0, -h, 500, h, '#a9b3c4'); dusk(.72); for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) fR(34 + q * 76, -h + 50 + r * 84, 44, 46, rnd(i * 7 + q, r + 3) < .3 ? '#d9a462' : '#1a2246'); snowK(-8, 508, -h, 24, i % 3); }); g.restore(); } });
-    for (const [x, sd, Z] of [[END + 20, 1, 2500]]) if (see(x - 60, x + 560, Z)) { plane(Z, () => { g.translate(x, 0); b('nfarm' + sd, -60, 560, -430, 24, .7, () => farm(sd)); }); lit(x + 230, 90, Z, 260, [255, 178, 92], .3); }
+    for (const [x, sd, Z] of [[END - 500, 1, 2500]]) if (see(x - 60, x + 560, Z)) { plane(Z, () => { g.translate(x, 0); b('nfarm' + sd, -60, 560, -430, 24, .7, () => farm(sd)); }); lit(x + 230, 90, Z, 260, [255, 178, 92], .3); }
     // 街上的房子
     if (see(D - 330, D + 480, F)) izakaya();
     for (const [x, w, h, sd] of ROW) if (see(x - 60, x + w + 60, F)) { plane(F, () => { g.translate(x, 0); b('nhouse' + sd + w, -40, w + 40, -h - 170, 24, 1.1, () => house(w, h, sd)); });
