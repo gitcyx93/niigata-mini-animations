@@ -122,6 +122,18 @@
   const TOUCH = 2.4, HOLD = .95, LEAVE = 3.75, STOP = 1.45;                                           // 都是进入这一镜后的秒数
   const WHO = [['g0', 118, 0], ['g1', 40, .1], ['g2', -36, .2]];
   const DUSK = '#2c1240';
+  // 逆着落日的人：先画到小画布上，朝太阳（画面左边）的一侧染上橙光，往右淡掉；再沿朝太阳的轮廓加一道亮边。a 是光的强弱
+  const LW = 300, LH = 380, small = () => { const c = document.createElement('canvas'); c.width = LW; c.height = LH; return c.getContext('2d'); }, LA = small(), LB = small();
+  function sunlit(X, Z, a, fn, top) {
+    if (Z - CAM.z < 40) return; const k = kZ(Z), x0 = Math.round(SX(X, Z) - LW * .55), y0 = Math.round(SY(0, Z) - LH + 24), main = g, ox = SX(X, Z) - x0, oy = SY(0, Z) - y0;
+    if (x0 > W || x0 < -LW) return;
+    for (const x of [LA, LB]) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, LW, LH); }
+    g = LA; g.save(); g.translate(ox, oy); g.scale(-k, k); fn(); g.restore(); g = main;
+    LB.drawImage(LA.canvas, 0, 0); LB.globalCompositeOperation = 'destination-out'; LB.drawImage(LA.canvas, 1.5 * k, .5 * k); LB.globalCompositeOperation = 'source-in'; LB.fillStyle = '#ffd08a'; LB.fillRect(0, 0, LW, LH);
+    const l = LA.createLinearGradient(ox - 34 * k, 0, ox + 14 * k, 0); l.addColorStop(0, `rgba(255,172,92,${.56 * a})`); l.addColorStop(.5, `rgba(255,146,76,${.3 * a})`); l.addColorStop(1, 'rgba(255,120,70,0)');
+    LA.globalCompositeOperation = 'source-atop'; LA.fillStyle = l; LA.fillRect(0, 0, LW, LH); LA.globalAlpha = Math.min(1, a); LA.drawImage(LB.canvas, 0, 0);
+    g.drawImage(LA.canvas, x0, y0); if (top) stand(X, 0, Z, top, true);
+  }
   function guests(u) {
     const still = u < TOUCH ? u : Math.max(TOUCH, u - HOLD);                                            // 停住的时候呼吸、眨眼也停
     for (const [who, s0, lag] of WHO) {
@@ -129,7 +141,8 @@
       const down = smoother((u - STOP + .15 - lag) / .6) * (1 - smoother((u - 3.45 - lag * .5) / .5)), [X, , Z] = P(s0 + went, 34, 0), pic = who === 'g1';
       const o = {pose: pic ? 'photo' : 'stand', ph: went / 70 * Math.PI, go: Math.max(clamp((1 - a) * 2.2), clamp(b * 3)), yaw: lerp(90, pic ? 62 : 50, down), headYaw: lerp(90, 78, down), headPitch: 3 * down, lean: pic ? down * .45 : down, rail: 80, face: down > .5 ? 'smile' : 'calm', t: still + 27.1, tone: [DUSK, .28], shadow: 0};
       if (pic) { o.k = down; o.aim = 0; if (down < .02) o.item = ''; } else o.item = 'bag';
-      stand(X, 0, Z, () => { person(who, o); if (pic) { const h = personHand(who, {...o, k: 0, lean: 0}, 'r'); bag(lerp(h[0], -16, down), lerp(h[1], -44, down)); } }, true);   // g1 要腾出手拍照，袋子放到脚边
+      sunlit(X, Z, .9 - .42 * clamp(u / 5), () => { person(who, o); if (pic) { const h = personHand(who, {...o, k: 0, lean: 0}, 'r'); bag(lerp(h[0], -16, down), lerp(h[1], -44, down)); } },
+        pic && down > .3 ? () => { const [x, y] = personHand(who, o, 'item'); g.globalAlpha = clamp((down - .3) / .3); g.fillStyle = '#2b2140'; g.beginPath(); g.roundRect(x - 1.4, y - 7.4, 2.8, 11.5, 1); g.fill(); g.globalAlpha = 1; } : null);     // 手机不染色，免得和手混成一块   // g1 要腾出手拍照，袋子放到脚边
     }
   }
   function bag(x, y) { g.save(); g.translate(x, y); g.strokeStyle = '#a98a98'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, 11); g.quadraticCurveTo(0, -6, 6, 11); g.stroke(); fP([[-12, 11], [12, 11], [13, 43], [-13, 43]], '#c3a9b8'); fP([[-12.3, 20], [12.3, 20], [12.7, 30], [-12.7, 30]], '#4f8a8c'); g.restore(); }
