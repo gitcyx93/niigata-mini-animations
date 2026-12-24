@@ -54,13 +54,15 @@
     if (q > 0) drawPuff([s === 'R' ? B[0] - S.f[0] * .6 : B[0], base(...S.at) + .05, B[2]], q, {sun, height: base, amount: .3, size: .22, seed: 31});
   }
   // 她躺下以后：先画在单独一张上，影子只要贴着身子窄窄一圈；再盖几小撮雪在边上，人就陷进去了
-  let lay = null, dim = null;
-  const fresh = c => { const x = (c || (c = document.createElement('canvas'), c.width = W, c.height = H, c.getContext('2d'))); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); return x; };
+  // 两张小画布只盖住她那一块 BOX，不用整屏大小：每帧要叠好几层，整屏叠会卡
+  let lay = null, dim = null, BOX = null;
+  const fresh = c => { const x = (c || (c = document.createElement('canvas'), c.width = BOX[2], c.height = BOX[3], c.getContext('2d'))); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, BOX[2], BOX[3]); return x; };
   function sunk(o, k, k2) {
-    lay = fresh(lay); dim = fresh(dim); const g0 = g; let r; g = lay; try { r = drawPerson(o); if (k2 > 0) tucks(solvePerson(o), k2); } finally { g = g0; }
-    dim.drawImage(lay.canvas, 0, 0); dim.globalCompositeOperation = 'source-in'; dim.fillStyle = PAL.sh3; dim.fillRect(0, 0, W, H);
-    for (const [d, a] of [[13, .22], [9, .3], [5, .45]]) { g.globalAlpha = a * k; g.drawImage(dim.canvas, d, d * .8); g.drawImage(dim.canvas, d * .2, d); } g.globalAlpha = 1;
-    g.drawImage(lay.canvas, 0, 0); return r;
+    if (!BOX) { const p = P3([P0.x, base(P0.x, P0.z), P0.z]), k = p[3]; BOX = [Math.round(p[0] - 2 * k), Math.round(p[1] - 1.9 * k), Math.round(4 * k), Math.round(3.4 * k)]; }
+    const [bx, by] = BOX; lay = fresh(lay); dim = fresh(dim); const g0 = g; let r; g = lay; g.save(); g.translate(-bx, -by); try { r = drawPerson(o); if (k2 > 0) tucks(solvePerson(o), k2); } finally { g.restore(); g = g0; }
+    dim.drawImage(lay.canvas, 0, 0); dim.globalCompositeOperation = 'source-in'; dim.fillStyle = PAL.sh3; dim.fillRect(0, 0, BOX[2], BOX[3]);
+    for (const [d, a] of [[13, .22], [9, .3], [5, .45]]) { g.globalAlpha = a * k; g.drawImage(dim.canvas, bx + d, by + d * .8); g.drawImage(dim.canvas, bx + d * .2, by + d); } g.globalAlpha = 1;
+    g.drawImage(lay.canvas, bx, by); return r;
   }
   // 从手脚、腰、帽子的边上啃掉几口，露出底下的雪，看着就是雪埋上来了一点
   function tucks(J, k) {
