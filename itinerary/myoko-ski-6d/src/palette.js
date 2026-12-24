@@ -8,6 +8,7 @@ const PAL = {
   night: '#141B3C', night2: '#26336A', lampO: '#FF9A4D', lampP: '#F07BA0', lampC: '#6FD0D6',   // 第 2 镜
   water: '#0E1016', water2: '#1E222C', amber: '#E8A35A',                                       // 第 3 镜
   gold: '#FFD89A', rose: '#EFA6A0', dusk: '#7C86B4',                                           // 第 5 镜
-  verm: '#D8412F', wist: '#7D5BA6', leaf: '#4F8A72', silk: '#F7F1E4',                          // 第 6 镜
-  ember: '#FF6A2B', emberHi: '#FFC27A', eve: '#3B5488', eve2: '#22335F',                       // 第 7 镜
+  verm: '#D8412F', wist: '#7D5BA6', leaf: '#4F8A72', silk: '#F7F1E4',                          // 第 7 镜
+  steel: '#7F8A98', steel2: '#3F4957', valley: '#D5E2EA',                                       // 第 6 镜
+  ember: '#FF6A2B', emberHi: '#FFC27A', eve: '#3B5488', eve2: '#22335F',                       // 第 8 镜
 };

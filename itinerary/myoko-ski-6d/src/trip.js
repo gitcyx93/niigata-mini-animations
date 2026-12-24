@@ -8,7 +8,8 @@ const STOPS = [                                                       // 一镜�
   {time: '每晚', name: '池之平 Hotel Alpen Blick', what: '天然黑汤温泉，连住三晚'},
   {time: '1月30日、31日', name: '还是这片坡', what: '滑一整天'},
   {time: '2月1日', name: '最后一趟', what: '晚上住松之山温泉'},
-  {time: '2月2日', name: '十日町和服工坊', what: '看振袖怎么染', more: '清津峡、清酒酒造也在这一天'},
+  {time: '2月2日', name: '清津峡', what: '光之隧道'},
+  {time: '2月2日', name: '十日町和服工坊', what: '看振袖怎么染', more: '清酒酒造也在这一天'},
   {time: '2月2日 傍晚', name: '雪洞', what: '烤年糕'},
 ];
 const PRICE = '每人 225,000 日元（含税）';
