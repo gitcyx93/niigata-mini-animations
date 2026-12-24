@@ -3,19 +3,22 @@
 (() => {
   const V = SLOPE.V;
   // 五条轨迹从左到右：第一天歪、宽、断断续续，越往后越细越匀。lane(第几条, z) 是中线，顺着视线散开，画面上才分得匀
-  const lane = (i, z) => lerp([.1, 2, 3, 4.4, 5.5][i], [-13.8, -9.8, -4.8, -6.4, -.4][i], (z - 3) / 49);
+  const lane = (i, z) => lerp([.1, 2.7, 3.7, 4.8, 5.8][i], [-13.8, -9.8, -4.8, -6.4, -.4][i], (z - 3) / 49);
   const run = (i, bad, A, L, ph, z0, z1) => { const p = [], n = Math.ceil((z0 - z1) / 2.6); for (let j = 0; j <= n; j++) { const z = lerp(z0, z1, j / n), e = 1 + (z - 8) * .01, w = bad * Math.sin(z * 1.31 + ph * 7); p.push([lane(i, z) + e * (A * Math.sin(z / L * TAU + ph + w * .7) + .4 * w), z, clamp(bad * (.8 + .5 * Math.sin(z * .9 + ph)))]); } return p; };
   // 每条都从坡顶外面下来。[从哪秒, 到哪秒, 线, 雪痕宽, 深浅]：越旧越淡。第一条停在摔出来的坑里
-  const DIP = {x: lane(0, 13) - .5, z: 12.4}, FAR = 150;
-  const RUNS = [[0, .9, [...run(0, 1, .55, 12, 1, FAR, 18), [DIP.x + .1, DIP.z + 1.9, 1]], .95, .5], [.8, 1.8, run(1, .7, .5, 13, 4, FAR, -8), .8, .56],
+  const DIP = {x: lane(0, 15) - .1, z: 14.1}, FAR = 150;
+  const RUNS = [[0, .9, [...run(0, 1, .55, 12, 1, FAR, 20), [DIP.x - .85, DIP.z + 2.55, 1]], .95, .5], [.8, 1.8, run(1, .7, .5, 13, 4, FAR, -8), .8, .56],
     [1.7, 2.8, run(2, .3, .6, 13.5, 2.9, FAR, -8), .55, .64], [3, 4.1, run(3, .06, .7, 15.5, 3.9, FAR, -8), .42, .74], [4, 6.5, run(4, 0, .9, 15, 3.3, FAR, -8), .5, 1]];
   // 远处那一段（画面最上面，很淡）一下就到，人从看得清的地方开始滑
   const along = s => .57 * smoother(s / .1) + .43 * s;
-  // 人形坑：头朝坡上，两臂摊开，两腿叉着，脚下两道板印。先堆一圈挤出来的雪边，再压下去
-  const limbs = [[0, .1, .52, .8, -.6], [.05, 1.55, .38, .38, -.6], [-1.05, .7, .75, .21, -.5, .3], [1.05, .7, .75, .21, -.5, -.3], [-.55, -1.15, .24, .85, -.55, -.35], [.55, -1.15, .24, .85, -.55, .35], [-1.3, -2.15, .8, .2, -.3, .6], [1.3, -2.15, .8, .2, -.3, -.6]];
-  const put = ([a, b, rx, rz, h, turn = 0], grow, hh) => ({x: DIP.x + a, z: DIP.z + b, rx: rx + grow, rz: rz + grow, h: hh === undefined ? h : hh, turn});
-  const body = [...limbs.slice(0, 6).map(l => put(l, .26, .13)), ...limbs.map(l => put(l, 0))];
-  const height = pillow(SLOPE.bare, body);
+  // 人形坑：一个「大」字。圆头、躯干、两臂斜张、两腿叉开，连成一个圆软的凹坑，边上一圈薄雪边。.41 是这里视线的斜度，顺着它摆，画面上才正
+  const LIMBS = [[0, 1.8, 0, 1.75, .43], [0, .7, 0, -.5, .4], [0, .6, -1.35, 1.1, .24], [0, .6, 1.35, 1.1, .24], [-.12, -.5, -.95, -2.3, .29], [.12, -.5, .95, -2.3, .29]];
+  const pit = (x, z) => {
+    const Z = (z - DIP.z) / 1.08, X = (x - DIP.x) / 1.08 + .41 * Z; if (Math.abs(X) > 2.6 || Math.abs(Z) > 3.2) return 0; let d = 9;
+    for (const [a, b, c, e, r] of LIMBS) { const u = c - a, v = e - b, t = clamp(((X - a) * u + (Z - b) * v) / (u * u + v * v)), q = Math.hypot(X - a - u * t, Z - b - v * t) - r, h = clamp(.5 + .5 * (d - q) / .14); d = lerp(d, q, h) - .14 * h * (1 - h); }
+    return -.27 * (1 - smoother((d + .2) / .3)) + .06 * Math.exp(-(((d - .24) / .13) ** 2));
+  };
+  const height = (x, z, d) => SLOPE.bare(x, z, d) + pit(x, z); height.base = (x, z) => (SLOPE.bare.base || SLOPE.bare)(x, z) + pit(x, z);
   const DAY = 3, day = u => clamp(u < DAY ? u / DAY : (u - DAY) / 3.1), LAST = RUNS.length - 1;
   const LOOKS = [['morning', .5], ['day', 0], ['gold', .62]].map(([n, k]) => { const a = snowLook('day'), b = snowLook(n); return Object.fromEntries(Object.keys(a).map(c => [c, fMix(a[c], Array.isArray(b[c]) ? '#' + b[c].map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : b[c], k)])); }), path = {az: [-34, 116], el: [20, 34, 18]}, casters = SLOPE.casters;
   // 旧的淡：不是变透明（透出暖的雪会发绿），是颜色往雪的浅影里退
