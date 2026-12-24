@@ -11,8 +11,8 @@
   const ease = (s, a, b) => { const q = clamp((s - a) / (b - a)); return q * q * (6 - 8 * q + 3 * q * q); };      // 进门后抬高：接着往前的势头，一路慢下来，不另起一次
   const xAt = z => DX * seg(z, -60, 900), Z1 = DZ - 55;
   const zOf = (() => {
-    const N = 840, run = [0], way = [0], v = s => seg(s, 0, .6) * (1 - seg(s, 1.45, LEN + .1)); for (let i = 0; i < N; i++) { run.push(run[i] + v((i + .5) / N * LEN)); const a = lerp(-176, Z1, i / N), b = lerp(-176, Z1, (i + 1) / N); way.push(way[i] + Math.hypot(b - a, xAt(b) - xAt(a))); }
-    const tab = run.map((q, i) => { const want = q / run[N] * way[N]; let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; way[m] <= want ? a = m : b = m; } return lerp(-176, Z1, (a + (want - way[a]) / (way[b] - way[a])) / N); });
+    const N = 840, run = [0], way = [0], v = s => seg(s, 0, .6) * (1 - seg(s, 1.45, LEN + .1)); for (let i = 0; i < N; i++) { run.push(run[i] + v((i + .5) / N * LEN)); const a = lerp(-128, Z1, i / N), b = lerp(-128, Z1, (i + 1) / N); way.push(way[i] + Math.hypot(b - a, xAt(b) - xAt(a))); }
+    const tab = run.map((q, i) => { const want = q / run[N] * way[N]; let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; way[m] <= want ? a = m : b = m; } return lerp(-128, Z1, (a + (want - way[a]) / (way[b] - way[a])) / N); });
     return s => { const q = clamp(s / LEN) * N, i = Math.min(N - 1, Math.floor(q)); return lerp(tab[i], tab[i + 1], q - i); };
   })();
   const when = z => { let a = 0, b = LEN; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; zOf(m) < z ? a = m : b = m; } return a; };
@@ -91,7 +91,7 @@
   let ready = false;
   function prepare() {                              // 近看的图也先烤好，走到跟前不顿
     ready = true; const o = g, c = document.createElement('canvas'), k = [CAM.x, CAM.y, CAM.z]; c.width = c.height = 8; g = c.getContext('2d');
-    for (const z of [-176, 300, 1150]) { CAM.x = DX; CAM.y = 170; CAM.z = z; beyond(0); } g = o; [CAM.x, CAM.y, CAM.z] = k;
+    for (const z of [-128, 300, 1150]) { CAM.x = DX; CAM.y = 170; CAM.z = z; beyond(0); } g = o; [CAM.x, CAM.y, CAM.z] = k;
   }
   function beyond(t, o = {}) {
     if (!ready) prepare();
