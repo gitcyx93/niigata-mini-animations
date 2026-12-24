@@ -1,6 +1,6 @@
 // 第 3 镜 → 第 4 镜：热气漫上来，停下来就是雪坡
-// 0 到 0.4 秒：她呼出的那口气和水面上已有的几缕，长成一条条往右上斜着卷的长缕，头圆尾散，根连着水面，只有朝左下的边透着暖光；缕和缕之间的黑水慢慢合拢
-// 0.4 到 0.65：五层叠成厚厚一片，从左下漫到右上；
+// 0 到 0.12 秒：贴着水面的薄雾沿水面横着变厚；0.12 到 0.45：三层雾墙一层接一层往右上推，每层是连着的一整片，只有上沿看得见云头，最后合上右上角的木桶
+// 0.32 到 0.45：雾墙交给五层圆朵的热气，厚成一片；
 // 0.5 起热气从左下开始沉下去，起伏停住的地方就是雪面，树、轨迹、人从里面露出来；夜的蓝灰同时亮成早上的淡青白
 // 做法：每个地方有一个「轮到它的先后」p，左下是 0，右上是 1。漫的前沿、散的前沿是同一个 p 上一前一后的两条线，所以永远有方向，不会整屏一起变白。
 // 热气在 12 像素一格的粗网格上算，上色时每个像素去旁边随机一点的地方取，边就散成颗粒，和第 3 镜的热气是同一种
@@ -33,43 +33,50 @@
   }
   const NIGHT = [mx(C(PAL.cloth), C(PAL.eve), .3), mx(mx(C(PAL.sh1), C(PAL.steel), .5), C(PAL.skin), .1)], DAWN = [mx(C(PAL.sh2), C(PAL.dusk), .2), mx(C(PAL.sh1), C(PAL.half), .3)], WARM = mx(C(PAL.amber), C(PAL.skin), .7);
   const front = s => -.19 + 1.95 * Math.pow(s / .68, 1.12), clear = s => { const x = clamp((s - .41) / (LEN - .41)); return -.3 + 1.95 * x * (.6 + .4 * x); };       // 漫到哪、散到哪。一头一尾正好都在画外
-  // 一条条长缕：[第几层, 几秒起, 长多久, 粗, 根 x, 根 y, 长, 往哪走（度，0 是右，90 是上）, 扭多少, 头往哪边卷]
-  // 远的从水面已有的薄雾和她左边那口气里长出来；近的粗，有一整缕从脸前面过去
-  const PLUMES = [[0, 0, .4, 92, 520, 1130, 860, 34, 15, 1], [0, .02, .42, 100, 60, 1230, 900, 38, 16, 1],
-    [1, 0, .37, 104, -60, 700, 760, 52, -16, 1], [1, .04, .4, 130, 250, 1450, 1050, 40, 15, 1], [1, .08, .38, 110, 700, 1430, 800, 46, -14, 1],
-    [2, .07, .37, 160, -120, 1560, 1150, 42, 15, 1], [2, .1, .36, 170, 400, 1830, 1150, 44, -14, 1],
-    [3, .13, .33, 230, -120, 2060, 1350, 46, 14, 1], [3, .12, .3, 270, -260, 900, 1350, 25, 10, 1], [3, .16, .32, 230, 560, 2100, 1250, 50, -13, 1],
-    [4, .2, .3, 320, -330, 1900, 1650, 42, 13, 1], [4, .2, .3, 330, 250, 2240, 1900, 52, -12, 1], [4, .2, .26, 340, -380, 1010, 1900, 29, 10, 1]].map(([z, at, dur, R, x, y, len, dir, bend, roll], i) => ({z, at, dur, R, x, y, len, dir: dir / 360 * TAU, bend: bend / 360 * TAU, roll, seed: i * 2.4}));
-  const PW5 = LAYERS.map(() => new Float32Array(N)), PS5 = LAYERS.map(() => new Float32Array(N)), PT5 = LAYERS.map(() => new Float32Array(N));       // 每层：离边多深、朝左下多少、离根多远
-  function grow(s) {
-    for (const w of PW5) w.fill(-1);
-    for (const {z, at, dur, R, x: x0, y: y0, len, dir, bend, roll, seed} of PLUMES) {
-      const u = (s - at) / dur; if (u <= 0) continue; const x = Math.min(1, u), fat = (.5 + .5 * ss(0, 1, x)) * (1 + .9 * Math.max(0, u - 1)), far = len * (.16 + .84 * (1 - Math.pow(1 - x, 1.6))), thin = ss(0, .3, x), W5 = PW5[z], S5 = PS5[z], T5 = PT5[z];
-      const put = (X, Y, r, q) => {
-        const i0 = Math.max(0, Math.ceil((X - r) / MS)), i1 = Math.min(GW - 1, Math.floor((X + r) / MS)), j0 = Math.max(0, Math.ceil((Y - r) / MS)), j1 = Math.min(GH - 1, Math.floor((Y + r) / MS)), h = 1 / r;
-        for (let j = j0; j <= j1; j++) { const v = (j * MS - Y) * h; for (let k = i0; k <= i1; k++) { const e = (k * MS - X) * h, l = e * e + v * v; if (l >= 1) continue; const w = 1 - Math.sqrt(l), o = j * GW + k; if (w > W5[o]) { W5[o] = w; S5[o] = (v - e) * .707; T5[o] = q * thin; } } }
-      };
-      // 身子：从根一路走到头，走的时候左右扭；根在水面上摊开
-      const n = z > 2 ? 52 : 26, st = far / n; let X = x0, Y = y0, a = dir; for (let i = 0; i <= n; i++) { const q = i / n; a = dir + bend * Math.sin(q * far / len * 5.6 + seed - s * 3); put(X, Y, R * fat * (.34 + .5 * Math.pow(q, .8) + .5 * ss(.25, 0, q)), q); X += Math.cos(a) * st; Y -= Math.sin(a) * st; }
-      // 头：微微往回卷，越卷越小
-      for (let i = 0; i < 7; i++) { a += roll * (.12 + i * .045); const e = R * fat * .3; X += Math.cos(a) * e; Y -= Math.sin(a) * e; put(X, Y, R * fat * (.86 - i * .075), 1); }
-    }
+  // 雾墙，从远到近三层：[什么时候推到哪, 小起伏多高, 多宽, 边上半透明那一圈宽, 自己的明暗, 云头：沿着上沿的位置、探出多少、半径]。远的小而清楚、先到；近的大而软、慢
+  const WALLS = [{k: [[.05, -.25], [.12, .1], [.2, .43], [.28, .58], [.36, .74], [.45, 1.25]], amp: 150, wide: 270, rim: 60, lit: .3, seed: 3.7, tops: [[60, 0, 130], [270, 30, 210], [455, 120, 70], [690, -20, 120], [900, 70, 270], [1150, 10, 65], [1235, -10, 95], [1500, 90, 300], [1745, 60, 80], [1890, 10, 190]]}, {k: [[.09, -.3], [.15, .02], [.21, .4], [.27, .7], [.35, .87], [.45, 1.35]], amp: 240, wide: 400, rim: 95, lit: .5, seed: 41.3, tops: [[150, 50, 350], [480, 170, 115], [610, 20, 160], [930, 120, 330], [1200, -10, 95], [1390, 30, 200], [1700, 80, 400]]}, {k: [[.14, -.4], [.22, .02], [.3, .5], [.36, .7], [.42, 1.0], [.47, 1.35]], amp: 340, wide: 600, rim: 170, lit: .76, seed: 88.9, tops: [[70, -20, 280], [430, 130, 500], [840, 60, 150], [1020, 40, 250], [1450, 150, 580], [1900, 0, 260]]}];
+  // 按时刻表走，中间圆顺，不倒退
+  function at(k, s) { let i = 0; if (s <= k[0][0]) return k[0][1]; if (s >= k[k.length - 1][0]) return k[k.length - 1][1]; while (s > k[i + 1][0]) i++; const sl = j => j < 0 || j > k.length - 2 ? 0 : (k[j + 1][1] - k[j][1]) / (k[j + 1][0] - k[j][0]), m = j => { const a = sl(j - 1), b = sl(j); return a && b ? 2 * a * b / (a + b) : a || b; }, h = k[i + 1][0] - k[i][0], x = (s - k[i][0]) / h, y = x * x, z = y * x; return (2 * z - 3 * y + 1) * k[i][1] + (z - 2 * y + x) * h * m(i) + (3 * y - 2 * z) * k[i + 1][1] + (z - y) * h * m(i + 1); }
+  // 雾的边：离上沿多深（像素，正的在雾里）。圆顶、窄缝的起伏大小三级，每一级自己又时强时弱，云头就有大有小、疏密不匀；取样跟着往前走、又慢一点，云头就往前翻
+  const lobes = [0, 0, 0];       // 顺手带出来的：小起伏、朝上多少、没加小起伏的深度
+  function wall(L, F, x, y, s) {
+    const go = (.74 * (1 - y / H) + .26 * x / W) * 2200, w = L.wide, S = L.seed, a0 = go - F * 2200 * .8, q0 = x * .848 + y * .53, tw = s * 2.2, wa = ns(q0 / w * .9 + S, a0 / w * .8 - tw), wb = ns(q0 / w * .9 - S, a0 / w * .8 + tw + 9), q = q0 + wa * w * .34, a = a0 + wb * w * .3;
+    let f = F * 2200 - go, up = 0; for (let i = 0; i < L.tops.length; i++) { const c = L.tops[i], r = c[2], dq = q0 + wa * r * .25 - c[0] - r * .3 * Math.sin(tw * 1.6 + i * 2.3), da = go + wb * r * .25 - F * 2200 - c[1] + r * .52 - r * .16 * Math.cos(tw * 1.6 + i * 2.3), e = r - Math.sqrt(dq * dq + da * da), k = r * .62, h = Math.max(k - Math.abs(f - e), 0) / k; if (e > f) up = (da * .95 - dq * .3) / r; f = Math.max(f, e) + h * h * k * .25; }
+    const m2 = ss(-.35, .5, ns(q / (w * 1.4) + S * 3, a / (w * 2))), m3 = ss(-.1, .6, ns(q / (w * .9) + S * 4, a / w + 5)), b = .8 * m2 * Math.abs(ns(q / (w * .5) + S, a / (w * .62) + 3)) + .3 * m3 * Math.abs(ns(q / (w * .19), a / (w * .24) + S)); lobes[0] = b; lobes[1] = up; lobes[2] = f; return f + (b - .3) * L.amp;
+  }
+  const WA = new Float32Array(N), WC = new Float32Array(N * 3);       // 雾墙叠好以后：盖住多少、什么颜色
+  function walls(s) {
+    const F = WALLS.map(L => at(L.k, s)), ember = (1 - ss(.18, .3, s)) * .6, mist = .62 * ss(0, .15, s), left = [0, 0, 0];
+    for (let j = 0; j < GH; j += 2) { left.fill(-1e4); for (let i = 0; i < GW; i += 2) {      // 雾很软，隔一格算一格，中间的补
+      const n = j * GW + i, x = i * MS, y = j * MS; let a = 0, r = 0, q = 0, b = 0;
+      const add = (d, k, wm) => { const f = (1 - a) * d; for (let e = 0; e < 3; e++) { let m = NIGHT[0][e] + (NIGHT[1][e] - NIGHT[0][e]) * k; m += (WARM[e] - m) * wm; if (e === 0) r += m * f; else if (e === 1) q += m * f; else b += m * f; } a += f; };
+      for (let z = 2; z >= 0; z--) {
+        if (F[z] < -.24) continue; const L = WALLS[z], f = wall(L, F[z], x, y, s), v = lobes[0], up = lobes[1], side = left[z] < -9e3 ? 0 : (lobes[2] - left[z]) / MS / 2; left[z] = lobes[2]; if (f <= 0 || a > .995) continue;
+        const d = .42 * ss(0, L.rim * .7, f) + .58 * ss(L.rim * .35, L.rim * 1.7, f), deep = ss(0, L.wide * 1.5, f), k = clamp(L.lit + .5 * (v - .3) + (.34 - .06 * z) * up * (1 - .5 * deep) + .06 - .14 * deep);
+        add(d, k, ember * ss(-.15, .45, side) * ss(0, L.rim * .4, f) * (1 - ss(L.rim * .5, L.rim * 1.3, f)));
+      }
+      // 贴着水面的薄雾：横的，从左边先厚
+      if (mist > 0 && a < .99) { const o = ss(700, 1000, y) * ss(30, 190, x - (y - 700) * .05), u = ns(x / 520 - s * .8, y / 74) * .6 + ns(x / 210 - s * 1.4, y / 30 + 4) * .4, d = mist * o * ss(-.35, .55, u + .5 * ss(.02, .2, s - .05 * x / W) - .25); if (d > .004) add(d, .35 + .25 * u, 0); }
+      WA[n] = a; WC[n * 3] = r; WC[n * 3 + 1] = q; WC[n * 3 + 2] = b;
+    } }
+    const mid = (n, o) => { WA[n] = (WA[n - o] + WA[n + o]) / 2; for (let e = 0; e < 3; e++) WC[n * 3 + e] = (WC[(n - o) * 3 + e] + WC[(n + o) * 3 + e]) / 2; };
+    for (let j = 0; j < GH; j += 2) for (let i = 1; i < GW; i += 2) mid(j * GW + i, 1);
+    for (let j = 1; j < GH; j += 2) for (let i = 0; i < GW; i++) mid(j * GW + i, GW);
   }
   function steam(s) {
-    const wisps = s < .62, late = .6 * (1 - ss(.27, .47, s)), bite = lerp(.07, .24, ss(.3, .47, s)); if (wisps) grow(s);
-    const young = 1 - ss(.12, .32, s), thick = [1 - .5 * young, 1 - .4 * young, 1 - .2 * young, 1, 1], soft = [.4, .32, .16, 0, 0].map(v => v * young);       // 刚长出来的薄、边软，远的更薄
-    // late：整片的热气晚一步才到，只来合拢长缕之间的缝
-    const F = front(s) - late, Q = clear(s), go = s - .5 * s * s / LEN, day = ss(.3, .82, s), calm = ss(.45, .98, s);      // go：往上涌的路程，越走越慢，到头正好停住
+    const early = s < .56, give = ss(.32, .45, s); if (early) walls(s);       // give：雾墙交给圆朵的热气，交了多少
+    const F = front(s), Q = clear(s), go = s - .5 * s * s / LEN, day = ss(.3, .82, s), calm = ss(.45, .98, s);      // go：往上涌的路程，越走越慢，到头正好停住
     for (let j = 0, n = 0; j < GH; j++) for (let i = 0; i < GW; i++, n++) {
       const p = P[n], x = i * MS, y = j * MS; let r = 0, q = 0, b = 0, a = 0;
-      if (wisps || F - p > -.45) for (let z = 4; z >= 0 && a < .996; z--) {      // 从近往远叠，盖满了后面的就不用算
-        const L = LAYERS[z], room = F - p - L.late, pw = wisps ? PW5[z][n] : -1; if (room < -.3 && pw < 0) continue;
-        const v = puffs((x - L.side * go) * L.size + L.seed, (y + L.up * go) * L.size * 1.25 + L.seed), w = room + bite * (v - .7); let d = ss(0, .1, w) * (.4 + .6 * ss(.02, .3, w)), lit = ss(.24, 0, w) * .25, dark = 0;
-        if (pw >= 0) { const q = PT5[z][n], al = (x - y) * .7, ac = (x + y) * .7, st = ns(al / 460 - go * 1.6 + L.seed, ac / 105 + .5 * ns(al / 300, ac / 300)) + .45 * ns(al / 260 - go * 2.4, ac / 48 + L.seed), e = pw + st * lerp(.5, .26, q) + .07 * (v - .6), dp = ss(-.04, lerp(.72, .34, q) + soft[z], e) * ss(0, lerp(.7, .3, z / 4), q) * thick[z]; /* st：顺着走向拉长的丝，把边啃开 */ if (dp > d) { d = dp; lit = ss(.12, .6, PS5[z][n]) * ss(.62, .2, pw) * .9; dark = (.55 * (e - .45) - .3 * PS5[z][n]) * (1 - ss(.36, .47, s)); } } if (d <= 0) continue;
-        const f = (1 - a) * d, k = clamp(.75 * (v - .15) + .3 * L.shade + dark), warm = (1 - day) * lit * .8; let c0 = 0;
+      if (give > 0 && F - p > -.45) for (let z = 4; z >= 0 && a < .996; z--) {      // 从近往远叠，盖满了后面的就不用算
+        const L = LAYERS[z], room = F - p - L.late; if (room < -.3) continue;
+        const v = puffs((x - L.side * go) * L.size + L.seed, (y + L.up * go) * L.size * 1.25 + L.seed), w = room + .24 * (v - .7), d = ss(0, .1, w) * (.4 + .6 * ss(.02, .3, w)), lit = ss(.24, 0, w) * .25;
+        if (d <= 0) continue;
+        const f = (1 - a) * d, k = clamp(.75 * (v - .15) + .3 * L.shade), warm = (1 - day) * lit * .8; let c0 = 0;
         for (let e = 0; e < 3; e++) { const nt = NIGHT[0][e] + (NIGHT[1][e] - NIGHT[0][e]) * k, dn = DAWN[0][e] + (DAWN[1][e] - DAWN[0][e]) * k; let m = nt + (dn - nt) * day; m += (SN[n * 3 + e] - m) * calm * (.55 + .45 * k); m += (WARM[e] - m) * warm; if (e === 0) r += m * f; else if (e === 1) q += m * f; else b += m * f; }
         a += f;
       }
+      if (early) { const w = WA[n], o = give * a, h = w + (1 - w) * o, u = a > 0 ? 1 / a : 0; if (h > 0) { const m = a > .01 ? give * Math.min(1, a) : 0, g0 = w > 0 ? 1 / w : 0, mix = (c, e) => { const near = w > 0 ? WC[n * 3 + e] * g0 : c * u; return (near + ((a > 0 ? c * u : near) - near) * (w > 0 ? m : 1)) * h; }; r = mix(r, 0); q = mix(q, 1); b = mix(b, 2); } a = h; }
       // 散：贴着雪面一片片薄下去，高的地方先露
       const pl = .74 * (1 - y / H) + .26 * x / W; let out = 0; if (Q - pl > -.25) { const v = ns(x / 300 + 3, (y + 260 * go) / 170 + 8) * .16 + ns(x / 120, (y + 260 * go) / 80) * .06; out = ss(0, .34, Q - pl + v); }
       const al = a * (1 - out) * 255; if (al < 2) { CU[n * 4] = CU[n * 4 + 1] = CU[n * 4 + 2] = CU[n * 4 + 3] = 0; continue; }
