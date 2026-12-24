@@ -249,20 +249,25 @@
     // 镜头是从古町那间屋走过来的，进门以后慢慢停下
     cam: u => { const c = SCN[1].path(CUT[2] + u); return DOOR.to([c.x, c.y, c.z]); },
     draw: (u, d, t) => { g.translate(0, SCN[1].path(t).hz - H / 2); world(u, t, {snow: true, people: 1}); },
-    world,
+    world, sky: () => skyD(),
   });
+  const skyD = () => g.drawImage(skyB().c, 0, 0, W, 1080, -60 - clamp(CAM.x * .16, -60, 60), 0, W + 120, 1080);
   // 几成透明地画一组东西
   let gc = null;
   function ghost(a, fn) { if (a >= 1) return fn(); gc = gc || Object.assign(document.createElement('canvas'), {width: W, height: H}); const m = g.getTransform(), keep = g; g = gc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(m); try { fn(); } finally { g = keep; } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.drawImage(gc, 0, 0); g.restore(); }
   // o：people 画不画人（0–1），snow 下不下雪；only: 'snow' 只补雪（古町那一镜隔着门看这边时用）
+  const FAR = 4200;
   function world(u, t, o) {
       const h = hourAt(t), y0 = SY(436, ZE), y1 = SY(FL, ZO) + 3;
       g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip();                          // 屋外只在檐口和地板之间露出来，别处不必画
       if (o.only === 'snow') { snowing(t, h, {n: 34, far: true}); g.restore(); return; }
-      g.drawImage(skyB().c, 0, 0, W, 1080, -60 - clamp(CAM.x * .16, -60, 60), 0, W + 120, 1080);
-      plane(1500, () => put(slopeB()));
-      fR(0, 1070, W, H - 1070, vg(1125, 1270, '#e6eef8', '#fbfcfe'));
+      skyD();
+      // 坡在很远的地方，镜头走出庭园也碰不到它；从缘侧看，大小和位置跟放在 1500 时一样
+      plane(FAR, () => { const k = (FAR + 176) / 1676; g.translate(0, -170); g.scale(k, k); g.translate(0, 170); put(slopeB()); });
+      if (LNK[2]) LNK[2].beyond(t, o.beyond);                                              // 墙、街和对面的酒藏
+      const gy = Math.max(1070, LNK[2] ? SY(0, 1200) : 0); if (gy < H + 60) fR(0, gy, W, H + 60 - gy, vg(Math.max(1125, SY(0, 1112)), Math.max(1270, SY(0, 760)), '#e6eef8', '#fbfcfe'));      // 雪地到墙脚为止
       plane(1120, () => put(MOUND));
+      if (LNK[2]) LNK[2].prints();
       gEll(PX + 60, PZ - 6, 230, 40, 'rgba(120,154,200,.4)');                              // 松影
       pond();
       const side = EDGE.map(e => [e[1], () => stand(e[0], 0, e[1], () => { fE(6, 2, e[2] * .6, 4, 'rgba(96,130,176,.45)'); stone(e[2], e[3], e[0]); })]);
