@@ -2,8 +2,8 @@
 // 镜头先看高处的木桶，再往右、往下、往前，落到柜台上的一只杯子。只走一次，不回头
 (() => {
   // ---- 时刻（进入这一镜后的秒数）----
-  const MOVE = [1.75, 3.15];                        // 镜头从桶前落到柜台
-  const POUR = [3.1, 4.2], DROP = 4.21;            // 酒从瓶口出来、断掉；最后一滴离开瓶口
+  const MOVE = [1.7, 3.3];                         // 镜头从桶前落到柜台
+  const POUR = [3.25, 4.25], DROP = 4.26;           // 酒从瓶口出来、断掉；最后一滴离开瓶口
   const SIP = [4.96, 5.88];                         // 客人低头去抿：开始低头、嘴碰到杯沿
   // ---- 位置（厘米）----
   const ZC = 157, CX = 398, TOP = 92;              // 杯子的深度、横向位置、柜台面的高度
@@ -16,8 +16,11 @@
     let c = baked[key]; if (!c) { c = baked[key] = document.createElement('canvas'); c.width = Math.ceil(w * sc); c.height = Math.ceil(h * sc); const o = g; g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x, -y); fn(); g = o; }
     g.drawImage(c, x, y, w, h);
   }
-  const move = u => smoother(ramp(u, ...MOVE));
-  const cam = u => { const k = move(u); return [lerp(0, 403, k), lerp(280, 141, k), lerp(-55, 70, k)]; };
+  // 横移起步占三成半、收住占六成，中间匀速；推近晚三成才开始，柱子经过时离镜头还远，扫得不猛
+  const move = (() => { const N = 400, c = [0]; for (let i = 0; i < N; i++) { const s = (i + .5) / N, q = Math.min(1, s / .35, (1 - s) / .6); c.push(c[i] + q * q * (3 - 2 * q)); }
+    return u => { const s = ramp(u, ...MOVE) * N, i = Math.min(N - 1, Math.floor(s)); return lerp(c[i], c[i + 1], s - i) / c[N]; }; })();
+  const push = u => smoother((ramp(u, ...MOVE) - .3) / .7);
+  const cam = u => { const k = move(u); return [lerp(0, 403, k), lerp(280, 141, k), lerp(-55, 70, push(u))]; };
   const tilt = u => lerp(60, -250, move(u));       // 移轴：开头微微仰，落下来以后微微俯，看得见杯口里面
 
   const rg = (x0, x1, st) => { const q = g.createLinearGradient(x0, 0, x1, 0); st.forEach(([p, c]) => q.addColorStop(p, c)); return q; };
@@ -200,7 +203,7 @@
   // ---- 酒：流、杯里的水面、满了以后微微鼓起。全部由时间直接算出 ----
   const CUP = {R: 7.7, r: 5.5, h: 7.6, wall: .5, floor: .8}, G = 981;
   const flow = u => smoother(ramp(u, POUR[0], POUR[0] + .3)) * (1 - smoother(ramp(u, POUR[1] - .32, POUR[1])));      // 瓶口此刻出多少（0–1）
-  const mouth = u => { const o = smoother(ramp(u, 2.72, 3.2)) * (1 - smoother(ramp(u, POUR[1] - .1, POUR[1] + .34))); const a = lerp(-.34, -1.80, o), P = [CX + 4.6 + 19 * .974 + 9 * (1 - o), TOP + 22 + 19 * .227 - 7.5 * (1 - o)]; return {x: P[0] + 19 * Math.sin(a), y: P[1] + 19 * Math.cos(a) + 1.5 * (1 - o), a, P: [P[0], P[1] + 1.5 * (1 - o)]}; };   // 瓶口的位置，瓶子的倾角
+  const mouth = u => { const o = smoother(ramp(u, 2.87, 3.35)) * (1 - smoother(ramp(u, POUR[1] - .1, POUR[1] + .34))); const a = lerp(-.34, -1.80, o), P = [CX + 4.6 + 19 * .974 + 9 * (1 - o), TOP + 22 + 19 * .227 - 7.5 * (1 - o)]; return {x: P[0] + 19 * Math.sin(a), y: P[1] + 19 * Math.cos(a) + 1.5 * (1 - o), a, P: [P[0], P[1] + 1.5 * (1 - o)]}; };   // 瓶口的位置，瓶子的倾角
   const V0 = [-22, -14], FALL = .155;                // 出口速度（厘米/秒）；从瓶口落到杯里大约多久
   const inner = h => lerp(CUP.r, CUP.R, h / CUP.h) - CUP.wall;
   const N = 240, LV = (() => { const v = [0], q = [0]; for (let i = 1; i <= N; i++) { const r = inner(CUP.floor + (CUP.h - CUP.floor) * i / N); v.push(v[i - 1] + r * r); q.push(q[i - 1] + flow(lerp(POUR[0], POUR[1], i / N))); } return {v, q}; })();   // 杯子越往上越宽，所以同样的流量，水面越升越慢
