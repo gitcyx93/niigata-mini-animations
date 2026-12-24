@@ -8,12 +8,14 @@
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
   // 离门面多远：从 70（第 5 镜的机位）退到 1816（第 6 镜的机位）。按倍数退：门面在画面里缩小的快慢，就是看的人觉得的快慢。
   // 缩小的快慢从 0 升起来，匀一小段，再一直慢下来，到头正好是 0
-  const back = (() => { const n = 560, v = s => smoother(s / .9) * Math.pow(1 - clamp((s - 1.1) / (LEN - 1.5)), 2.6), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return 70 * Math.pow(1816 / 70, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
+  const back = (() => { const n = 560, v = s => smoother(s / .7) * Math.pow(1 - clamp((s - 1.1) / (LEN - 1.5)), 2.6), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return 70 * Math.pow(1816 / 70, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
   // 车开了多远：慢慢起步，匀着开，慢慢停。速度积分成一张表
-  const RUN = (() => { const n = 560, v = s => mv(s, GO, GO + 1.4) * (1 - mv(s, STOP - 1.5, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
+  const RUN = (() => { const n = 560, v = s => mv(s, GO, GO + 1.4) * (1 - mv(s, STOP - 1.8, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
+  // 镜头自己横着走的快慢：也只有一次起、一次落，比车晚动、晚停
+  const PAN = (() => { const n = 560, v = s => mv(s, 1.05, 2.45) * (1 - mv(s, 2.6, LEN)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
   const NOSE0 = D - 118, busX = s => lerp(NOSE0, S0().BUS.X, RUN(s));
   const eye = s => ({
-    x: busX(s) + lerp(D - NOSE0, -120, mv(s, 1.3, 3)) + (120 - S0().BUS.X) * mv(s, 3, STOP + .5),      // 车先动，镜头再跟，整辆车都在画面里；车刹住的时候镜头慢慢赶上来
+    x: D * (1 - PAN(s)),      // 车先动，镜头再跟，整辆车都在画面里；车刹住的时候镜头慢慢赶上来
     y: 226 + 134 * mv(s, .9, 4.5),
     z: F - back(s)});
 

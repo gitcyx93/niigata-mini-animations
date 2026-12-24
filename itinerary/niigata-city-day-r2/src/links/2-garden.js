@@ -7,12 +7,18 @@
   const DW = 128, DH = 226, ZH = ZF - 84;                                  // 门的半宽、高；门口小披檐伸出来的边
   const seg = (s, a, b) => smoother((s - a) / (b - a));
   // ---- 走法 ----
-  // 往前：一次起步、一次停下，中间匀着走；左右只看走到了哪里，跟着往前的快慢走，不自己甩
-  const go = (() => { const N = 840, v = s => seg(s, 0, 1.3) * (1 - seg(s, 2.1, LEN)), c = [0]; for (let i = 0; i < N; i++) c.push(c[i] + v((i + .5) / N * LEN)); return s => { const q = clamp(s / LEN) * N, i = Math.min(N - 1, Math.floor(q)); return lerp(c[i], c[i + 1], q - i) / c[N]; }; })();
-  const zOf = s => lerp(-176, DZ - 55, go(s)), when = z => { let a = 0, b = LEN; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; zOf(m) < z ? a = m : b = m; } return a; };
+  // 平面上的路先排好，再按走了多少路来定快慢：斜着绕过大松时也不会忽然变快。起步利落，早早开始收，一直柔到停
+  const ease = (s, a, b) => { const q = clamp((s - a) / (b - a)); return q * q * (6 - 8 * q + 3 * q * q); };      // 进门后抬高：接着往前的势头，一路慢下来，不另起一次
+  const xAt = z => DX * seg(z, -60, 900), Z1 = DZ - 55;
+  const zOf = (() => {
+    const N = 840, run = [0], way = [0], v = s => seg(s, 0, .95) * (1 - seg(s, 1.5, LEN + .1)); for (let i = 0; i < N; i++) { run.push(run[i] + v((i + .5) / N * LEN)); const a = lerp(-176, Z1, i / N), b = lerp(-176, Z1, (i + 1) / N); way.push(way[i] + Math.hypot(b - a, xAt(b) - xAt(a))); }
+    const tab = run.map((q, i) => { const want = q / run[N] * way[N]; let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; way[m] <= want ? a = m : b = m; } return lerp(-176, Z1, (a + (want - way[a]) / (way[b] - way[a])) / N); });
+    return s => { const q = clamp(s / LEN) * N, i = Math.min(N - 1, Math.floor(q)); return lerp(tab[i], tab[i + 1], q - i); };
+  })();
+  const when = z => { let a = 0, b = LEN; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; zOf(m) < z ? a = m : b = m; } return a; };
   const tWall = when(ZW), tDoor = when(ZF);
   // 高低：平着走过庭园（微微抬 8 厘米，让开墙头的雪），到门口低一次头，进门以后慢慢抬起来看高桶
-  const cam = s => { const z = zOf(s); return [DX * seg(z, -60, 900), 170 + 8 * seg(z, 100, 1000) - 38 * seg(s, tWall - .35, tDoor + .02) + 140 * seg(s, tDoor - .02, LEN), z]; };
+  const cam = s => { const z = zOf(s); return [xAt(z), 170 + 8 * seg(z, 100, 1000) - 38 * seg(s, tWall - .35, tDoor + .02) + 140 * ease(s, tDoor - .1, LEN), z]; };
   const drop = s => 60 * seg(s, tDoor - .3, LEN);                          // 第 3 镜开头整幅画往下移 60，路上慢慢移过去
   const at = (dx, dz, fn) => { const k = [CAM.x, CAM.z]; CAM.x -= dx; CAM.z -= dz; try { fn(); } finally { [CAM.x, CAM.z] = k; } };
 

@@ -5,7 +5,7 @@
   const G = -424, ZW = 130, SHOP = 325;                         // 街的地面、门面所在的深度（都和第 4 镜那间店一样）；那间店画到哪里为止
   const X5 = 500, XW = 670, LIFT = 60, ZI = 328;                // 居酒屋从哪里开始；窗的正中；屋里的地比街高多少；这面墙在第 5 镜坐标里的深度
   const WIN = {w: 90, y0: 104, y1: 290};                        // 窗：半宽，下沿、上沿离街面多高
-  const LEN = 3, WALK = 2.6, IN = 1.1, TRIM = .45;         // TRIM：车票一收镜头就动，第 4 镜尾巴上不动的那段剪掉；一共多久；横着走到什么时候；从什么时候开始往窗里去
+  const LEN = 3, WALK = 2.8, IN = 1, TRIM = .45;         // TRIM：车票一收镜头就动，第 4 镜尾巴上不动的那段剪掉；一共多久；横着走到什么时候；从什么时候开始往窗里去
   const RGB = (a, b, k) => `rgb(${[0, 1, 2].map(i => Math.round(lerp(a[i], b[i], k))).join(',')})`;
   const lin = (x0, y0, x1, y1, ...s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach((c, i) => q.addColorStop(i / (s.length - 1), c)); return q; };
   const box = (x, y, w, h, r, c) => { roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
@@ -117,7 +117,7 @@
 
   // ---- 镜头：往右走，走得匀；快到窗前慢下来，同时往窗里去，地平线抬到第 5 镜的高度 ----
   // 起步 A 秒、停下 B 秒，中间匀速
-  const A = .8, B2 = 1.3, soft = (x, w) => { const p = clamp(x / w); return w * (p * p * p - p * p * p * p / 2) + Math.max(0, x - w); };      // 速度按 smoothstep 从 0 升到 1 之后走过的路
+  const A = .6, B2 = 1.75, soft = (x, w) => { const p = clamp(x / w); return w * (p * p * p - p * p * p * p / 2) + Math.max(0, x - w); };      // 速度按 smoothstep 从 0 升到 1 之后走过的路
   const along = s => (soft(s, A) - soft(s - (WALK - B2), B2)) / (WALK - B2 / 2 - A / 2);
   const inP = s => clamp((s - IN) / (LEN - IN)), lensP = s => smoother((s - IN - .1) / (LEN - IN - .1));
   function cam(s) {
