@@ -141,7 +141,7 @@
 
   // ---- 人：蹲在石台边，右手伸出去，指尖点水 ----
   const CROUCH = pose('kneelGrill', {
-    hip: [0, .37, -.12], hipR: [0, 44, 0], chest: [-6, 32, 6], head: [10, -40, 0], hand: {L: [-.2, .5, .28], R: [.12, .1, .7]}, elbow: {L: [-1, -.1, -.1], R: [.8, .1, -.5]},
+    hip: [0, .37, -.12], hipR: [0, 44, 0], chest: [-6, 32, 6], head: [55, -50, 22], hand: {L: [-.2, .5, .28], R: [.12, .1, .7]}, elbow: {L: [-1, -.1, -.1], R: [.8, .1, -.5]},
     foot: {L: [-.2, .12, .24], R: [.14, .15, -.12]}, footR: {L: [-8, 0, 0], R: [8, -46, 0]}, knee: {L: [-.35, 1, .8], R: [.25, .12, 1]}, curl: {L: .35, R: .12}, mood: 'smile'});
   const AT = [-.8, LY, 2.72], FACE = 1.62;
   // 这一镜里的主角：雪衣收成大块的鼓包；共用人物的手太粗，藏起来，手在下面自己画。画完全部还回去
@@ -155,7 +155,7 @@
   const HD = v3.norm([.5, -.86, .02]), TD = v3.norm([.86, .5, .1]), HS = 1.12, TIP = [.186, .017];
   const tipAt = u => { const k = smoother(ramp(u, .35, T0)), d = Math.max(0, u - T0); return [TOUCH[0] - .1 * (1 - k) + .006 * Math.sin(d * 3), -.004 + .2 * (1 - k), TOUCH[2] + .02 * (1 - k)]; };      // 指尖没入水面 4 毫米
   const palm = tip => v3.sub(v3.sub(tip, v3.mul(HD, TIP[0] * HS)), v3.mul(TD, TIP[1] * HS));
-  const man = tip => { const w = palm(tip), o = {who: 'hero', pose: CROUCH, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: [.2, -.9], mood: 'smile', folds: .35, swing: [-.35, 0, 0]}, J = solvePerson(o), back = q => v3.sub(q.elb, q.wri); o.fingers = {L: back(J.side.L), R: back(J.side.R)}; return o; };      // 共用的那两只手往回收进袖子里
+  const man = tip => { const w = palm(tip), o = {who: 'hero', pose: CROUCH, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: [.2, -.9], mood: 'smile', folds: .35, swing: {R: [-2.2, .7, -.4], L: [-.2, 0, .1]}, skinUp: .4}, J = solvePerson(o), back = q => v3.sub(q.elb, q.wri); o.fingers = {L: back(J.side.L), R: back(J.side.R)}; return o; };      // 共用的那两只手往回收进袖子里
   const FINGERS = [      // [a, b, 粗细]：拇指、小指、无名指、中指、食指，先画离镜头远的
     [[.018, .012, .015], [.05, .038, .0125], [.078, .05, .0105], [.1, .05, .0085]],
     [[.068, -.027, .0095], [.093, -.034, .0085], [.108, -.034, .0078], [.117, -.028, .007]],
