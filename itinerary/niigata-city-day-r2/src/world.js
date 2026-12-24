@@ -35,7 +35,7 @@ function softE(x, y, rx, ry, rgb, a, rot = 0) { g.save(); g.translate(x, y); g.r
 let SNOW_SUN = -1;
 const snowRamp = () => { const S = [[-.5, kv('#7391cd', '#26346c')], [-.08, kv('#8dabde', '#384a86')], [.2, kv('#b1c6ea', '#5163a0')], [.36, kv('#d6e0f3', '#7082b6')], [.52, kv('#f4f1ef', '#8797c6')], [.7, kv('#fdf9f1', '#a3b2d8')], [.95, kv('#fffdf6', '#c3cfe9')], [1.3, kv('#ffffff', '#cbd6ee')]];
   const lut = new Uint8Array(256 * 3); for (let i = 0; i < 256; i++) { const v = -.5 + 1.8 * i / 255; let j = 0; while (j < S.length - 2 && v > S[j + 1][0]) j++; const k = clamp((v - S[j][0]) / (S[j + 1][0] - S[j][0])); for (let c = 0; c < 3; c++) lut[i * 3 + c] = lerp(S[j][1][c], S[j + 1][1][c], k); } return lut; };
-// o：r 边缘圆过去的半径，tilt 面朝上仰几成，rough 起伏多高，wave 起伏多宽，fade 最下面多高化进地里（0 就是有底边），melt 不变透明、改成渐渐变成这个颜色（后面不是雪地时用），bounce 底下返上来的光 [白天, 夜里]
+// o：r 边缘圆过去的半径，tilt 面朝上仰几成，rough 起伏多高，wave 起伏多宽，fade 最下面多高化进地里（0 就是有底边），bounce 底下返上来的光 [白天, 夜里]
 function snowBody(top, bot, seed, o) {
   const {r, tilt = .45, rough = .5, wave = r * 5, fade = 0, bounce = ['#c9d8f2', '#5f72ab']} = o, n = top.length - 1, x0 = top[0][0], x1 = top[n][0], y0 = Math.min(...top.map(p => p[1])) - 1, y1 = Math.max(...bot.map(p => p[1])) + 1, w = x1 - x0, h = y1 - y0;
   const m = g.getTransform(), ss = Math.hypot(m.a, m.b) || 1, cell = Math.max(1 / ss, r / 9, Math.sqrt(w * h / 26000)), nx = Math.ceil(w / cell) + 1, ny = Math.ceil(h / cell) + 1;
@@ -53,9 +53,9 @@ function snowBody(top, bot, seed, o) {
     const gx = (z[i1 + j * nx] - z[i0 + j * nx]) / ((i1 - i0) * cell), gy = (z[i + j1 * nx] - z[i + j0 * nx]) / ((j1 - j0) * cell), a = -gx, b = -gy - tilt, l = 1 / Math.sqrt(a * a + b * b + 1); let v = (a * Lx + b * Ly + Lz) * l;
     if (fade) v -= .3 * clamp((y0 + j * cell - Tp[i]) / Math.max(1, Bt[i] - Tp[i])) ** 2;      // 雪堆越往脚下越朝着天光以外
     f[q] = v; const c = clamp((v + .5) / 1.8) * 255 | 0, k = lip[q] * .75, p = q * 4; for (let t = 0; t < 3; t++) d[p + t] = lerp(lut[c * 3 + t], bo[t], k);
-    const al = fade ? smoother((Bt[i] - y0 - j * cell) / fade) : 1; if (o.melt) for (let t = 0; t < 3; t++) d[p + t] = lerp(o.melt[t], d[p + t], al); d[p + 3] = o.melt ? 255 : 255 * al; }
+    d[p + 3] = fade ? 255 * smoother((Bt[i] - y0 - j * cell) / fade) : 255; }
   const sc = document.createElement('canvas'); sc.width = nx; sc.height = ny; sc.getContext('2d').putImageData(im, 0, 0);
-  g.save(); if (o.path) o.path(); else { g.beginPath(); g.moveTo(top[0][0], (top[0][1] + bot[0][1]) / 2); smooth(top); smooth(bot.slice().reverse()); g.closePath(); } g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(sc, x0 - cell / 2, y0 - cell / 2, nx * cell, ny * cell);
+  g.save(); g.beginPath(); g.moveTo(top[0][0], (top[0][1] + bot[0][1]) / 2); smooth(top); smooth(bot.slice().reverse()); g.closePath(); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(sc, x0 - cell / 2, y0 - cell / 2, nx * cell, ny * cell);
   // 颗粒：只在明暗交界和近处；背光里零星几点闪光
   if (ss > .7) { const N0 = Math.min(1400, w * h * ss * ss / 90); for (let i = 0; i < N0; i++) { const x = rnd(seed + 36, i) * w, y = rnd(seed + 37, i) * h, v = f[Math.min(nx - 1, x / cell | 0) + Math.min(ny - 1, y / cell | 0) * nx], t = Math.exp(-(((v - .36) / .14) ** 2)); if (rnd(seed + 38, i) > t) continue; const up = i % 5 < 2, s = (.45 + .6 * rnd(seed + 39, i)) / Math.min(ss, 1.6); g.globalAlpha = up ? .8 : .34; g.fillStyle = up ? kc('#ffffff', '#cfdaf2') : kc('#86a2d6', '#3a4b86'); g.fillRect(x0 + x, y0 + y, s * 1.5, s); } }
   g.restore();
@@ -65,15 +65,6 @@ const wdBuf = (w, h) => new ImageData(w, h);
 function wdBlur(a, nx, ny, k) {
   if (k < 1) return a; const pass = (n, m, sx, sy) => { const t = new Float32Array(n); for (let j = 0; j < m; j++) { const o = j * sy; for (let i = 0; i < n; i++) t[i] = a[o + i * sx]; let s = 0; for (let i = -k; i <= k; i++) s += t[Math.min(n - 1, Math.max(0, i))]; for (let i = 0; i < n; i++) { a[o + i * sx] = s / (2 * k + 1); s += t[Math.min(n - 1, i + k + 1)] - t[Math.max(0, i - k)]; } } };
   for (let q = 0; q < 2; q++) { pass(nx, ny, 1, nx); if (ny > 1) pass(ny, nx, nx, 1); } return a;
-}
-// 任意外形的雪：path 画外形，th 是雪有多厚，[x0, x1, y0, y1] 是范围。逐列找出上沿、下沿，再照上面的办法画
-let snowProbe = null;
-function snowSkin(path, th, x0, x1, y0, y1, seed) {
-  const c = snowProbe || (snowProbe = document.createElement('canvas').getContext('2d')), keep = g, n = Math.max(12, Math.min(64, Math.round((x1 - x0) / Math.max(2, th * .3)))), m = 48, top = [], bot = [];
-  g = c; try { path(); } finally { g = keep; }
-  for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); let a = null, b = null; for (let j = 0; j <= m; j++) { const y = lerp(y0, y1, j / m); if (c.isPointInPath(x, y)) { if (a === null) a = y; b = y; } } if (a !== null) { top.push([x, a]); bot.push([x, b + .01]); } }
-  if (top.length < 3) return; const q = bot.slice(2, -2).map(p => p[1]), flat = q.length > 2 && Math.max(...q) - Math.min(...q) < (y1 - y0) * .03;      // 平底的是坐在地上的一堆，底边化进地里
-  snowBody(top, bot, seed, {fade: flat ? (y1 - y0) * .5 : 0, melt: flat && kv('#eef3fb', '#5a6ba4'), r: Math.min(th * (flat ? 2 : .7), (y1 - y0) * .45), tilt: .4, rough: .6, wave: Math.max(th * 4, (x1 - x0) * .4), path});
 }
 // 直接画到画面上的，按放大倍数存一张；在烘焙里的就不再存
 function snowPut(key, box, fn) {
