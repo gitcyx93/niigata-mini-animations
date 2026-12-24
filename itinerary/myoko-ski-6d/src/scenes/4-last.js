@@ -108,7 +108,7 @@
   function backdrop(s) {
     g.drawImage(verticalSprite('s5sky', [[0, mixc(hex(PAL.skyHi), hex(PAL.dusk), .45)], [.45, mixc(hex(PAL.sky), hex(PAL.rose), .45)], [1, mixc(hex(PAL.gold), hex(PAL.paper), .35)]].map(([a, c]) => [a, [...c.match(/\d+/g).map(Number), 255]])), 0, 0, W, 900);
     glowAt(hex(PAL.gold), .95, s[0], s[1], 760, 760, 2.2); fC(s[0], s[1], 46, '#FFFDF4');
-    g.drawImage(bakeMountain('s5m', {sun: [-.35, .2, .9], colors: LOOK, w: 1560, h: 500, contrast: 1.2}), -290, 235);
+    g.drawImage(bakeMountain('s5m', {sun: [-.45, .16, .95], colors: LOOK, w: 1560, h: 500, contrast: 1.9}), -290, 235);
     glowAt([255, 246, 220], .7, s[0], s[1], 300, 300, 2.2);
     g.drawImage(bakeSnow('s5snow', {view: VIEW, height, sun: SUN, colors: LOOK, sheen: [PAL.gold, .5], casters: TREES.map(q => ({tree: q.key, x: q.x, z: q.z, h: q.h * (q.x < 0 ? 1.5 : 1), slim: q.x < 0 ? 2.3 : 1}))}), 0, 0, W, H);
   }
