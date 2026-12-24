@@ -257,17 +257,17 @@
     const rim = Math.max(o0, p0); g.save(); if (rim > .02) { g.shadowColor = `rgba(${rgb(o0 >= p0 ? PAL.lampO : PAL.lampP).join(',')},${rim})`; g.shadowOffsetX = o0 >= p0 ? -3 : 3; g.shadowOffsetY = -1; } g.drawImage(a, 0, 0, n, n, X, Y, n, n); g.restore();
   }
 
-  function draw(u) {
+  function back(u) {
     view3({...V0, eye: add(EYE, ride(u))}); g.drawImage(skyBg(), 0, 0, 4, 560, 0, 0, W, 560); ground(u);
     lift(u); if (u > .5) drawTrack(RUN, {sun: SUN, height: hill, colors: C, upto: runAt(u)});
     if (u > KEY) { g.globalAlpha = sst(KEY, 4.1, u); g.drawImage(dusk(), 0, 0, 4, 480, 0, 1440, W, 480); g.globalAlpha = 1; }
     const things = [...TREES.map(([k, x, z, h]) => [z, () => snowTree(k, x, z, h, {px: 400, sun: SUN, height: hill, colors: C, lights})]), ...LAMP.map((l, i) => [l[1], () => lampPost(i)]), [LINE[1][1] - .5, towerLamp], [trackAt(RUN, runAt(u)).z, () => skier(u)]];
     for (const F of FAR) { const k = F.from + F.v * u, q = trackAt(F.path, k); drawTrack(F.path, {sun: SUN, height: hill, colors: C, upto: k}); things.push([q.z, () => { const y = hill(q.x, q.z), l = F.sd * (-.6 + 1.45 * sst(F.turn - .55, F.turn + .25, u)); drawPerson({pose: mixPose('stand', l > 0 ? 'carveL' : 'carveR', Math.abs(l)), who: F.who, at: [q.x, y, q.z], up: upAt(q.x, q.z), face: Math.atan2(q.dx, q.dz), sun: norm(sub(lampAt(2), [q.x, y, q.z])), tone: {lit: F.lamp, k: F.k, shade: PAL.night, s: .5}}); }]); }
     things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]());
-    flurry(u); falling(u); legs(u); near(u);
-    paperGrain();
+    flurry(u); falling(u);
   }
-  shot(1, {cam: u => mul(add(EYE, ride(u)), 100), draw, moments: () => [
+  const front = u => { legs(u); near(u); }, draw = u => { back(u); front(u); paperGrain(); };       // 分成两层，去第 3 镜的路要把腿单独拿走
+  shot(1, {cam: u => mul(add(EYE, ride(u)), 100), draw, back, front, moments: () => [
     ['s2_run', '有人从暗处滑出来', .8, CUTS[0], {who: 'skier'}], ['s2_carve', '急弯，雪粉甩开', CUTS[0], CUTS[1], {who: 'skier'}], ['s2_settle', '雪粉在光里慢慢落', CUTS[1], 4.4], ['s2_leave', '往左滑出画面', CUTS[1], 3.45, {who: 'skier'}],
     ['s2_clack', '两只板尖碰一下', CLACK, undefined, {who: 'hero'}], ['s2_grip', '手套握一下', CLACK - .02, 4.4, {who: 'hero'}], ['s2_drop', '一块雪往下掉', DROP, DROP + .55],
   ]});
