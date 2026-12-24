@@ -3,7 +3,7 @@
 #                     bash build.sh dev 路径  预览版，不嵌字体，写到指定路径
 set -e; [ "$1" = clip ] && CLIP="$(realpath -m "$3")"
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; cd "$HERE/src"
-PARTS=""      # 几镜共用的零件（人物、布景……）写在 src/ 里，文件名按先后列在这
+PARTS="palette.js view.js snow.js people.js"      # 几镜共用的零件（人物、布景……）写在 src/ 里，文件名按先后列在这
 FILES="core.js $PARTS $(ls links/*.js 2>/dev/null || true) plan.js link.js trip.js type.js $(ls scenes/*.js) moments.js $(ls font-extra.js 2>/dev/null || true) main.js"
 for f in $FILES; do node --check "$f"; done
 OUT="$HERE/$(basename "$HERE").html"; if [ "$1" = dev ]; then OUT="$2"; elif [ "$1" = clip ]; then OUT="$CLIP"; fi
