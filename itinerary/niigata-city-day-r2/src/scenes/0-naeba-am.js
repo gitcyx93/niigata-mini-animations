@@ -3,7 +3,10 @@
 // 布景（世界厘米）：地面后沿是杉林和高楼（Z 3000），长楼（Z 2300），门厅（Z 1600），车道和巴士（Z 980），
 // 客人（Z 700–900），近处的雪堤（Z 40）和压雪的杉枝（Z -90）。
 (() => {
-  const CY = 360, Z0 = -520, PUSH = 34;                       // 机位高度、起点、推近多少
+  const CY = 360, Z0 = -520, PUSH = 34;                       // 机位高度；Z0 + PUSH 是两头接路的地方
+  // 早晚两镜是同一口气的慢漂，从夜里一直漂到早上，不停、横着不回头：横着每秒 9 厘米一路往右，前后先退远一点、再慢慢靠回来。
+  // q 从片尾那一刻算起（夜里是负的，早上是正的），所以片尾接片头，位置和速度都是连着的
+  const DZ = DUR[6] - DUR[0], drift = q => [9 * q, CY, Z0 + PUSH + 1.4 * (q * q + DZ * q - DUR[6] * DUR[0])], driftV = q => [9, 0, 1.4 * (2 * q + DZ)];
   const BASE = 1092;                                          // 山脚的屏幕 y
   const BUS = {X: -26, Z: 1060, L: 620, s: .86};                        // X 是车头。日本的车门在左侧，车头朝右时门在背面，人从车头绕过去上车
   const SPOT = {g0: [245, 845], g1: [125, 885], g2: [190, 925], guide: [-78, 985]};      // 早上起步的位置，也是夜里最后站住的位置
@@ -234,9 +237,9 @@
   const am = u => ({h: lerp(...HOUR[0], clamp(u / DUR[0])), t: u, busX: BUS.X, people: morning(u)});
 
   shot(0, {
-    cam: (u, d) => [0, CY, Z0 + PUSH * smoother(u / d)],
+    cam: u => drift(u), vout: driftV(DUR[0]),
     draw: u => stage(am(u)),
     // 给第 6 镜用
-    stage, baked, am, at, len, walked, turn, gaze, staff, NOSE, START, SPOT, BUS, CY, Z0, PUSH,
+    stage, baked, am, at, len, walked, turn, gaze, staff, NOSE, START, SPOT, BUS, drift, driftV,
   });
 })();
