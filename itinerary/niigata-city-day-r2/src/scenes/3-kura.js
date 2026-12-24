@@ -4,7 +4,7 @@
   // ---- 时刻（进入这一镜后的秒数）----
   const MOVE = [3.1, 4.7];                         // 镜头从桶前落到柜台
   const POUR = [4.7, 5.6], DROP = 5.61;             // 酒从瓶口出来、断掉；最后一滴离开瓶口
-  const LIFT = [5.95, 6.95], DOWN = [7.5, 8.35];    // 客人把杯子端到嘴边；喝完放低
+  const LIFT = [5.95, 6.95], DOWN = [7.5, 8.5];    // 客人把杯子端到嘴边；喝完放低
   // ---- 位置（厘米）----
   const ZT = 157, TOP = 92;                        // 柜台的深度（台面正中）、台面的高度
   const ZC = 177, CX = 396, BASE = 99, Z0 = 198;   // 客人捧着的杯子：深度、横向位置、斟酒时杯底的高度；捧杯的客人站在哪
@@ -294,9 +294,9 @@
   // 红毛衣的客人：两手捧着杯子接酒，端到嘴边喝一口，再放低。杯子一直在手里，跟着手走
   const GRIP = [[-5.4, 0, -1.8, 2.6], [-1.8, 0, -1.7, 3.5], ...[0, 1, 2, 3].map(i => [-1.4, -2.95 + i * 2, 2.5 - Math.abs(i - 1.3) * .5, 1.15])];      // 握东西的手的轮廓，和 people.js 里画的一样：[起, 高低, 止, 半径]
   function sipper(u, t) {
-    const k = smoother(ramp(u, ...LIFT)) * (1 - smoother(ramp(u, ...DOWN))), done = u > DOWN[0] + .3, X = CX - 13;
+    const k = smoother(ramp(u, ...LIFT)) * (1 - smoother(ramp(u, ...DOWN))), done = u > DOWN[0] + .36, X = CX - 13;
     const [cx, cy, q] = onto(u, CX, BASE + CUP.h * .5, Z0);
-    const o = {pose: 'sip', item: 'bowl', k, yaw: 34, headYaw: 36, headPitch: lerp(-18, 8, k), from: [cx - X, -cy], indoor: 1, hat: false, tone: [DIM, .1], face: done ? 'laugh' : 'smile', blink: Math.max(wink(t, 5), smoother(ramp(k, .75, .95)))};
+    const o = {pose: 'sip', item: 'bowl', k, yaw: 34, headYaw: 36, headPitch: lerp(-18, 8, k), from: [cx - X, -cy], indoor: 1, hat: false, tone: [DIM, .1], face: done ? 'laugh' : 'smile', blink: done ? 0 : u > LIFT[1] ? 1 : Math.max(wink(t, 5), smoother(ramp(k, .75, .95)))};
     const hy = -personHand('g0', o, 'item')[1], e = clamp((CAM.y - hy - 4) / (ZC - CAM.z), .05, .6), L = lvl(u) - .3 * smoother(ramp(u, LIFT[1], DOWN[0]));
     // 先画人，再画杯子，最后把两只手盖回杯子上：杯子在袖子前面、手指后面
     let tl = 0; o.hold = ({tilt}) => { tl = tilt; };
