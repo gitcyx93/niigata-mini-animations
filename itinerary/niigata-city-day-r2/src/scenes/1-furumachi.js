@@ -254,7 +254,7 @@
   const morsel = c => () => { fP([[-3.4, -.6], [0, -2, 3.4, -.4], [3.6, 2.2], [0, 1.2, -3.2, 2]], c); fP([[-2.6, .4], [0, -.7, 2.8, .7]], 'rgba(255,240,230,.7)', 1, .45); };
   function guest(who, u, t) {
     const [X, Z] = AT[who], k = turn[who](u), right = who === 'g1', o = {indoor: 1, sit: 'seiza', t, shadow: 0, face: k > .5 ? 'wow' : 'smile', yaw: lerp(who === 'g2' ? 62 : 74, who === 'g2' ? 96 : right ? 142 : 102, k), headYaw: lerp(who === 'g2' ? 55 : 66, who === 'g2' ? 98 : 150, mv(k, 0, .8))};
-    if (who === 'g0') Object.assign(o, {pose: 'eat', k: dt => bite(u + dt), from: [31, -17], food: u < 1.4 ? (u > .7 ? morsel('#cf2f33') : null) : u > 2.3 ? morsel('#f3b3a2') : null}, k < .5 ? {face: u > 1.3 && u < 2.3 ? 'eat' : 'smile'} : {});
+    if (who === 'g0') Object.assign(o, {pose: 'eat', k: dt => bite(u + dt), from: [lerp(31, 9, mv(u, 1.2, 1.75)), lerp(-17, 2, mv(u, 1.2, 1.75))], food: u < 1.4 ? (u > .7 ? morsel('#cf2f33') : null) : u > 2.3 ? morsel('#f3b3a2') : null}, k < .5 ? {face: u > 1.3 && u < 2.3 ? 'eat' : 'smile'} : {});
     else if (right) Object.assign(o, {pose: 'sip', item: 'lacquer', k: .25 * (1 - k)}); else o.pose = 'seiza';
     zabuton(X, Z, '#7d2b2a'); stand(X, 5, Z, () => person(who, o), right);
   }
@@ -269,12 +269,13 @@
         for (const [y0, y1] of [[31, 118], [121, 207]]) hole(-257, -177, y0, y1, BACK - 2, () => flat(() => snowing(t, hourAt(t))));
       } else { room(t); byobu(); }
       stand(AT.jikata[0], 1.3, AT.jikata[1], () => person('jikata', {pose: 'play', yaw: 0, k: pluck(u), ph: u > PLUCK ? (u - PLUCK) * 2.6 : 0, t}));
+      hibachi(187, 604, t);
       dancer('geikoA', u, t); dancer('geikoB', u, t);
       guest('g2', u, t); zen(-108, 496, .5);
       guest('g0', u, t); guest('g1', u, t);
-      zen(-80, 379, .53); zen(60, 379, .53);
-      steam(-71, 17, 373, t, 2, .6, .7); steam(69, 17, 373, t, 4, .6, .7);
-      hibachi(76, 352, t); sakeSet(-52, 339);
+      zen(-87, 411, .53); zen(81, 411, .53);
+      steam(-78, 17, 405, t, 2, .6, .7); steam(90, 17, 405, t, 4, .6, .7);
+      sakeSet(-52, 339);
       const up = mv(u, PLUCK, PLUCK + 1.1);
       const near = 1 - mv(u, 3.1, 3.9); zen(0, 238, 1); if (near > 0) { steam(16.5, 27, 227, t, 1, .9 * near, .85, up); steam(19, 27, 249, t, 3, .75 * near, .8, up); }
     },
