@@ -1,7 +1,7 @@
 {
  "name": "flow-cafe",
  "title": "钢片琴与单簧管（Flow）",
- "seconds": 45,
+ "seconds": 62.2,
  "prompt": "A short 45-second instrumental film cue for a one-day winter trip through Niigata city, Japan. Celesta and clarinet carry the motif, with accordion, acoustic guitar, pizzicato double bass and brushed snare, a small cafe band that gathers one by one and is together in the tavern scene. 104 bpm swing feel, light. Cosy, witty, warm. Follow this exact 45-second picture timeline. 0:00-0:05 only a few single notes, a small five-note motif, lots of silence, snowy dawn. 0:05-0:14 almost empty: one very quiet sustained low tone only, no melody, no plucks (a solo shamisen in G minor pentatonic is added later by someone else, so leave the space). 0:14-0:27 opens up, bright and light-footed, the motif becomes a real melody with rhythm. 0:27-0:32 sunset, wider and more spacious, long notes. 0:32-0:38 the warmest, fullest, happiest moment of the piece. 0:38-0:45 falls back to only the same few single notes as the opening, ending so that it can loop to the start. Key: B-flat major / G minor, natural scale, no key change. Strictly instrumental, no vocals, no humming, no sound effects, no ambience.",
  "service": "Google Flow Music（flowmusic.app）",
  "tool": "flowmusic 命令行（非官方）",
@@ -44,5 +44,6 @@
    "38.5 秒起只剩几个音"
   ]
  },
- "local": "原曲、Flow 拆的分轨、改过的分轨和剪辑脚本 edit.py 只在主人的 Mac 上：/Volumes/T7/sound-projects/niigata-r2-flow/（原曲在 c/，改过的在 out/）"
+ "local": "原曲、Flow 拆的分轨、改过的分轨和剪辑脚本 edit.py 只在主人的 Mac 上：/Volumes/T7/sound-projects/niigata-r2-flow/（原曲在 c/，改过的在 out/）",
+ "edit_62s": "2026-12-24 对新片（fa2f681）：同一首原曲按小节重复几节加长，接口 20 毫秒交叉；切点对到 18.5、约 35–36.7、44.7、55.7 秒，拉伸不超过 5%；8.5–18.5 秒让给三味线。脚本 edit2.py 只在本机素材目录。"
 }

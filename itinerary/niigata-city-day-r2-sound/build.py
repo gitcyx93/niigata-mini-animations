@@ -9,7 +9,16 @@ from scipy.signal import butter,sosfiltfilt,resample_poly,sosfilt
 from fractions import Fraction
 R=48000; here=Path(__file__).parent; film,video,out=map(Path,sys.argv[1:4]); C=json.load(open(here/'cues.json')); (out/'stems').mkdir(parents=True,exist_ok=True)
 shutil.copyfile(video,out/video.name) if (out/video.name).resolve()!=video.resolve() else None
-plan=(film/'src/plan.js').read_text(); T=float(re.search(r'const T = ([\d.]+)',plan)[1]); CUT=[T if v.strip()=='T' else float(v) for v in re.search(r'const CUT\s*=\s*\[([^\]]+)\]',plan)[1].split(',')]
+# 时间表：每一镜多长在 plan.js，每段路多长在 links/<编号>-*.js；和片子里算 CUT 的办法一样
+plan=(film/'src/plan.js').read_text(); DUR=[float(v) for v in re.search(r'const DUR\s*=\s*\[([^\]]+)\]',plan)[1].split(',')]; GAP=[0.]*len(DUR)
+for f in sorted((film/'src/links').glob('*.js')):
+    t=f.read_text(); k=int(re.search(r'\blink\((\d+),',t)[1]); GAP[k]=float(re.search(r'\bLEN = ([\d.]+)',t)[1]); assert not re.search(r'\btrim:',t),f'{f.name} 用了 trim，这里还不会算'
+CUT=[0.]
+for d,g in zip(DUR,GAP): CUT.append(round(CUT[-1]+d+g,3))
+T=CUT[-1]; vlen=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(video)],capture_output=True,text=True,check=True).stdout); assert abs(vlen-T)<.05,f'画面 {vlen} 秒，时间表算出来 {T} 秒，对不上'
+def at(s):                                        # s3+1.2 第 3 镜后 1.2 秒；l2+1.8 第 2 段路后 1.8 秒
+    if s=='end': return T
+    k,n,d=re.fullmatch(r'([sl])(\d)([+-][\d.]+)?',s).groups(); n=int(n); return (CUT[n] if k=='s' else CUT[n+1]-GAP[n])+float(d or 0)
 N=round(T*R); db=lambda v:10**(v/20); rng=np.random.default_rng(7)
 def load(p): 
     raw=subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(p),'-ac','2','-ar',str(R),'-f','f32le','-'],capture_output=True,check=True).stdout; x=np.frombuffer(raw,np.float32).reshape(-1,2).astype(float); return x
@@ -32,55 +41,66 @@ def put(t,x,at):
     if n>0: t[i:i+n]+=x[:n]
 def room(x,sec,mix):                              # 一点点房间的回声，免得干
     n=int(sec*R); ir=rng.standard_normal((n,2))*np.exp(-6.9*np.arange(n)/n)[:,None]; ir=filt(ir,200,4500); ir/=np.sqrt((ir**2).sum(0)); L=len(x)+n; F=np.fft; w=F.irfft(F.rfft(x,L,axis=0)*F.rfft(ir,L,axis=0),L,axis=0); y=np.zeros((L,2)); y[:len(x)]=x; return y+mix*w
-tracks=[]
-def add(id,group,name,x,events,srcs,reason,**k): tracks.append(dict(id=id,group=group,name=name,x=x,events=events,srcs=srcs,reason=reason,**k))
-# ———— 环境：一镜一条，切镜的 0.42 秒里交叉，和画面里的遮挡同时 ————
-X=.42; tt=np.arange(N)/R
-def window(i):
-    a,b=CUT[i],CUT[i+1]; w=np.ones(N)
-    if i: w*=np.clip((tt-(a-X))/(2*X),0,1)
-    if i<len(CUT)-2: w*=np.clip(((b+X)-tt)/(2*X),0,1)
-    return np.sin(w*np.pi/2)
+S=json.load(open(here/'sources.json')); tracks=[]; tt=np.arange(N)/R; smooth=lambda x:(lambda q:q*q*q*(q*(q*6-15)+10))(np.clip(x,0,1))
+def add(id,group,name,takes,events,reason,**k): tracks.append(dict(id=id,group=group,name=name,takes=takes,events=events,reason=reason,**k))     # takes：[(来源编号, 整段分轨)]
+cutof=lambda t,x:x[int(t['cut'][0]*R):int(t['cut'][1]*R)] if 'cut' in t else x
 def tile(x,off):                                  # 首尾交叉接成循环，off 是循环里的起点（秒）
     c=int(min(1.0,len(x)/R/4)*R); u=np.sin(np.linspace(0,np.pi/2,c))[:,None]; y=x[:-c].copy(); y[:c]=y[:c]*u+x[-c:]*u[::-1]; return y[(np.arange(N)+round(off*R))%len(y)]
+# ———— 环境：各自写明从哪淡进、到哪淡出，跟着镜头走过去的那段路 ————
 for b in C['beds']:
-    x=src(b['src']); x=x[int(b.get('from',0)*R):int(b['to']*R) if 'to' in b else None]; x=filt(x,b.get('hp'),b.get('lp')); x=x/rms(x)*db(b['db'])
-    y=tile(x,-T if b.get('join') else 0)*window(b['scene'])[:,None]      # 夜里的风在片尾正好走到片头那一刻，循环接得上
-    add(b['id'],'环境',b['name'],y,[[max(0,CUT[b['scene']]-X),min(T,CUT[b['scene']+1]+X)]],[b['src']],'垫在这一镜下面')
+    a,z=at(b['on']),at(b['off']); w=np.sin((np.clip((tt-a)/b['in'],0,1) if b['in'] else (tt>=a)*1.)*np.pi/2)*np.cos((np.clip((tt-z)/b['out'],0,1) if b['out'] else (tt>z)*1.)*np.pi/2); L=[]
+    for t in b['takes']:
+        x=filt(cutof(t,src(t['src'])),b.get('hp'),b.get('lp')); x=x/rms(x)*db(b['db']); y=tile(x,-T if b.get('loop')=='pm' else 0 if b.get('loop') else -a)      # 夜里的风在片尾正好走到片头那一刻，循环接得上
+        if 'under' in b: u,g=b['under']; q=filt(src(u),b.get('hp'),b.get('lp')); y=(y+tile(q/rms(q)*db(b['db']+g),-a))/(1+db(2*g))**.5      # 垫一层远处人群，听不清具体说什么
+        if 'wall' in b:                           # 隔着墙和窗：闷、轻；窗开着才清楚
+            m=np.interp(tt,[at(p) for p,_ in b['wall']],[q for _,q in b['wall']])[:,None]; y=y*(1-m)+filt(y,None,520)*m*db(-3)
+        L.append((t['src'],y*w[:,None]))
+    add(b['id'],'环境',b['name'],L,[[max(0,a),min(T,z+b['out'])]],'垫在画面底下')
 # ———— 雪地脚步：按画面里每走 70 厘米一步 ————
-raw=filt(src('187381'),150); env=np.convolve((raw**2).mean(1),np.ones(480)/480,'same')**.5; peaks=[]
-for i in np.argsort(-env)[::50]:
-    if env[i]<.12*env.max(): break
-    if all(abs(i-p)>.35*R for p in peaks) and i>.1*R and i<len(raw)-.3*R: peaks.append(int(i))
-grains=[fade(raw[p-int(.07*R):p+int(.2*R)],.02,.1) for p in peaks[:8]]
-for k,s in C['steps'].items():
-    y=np.zeros((N,2)); ev=[]
-    for j,a in enumerate(s['at']):
-        g=speed(grains[j%len(grains)],rng.uniform(.92,1.1)); g=filt(g,None,5000); g=g/loud(g)*db(s['db']+rng.uniform(-3,1)); at=CUT[s['scene']]+a; put(y,g,at-.07); ev.append([at-.05,at+.2])
-    add('steps_'+k,'动作','雪地脚步（早）' if k=='am' else '雪地脚步（夜）',y,[[ev[0][0],ev[-1][1]]],['187381'],'每一步都落在画面里脚着地的那一格')
+for s in C['steps']:
+    L=[]; ev=[at(s['base'])+a for a in s['at']]
+    for t in s['takes']:
+        raw=filt(src(t['src']),s.get('hp',150)); env=np.convolve((raw**2).mean(1),np.ones(480)/480,'same')**.5; peaks=[]; r=np.random.default_rng(7)
+        for i in np.argsort(-env)[::50]:
+            if env[i]<.12*env.max(): break
+            if all(abs(i-p)>.35*R for p in peaks) and i>.1*R and i<len(raw)-.3*R: peaks.append(int(i))
+        grains=[fade(raw[p-int(.07*R):p+int(.2*R)],.02,.1) for p in peaks[:8]]; y=np.zeros((N,2))
+        for j,a in enumerate(ev): g=filt(speed(grains[j%len(grains)],r.uniform(.92,1.1)),None,s['lp']); put(y,g/loud(g)*db(s['db']+r.uniform(-3,1)+np.interp(a,[ev[0],ev[-1]],s.get('ramp',[0,0]))-(5 if j and a-ev[j-1]<.12 else 0)),a-.07)      # 越走越远；挤在一起的那几步让开
+        L.append((t['src'],y))
+    add(s['id'],'动作',s['name'],L,[[ev[0]-.05,ev[-1]+.2]],'每一步都落在画面里脚着地的那一格')
+# ———— 巴士：同一台发动机，转速和轻重跟着画面里的车速 ————
+for e in C['engine']:
+    z=CUT[e['link']+1]-GAP[e['link']]; v=smooth((tt-z-e['go'][0])/(e['go'][1]-e['go'][0]))*(1-smooth((tt-z-e['stop'][0])/(e['stop'][1]-e['stop'][0]))); a,o=z+e['go'][0]-e['idle'][0],z+e['stop'][1]+e['idle'][1]; L=[]
+    w=smooth((tt-a)/max(.5,e['idle'][0]*.8))*(1-smooth((tt-(z+e['stop'][1]-.2))/(e['idle'][1]+.2)))
+    for t in e['takes']:
+        x=filt(src(t['src']),e.get('hp',45),e['lp']); x=x/rms(x); y=tile(x,0); n=len(y); p=np.cumsum(.86+.42*v); q=np.stack([np.interp(p%(n-1),np.arange(n),y[:,c]) for c in(0,1)],1)
+        L.append((t['src'],q*(w*db(e['db']-9*(1-v)))[:,None]))
+    add(e['id'],'动作',e['name'],L,[[max(0,a),o]],'转速跟着画面里的车速：慢慢起步、匀着开、慢慢停')
 # ———— 三味线：画面里拨子落下 15 次，一次一个音 ————
 P=C['pluck']; m=load(here/'music/stable-shami-notes.mp3'); low,high=m[int(7.45*R)-int(.02*R):int(9.9*R)],m[int(12.31*R)-int(.02*R):int(14.7*R)]
 semi=dict(C=0,D=2,Eb=3,F=5,G=7,A=9,Bb=10); freq=lambda n:261.626*2**((semi[n[:-1]]+12*(int(n[-1])-4))/12)
 def onset(x): e=np.abs(x).max(1); return int(np.argmax(e>.25*e.max()))
-low,high=(v[max(0,onset(v)-48):] for v in(low,high)); y=np.zeros((N,2)); base=CUT[P['scene']]+P['first']
+low,high=(v[max(0,onset(v)-48):] for v in(low,high)); y=np.zeros((N,2)); base=at(P['on']); out_at=at(P['off'])
 for j,(b,n) in enumerate(zip(P['beats'],P['notes'])):
-    f=freq(n); s,f0=(low,153.) if f<215 else (high,306.); g=speed(s,f/f0); nxt=P['beats'][j+1]-b if j+1<len(P['beats']) else 1.3; g=fade(g[:int((nxt+.08)*R)],.001,.1); g=g/loud(g)*db(P['db']+(2 if j in(0,9) else rng.uniform(-3,0))); put(y,g,base+b)
-y=room(y,.45,.12)[:N]; y*=(1-np.clip((tt-(CUT[P['scene']+1]-X))/(2*X),0,1))[:,None]
-add('shamisen','三味线','三味线（生成的单音，逐拨对画面）',y,[[base,CUT[P['scene']+1]+X]],['music:stable-shami-notes'],'画面里乐手的每一拨',risk='AI 生成的音色，不是真人录音；句子是 agent 编的')
+    f=freq(n); s,f0=(low,153.) if f<215 else (high,306.); g=speed(s,f/f0); nxt=P['beats'][j+1]-b if j+1<len(P['beats']) else 1.3; g=fade(g[:int((nxt+.08)*R)],.001,.1); g=g/loud(g)*db(P['db']+(P['ease'][j] if j<len(P['ease']) else 1 if j==9 else rng.uniform(-3,0))); put(y,g,base+b)
+y=room(y,.45,.12)[:N]; y*=(1-np.clip((tt-out_at)/.8,0,1))[:,None]
+add('shamisen','三味线','三味线（生成的单音，逐拨对画面）',[('music:stable-shami-notes',y)],[[base,out_at+.8]],'画面里乐手的每一拨',risk='AI 生成的音色，不是真人录音；句子是 agent 编的')
 # ———— 动作 ————
 for h in C['hits']:
-    a,b=h['cut']; x=filt(src(h['src']),h.get('hp',90),h.get('lp'))[int(a*R):int(b*R)]
-    if 'slow' in h: x=speed(x,h['slow'])
-    if 'rise' in h:                               # 音高慢慢升：杯子越倒越满，车越开越快
-        n=len(x); r=np.linspace(1,h['rise'],n); p=np.cumsum(r)-1; p=p[p<n-1]; x=np.stack([np.interp(p,np.arange(n),x[:,c]) for c in(0,1)],1)
-    lead=onset(x)/R if h.get('align') else 0
-    x=fade(x,h.get('in',.004),h.get('out',.06)); x=x/loud(x)*db(h['db']); y=np.zeros((N,2)); at=CUT[h['scene']]+h['at']
-    if h['scene'] in(3,5): x=room(x,.6 if h['scene']==3 else .3,.15 if h['scene']==3 else .08)
-    put(y,x,at-lead); add(h['id'],h['group'],h['name'],y,[[at,min(T,at+len(x)/R)]],[h['src']],'对准画面里的动作')
+    L=[]; T0=at(h['at']); E=[]
+    for t in h['takes']:
+        x=cutof(t,filt(src(t['src']),h.get('hp',90),h.get('lp'))); x=speed(x,t['slow']) if 'slow' in t else x
+        if 'rise' in h:                           # 音高慢慢升：杯子越倒越满
+            n=len(x); r=np.linspace(1,h['rise'],n); p=np.cumsum(r)-1; p=p[p<n-1]; x=np.stack([np.interp(p,np.arange(n),x[:,c]) for c in(0,1)],1)
+        n=len(x)/R; lead=onset(x)/R if h.get('align')=='hit' else n if h.get('align')=='end' else 0      # hit：最响那一下对准；end：收尾对准
+        x=fade(x,h.get('in',.004),h.get('out',.06)); x=x/loud(x)*db(h['db']); x*=min(1,.4/np.abs(x).max()); y=np.zeros((N,2))      # 很尖的起音按峰值封顶
+        if 'room' in h: x=room(x,*h['room'])
+        put(y,x,T0-lead); L.append((t['src'],y)); E.append([T0-lead,T0-lead+n])
+    add(h['id'],'动作',h['name'],L,[[max(0,min(e[0] for e in E)),min(T,max(e[1] for e in E))]],'对准画面里的动作')
 # ———— 配乐：几首候选对齐到同一响度，让位一样 ————
 g=np.zeros(N)
 for d in C['music']['dips']:
-    a,b,r=CUT[d['scene']]+d['from'],CUT[d['scene']]+d['to'],d['ramp']; g+=d['db']*np.clip((tt-a+r)/r,0,1)*np.clip((b+r-tt)/r,0,1)
+    a,b,r=at(d['from']),at(d['to']),d['ramp']; g+=d['db']*np.clip((tt-a+r)/r,0,1)*np.clip((b+r-tt)/r,0,1)
 def lufs(p,x):
     raw=x.astype(np.float32).tobytes(); e=subprocess.run(['ffmpeg','-hide_banner','-f','f32le','-ar',str(R),'-ac','2','-i','-','-af','ebur128','-f','null','-'],input=raw,capture_output=True).stderr.decode(); return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',e)[-1])
 takes=[]
@@ -90,17 +110,20 @@ for n in C['music']['takes']:
 def wav(path,x):
     assert np.abs(x).max()<1,f'{path} 超过 0 dBFS'
     with wave.open(str(path),'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((np.round(x*32767)).astype('<i2').tobytes())
-S=json.load(open(here/'sources.json')); cite=lambda ids:[S[i] for i in ids]
+cite=lambda i:[S[i]]
 rv=dict(title='新潟市一日漫游 · 配音',video=video.name,fps=30,duration=T,marks=[],scenes=[[n,a] for n,a in zip(['苗场早','古町','斋藤家','今代司','万代','居酒屋','苗场夜'],CUT)],tracks=[])
-rv['marks']=[[t['name'],round(t['events'][0][0],3),round(t['events'][0][1],3)] for t in tracks if t['group']=='动作' or t['id']=='shamisen']
-mk=lambda id,group,name,file,ev,srcs,reason,**k:dict(id=id,group=group,name=name,file=file,events=[dict(at=round(a,3),end=round(b,3)) for a,b in ev],sources=cite(srcs),reason=reason,status='试混',**k)
-M=db(C.get('master',0)); total=np.zeros((N,2))                # 整体一起抬，比例不变
-for t in tracks: t['x']=t['x']*M
-takes=[(n,x*M) for n,x in takes]
-for t in tracks: wav(out/'stems'/(t['id']+'.wav'),t['x']); total+=t['x']; rv['tracks'].append(mk(t['id'],t['group'],t['name'],f"stems/{t['id']}.wav",t['events'],t['srcs'],t['reason'],**({'risk':t['risk']} if 'risk' in t else {})))
+rv['marks']=[[t['name'],round(t['events'][0][0],3),round(t['events'][0][1],3)] for t in tracks if t['group']!='环境']
+M=db(C.get('master',0)); total=np.zeros((N,2)); lev={}           # 整体一起抬，比例不变
+def entry(id,group,name,file,ev,s,reason,**k): return dict(id=id,group=group,name=name+('' if group in('配乐','三味线') else '｜'+S[s]['title'].strip()),file=file,events=[dict(at=round(a,3),end=round(b,3)) for a,b in ev],sources=cite(s),reason=reason,status='试混',**k)
+music=takes[0][1]*M
+for t in tracks:
+    es=[]
+    for j,(s,y) in enumerate(t['takes']):
+        id=t['id']+(f'_{j}' if j else ''); y=y*M; wav(out/'stems'/(id+'.wav'),y); es.append(entry(id,t['group'],t['name'],f'stems/{id}.wav',t['events'],s,t['reason'],**({'risk':t['risk']} if 'risk' in t else {})))
+        if not j: total+=y; a,b=[int(v*R) for v in t['events'][0]]; lev[t['id']]=dict(name=t['name'],at=round(a/R,2),loud=round(20*np.log10(loud(y[a:b])),1),music=round(20*np.log10(rms(music[a:b])),1))
+    rv['tracks'].append({**es[0],**({'alternatives':es[1:]} if es[1:] else {})})
 ms=[]
-for n,x in takes: wav(out/'stems'/f'music-{n}.wav',x); ms.append(mk('music','配乐','配乐｜'+S['music:'+n]['title'],f'stems/music-{n}.wav',[[0,T]],['music:'+n],'贯穿全片，古町让给三味线，碰杯前收一下',risk='AI 生成，没有人听过'))
+for n,x in takes: wav(out/'stems'/f'music-{n}.wav',x*M); ms.append(entry('music','配乐','配乐｜'+S['music:'+n]['title'],f'stems/music-{n}.wav',[[0,T]],'music:'+n,'古町让给三味线；喝茶、倒酒、碰杯时收一下',risk='AI 生成'))
 rv['tracks'].append({**ms[0],'alternatives':[{**m,'id':f'music_{i}'} for i,m in enumerate(ms[1:],1)]})
-json.dump(rv,open(out/'review.json','w'),ensure_ascii=False,indent=1)
-total+=takes[0][1]; pk=20*np.log10(np.abs(total).max()); print('总混峰值 %.1f dBFS，响度 %.1f LUFS'%(pk,lufs('t',total)))
-wav(out/'mix.wav',total); json.dump({t['id']:dict(peak=round(20*np.log10(np.abs(t['x']).max()+1e-9),1),events=t['events']) for t in tracks},open(out/'levels.json','w'),ensure_ascii=False,indent=1)
+json.dump(rv,open(out/'review.json','w'),ensure_ascii=False,indent=1); total+=music
+pk=20*np.log10(np.abs(total).max()); print('总混峰值 %.1f dBFS，响度 %.1f LUFS'%(pk,lufs('t',total))); wav(out/'mix.wav',total); json.dump(lev,open(out/'levels.json','w'),ensure_ascii=False,indent=1)
