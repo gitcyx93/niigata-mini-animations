@@ -2,7 +2,7 @@
 # 把 cues.json 里的声音按画面时刻摆好，写成 Foleyhand 影片工程（review.json + 等长分轨）和一条总混。
 # 用法：python3 build.py <片子目录> <画面.mp4> <输出目录>    要有 numpy、scipy、ffmpeg
 # 镜的起点只从片子的 src/plan.js 读。只用固定的随机种子，同样的输入出同样的声音。
-import json,re,shutil,subprocess,sys,wave
+import json,re,shutil,subprocess,sys,tempfile,wave
 from pathlib import Path
 import numpy as np
 from scipy.signal import butter,sosfiltfilt,resample_poly,sosfilt
@@ -31,6 +31,16 @@ def speed(x,r):                                   # r>1 更高更短
     f=Fraction(1/r).limit_denominator(200); return resample_poly(x,f.numerator,f.denominator,axis=0)
 def fade(x,i=.004,o=.02):
     x=x.copy(); a,b=min(len(x),int(i*R)),min(len(x),int(o*R)); x[:a]*=np.sin(np.linspace(0,np.pi/2,a))[:,None]; x[len(x)-b:]*=np.cos(np.linspace(0,np.pi/2,b))[:,None]; return x
+def clean(x,cut=20,k=2.2):                         # 去底噪：拿这条录音自己最静的那些时刻当底噪，逐频段压下去；动作声本身不动
+    n,h=2048,512; w=np.hanning(n+1)[:-1]; L=len(x); y=np.pad(x,((n,n+h),(0,0))); out=np.zeros_like(y); nrm=np.zeros(len(y)); I=range(0,len(y)-n,h)
+    F=np.stack([np.fft.rfft(y[i:i+n]*w[:,None],axis=0) for i in I]); P=(np.abs(F)**2).mean(2); e=P.sum(1); live=np.where(e>1e-9)[0]
+    if len(live)<12: return x
+    q=live[np.argsort(e[live])[:max(6,len(live)//8)]]; noise=P[q].mean(0)+1e-14; g=np.clip(1-k*noise/(P+1e-14),0,1)
+    g=np.stack([np.convolve(v,np.ones(5)/5,'same') for v in g]); a=g.copy()
+    for i in range(1,len(g)): a[i]=np.maximum(g[i],a[i-1]*.72)          # 尾音慢慢收，不要一刀切
+    g=np.maximum(a,db(-cut))
+    for j,i in enumerate(I): out[i:i+n]+=np.fft.irfft(F[j]*g[j][:,None],n,axis=0)*w[:,None]; nrm[i:i+n]+=w**2
+    return (out/np.maximum(nrm,1e-3)[:,None])[n:n+L]
 rms=lambda x:np.sqrt((x**2).mean()+1e-20)
 def loud(x):                                      # 最响的 50 毫秒
     n=int(.05*R); m=(x**2).mean(1); m=np.pad(m,(0,max(0,n-len(m)))); c=np.cumsum(np.r_[0,m]); return np.sqrt((c[n:]-c[:-n]).max()/n+1e-20)
@@ -60,7 +70,7 @@ for b in C['beds']:
 for s in C['steps']:
     L=[]; ev=[at(s['base'])+a for a in s['at']]
     for t in s['takes']:
-        raw=filt(src(t['src']),s.get('hp',150)); env=np.convolve((raw**2).mean(1),np.ones(480)/480,'same')**.5; peaks=[]; r=np.random.default_rng(7)
+        raw=clean(filt(src(t['src']),s.get('hp',150)),14); env=np.convolve((raw**2).mean(1),np.ones(480)/480,'same')**.5; peaks=[]; r=np.random.default_rng(7)
         for i in np.argsort(-env)[::50]:
             if env[i]<.12*env.max(): break
             if all(abs(i-p)>.35*R for p in peaks) and i>.1*R and i<len(raw)-.3*R: peaks.append(int(i))
@@ -77,19 +87,31 @@ for e in C['engine']:
         L.append((t['src'],q*(w*db(e['db']-9*(1-v)))[:,None]))
     add(e['id'],'动作',e['name'],L,[[max(0,a),o]],'转速跟着画面里的车速：慢慢起步、匀着开、慢慢停')
 # ———— 三味线：画面里拨子落下 15 次，一次一个音 ————
-P=C['pluck']; m=load(here/'music/stable-shami-notes.mp3'); low,high=m[int(7.45*R)-int(.02*R):int(9.9*R)],m[int(12.31*R)-int(.02*R):int(14.7*R)]
-semi=dict(C=0,D=2,Eb=3,F=5,G=7,A=9,Bb=10); freq=lambda n:261.626*2**((semi[n[:-1]]+12*(int(n[-1])-4))/12)
+P=C['pluck']; semi=dict(C=0,D=2,Eb=3,F=5,G=7,A=9,Bb=10); note=lambda n:60+semi[n[:-1]]+12*(int(n[-1])-4)
 def onset(x): e=np.abs(x).max(1); return int(np.argmax(e>.25*e.max()))
-low,high=(v[max(0,onset(v)-48):] for v in(low,high)); y=np.zeros((N,2)); base=at(P['on']); out_at=at(P['off'])
-for j,(b,n) in enumerate(zip(P['beats'],P['notes'])):
-    f=freq(n); s,f0=(low,153.) if f<215 else (high,306.); g=speed(s,f/f0); nxt=P['beats'][j+1]-b if j+1<len(P['beats']) else 1.3; g=fade(g[:int((nxt+.08)*R)],.001,.1); g=g/loud(g)*db(P['db']+(P['ease'][j] if j<len(P['ease']) else 1 if j==9 else rng.uniform(-3,0))); put(y,g,base+b)
-y=room(y,.45,.12)[:N]; y*=(1-np.clip((tt-out_at)/.8,0,1))[:,None]
-add('shamisen','三味线','三味线（生成的单音，逐拨对画面）',[('music:stable-shami-notes',y)],[[base,out_at+.8]],'画面里乐手的每一拨',risk='AI 生成的音色，不是真人录音；句子是 agent 编的')
+base,out_at=at(P['on']),at(P['off']); L=[]
+for t in P['takes']:
+    m=load(here/t['file']) if 'file' in t else src(t['src']); y=np.zeros((N,2)); r=np.random.default_rng(7)
+    if 'phrase' in t:                             # 整句连着弹：挑过起点和快慢，让强拨尽量落在画面的拨子上（1.05 是放慢 5%）
+        a,z=t['phrase']; x=m[int(a*R):int(z*R)]
+        if t.get('slow',1)!=1:
+            with tempfile.TemporaryDirectory() as d:
+                with wave.open(d+'/a.wav','wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((x/np.abs(x).max()*.5*32767).astype('<i2').tobytes())      # 留一半余量，变速时不削顶
+                subprocess.run(['rubberband','-q','-3','-t',str(t['slow']),d+'/a.wav',d+'/b.wav'],check=True); x=load(d+'/b.wav')
+        x=x[max(0,onset(x)-96):]; x=x/loud(x)*db(P['db']+1); x*=db(np.interp(np.arange(len(x))/R,[0,1.2],[-5,0]))[:,None]; put(y,fade(x,.002,.3),base)      # 第一拨轻一点，镜头推近了再清楚
+    else:
+        used={}; m=clean(filt(m,70),16) if 'src' in t else m
+        for j,(b0,n) in enumerate(zip(P['beats'],P['notes'])):
+            o=sorted(t['grains'],key=lambda q:abs(q[2]-note(n))+1.2*used.get(q[0],0))[0]; used={k:v*.5 for k,v in used.items()}; used[o[0]]=1        # 音高最近的那一拨；刚用过的先让一让
+            x=m[int((o[0]-.02)*R):int((o[0]+o[1]-.03)*R)]; x=x[max(0,onset(x)-96):]; x=speed(x,2**((note(n)-o[2])/12)); nxt=P['beats'][j+1]-b0 if j+1<len(P['beats']) else 1.3
+            x=fade(x[:int((nxt+.06)*R)],.001,.09); put(y,x/loud(x)*db(P['db']+(P['ease'][j] if j<len(P['ease']) else 1 if j==9 else r.uniform(-3,0))),base+b0)
+    y=room(y,.6,.22)[:N]*(1-np.clip((tt-out_at)/.8,0,1))[:,None]; L.append((t.get('src') or t['id'],y))
+add('shamisen','三味线','三味线',L,[[base,out_at+.8]],'画面里乐手的每一拨')
 # ———— 动作 ————
 for h in C['hits']:
     L=[]; T0=at(h['at']); E=[]
     for t in h['takes']:
-        x=cutof(t,filt(src(t['src']),h.get('hp',90),h.get('lp'))); x=speed(x,t['slow']) if 'slow' in t else x
+        x=filt(src(t['src']),h.get('hp',90),t.get('lp',h.get('lp'))); x=cutof(t,clean(x) if t.get('clean',h.get('clean',True)) else x); x=speed(x,t['slow']) if 'slow' in t else x
         if 'rise' in h:                           # 音高慢慢升：杯子越倒越满
             n=len(x); r=np.linspace(1,h['rise'],n); p=np.cumsum(r)-1; p=p[p<n-1]; x=np.stack([np.interp(p,np.arange(n),x[:,c]) for c in(0,1)],1)
         n=len(x)/R; lead=onset(x)/R if h.get('align')=='hit' else n if h.get('align')=='end' else 0      # hit：最响那一下对准；end：收尾对准
@@ -114,7 +136,7 @@ cite=lambda i:[S[i]]
 rv=dict(title='新潟市一日漫游 · 配音',video=video.name,fps=30,duration=T,marks=[],scenes=[[n,a] for n,a in zip(['苗场早','古町','斋藤家','今代司','万代','居酒屋','苗场夜'],CUT)],tracks=[])
 rv['marks']=[[t['name'],round(t['events'][0][0],3),round(t['events'][0][1],3)] for t in tracks if t['group']!='环境']
 M=db(C.get('master',0)); total=np.zeros((N,2)); lev={}           # 整体一起抬，比例不变
-def entry(id,group,name,file,ev,s,reason,**k): return dict(id=id,group=group,name=name+('' if group in('配乐','三味线') else '｜'+S[s]['title'].strip()),file=file,events=[dict(at=round(a,3),end=round(b,3)) for a,b in ev],sources=cite(s),reason=reason,status='试混',**k)
+def entry(id,group,name,file,ev,s,reason,**k): return dict(id=id,group=group,name=name+('' if group=='配乐' else '｜'+S[s]['title'].strip()),file=file,events=[dict(at=round(a,3),end=round(b,3)) for a,b in ev],sources=cite(s),reason=reason,status='试混',**k)
 music=takes[0][1]*M
 for t in tracks:
     es=[]

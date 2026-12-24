@@ -622,5 +622,53 @@
   "page": "https://www.flowmusic.app/",
   "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
   "prompt": "A short 45-second instrumental film cue for a one-day winter trip through Niigata city, Japan. Celesta and clarinet carry the motif, with accordion, acoustic guitar, pizzicato double bass and brushed snare, a small cafe band that gathers one by one and is together in the tavern scene. 104 bpm swing feel, light. Cosy, witty, warm. Follow this exact 45-second picture timeline. 0:00-0:05 only a few single notes, a small five-note motif, lots of silence, snowy dawn. 0:05-0:14 almost empty: one very quiet sustained low tone only, no melody, no plucks (a solo shamisen in G minor pentatonic is added later by someone else, so leave the space). 0:14-0:27 opens up, bright and light-footed, the motif becomes a real melody with rhythm. 0:27-0:32 sunset, wider and more spacious, long notes. 0:32-0:38 the warmest, fullest, happiest moment of the piece. 0:38-0:45 falls back to only the same few single notes as the opening, ending so that it can loop to the start. Key: B-flat major / G minor, natural scale, no key change. Strictly instrumental, no vocals, no humming, no sound effects, no ambience."
+ },
+ "365262": {
+  "title": "真人三味线，逐拨对画面",
+  "author": "RutgerMuller",
+  "id": "365262",
+  "page": "https://freesound.org/s/365262/",
+  "license": "CC0 1.0（Freesound 原页面核对过）",
+  "downloaded": "2026-12-24"
+ },
+ "music:shami-flow": {
+  "title": "Flow 三味线，逐拨对画面",
+  "author": "AI 生成",
+  "id": "shami-flow",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "Solo Japanese shamisen, one real player, nothing else. Bright, crisp bachi plectrum strokes hitting the skin, sawari buzz, very close and dry studio recording, no reverb. A lively, festive zashiki tune for a geisha dance in minor pentatonic, moderate tempo, clearly separated single notes with a few hajiki pull-offs and slides, about 30 seconds. No other instruments, no drums, no flute, no vocals, no kakegoe."
+ },
+ "music:shami-flow-phrase": {
+  "title": "Flow 三味线，整句连着弹（只对第一拨）",
+  "author": "AI 生成",
+  "id": "shami-flow-phrase",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "Solo Japanese shamisen, one real player, nothing else. Bright, crisp bachi plectrum strokes hitting the skin, sawari buzz, very close and dry studio recording, no reverb. A lively, festive zashiki tune for a geisha dance in minor pentatonic, moderate tempo, clearly separated single notes with a few hajiki pull-offs and slides, about 30 seconds. No other instruments, no drums, no flute, no vocals, no kakegoe."
+ },
+ "music:happy-jazz": {
+  "title": "爵士：摇摆吉他、单簧管、钢琴（Flow）",
+  "author": "AI 生成",
+  "id": "happy-jazz",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "Happy acoustic gypsy-jazz small combo for a travel film about a winter day trip in Niigata, Japan. Two swinging acoustic guitars (la pompe rhythm), walking upright bass, brushed drums, playful clarinet and piano trading the catchy tune. Real swing feel, 168 bpm swing (feels like 84), F major. Genuine jazz with small improvised fills, light on its feet. Mood from the first second to the last: a happy day out with friends, smiling, playful, carefree. Never sad, never wistful, never solemn, never dreamy. Major key, steady tempo from start to end, no rubato, no silences, no slow intro: the groove starts at 0:00. About 60 seconds, in 4-bar phrases. 0:00-0:16 bouncy pick-up and main hook. 0:16-0:32 main tune, light and strolling. 0:32-0:44 a slightly airier variation, same tempo, still cheerful. 0:44-0:54 the liveliest, everyone playing, like a toast in a tavern. 0:54-1:00 short satisfied ending with a clear final button note. Strictly instrumental, no vocals, no humming, no sound effects, no crowd noise. Clean, close studio recording."
+ },
+ "music:happy-sunny": {
+  "title": "阳光出游：尤克里里、木吉他、拍手（Flow）",
+  "author": "AI 生成",
+  "id": "happy-sunny",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "Sunny, cheerful acoustic travel tune for a film about a winter day trip in Niigata, Japan. Strummed ukulele and acoustic guitar, glockenspiel and light piano carrying a very singable hook, plucky upright bass, handclaps, shaker and light kick, pizzicato strings answering. 112 bpm, G major. Mood from the first second to the last: a happy day out with friends, smiling, playful, carefree. Never sad, never wistful, never solemn, never dreamy. Major key, steady tempo from start to end, no rubato, no silences, no slow intro: the groove starts at 0:00. About 60 seconds, in 4-bar phrases. 0:00-0:16 bouncy pick-up and main hook. 0:16-0:32 main tune, light and strolling. 0:32-0:44 a slightly airier variation, same tempo, still cheerful. 0:44-0:54 the liveliest, everyone playing, like a toast in a tavern. 0:54-1:00 short satisfied ending with a clear final button note. Strictly instrumental, no vocals, no humming, no sound effects, no crowd noise. Clean, close studio recording."
+ },
+ "music:happy-city": {
+  "title": "城市流行：电吉他、电钢琴、长笛（Flow）",
+  "author": "AI 生成",
+  "id": "happy-city",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "Upbeat, breezy Japanese city-pop instrumental for a travel film about a day out in Niigata. Clean funky electric guitar, bouncing electric bass, warm Rhodes piano, tight dry drums, light flute and small brass section playing a bright catchy hook. 116 bpm, D major, with nice major-seventh chords. Joyful and stylish, not retro-synth heavy. Mood from the first second to the last: a happy day out with friends, smiling, breezy, carefree. The SAME bright catchy hook and the SAME relaxed groove all the way through, like a cheerful TV travel segment. Soft, light drums from the start. No breakdown, no dark or tense or suspenseful section, no big build-up, no sudden louder entry, no change of style, no low repeating riff. Major key throughout. About 60 seconds. Ends naturally on a warm major chord that rings out. Strictly instrumental, no vocals, no sound effects. Clean, close studio recording."
  }
 }

@@ -1,0 +1,14 @@
+{
+ "name": "happy-sunny",
+ "title": "阳光出游：尤克里里、木吉他、拍手（Flow）",
+ "seconds": 52.35,
+ "prompt": "Sunny, cheerful acoustic travel tune for a film about a winter day trip in Niigata, Japan. Strummed ukulele and acoustic guitar, glockenspiel and light piano carrying a very singable hook, plucky upright bass, handclaps, shaker and light kick, pizzicato strings answering. 112 bpm, G major. Mood from the first second to the last: a happy day out with friends, smiling, playful, carefree. Never sad, never wistful, never solemn, never dreamy. Major key, steady tempo from start to end, no rubato, no silences, no slow intro: the groove starts at 0:00. About 60 seconds, in 4-bar phrases. 0:00-0:16 bouncy pick-up and main hook. 0:16-0:32 main tune, light and strolling. 0:32-0:44 a slightly airier variation, same tempo, still cheerful. 0:44-0:54 the liveliest, everyone playing, like a toast in a tavern. 0:54-1:00 short satisfied ending with a clear final button note. Strictly instrumental, no vocals, no humming, no sound effects, no crowd noise. Clean, close studio recording.",
+ "service": "Google Flow Music（flowmusic.app）",
+ "tool": "fmusic 命令行（非官方）",
+ "model": "Lyria 4",
+ "flow_title": "Winter Outing",
+ "id": "ad967497-98d9-477b-96ab-3a06828baec0",
+ "made": "2026-12-24T05:44:02.383746Z",
+ "original_seconds": 60.6,
+ "edit": "用 fit.py 剪：开头放到进古町，让给三味线；庭园接回来，放到原曲自己的结尾。中间没有重复拼接。"
+}

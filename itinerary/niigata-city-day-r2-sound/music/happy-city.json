@@ -1,0 +1,14 @@
+{
+ "name": "happy-city",
+ "title": "城市流行：电吉他、电钢琴、长笛（Flow）",
+ "seconds": 52.35,
+ "prompt": "Upbeat, breezy Japanese city-pop instrumental for a travel film about a day out in Niigata. Clean funky electric guitar, bouncing electric bass, warm Rhodes piano, tight dry drums, light flute and small brass section playing a bright catchy hook. 116 bpm, D major, with nice major-seventh chords. Joyful and stylish, not retro-synth heavy. Mood from the first second to the last: a happy day out with friends, smiling, breezy, carefree. The SAME bright catchy hook and the SAME relaxed groove all the way through, like a cheerful TV travel segment. Soft, light drums from the start. No breakdown, no dark or tense or suspenseful section, no big build-up, no sudden louder entry, no change of style, no low repeating riff. Major key throughout. About 60 seconds. Ends naturally on a warm major chord that rings out. Strictly instrumental, no vocals, no sound effects. Clean, close studio recording.",
+ "service": "Google Flow Music（flowmusic.app）",
+ "tool": "fmusic 命令行（非官方）",
+ "model": "Lyria 4",
+ "flow_title": "Breezy Day",
+ "id": "08f092f9-8436-42da-97b9-c4e45256d4d4",
+ "made": "2026-12-24T05:55:33.626807Z",
+ "original_seconds": 59.88,
+ "edit": "用 fit.py 剪：开头放到进古町，让给三味线；庭园接回来，放到原曲自己的结尾。中间没有重复拼接。"
+}

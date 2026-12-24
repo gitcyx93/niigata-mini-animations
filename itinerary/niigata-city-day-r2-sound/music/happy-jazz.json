@@ -1,0 +1,14 @@
+{
+ "name": "happy-jazz",
+ "title": "爵士：摇摆吉他、单簧管、钢琴（Flow）",
+ "seconds": 52.35,
+ "prompt": "Happy acoustic gypsy-jazz small combo for a travel film about a winter day trip in Niigata, Japan. Two swinging acoustic guitars (la pompe rhythm), walking upright bass, brushed drums, playful clarinet and piano trading the catchy tune. Real swing feel, 168 bpm swing (feels like 84), F major. Genuine jazz with small improvised fills, light on its feet. Mood from the first second to the last: a happy day out with friends, smiling, playful, carefree. Never sad, never wistful, never solemn, never dreamy. Major key, steady tempo from start to end, no rubato, no silences, no slow intro: the groove starts at 0:00. About 60 seconds, in 4-bar phrases. 0:00-0:16 bouncy pick-up and main hook. 0:16-0:32 main tune, light and strolling. 0:32-0:44 a slightly airier variation, same tempo, still cheerful. 0:44-0:54 the liveliest, everyone playing, like a toast in a tavern. 0:54-1:00 short satisfied ending with a clear final button note. Strictly instrumental, no vocals, no humming, no sound effects, no crowd noise. Clean, close studio recording.",
+ "service": "Google Flow Music（flowmusic.app）",
+ "tool": "fmusic 命令行（非官方）",
+ "model": "Lyria 4",
+ "flow_title": "Winter Outing",
+ "id": "c8442c7a-26e5-44bd-8f84-bdd0827a4ebf",
+ "made": "2026-12-24T05:44:07.739851Z",
+ "original_seconds": 59.96,
+ "edit": "用 fit.py 剪：开头放到进古町，让给三味线；庭园接回来，放到原曲自己的结尾。中间没有重复拼接。"
+}
