@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>__TITLE__</title>
+<style>
+:root{color-scheme:dark;--paper:#161617;--button:#2b2b2e;--edge:#46464c;--ink:#ececea;--mute:#9d9b96;--line:#2d2d30;--well:#0e0e0f;--fx:#7ec68f;--bgm:#e58ab8;--wrong:#ff6b5b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "PingFang SC",-apple-system,"Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(360px,1fr);height:100vh;height:100dvh}
+.film{background:var(--well);display:flex;flex-direction:column;align-items:center;padding:16px;min-height:0;gap:10px}video{flex:1;min-height:0;max-width:100%;border-radius:10px;background:#000;cursor:pointer}
+.bar{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}.time{min-width:86px;color:var(--mute);font-size:13px}
+.track{position:relative;flex:1;height:44px;cursor:pointer;touch-action:none}.track::before{content:"";position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:var(--edge)}.track i{position:absolute;top:12px;width:2px;height:20px;background:var(--fx);opacity:.75}.track b{position:absolute;top:13px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--ink);box-shadow:0 1px 3px #000}
+.side{overflow:auto;padding:24px}h1{margin:0 0 18px;font-size:17px;font-weight:600}section{border-top:1px solid var(--line);padding:14px 0 16px}h2{margin:0 0 10px;font-size:15px;font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;color:var(--ink);min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--edge);background:var(--button);cursor:pointer;box-shadow:0 1px 2px #0008}button:active{transform:translateY(1px);box-shadow:none}button[aria-pressed=true]{background:var(--ink);color:#161617;border-color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.track:focus-visible{outline:2px solid var(--ink);outline-offset:2px}#play{width:52px;padding:0;display:grid;place-items:center;flex:none}svg{width:18px;height:18px;fill:currentColor}
+label{display:flex;align-items:center;gap:12px;min-height:44px}label span{width:44px}label output{width:64px;text-align:right;color:var(--mute)}input[type=range]{flex:1;min-width:0;accent-color:var(--ink);height:44px}
+#note,textarea{width:100%;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--edge);border-radius:10px;padding:10px 12px}#note{min-height:44px;margin-bottom:10px}textarea{height:132px;font-size:13px}.send{display:flex;gap:12px;align-items:center;margin-bottom:10px;color:var(--mute)}
+@media(max-width:760px){main{display:block;height:auto}.film{position:sticky;top:0;z-index:1;height:62vh;height:62dvh;padding:10px 16px 4px;border-bottom:1px solid var(--line)}.side{padding:16px 16px 40px;overflow:visible}#note,textarea{font-size:16px}}
+</style></head><body><main>
+<div class="film"><video playsinline muted preload="auto"></video><div class="bar"><button id="play" aria-label="播放"></button><div class="track" role="slider" tabindex="0" aria-label="时间" aria-valuemin="0"><b></b></div><span class="time"></span></div></div>
+<div class="side"><h1>__TITLE__</h1>
+<section><h2>配乐</h2><div class="keys" id="music"></div></section>
+<section><h2>音量</h2><label><span style="color:var(--fx)">音效</span><input type="range" id="fx" min="-18" max="12" step="1" value="0"><output></output></label><label><span style="color:var(--bgm)">配乐</span><input type="range" id="bgm" min="-18" max="12" step="1" value="0"><output></output></label></section>
+<section><h2>跳到</h2><div class="keys" id="scenes"></div></section>
+<section><input id="note" aria-label="想说的" placeholder="想说的"><div class="send"><button id="copy">复制</button><span id="said" role="status"></span></div><textarea id="text" readonly aria-label="发回来的文字"></textarea></section>
+</div></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById("data").textContent),$=s=>document.querySelector(s),v=$("video"),T=D.duration,bin=s=>{const a=atob(s),b=new Uint8Array(a.length);for(let i=0;i<a.length;i++)b[i]=a.charCodeAt(i);return b};
+v.src=URL.createObjectURL(new Blob([bin(D.video)],{type:"video/mp4"}));
+const lin=d=>10**(d/20),P='<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>',Q='<svg viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>';
+let ctx,bufs,gains,nodes=[],t0=0,at=0,on=false,pick=0,busy=null;
+const now=()=>on?(at+ctx.currentTime-t0)%T:at,vol=()=>{if(!gains)return;const t=ctx.currentTime;gains.forEach((g,i)=>g.gain.setTargetAtTime(i===0?lin(+$("#fx").value):i-1===pick?lin(+$("#bgm").value):0,t,.04))};
+async function ready(){ctx??=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();return busy??=(async()=>{const x=await Promise.all([D.fx,...D.music.map(m=>m.audio)].map(s=>new Promise((ok,no)=>ctx.decodeAudioData(bin(s).buffer,ok,no))));const n=Math.round(T*ctx.sampleRate);bufs=x.map(b=>{const o=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++)o.copyToChannel(b.getChannelData(Math.min(c,b.numberOfChannels-1)).subarray(0,n),c);return o});gains=bufs.map(()=>{const g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);return g});vol()})()}
+const halt=()=>{nodes.forEach(n=>{try{n.stop()}catch{}});nodes=[]};
+function start(){halt();t0=ctx.currentTime+.03;nodes=bufs.map((b,i)=>{const n=ctx.createBufferSource();n.buffer=b;n.loop=true;n.connect(gains[i]);n.start(t0,at);return n});on=true;v.currentTime=at;v.play().catch(()=>{})}
+async function play(){await ready();start();ui()}function pause(){at=now();on=false;halt();v.pause();v.currentTime=at;ui()}
+function seek(t){at=Math.max(0,Math.min(T-.01,t));if(on)start();else v.currentTime=at;ui()}
+function ui(){$("#play").innerHTML=on?Q:P;$("#play").setAttribute("aria-label",on?"暂停":"播放")}
+const track=$(".track"),knob=$(".track b");for(const m of D.marks){const i=document.createElement("i");i.style.left=m[1]/T*100+"%";i.title=m[0]+" "+m[1].toFixed(1)+" 秒";track.append(i)}
+let drag=false;const to=e=>{const r=track.getBoundingClientRect();return(e.clientX-r.left)/r.width*T};track.onpointerdown=e=>{drag=true;track.setPointerCapture(e.pointerId);seek(to(e))};let last=0;track.onpointermove=e=>{if(drag&&performance.now()-last>60){last=performance.now();seek(to(e))}};track.onpointerup=e=>{if(drag)seek(to(e));drag=false};
+track.onkeydown=e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){seek(now()+(e.key==="ArrowLeft"?-1:1));e.preventDefault()}};
+(function tick(){const t=now();knob.style.left=t/T*100+"%";track.setAttribute("aria-valuemax",T);track.setAttribute("aria-valuenow",t.toFixed(1));$(".time").textContent=t.toFixed(1)+" / "+T;if(on){if(v.ended||v.paused)v.play().catch(()=>{});let d=v.currentTime-t;if(Math.abs(d)>.12&&!v.seeking&&Math.abs(d)<T-.3)v.currentTime=t+.03;else if(Math.abs(d)>=T-.3)v.currentTime=t}requestAnimationFrame(tick)})();
+$("#play").onclick=v.onclick=()=>on?pause():play();addEventListener("keydown",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.code==="Space"&&e.target.type==="range"){e.preventDefault();on?pause():play()}});
+const chip=(box,name,fn)=>{const b=document.createElement("button");b.textContent=name;b.onclick=fn;$(box).append(b);return b};
+const keys=[...D.music.map((m,i)=>chip("#music",m.name,()=>{pick=i;vol();draw();if(!on)play()})),chip("#music","不要",()=>{pick=-1;vol();draw()})];D.scenes.forEach(([n,t])=>chip("#scenes",n,()=>{seek(t+.05);if(!on)play()}));
+function draw(){keys.forEach((b,i)=>b.setAttribute("aria-pressed",i===(pick<0?D.music.length:pick)));const s=x=>(x>0?"+":"")+x+" dB";for(const i of["fx","bgm"])$("#"+i).nextElementSibling.textContent=s(+$("#"+i).value);const n=$("#note").value.trim();$("#text").value=["Foleyhand 选配乐："+D.title+"（"+D.film+"）","配乐："+(pick<0?"不要":D.music[pick].name),"音效 "+s(+$("#fx").value)+"，配乐 "+s(+$("#bgm").value),...(n?["想说的："+n]:[]),JSON.stringify({music:pick<0?null:D.music[pick].id,fx:+$("#fx").value,bgm:+$("#bgm").value})].join("\n");$("#said").textContent=""}
+$("#fx").oninput=$("#bgm").oninput=()=>{vol();draw()};$("#note").oninput=draw;
+$("#copy").onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($("#text").value);ok=true}catch{$("#text").select();try{ok=document.execCommand("copy")}catch{}}$("#said").textContent=ok?"已复制":"没复制上，长按下面的文字"};
+draw();ui();
+</script></body></html>

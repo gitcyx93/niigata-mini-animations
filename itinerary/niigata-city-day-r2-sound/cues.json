@@ -1,0 +1,36 @@
+{
+ "说明": "每条声音写的是「第几镜、进入这一镜后第几秒」。镜的起点从片子的 plan.js 读，改了某一镜的长短，后面的自动跟着挪。",
+ "film": "itinerary/niigata-city-day-r2",
+ "beds": [
+  {"id": "wind_am", "name": "清晨的风", "scene": 0, "src": "411846", "hp": 120, "lp": 2600, "db": -42},
+  {"id": "kettle", "name": "炭炉上的小响", "scene": 1, "src": "415893", "hp": 500, "lp": 5000, "db": -50},
+  {"id": "garden", "name": "庭园的风", "scene": 2, "src": "386574", "hp": 180, "lp": 4200, "db": -47},
+  {"id": "cellar", "name": "酒窖的空气", "scene": 3, "src": "386574", "hp": 50, "lp": 420, "db": -46},
+  {"id": "river", "name": "河水", "scene": 4, "src": "184622", "hp": 120, "lp": 3200, "db": -44},
+  {"id": "town", "name": "远处街声", "scene": 4, "src": "394913", "hp": 120, "lp": 2200, "db": -46},
+  {"id": "people", "name": "店里的人声", "scene": 5, "src": "414297", "from": 8.6, "hp": 160, "lp": 4500, "db": -36},
+  {"id": "grill", "name": "烤炉", "scene": 5, "src": "417995", "from": 2.3, "to": 6.2, "hp": 900, "lp": 9000, "db": -44},
+  {"id": "pot", "name": "小锅冒泡", "scene": 5, "src": "415893", "hp": 200, "lp": 2400, "db": -46},
+  {"id": "wind_pm", "name": "夜里的风", "scene": 6, "src": "411846", "hp": 120, "lp": 2600, "db": -42, "join": "wind_am"}
+ ],
+ "steps": {"am": {"scene": 0, "at": [0.56, 0.63, 0.67, 1.7, 2.23, 2.25, 2.35, 2.4, 2.54, 2.56, 2.67, 2.85, 2.89, 3.0, 3.14, 3.21, 3.32, 3.44], "db": -35}, "pm": {"scene": 6, "at": [0.4, 0.45, 0.6, 0.8, 0.85, 1.0, 1.2, 1.25, 1.4, 1.72], "db": -35}},
+ "pluck": {"scene": 1, "first": 2.05, "beats": [0, 0.62, 1.24, 1.7, 2.15, 2.75, 3.35, 3.8, 4.25, 4.7, 5.3, 5.9, 6.35, 6.8, 7.4], "notes": ["D4", "C4", "Bb3", "C4", "D4", "F4", "D4", "C4", "Bb3", "G4", "F4", "D4", "C4", "Bb3", "G3"], "db": -20},
+ "hits": [
+  {"id": "bus_door", "name": "车门", "group": "动作", "scene": 0, "at": 3.4, "src": "379372", "cut": [0.0, 0.95], "db": -32},
+  {"id": "bus_go", "name": "巴士起步", "group": "动作", "scene": 0, "at": 3.55, "src": "379381", "cut": [1.6, 3.1], "in": 0.35, "out": 0.5, "rise": 1.18, "lp": 1800, "db": -29},
+  {"id": "fan_up", "name": "举扇", "group": "动作", "scene": 1, "at": 5.95, "src": "390388", "cut": [0.62, 1.05], "slow": 0.6, "db": -27},
+  {"id": "fan_down", "name": "放扇", "group": "动作", "scene": 1, "at": 7.95, "src": "390388", "cut": [4.0, 4.45], "slow": 0.6, "db": -30},
+  {"id": "tea_sip", "name": "抹茶碰到嘴边", "group": "动作", "scene": 2, "at": 2.7, "src": "320139", "cut": [1.45, 1.95], "db": -34},
+  {"id": "snow_slide", "name": "枝头落雪", "group": "动作", "scene": 2, "at": 3.6, "src": "262699", "cut": [2.55, 3.35], "in": 0.16, "out": 0.45, "hp": 900, "db": -31},
+  {"id": "snow_land", "name": "雪落地", "group": "动作", "scene": 2, "at": 4.4, "src": "262699", "cut": [4.55, 4.95], "slow": 0.6, "out": 0.4, "lp": 1500, "db": -30},
+  {"id": "pour", "name": "倒酒", "group": "动作", "scene": 3, "at": 3.405, "src": "386439", "cut": [0.95, 1.95], "in": 0.05, "out": 0.12, "rise": 1.22, "db": -28},
+  {"id": "drop", "name": "最后一滴", "group": "动作", "scene": 3, "at": 4.415, "src": "420220", "cut": [1.32, 1.62], "out": 0.15, "align": true, "db": -39},
+  {"id": "sake_sip", "name": "抿一口", "group": "动作", "scene": 3, "at": 5.86, "src": "320139", "cut": [1.45, 1.95], "db": -32},
+  {"id": "bus_pass", "name": "巴士过桥", "group": "动作", "scene": 4, "at": 0.1, "src": "138247", "cut": [9.0, 13.6], "in": 1.2, "out": 2.4, "lp": 1400, "db": -36},
+  {"id": "clink", "name": "碰杯", "group": "动作", "scene": 5, "at": 1.95, "src": "406717", "cut": [0.44, 1.2], "out": 0.3, "align": true, "db": -25},
+  {"id": "clink2", "name": "碰杯（另外两只）", "group": "动作", "scene": 5, "at": 2.0, "src": "406716", "cut": [0.68, 1.3], "out": 0.3, "align": true, "db": -30},
+  {"id": "cup_down", "name": "放杯", "group": "动作", "scene": 5, "at": 3.97, "src": "406720", "cut": [2.95, 3.4], "out": 0.2, "align": true, "db": -30}
+ ],
+ "master": 4,
+ "music": {"takes": ["stable-bgm-b", "flash-bgm-b", "stable-bgm-a", "flash-bgm-a"], "lufs": -24.5, "dips": [{"scene": 1, "from": 1.7, "to": 9.3, "db": -11, "ramp": 0.5, "why": "让给画面里的三味线"}, {"scene": 3, "from": 3.15, "to": 4.55, "db": -7, "ramp": 0.4, "why": "倒酒时收一下"}, {"scene": 5, "from": 1.5, "to": 2.7, "db": -5, "ramp": 0.35, "why": "碰杯前收一下"}]}
+}
