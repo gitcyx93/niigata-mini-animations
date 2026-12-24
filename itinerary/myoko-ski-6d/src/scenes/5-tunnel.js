@@ -165,8 +165,8 @@
   const key = (K, u) => { let i = 0; while (i < K.length - 1 && u >= K[i + 1][0]) i++; if (i === K.length - 1 || u < K[0][0]) return K[u < K[0][0] ? 0 : i][1]; const a = K[i], b = K[i + 1], q = (u - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * (b[2] === 'fast' ? q * q * (1.6 - .6 * q) : ease(q)); };
   // 身子往前倾多少：重心比手早动 0.1 秒左右。最后一点是忍不住笑，肩膀一耸一耸
   const lean = u => key([[0, 0], [.9, .06], [1.18, -.55], [1.46, 1], [1.72, .82], [2.0, .86], [2.4, .1], [2.8, 0], [3.5, -.3], [4.5, -.22]], u) + .13 * Math.sin((u - 2.8) * 15) * sst(2.8, 2.92, u) * sst(3.55, 3.0, u);
-  const TIPY = [[0, .062], [.9, .058], [1.04, .058], [1.28, .118], [T0, -.002, 'fast'], [1.62, -.012], [1.9, -.006], [T1, 0, 'fast'], [2.34, .098], [2.62, .09], [3.22, .3], [4.5, .285]], TIPX = [[0, -.012], [1.04, -.012], [1.28, -.03], [T0, 0], [2.4, 0], [2.62, -.01], [3.3, -.1], [4.5, -.1]], TIPZ = [[0, 0], [2.62, 0], [3.25, -.17], [4.5, -.17]];
-  const BEND = [[0, .06], [1.04, .06], [1.24, .2], [T0, -.03], [1.75, .03], [T1, 0], [2.24, -.16], [2.62, .1], [3.25, .38], [4.5, .35]];      // 手腕：往上提的时候指尖拖在后面
+  const TIPY = [[0, .062], [.9, .058], [1.04, .058], [1.28, .118], [T0, -.002, 'fast'], [1.62, -.012], [1.9, -.006], [T1, 0, 'fast'], [2.34, .098], [2.62, .09], [4.5, .09]], TIPX = [[0, -.012], [1.04, -.012], [1.28, -.03], [T0, 0], [2.4, 0], [2.62, -.01], [4.5, -.01]], TIPZ = [[0, 0], [4.5, 0]];
+  const BEND = [[0, .06], [1.04, .06], [1.24, .2], [T0, -.03], [1.75, .03], [T1, 0], [2.24, -.16], [2.62, .1], [4.5, .1]];      // 手腕：往上提的时候指尖拖在后面
   // 软的东西晚一拍：身子的速度过一遍会回弹的衰减，辫子先落后，再甩过头，再停
   const lag = u => { let s = 0; for (let i = 0; i < 22; i++) { const a = (i + .5) * .035, v = lean(Math.max(0, u - a + .0175)) - lean(Math.max(0, u - a - .0175)); s += v * Math.exp(-a * 5.2) * Math.cos((a - .08) * 9.5); } return s; };
   const FACES = {hold: {...MOODS.calm, eye: 1.02, open: 0, wide: .7, curve: .12, brow: .25, blush: .5}, wow: {...MOODS.calm, eye: 1.18, open: .22, wide: .8, curve: .5, brow: .9, blush: .6}, grin: {...MOODS.smile, eye: .92, open: .42, wide: 1.3, curve: 1, brow: .55, blush: 1}};
@@ -175,13 +175,14 @@
   const UP = u => key([[0, 0], [2.72, 0], [2.86, -.1], [3.42, 1.06], [3.7, 1], [4.5, 1]], u), whip = (f, u) => { let s = 0; for (let i = 0; i < 30; i++) { const a = (i + .5) * .02; s -= (f(Math.max(0, u - a + .01)) - f(Math.max(0, u - a - .01))) * Math.exp(-a * 6) * Math.cos(a * 13); } return s; };
   const POMX = u => 38 * lean(u) - 95 * UP(u), POMY = u => 10 * lean(u) - 30 * UP(u);
   const turned = (c, n) => { const nd = v3.norm(v3.cross(TD0, HD0)), t0 = v3.cross(HD0, nd), hd = v3.add(v3.mul(HD0, c), v3.mul(t0, n)), td = v3.sub(v3.mul(t0, c), v3.mul(HD0, n)); return {hd, td, nd}; };
+  const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)), facing = (f, u) => { const k = home(u), d = sink(u); if (!k) return {...f, f0: f, home: 0, sink: 0}; const t = .3 * (1 - d), a = v3.sub(v3.mul(KNEE.hd, Math.cos(t)), v3.mul(KNEE.nd, Math.sin(t))), hd = v3.norm(v3.add(v3.mul(f.hd, 1 - k), v3.mul(a, k))), m = v3.add(v3.mul(f.nd, 1 - k), v3.mul(KNEE.nd, k)), nd = v3.norm(v3.sub(m, v3.mul(hd, v3.dot(m, hd)))); return {hd, nd, td: v3.cross(hd, nd), f0: f, home: k, sink: d}; };
   function act(u) {
     const l = lean(u), up = UP(u), nod = key([[0, 0], [1.04, 0], [1.26, -2.5], [1.56, 3], [2.0, 1.5], [2.5, 0]], u), b = -.55 * lag(u), eyes = key([[0, 0], [2.74, 0], [3.12, .72], [3.3, .72], [3.55, 1]], u);
     const mood = u < 2.6 ? mixPose(FACES.hold, FACES.wow, key([[0, 0], [T0 + .02, 0], [T0 + .2, 1], [2.1, .7], [2.6, .45]], u)) : mixPose(mixPose(FACES.hold, FACES.wow, .45), FACES.grin, key([[2.62, 0], [2.98, 1]], u));
     const a = key(BEND, u), c = Math.cos(a), n = Math.sin(a);
-    return {pom: [whip(POMX, u), whip(POMY, u)], tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2] + key(TIPZ, u)], ...turned(c, n), hand: shapeAt(u), mood, look: [lerp(.2, -1, eyes), lerp(-.9, .25, eyes)],
+    return {pom: [whip(POMX, u), whip(POMY, u)], tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2] + key(TIPZ, u)], ...facing(turned(c, n), u), hand: shapeAt(u), mood, look: [lerp(.2, -1, eyes), lerp(-.9, .25, eyes)],
       swing: {R: [-.8 + b, 0, -.4], L: [-.75 + b * .9, .1, .1]},
-      pose: pose(CROUCH, {chest: [-6, 32 + 6.5 * l, 6], head: [55 + HA * up, -50 - 3 * l + nod + HB * up, 22 + HC * up]})};
+      pose: pose(CROUCH, {chest: [-6, 32 + 6.5 * l, 6], head: [55 + HA * up, -50 - 3 * l + nod + HB * up, 22 + HC * up], elbow: {L: [-1, -.1, -.1], R: mix3([.8, .1, -.5], [-.4, -.3, -1], ease(clamp((u - 2.4) / .45)))}})};
   }
   // 水珠：点下去溅起的几颗、挂在指尖又落回去的那一滴。[位置, 半径, 拉长多少]。只有在水面以上才画
   function beads(u) {
@@ -195,6 +196,7 @@
 
   // 手：一副真的骨架。局部坐标 [a 从手腕往指尖, b 往拇指那边, n 往手背外]，长度按整只手长 = 1，HS 是手长（米），约等于她下巴到发际
   // 四指从掌边各自的指根长出来，长短不一，三个关节往掌心弯；拇指从掌根侧面斜着出来
+  const store = {};
   const HS = .225, HD0 = v3.norm([.62, -.78, .06]), TD0 = v3.norm([.78, .62, .2]);
   const FING = [      // 指根, 往拇指那边撇几度, 三节长, 四处粗细：食指、中指、无名指、小指
     {at: [.385, .12, 0], r: 4, l: [.28, .175, .13], w: [.062, .053, .046, .036]},
@@ -207,9 +209,10 @@
     point: {f: [[2, 7, 4], [38, 50, 26], [52, 62, 32], [60, 66, 34]], t: [46, 10, 8], s: 1},           // 食指伸出去点水，其余三根依次往回收
     press: {f: [[-9, 14, 9], [34, 46, 24], [48, 59, 30], [57, 64, 32]], t: [50, 8, 6], s: 1.15},        // 碰到水：食指微微往后弓
     lift:  {f: [[10, 26, 16], [26, 36, 20], [36, 46, 24], [43, 50, 26]], t: [40, 14, 14], s: .9},        // 提起来，指尖拖在后面
-    rest:  {f: [[24, 30, 16], [30, 38, 20], [35, 44, 23], [38, 46, 24]], t: [30, 18, 18], s: .7}};      // 收回膝上，松松地拢着
+    reach: {f: [[6, 14, 8], [10, 18, 10], [14, 22, 12], [18, 24, 12]], t: [48, 6, 12], s: 1.1},        // 往膝盖上落：手指先伸过去
+    rest:  {f: [[30, 30, 14], [36, 34, 16], [40, 38, 18], [42, 40, 20]], t: [58, 0, 14], s: .9}};      // 搭在膝上：四指顺着膝盖的弧垂下去
   const mixH = (a, b, k) => ({f: a.f.map((q, i) => q.map((v, j) => lerp(v, b.f[i][j], k))), t: a.t.map((v, i) => lerp(v, b.t[i], k)), s: lerp(a.s, b.s, k)});
-  const HKEY = [[0, 'ease'], [1.0, 'ease'], [1.27, 'lift'], [T0 - .02, 'point'], [T0 + .16, 'press'], [T1 - .05, 'press'], [2.36, 'lift'], [2.7, 'lift'], [3.3, 'rest'], [4.5, 'rest']];
+  const HKEY = [[0, 'ease'], [1.0, 'ease'], [1.27, 'lift'], [T0 - .02, 'point'], [T0 + .16, 'press'], [T1 - .05, 'press'], [2.36, 'lift'], [2.68, 'lift'], [3.02, 'reach'], [3.16, 'reach'], [3.5, 'rest'], [4.5, 'rest']];
   const shapeAt = u => { let i = 0; while (i < HKEY.length - 2 && u >= HKEY[i + 1][0]) i++; const [a, A] = HKEY[i], [b, B] = HKEY[i + 1]; return mixH(HANDS[A], HANDS[B], ease(clamp((u - a) / (b - a)))); };
   const D2 = Math.PI / 180;
   // 一根手指的四个关节点。每往外一节晚弯一点，指尖才有拖尾
@@ -218,9 +221,12 @@
   const bones = h => ({fing: FING.map((F, i) => chain(F, h.f[i], h.s)), th: thumb(h.t)});
   const inWorld = (A, w, p) => v3.add(w, v3.add(v3.mul(A.hd, p[0] * HS), v3.add(v3.mul(A.td, p[1] * HS), v3.mul(A.nd, p[2] * HS))));
   // 手腕在哪：食指尖落在 A.tip，往回推
-  const palm = A => { const c = chain(FING[0], A.hand.f[0], A.hand.s)[3], o = inWorld(A, [0, 0, 0], [c[0] + c[3] * .8, c[1], c[2] - c[3] * .35]); return v3.sub(A.tip, o); };
+  // 搭在膝上：手腕在膝盖上方，掌贴着膝面，手背朝上、略朝镜头。home 0 还在水面上，1 到了膝上；半路往上走一条弧。手指先碰到，手腕晚一点才塌下来
+  const KNEE = {w: [-.602, .474, 2.46], hd: v3.norm([.88, -.44, -.1]), nd: v3.norm([.3, .74, -.6])}, home = u => ease(clamp((u - 2.6) / .62)), sink = u => ease(clamp((u - 3.2) / .3));
+  const palm = A => { const o = overWater(A); if (!A.home) return o; const k = A.home; return [0, 1, 2].map(i => lerp(o[i], KNEE.w[i], k) + (i === 1 ? .06 * Math.sin(Math.PI * k) + .032 * k * (1 - A.sink) : 0)); };
+  const overWater = A => { const c = chain(FING[0], A.hand.f[0], A.hand.s)[3], o = inWorld({...A, ...A.f0}, [0, 0, 0], [c[0] + c[3] * .8, c[1], c[2] - c[3] * .35]); return v3.sub(A.tip, o); };
   const man = A => { const w = palm(A), o = {who: 'hero', pose: A.pose, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.05, .044, 0])}, look: A.look, mood: A.mood, folds: .35, swing: A.swing, pom: A.pom, skinUp: .4}; return o; };
-  function hand(A0, J) {
+  function hand(A0, J, leg) {
     const w = palm(A0), B = bones(A0.hand), k = P3(w)[3] * HS, C = cast.sk, to = p => { const q = P3(inWorld(A0, w, p)); return [q[0], q[1], (p[3] || 0) * HS * q[3], q[2]]; };
     const lx = .53, ly = V3.eye[1] < 0 ? .85 : -.85;      // 受光那一侧：右上（倒影里上下翻过来）
     // 一层：先铺暗面，再把同一形状往光那边挪，露出来的就是明暗交界
@@ -236,25 +242,29 @@
     // 小臂露出来的一小截：从袖口里出来，到手腕最细，再接上掌
     const el = J.side.R.elb, back = v3.norm(v3.sub(el, w)), arm = tube([[...P3(v3.add(w, v3.mul(back, .05))).slice(0, 2), .125 * k], [...P3(v3.add(w, v3.mul(back, .025))).slice(0, 2), .115 * k], to([.03, 0, 0, .112]), to([.13, 0, -.01, .12])]);
     const parts = [...B.fing.map(f => ({q: f.map(to), r: f[1][3] * k, f: 1})), {q: B.th.map(to), r: .06 * k}].map(p => ({...p, z: p.q.slice(1).reduce((a, v) => a + v[3], 0) / (p.q.length - 1)})), zp = PALM.reduce((a, v) => a + v[3], 0) / PALM.length;
+    if (leg && A0.home > .6) {      // 贴身的影子：手的形状往下挪一点，只印在裤腿上；越贴近越实
+      const c = store.palmShade || (store.palmShade = canvas(LEGBOX[2], LEGBOX[3])), x = c.x, near = .4 + .6 * A0.sink, e = lerp(.2, .07, A0.sink) * k; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(leg, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = PAL.ink || '#14192a'; const all = new Path2D(); for (const p of [body, ...parts.filter(p => p.f).map(p => tube(p.q))]) all.addPath(p); x.setTransform(1, 0, 0, 1, -LEGBOX[0] - e * .5, -LEGBOX[1] + e); x.fill(all); x.globalCompositeOperation = 'source-over';
+      g.globalAlpha = .62 * near * clamp((A0.home - .6) / .4); g.drawImage(c, LEGBOX[0], LEGBOX[1]); g.globalAlpha = 1;
+    }
     body.addPath(arm); parts.sort((a, b) => b.z - a.z);
     // 拇指在掌那边，先画；掌和小臂是一块；四指从掌上接着长出去，指根那一小弧暗面就是指节
     for (const p of parts) if (!p.f && p.z > zp) layer(tube(p.q), p.r); layer(body, .1 * k, .7); for (const p of parts) if (p.f || p.z <= zp) layer(tube(p.q), p.r);
     // 袖口：一圈收紧的罗纹，袖子的鼓包收进来，手腕从里面出来。口上看得见一线暗的里子
     const c0 = P3(v3.add(w, v3.mul(back, .1))), c1 = P3(v3.add(w, v3.mul(back, .042))), t = Math.atan2(c1[1] - c0[1], c1[0] - c0[0]), ux = Math.cos(t), uy = Math.sin(t), r0 = .215 * k, r1 = .185 * k, jk = cast.n.jacket, up = (-uy * lx + ux * ly) > 0 ? 1 : -1, P = (c, r, v, e = 0) => [c[0] - uy * up * r * v + ux * r * e, c[1] + ux * up * r * v + uy * r * e];
     const ribs = new Path2D(); ribs.moveTo(...P(c0, r0, 1)); ribs.quadraticCurveTo(...P(c0, r0, 1.08, .25), ...P(c1, r1, 1)); ribs.quadraticCurveTo(...P(c1, r1, .6, .34), ...P(c1, r1, 0, .34)); ribs.quadraticCurveTo(...P(c1, r1, -.6, .34), ...P(c1, r1, -1)); ribs.quadraticCurveTo(...P(c0, r0, -1.08, .25), ...P(c0, r0, -1)); ribs.quadraticCurveTo(...P(c0, r0, 0, -.5), ...P(c0, r0, 1)); ribs.closePath();
-    g.save(); g.clip(ribs); g.fillStyle = jk[2]; g.fill(ribs); g.fillStyle = jk[1]; g.beginPath(); for (const q of [P(c0, r0, 1.3, -1), P(c0, r0, .02, -1), P(c1, r1, .5, .6), P(c1, r1, 1.3, .6)]) g.lineTo(...q); g.fill();
+    g.save(); g.clip(ribs); g.fillStyle = jk[2]; g.fill(ribs); g.globalAlpha = 1 - A0.home; g.fillStyle = jk[1]; g.beginPath(); for (const q of [P(c0, r0, 1.3, -1), P(c0, r0, .02, -1), P(c1, r1, .5, .6), P(c1, r1, 1.3, .6)]) g.lineTo(...q); g.fill(); g.globalAlpha = 1; g.strokeStyle = jk[3]; g.lineWidth = .035 * k; g.beginPath(); g.moveTo(...P(c1, r1, 1)); g.quadraticCurveTo(...P(c1, r1, .6, .34), ...P(c1, r1, 0, .34)); g.quadraticCurveTo(...P(c1, r1, -.6, .34), ...P(c1, r1, -1)); g.stroke();
     g.strokeStyle = jk[3]; g.lineWidth = .02 * k; g.lineCap = 'round'; g.globalAlpha = .55; for (const v of [-.6, -.2, .2]) { g.beginPath(); g.moveTo(...P(c0, r0, v, .12)); g.lineTo(...P(c1, r1, v, .3 * Math.sqrt(1 - v * v) - .1)); g.stroke(); } g.restore();
   }
   // 人分四层：远处那条腿 → 躯干和左胳膊 → 近处这条腿 → 右胳膊和头。蹲着的时候腿和胯不动，只烘焙一次，远的那条直接印进石台和倒影的底图。layerOf 只画名字对得上的那几层，head 为 0 就不画头
-  const layerOf = (A, only, head, lod) => { const w = cast.w, face = w.face; if (!head) w.face = 0; try { return drawPerson({...man(A), hide: new RegExp(`^(?!${only})`), ...(lod === undefined ? {} : {lod})}); } finally { w.face = face; } };
+  const layerOf = (A, only, head, lod) => { const w = cast.w, face = w.face; if (!head) w.face = 0; try { return drawPerson({...man(A), braidFront: 1, hide: new RegExp(`^(?!${only})`), ...(lod === undefined ? {} : {lod})}); } finally { w.face = face; } };
   const LEGBOX = [0, 940, 520, 400];
   const legs = mirrored => keep(mirrored ? 'legs2' : 'legs', () => {
     const [x, y, w, h] = LEGBOX, c = mirrored ? canvas(QW, QH, 1) : canvas(w, h), old = g; g = c.x; if (mirrored) g.setTransform(Q, 0, 0, -Q, 0, QH); else g.translate(-x, -y); layerOf(act(0), 'legR|bootR', 0, mirrored ? 1 : undefined); g = old; return c; });
   const farLeg = lod => dressed(() => layerOf(act(0), 'legL|bootL|seat', 0, lod));
   function hero(A, mirrored) {
     dressed(() => { const lod = 2; layerOf(A, 'torso|collar|armL', 0, lod); const c = legs(mirrored);
-      if (mirrored) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 700, 330, QH - 700, 0, 700, 330, QH - 700); g.restore(); } else g.drawImage(c, LEGBOX[0], LEGBOX[1]);
-      const P = layerOf(A, 'armR', 1, lod); hand(A, P.J); });
+      const leg = () => { if (mirrored) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 700, 330, QH - 700, 0, 700, 330, QH - 700); g.restore(); } else g.drawImage(c, LEGBOX[0], LEGBOX[1]); }, arm = () => { const P = layerOf(A, 'armR', 1, lod); hand(A, P.J, mirrored ? null : c); };
+      if (mirrored && A.home > .6) { arm(); leg(); } else { leg(); arm(); } });      // 手搭在膝上以后，从水底下往上看，是膝盖挡着手
   }
 
   // 洞外飘着的雪：在洞口外面几米，真的落在那个空间里，所以水里也有一份
