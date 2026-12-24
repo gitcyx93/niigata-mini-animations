@@ -69,6 +69,8 @@
       fP(Array.from({length: n}, (_, i) => { const t = i / n * TAU, r = .84 + .32 * rnd(i, seed), u = Math.cos(t) * len * px * r, v = Math.sin(t) * wide * px * r; return [x + d[0] * u + e[0] * v, y + d[1] * u + e[1] * v]; }), '#000'); };
     g.globalCompositeOperation = 'destination-out';
     for (const [i, s] of ['L', 'R'].entries()) { const q = J.side[s], z = s === 'L' ? 1 : -1; bite(q.elb, q.wri, .55, z, .095, .13, .05, 3 + i); bite(q.wri, q.grip, .9, -z, .07, .06, .05, 9 + i); bite(q.knee, q.ank, .75, z, .1, .13, .045, 15 + i); bite(q.hj, q.knee, .7, -z, .12, .1, .04, 21 + i); }
+    { const top = v3.add(J.head, v3.mul(J.B.u, .34)), n = v3.add(J.head, v3.mul(J.B.u, .16)); bite(n, top, 1.05, 1, 0, .07, .2, 41); bite(n, top, .35, 1, .2, .12, .05, 42); bite(n, top, .45, -1, .2, .1, .05, 43); }      // 帽子后缘枕在雪里
+    bite(J.side.R.sho, J.side.R.elb, .5, 1, .1, .12, .04, 52);
     bite(J.waist, J.hip, .3, 1, .2, .11, .05, 31); bite(J.waist, J.hip, .1, -1, .2, .1, .05, 32); g.globalCompositeOperation = 'source-over';
   }
   let whip = null, away = null, bob = null;
