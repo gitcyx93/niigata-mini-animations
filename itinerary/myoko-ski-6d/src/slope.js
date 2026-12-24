@@ -105,18 +105,20 @@ const SLOPE = (() => {
     return u => { const f = clamp(u / h, 0, n - 1.001), i = f | 0; return T[i].map((q, j) => lerp(q, T[i + 1][j], f - i)); };
   }
   // -------- 她第一次摔的地方：第 1 镜躺下去，第 4 镜一开头就留着这个坑。位置、姿势、路线、坑都只有这一份，两镜对得死死的 --------
-  const FALL = {x: 2.3, z: 10.3, s: 1.3, face: 3.1, up: [0, .96, -.28], width: .85,
+  const FALL = {x: 2.3, z: 10.3, s: 1.3, face: 3.72, up: [0, .96, -.28], width: .85,
     // 从坡上下来，绕过「高」的左边，横着蹭到这里
     run: [[.6, 66, .2], [3.7, 55, .8], [1.8, 46, .9], [4.3, 38, 1], [2.6, 31.5, .8], [4.6, 24, 1], [1.5, 18.3, .7], [-2.6, 17.6, .9], [-4.45, 14.5, 1], [-3.9, 11.3, .8], [-3, 9.5, 1.05], [-2.1, 9.15, 1.15], [-1, 9.25, 1.3], [.2, 9.55, 1.45], [1.2, 9.95, 1.6], [2.1, 10.3, 1.75]],
-    // 仰面躺成一个「大」字：头朝坡上，两臂斜着张开，两腿叉开，板子往两边倒
-    lie: pose('sitSnow', {hip: [0, .1, -.1], hipR: [0, -68, 0], chest: [0, 0, 0], head: [6, 2, 10], hand: {L: [-.8, .12, -.7], R: [.8, .12, -.64]}, elbow: {L: [-.6, -.6, .4], R: [.6, -.6, .4]},
-      foot: {L: [-.5, .13, .54], R: [.48, .13, .57]}, footR: {L: [-66, 34, -30], R: [64, 34, 30]}, knee: {L: [-.3, 1, .2], R: [.3, 1, .2]}, curl: {L: .05, R: .05}, mood: 'smile'})};
-  // 坑：照她躺下的样子压出来的，不是模子刻的。边是软的、深浅不匀；手臂往下划拉过，留一片扇形的浅痕；两块板各压出一道。worn 0 刚压的，1 被新雪磨圆了
+    // 甩脱的两块板最后在哪：at 是板子中间 [x, z]，f 板尖朝哪，u 板面朝哪，y 离雪面多高。一块横在脚边，一块尾巴扎进雪里斜立着
+    skis: {L: {at: [1.5, 8.75], y: .05, f: [-1, .02, -.12], u: [0, 1, .1]}, R: {at: [4.0, 10.5], y: .66, f: [.2, .97, .1], u: [-.35, .1, -.9]}},
+    // 仰面躺着，人斜在坡上：一只手甩过头顶，一只横着摊开；一条腿伸直，一条屈着，靴尖朝天
+    lie: pose('sitSnow', {hip: [0, .1, -.1], hipR: [0, -68, 0], chest: [0, 0, 0], head: [10, -20, 12], hand: {L: [-.66, .1, -.98], R: [.82, .1, -.5]}, elbow: {L: [-.6, -.6, .4], R: [.6, -.6, .4]},
+      foot: {L: [-.3, .1, .7], R: [.5, .1, .5]}, footR: {L: [-24, 72, 0], R: [34, 66, 0]}, knee: {L: [-.3, 1, .2], R: [1, .5, .2]}, curl: {L: .05, R: .05}, mood: 'smile'})};
+  // 坑：照她躺下的样子压出来的，不是模子刻的。边是软的、深浅不匀；手臂往下划拉过，留一片扇形的浅痕；横着的那块板压出一道，扎着的那块留个窟窿。worn 0 刚压的，1 被新雪磨圆了
   const pit = worn => {
     const P = FALL, e = V.eye, y = bare(P.x, P.z), J = solvePerson({pose: P.lie, ...big([P.x, y, P.z], P.s, bare), up: P.up, face: P.face, noPoles: true}), w = q => { const r = e.map((v, i) => v + (q[i] - v) * P.s); return [r[0], r[2]]; }, L = [], put = (a, b, r, d) => L.push([...a, ...b, r, d]);
     put(w(J.head), w(J.head), .36, .26); put(w(J.neck), w(J.hip), .33, .3); for (const s of ['L', 'R']) { const q = J.side[s], S = w(q.sho), E = w(q.elb), A = w(q.wri), F = w(q.ank); put(S, E, .2, .24); put(E, A, .19, .22); put(w(J.hip), w(q.knee), .23, .28); put(w(q.knee), F, .21, .26);
-      const a0 = Math.atan2(A[1] - S[1], A[0] - S[0]), r = Math.hypot(A[0] - S[0], A[1] - S[1]), up = s === 'L' ? 1 : -1, dir = Math.sign(Math.cos(a0)) || up; for (let i = 1; i < 6; i++) { const a = a0 - dir * i * .16, k = 1.02 - .06 * i; put([S[0] + Math.cos(a) * r * .5, S[1] + Math.sin(a) * r * .5], [S[0] + Math.cos(a) * r * k, S[1] + Math.sin(a) * r * k], .15, .12 - .018 * i); }
-      const f = q.foot.f, c = w(q.ank), m = k => [c[0] + f[0] * k * P.s, c[1] + f[2] * k * P.s]; put(m(-.7), m(.84), .07, .07); }
+      const a0 = Math.atan2(A[1] - S[1], A[0] - S[0]), r = Math.hypot(A[0] - S[0], A[1] - S[1]), up = s === 'L' ? 1 : -1, dir = Math.sign(Math.cos(a0)) || up; for (let i = 1; i < 6; i++) { const a = a0 - dir * i * .16, k = 1.02 - .06 * i; put([S[0] + Math.cos(a) * r * .5, S[1] + Math.sin(a) * r * .5], [S[0] + Math.cos(a) * r * k, S[1] + Math.sin(a) * r * k], .15, .12 - .018 * i); } }
+    { const {L: a, R: b} = P.skis, m = k => [a.at[0] + a.f[0] * k * P.s, a.at[1] + a.f[2] * k * P.s], t = [b.at[0] - b.f[0] * .6 * P.s, b.at[1] - b.f[2] * .6 * P.s]; put(m(-.74), m(.8), .08, .09); put(t, t, .1, .14); }
     const n = (x, z, f, k) => Math.sin(x * f + 2.1 * Math.sin(z * f * .7 + k)) * Math.sin(z * f * 1.13 + 1.7 * Math.sin(x * f * .6 + k * 2)), soft = worn ? .36 : .24;
     return (x, z) => {
       if (Math.abs(x - P.x) > 2.6 || Math.abs(z - P.z) > 2.6) return 0; const wob = .04 * n(x, z, 3.6, 1) + .014 * n(x, z, 9, 2); let h = 0, near = 9;
