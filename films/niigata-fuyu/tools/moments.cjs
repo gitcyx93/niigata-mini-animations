@@ -16,7 +16,7 @@ const {chromium} = require('playwright'), fs = require('fs'), os = require('os')
         const t = CUT[i] + a; if (t < 0 || t >= T) throw Error(`${id} 在片子外面`);
         moments.push({id, scene: i, what, start: r3(t), end: z == null ? null : r3(CUT[i] + z), ...more}); } });
     moments.sort((x, y) => x.start - y.start);
-    const what = {sky: '镜头抬向天空再落下', trees: '横移，近处的雪杉扫过去', water: '镜头沉到水面下，再从另一片水抬起来'};
+    const what = {sky: '镜头抬向天空再落下，中间一队 9 只白鸟往右飞过', trees: '横移，近处的雪杉扫过去', water: '镜头沉到水面下，再从另一片水抬起来'};
     return {miss, data: {length: T, loop: true, unit: '秒，从全片开头算', scenes: names.map((name, i) => ({scene: i, name, start: CUT[i], end: CUT[i + 1]})),
       transitions: LINK.map((k, i) => ({from: i, to: i + 1, kind: k, what: what[k], start: r3(CUT[i + 1] - HALF), middle: CUT[i + 1], end: r3(CUT[i + 1] + HALF)})), moments}};
   });
