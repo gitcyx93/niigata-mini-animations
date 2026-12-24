@@ -233,15 +233,18 @@ function sky(h, o = {}) {
 // ======== 山 ========
 // 先在平面图上摆山脊和支脉，算出高低，再从斜上方一列一列看过去：山脊、受光面、谁挡住谁都是算出来的，不是画上去的花纹
 const WD_NAEBA = {
-  w: 1440, h: 960, x0: -734, z1: 1040, ca: .88, sa: .25, slope: .78, rough: 40, rib: 27, jag: 34,
+  w: 2000, h: 960, x0: -734, s: .66, X: -235,      // s、X：画多大、左边从屏幕哪里开始。主峰落在片名下面、高楼左边，整座都看得见
+  z1: 1040, ca: .88, sa: .25, slope: .78, rough: 40, rib: 27, jag: 34,
   ridges: [
-    [[-760, 930, 330], [-560, 900, 470], [-430, 870, 520], [-290, 850, 455], [-120, 830, 520], [10, 800, 640], [96, 780, 742], [180, 800, 668], [300, 840, 560], [420, 850, 606], [560, 880, 500], [760, 930, 380]],
+    [[-760, 930, 330], [-560, 900, 470], [-430, 870, 520], [-290, 850, 455], [-120, 830, 520], [10, 800, 640], [96, 780, 742], [180, 800, 668], [300, 840, 560], [420, 850, 606], [560, 880, 500], [730, 900, 560], [900, 870, 450], [1080, 900, 500], [1300, 930, 380]],
     [[96, 780, 742], [40, 640, 560], [-40, 500, 430], [-70, 330, 270], [-150, 160, 120], [-190, 20, 20]],
     [[96, 780, 742], [190, 660, 540], [250, 520, 400], [230, 360, 260], [300, 190, 120], [330, 30, 10]],
     [[-430, 870, 520], [-400, 700, 390], [-460, 520, 290], [-430, 330, 190], [-500, 120, 70]],
     [[-120, 830, 520], [-190, 660, 380], [-270, 480, 270], [-300, 280, 150], [-350, 80, 40]],
     [[420, 850, 606], [480, 690, 450], [440, 500, 330], [520, 320, 210], [540, 100, 60]],
     [[560, 880, 500], [650, 680, 370], [640, 460, 260], [700, 200, 120]],
+    [[730, 900, 560], [780, 700, 400], [760, 480, 270], [830, 220, 120]],
+    [[1080, 900, 500], [1040, 680, 350], [1110, 440, 220], [1080, 180, 100]],
     [[-560, 900, 470], [-620, 700, 330], [-690, 420, 200], [-660, 160, 90]],
   ],
   runs: [                                            // 雪道：[x, z, 半宽]，越往下越宽，到山脚汇成一大片。都绕开画面右下角，那里有酒店挡着
@@ -302,14 +305,14 @@ function wdMiniTree(v, col) {
       g.fillStyle = col[2]; g.beginPath(); g.moveTo(-1, y - up); g.quadraticCurveTo(-w * .4, y - 5, -w * .8, y + 1 - tilt); g.quadraticCurveTo(-w * .5, y - 4, -w * .2, y - 7); g.closePath(); g.fill(); } });
 }
 // 晨光照在雪上的颜色，按这张图里的位置：峰顶是最亮的暖白，往下是浅粉橙，再到淡玫瑰。
-// 压着片名的那一段不超过白字 3:1；右边那座山是同一个太阳，暗一档
-function wdDawn(ix, iy) { const X = ix - 180, Y = iy + 192, c = wdLerp([255, 234, 208], [252, 204, 178], wdStep(Y, 225, 300)), main = wdLerp(c, wdLerp([181, 129, 146], [204, 154, 168], wdStep(Y, 496, 530)), wdStep(Y, 284, 318)); return wdLerp(main, wdLerp([232, 180, 168], [204, 152, 164], wdStep(Y, 340, 480)), wdStep(X, 850, 905)); }
+// 右边那几座山是同一个太阳，暗一档
+function wdDawn(ix, iy) { const X = ix - 180, Y = iy + 192, c = wdLerp([255, 234, 208], [252, 204, 178], wdStep(Y, 225, 300)), main = wdLerp(c, [232, 184, 190], wdStep(Y, 330, 640)); return wdLerp(main, wdLerp([244, 200, 184], [220, 172, 184], wdStep(Y, 340, 520)), wdStep(X, 850, 905)); }
 // mode：shade 太阳还没照到，dawn 全照到，day 白天，night 夜场
 function wdNaeba(mode) {
   const S = WD_NAEBA;
   return wdBake('naeba-' + mode, S.w, S.h, 1, () => {
     const M = wdTerrain(S), im = g.createImageData(S.w, S.h), d = im.data;
-    const P = {shade: [[78, 97, 152], [110, 127, 182], [110, 129, 184], ['#31456b', '#7f93c4', '#6478ac']], dawn: [[104, 122, 178], [255, 190, 152], [255, 222, 188], ['#3a4866', '#ffcfae', '#7b88b8']],
+    const P = {shade: [[112, 134, 190], [172, 188, 226], [178, 194, 230], ['#31456b', '#7f93c4', '#6478ac']], dawn: [[104, 122, 178], [255, 190, 152], [255, 222, 188], ['#3a4866', '#ffcfae', '#7b88b8']],
       day: [[142, 172, 216], [246, 250, 255], [255, 255, 255], ['#2c4a5c', '#f4f9ff', '#a8c2e2']], night: [[28, 42, 82], [58, 76, 124], [196, 206, 236], ['#0f1a34', '#4a5f94', '#2b3b66']]}[mode];
     for (let k = 0; k < S.w * S.h; k++) {
       const c = M.pix[k]; if (c < 0) continue; const i = c % M.gx, j = c / M.gx | 0, X = S.x0 + i * 2, Z = M.zmin + j * 2, alt = clamp(M.Hm[c] / 740), r = M.run[c]; let l = M.lit[c];
@@ -326,7 +329,7 @@ function wdNaeba(mode) {
     if (mode === 'night') { g.globalCompositeOperation = 'lighter'; lamps.forEach(([x, z, cx]) => { const y = M.sy(cx, z); glowAt([255, 190, 120], .36 * lerp(.4, 1, wdStep(y, 330, 460)), cx - S.x0, y + 6, 46, 30, 1.5); }); g.globalCompositeOperation = 'source-over'; }
     // 树：远的先画。越高越稀，雪道上没有，被前面的山脊挡住的不画
     const tr = []; for (let i = 0; i < 15000; i++) { const x = S.x0 + rnd(i, 61) * S.w, z = -50 + rnd(i, 62) * 940, gi = clamp((x - S.x0) / 2 | 0, 1, M.gx - 2), gj = clamp((z - M.zmin) / 2 | 0, 1, M.gz - 2), c = gj * M.gx + gi, alt = M.Hm[c] / 740; if (M.run[c] < 7 || M.steep[c] > 1.9) continue;
-      if (rnd(i, 63) > (1 - wdStep(alt, .3, .8)) * wdStep(wdFbm(x / 85, z / 85, 3), .26, .5)) continue; const y = M.sy(x, z), py = clamp(Math.round(y), 0, S.h - 1), v = M.pix[py * S.w + clamp(Math.round(x - S.x0), 0, S.w - 1)]; if (v < 0 || Math.abs((v / M.gx | 0) - gj) > 9) continue; tr.push([z, x, y, i, M.lit[c]]); }
+      if (rnd(i, 63) > (1 - wdStep(alt, .2, .62)) * wdStep(wdFbm(x / 85, z / 85, 3), .32, .56)) continue; const y = M.sy(x, z), py = clamp(Math.round(y), 0, S.h - 1), v = M.pix[py * S.w + clamp(Math.round(x - S.x0), 0, S.w - 1)]; if (v < 0 || Math.abs((v / M.gx | 0) - gj) > 9) continue; tr.push([z, x, y, i, M.lit[c]]); }
     tr.sort((a, b) => b[0] - a[0]);
     const cool = {shade: P[3], dawn: ['#34466e', '#8f9ccb', '#6f82b6'], day: ['#29455a', '#c3d6ee', '#9bb6da'], night: P[3]}[mode];
     tr.forEach(([z, x, y, i, l]) => { const h = lerp(46, 17, clamp(z / 760)) * (.7 + .6 * rnd(i, 64)), q = h / 66; g.drawImage(wdMiniTree(i % 6, l > .45 ? (mode === 'dawn' && y > 118 ? ['#4a4a6c', '#c08f9e', '#8583ab'] : P[3]) : cool), x - S.x0 - 24 * q, y - 70 * q + 2, 48 * q, 72 * q); });
@@ -345,11 +348,9 @@ function wdNaebaLit(i) {
   if (i <= 0) return wdNaeba('shade'); const S = WD_NAEBA;
   return wdBake('naeba-lit' + i, S.w, S.h, 1, () => {
     // 逐个像素算：这块坡朝不朝太阳（肋的背面、沟里不亮），再看太阳照到多低。小脊高一点，先照到，所以界线自己就沿着脊和沟走
-    const M = wdTerrain(S), up = i / WD_LIT, q1 = clamp((up - .12) / .25), q2 = clamp((up - .37) / .63), e = 205 + 215 * q1 + 150 * q2, e2 = 325 + 66 * q1 + 38 * q2, c = document.createElement('canvas'); c.width = S.w; c.height = S.h; const x = c.getContext('2d'), im = x.createImageData(S.w, S.h);
-    for (let k = 0; k < S.w * S.h; k++) { const m = M.pix[k]; if (m < 0) continue; const X = k % S.w - 180, Y = (k / S.w | 0) + 192; if (Y > 700 || X < 480) continue; const l = M.dawn[m], face = .4 * wdStep(l, .34, .4) + .6 * wdStep(l, .5, .57), y = Y - M.RB[m] * 1.5;
-      const lim = lerp(e + Math.max(0, X - 650) * .28 - Math.max(0, 650 - X) * 1.3, e2 + (X - 960) * .2, wdStep(X, 790, 905)), low = 1 - wdStep(y, lim - 7, lim + 7); 
-      // 片名那一段：一道脊把光挡在左边，界线从峰顶左侧斜着往右下走，沿着肋和沟进进出出
-      const bx = Y < 325 ? lerp(520, 724, clamp((Y - 262) / 63)) : Y < 495 ? lerp(724, 810, (Y - 325) / 170) : lerp(810, 826, clamp((Y - 495) / 60)), sh = wdStep(X + M.RB[m] * 1.9 * (1 - .75 * wdStep(Y, 470, 520)), bx - 6, bx + 6); im.data[k * 4 + 3] = 255 * face * low * sh; }
+    const M = wdTerrain(S), up = i / WD_LIT, q1 = clamp((up - .12) / .25), q2 = clamp((up - .37) / .63), e = 205 + 260 * q1 + 260 * q2, e2 = 325 + 90 * q1 + 110 * q2, c = document.createElement('canvas'); c.width = S.w; c.height = S.h; const x = c.getContext('2d'), im = x.createImageData(S.w, S.h);
+    for (let k = 0; k < S.w * S.h; k++) { const m = M.pix[k]; if (m < 0) continue; const X = k % S.w - 180, Y = (k / S.w | 0) + 192; if (Y > 860 || X < 300) continue; const l = M.dawn[m], face = .4 * wdStep(l, .34, .4) + .6 * wdStep(l, .5, .57), y = Y - M.RB[m] * 1.5;
+      const lim = lerp(e + Math.max(0, X - 650) * .28 - Math.max(0, 650 - X) * 1.3, e2 + (X - 960) * .2, wdStep(X, 790, 905)), low = 1 - wdStep(y, lim - 7, lim + 7); im.data[k * 4 + 3] = 255 * face * low; }
     x.putImageData(im, 0, 0); const sm = document.createElement('canvas'); sm.width = S.w; sm.height = S.h; const y = sm.getContext('2d'); y.imageSmoothingQuality = 'high'; [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]].forEach(([a, b], n) => { y.globalAlpha = 1 / (n + 1); y.drawImage(c, a, b); });      // 地形是两像素一格，边上抹平锯齿
     x.clearRect(0, 0, S.w, S.h); x.drawImage(sm, 0, 0); x.globalCompositeOperation = 'source-in'; x.drawImage(wdNaeba('dawn'), 0, 0);
     g.drawImage(wdNaeba('shade'), 0, 0); g.drawImage(c, 0, 0);
@@ -360,10 +361,10 @@ function wdLift() {
   return wdMemo.lift ||= (() => { const M = wdTerrain(WD_NAEBA), n = 9, ps = wdSpline(WD_NAEBA.lift, 30), tw = Array.from({length: n}, (_, i) => { const [x, z] = ps[Math.round(i / (n - 1) * (ps.length - 1))], y = M.sy(x, z); return [x - WD_NAEBA.x0, y - 34 + 12 * i / n, y]; }), line = [];
     tw.forEach(([x, y], i) => { if (!i) return; const [px, py] = tw[i - 1]; for (let k = 0; k <= 10; k++) line.push([lerp(px, x, k / 10), lerp(py, y, k / 10) + 7 * Math.sin(k / 10 * Math.PI)]); }); return [line, tw]; })();
 }
-// 远山：kind 'naeba' 滑雪场的大山（占大半个画面，主峰高出山脚约 850 像素；base = 1092 时山顶在 x 650、y 240）、'plain' 平原尽头的一线雪山（约 220 像素）。base 是山脚的屏幕 y
-// o：t 时间（缆车和滑雪的人动）；s 大小（默认 1）；x cx 横向挪动；par 跟镜头挪多少；haze 山脚的雾 0–1（默认 1）；far 一线雪山有多远多淡 0–1（默认 .35）
+// 远山：kind 'naeba' 滑雪场的大山（占大半个画面，主峰高出山脚约 580 像素；base = 1092 时山顶在 x 320、y 510，片名的下面）、'plain' 平原尽头的一线雪山（约 220 像素）。base 是山脚的屏幕 y
+// o：t 时间（缆车和滑雪的人动）；s 大小（默认 1）；x cx 横向挪动；par 跟镜头挪多少；dx 直接横挪多少像素（naeba 只认这个）；haze 山脚的雾 0–1（默认 1）；far 一线雪山有多远多淡 0–1（默认 .35）
 function mountains(kind, h, base, o = {}) {
-  const c = wdTone(h), H24 = wdHour(h), s = o.s || 1, S = kind === 'naeba' ? WD_NAEBA : WD_PLAIN, X = W / 2 - S.w * s / 2 + wdPar(o, o.par === undefined ? (kind === 'naeba' ? .1 : .16) : o.par, S.w * s / 2 - W / 2), Y = base - (S.h - 60) * s, put = im => g.drawImage(im, X, Y, S.w * s, S.h * s);
+  const c = wdTone(h), H24 = wdHour(h), S = kind === 'naeba' ? WD_NAEBA : WD_PLAIN, s = o.s || S.s || 1, X = (o.dx || 0) + (S.X === undefined ? W / 2 - S.w * s / 2 + wdPar(o, o.par === undefined ? .16 : o.par, S.w * s / 2 - W / 2) : S.X), Y = base - (S.h - 60) * s, put = im => g.drawImage(im, X, Y, S.w * s, S.h * s);
   if (kind !== 'naeba') {                            // 一线雪山：两张底稿，染成当时的颜色
     const M = [0, 1].map(j => wdBake('plain' + j, S.w, S.h, 1, () => { const M = wdTerrain(S), im = g.createImageData(S.w, S.h); for (let k = 0; k < S.w * S.h; k++) { const q = M.pix[k]; if (q < 0) continue; im.data.fill(255, k * 4, k * 4 + 3); im.data[k * 4 + 3] = j ? 255 * M.lit[q] * wdStep(M.Hm[q], 8, 90) : 255; } g.putImageData(im, 0, 0); }));
     const x = wdScratch('pl', S.w, S.h), y = wdScratch('pl2', S.w, S.h), far = o.far === undefined ? .35 : o.far, low = c.sky[4];

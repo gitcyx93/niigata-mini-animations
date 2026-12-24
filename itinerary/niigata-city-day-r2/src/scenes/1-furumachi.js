@@ -8,9 +8,8 @@
   const AT = {g0: [-95, 456], g1: [94, 456], g2: [-131, 500], A: [-60, 520], B: [60, 520], jikata: [0, 596]};
   const go = u => smoother(ramp(u, ...MOVE));
   const HZ0 = u => lerp(660, 640, go(u)); let hz = 660;
-  const LATE = 1.3;                                                       // 进镜以后先从屏风前退出来，这一镜自己的动作晚这么多秒开始
   const own = u => { const m = go(u); return [0, lerp(86, 150, m), 147 + 5 * (1 - (1 - ramp(u, 0, MOVE[1])) ** 2) + 115 * m]; };
-  const path = t => { const u = t - CUT[1] - LATE; return t < PAINT.OUT[1] ? PAINT.cam(t, own(u), HZ0(u)) : t > DOOR.GO ? DOOR.cam(t, own(u), HZ0(u)) : {x: 0, y: own(u)[1], z: own(u)[2], hz: HZ0(u)}; };
+  const path = t => { const u = t - CUT[1]; return t > DOOR.GO ? DOOR.cam(t, own(u), HZ0(u)) : {x: 0, y: own(u)[1], z: own(u)[2], hz: HZ0(u)}; };
 
   // ---- 时间：每个动作几成。起因是三味线的第一拨：碗里起涟漪，热气往上走，客人先后回头，镜头抬起来 ----
   const mv = (u, a, b) => smoother(ramp(u, a, b));
@@ -48,88 +47,41 @@
     for (const [a, b, r] of C) { fE(a - r * .1, b - r * .22, r * .86, r * .52, '#477754');
       for (let j = 0; j < 17; j++) { const q = -Math.PI * (.02 + .96 * j / 16), l = r * (1.0 + .28 * rnd(seed + j, a)); g.strokeStyle = j % 3 ? '#396a4b' : '#79a06a'; g.lineWidth = .42; g.beginPath(); g.moveTo(a + Math.cos(q) * r * .25, b + Math.sin(q) * r * .15); g.lineTo(a + Math.cos(q) * l * 1.13, b + Math.sin(q) * l * .82); g.stroke(); } }
   }
-  // 金云：一条横长的云，圆头；上缘一道亮线，下面压着一点影子，叠起来才分得出前后
-  function kumo(x, y, w, h, seed, a = 1, rim) {
-    const n = Math.round(w / 16), body = (dy, e = 0) => { g.beginPath(); for (let i = 0; i <= n; i++) { const k = i / n, q = Math.sin(k * Math.PI) ** .5, r = 7 + 6 * rnd(seed, i), X = x + k * w, Y = y - h * .28 * q * rnd(seed, i + 9) + dy; g.moveTo(X + r * 1.55 + e, Y); g.ellipse(X, Y, r * 1.55 + e, h * .28 + h * .26 * q + e, 0, 0, TAU); } };
-    g.save(); g.globalAlpha = a;
-    if (rim) { body(1.3, .3); g.fillStyle = 'rgba(112,62,14,.3)'; g.fill(); body(0, .22); g.fillStyle = '#fbe9ac'; g.fill(); body(.42); } else body(0);
-    g.fillStyle = lg(0, y - h * .7, 0, y + h * .6, '#f0cf78', '#d9ad4b'); g.fill();
-    if (rim) { g.clip(); for (let i = 0; i < w * .5; i++) { const s = 5 + 5 * rnd(i, seed + 3); g.fillStyle = rnd(i, seed + 4) > .5 ? 'rgba(255,238,178,.16)' : 'rgba(150,92,24,.09)'; g.fillRect(x - 12 + rnd(i, seed + 1) * (w + 24), y - h + rnd(i, seed + 2) * h * 2, s, s); } }
-    g.restore();
+  // 金云：一条横长的云，圆头，边上有一道亮线
+  function kumo(x, y, w, h, seed, a = 1) {
+    const n = Math.round(w / 16), top = [], bot = [];
+    g.save(); g.globalAlpha = a; g.beginPath();
+    for (let i = 0; i <= n; i++) { const k = i / n, e = Math.sin(k * Math.PI) ** .5, r = 7 + 6 * rnd(seed, i); g.moveTo(x + k * w + r * 1.5, y); g.ellipse(x + k * w, y - h * .28 * e * rnd(seed, i + 9), r * 1.55, h * .28 + h * .26 * e, 0, 0, TAU); }
+    g.fillStyle = lg(0, y - h * .7, 0, y + h * .6, '#f0cf78', '#d9ad4b'); g.fill(); g.restore();
   }
-  // 中间画的是苗场那座雪山，和第 0 镜是同一张，贴在 PAINT 说的位置
-  function peak() {
-    const im = bake('peak', 1440, 1100, () => { const x = CAM.x, n = KN; CAM.x = 0; KN = 0; g.translate(180, 0); mountains('naeba', 8.6, 1092, {t: 0, haze: 0}); CAM.x = x; KN = n; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.fillStyle = lg(0, 0, 1440, 0, 'rgba(0,0,0,0)', '#000', '#000', '#000', '#000', '#000', 'rgba(0,0,0,0)'); g.fillRect(0, 0, 1440, 1100); g.fillStyle = lg(0, 560, 0, 960, '#000', 'rgba(0,0,0,0)'); g.fillRect(0, 0, 1440, 1100); g.globalCompositeOperation = 'source-over'; });
-    const ink = bake('peakInk', 1440, 1100, () => { g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#5b3f2c'; g.fillRect(0, 0, 1440, 1100); });
-    const q = 1 / PAINT.PX, x = PAINT.X(-180) + PW / 2, y = SCR.h - PAINT.Y(0);
-    g.globalAlpha = .8; g.drawImage(ink, x, y - .2, 1440 * q, 1100 * q); g.globalAlpha = 1; g.drawImage(im, x, y, 1440 * q, 1100 * q);
-  }
-  // 山脚：两道雪坡，坡上几棵压雪的松和杉，从云缝里露出来
-  function foot() {
-    const hill = (y, h, s, c0, c1) => { g.beginPath(); g.moveTo(98, 118); const p = []; for (let i = 0; i <= 10; i++) p.push([98 + i * 10.4, y - h * (.5 + .5 * Math.sin(i * .9 + s)) - 1.5 * rnd(i, s)]); smooth(p); g.lineTo(202, 118); g.closePath(); g.fillStyle = lg(0, y - h, 0, y + 26, c0, c1); g.fill(); };
-    const tree = (x, y, h, s, f) => { g.save(); g.translate(x, y); g.scale(.1, .1); f(0, 0, h * 10, s); g.restore(); };
-    const q = g.getTransform(), side = lg(98, 0, 202, 0, 'rgba(0,0,0,0)', '#000', '#000', '#000', '#000', '#000', 'rgba(0,0,0,0)');
-    const im = bake('foot' + q.a, 104 * q.a, 90 * q.a, () => { g.scale(q.a, q.a); g.translate(-98, -28);
-      hill(58, 7, 1, '#e9edf6', '#a9b9da'); for (let i = 0; i < 13; i++) tree(102 + i * 7.6 + 3 * rnd(i, 5), 58 - 4 * rnd(i, 6), 9 + 5 * rnd(i, 7), i, cedarK);
-      hill(76, 8, 3.2, '#f6f4ee', '#b7c6e0'); for (let i = 0; i < 7; i++) tree(106 + i * 14 + 5 * rnd(i, 8), 75 - 4 * rnd(i, 9), 13 + 5 * rnd(i, 10), i + 20, i % 3 ? cedarK : pineK);
-      hill(97, 8, 5, '#fbf7ee', '#c3cfe4'); for (let i = 0; i < 5; i++) tree(110 + i * 19 + 6 * rnd(i, 11), 96, 15 + 5 * rnd(i, 12), i + 40, i % 2 ? pineK : cedarK);
-      g.globalCompositeOperation = 'destination-in'; g.fillStyle = side; g.fillRect(98, 0, 104, 130); });
-    g.drawImage(im, 98, 28, 104, 90);
-  }
-  // 山脚的云，左右两群：早上是雾，天亮透了就是画上的金云
-  const KUMO = [[[92, 50, 36, 9, 31], [100, 66, 34, 10, 32], [84, 83, 58, 12, 33], [106, 103, 46, 13, 36], [74, 38, 34, 8, 37]], [[156, 41, 26, 8, 41], [146, 56, 44, 11, 42], [158, 72, 42, 10, 43], [148, 90, 46, 12, 44], [152, 108, 40, 12, 45], [184, 34, 34, 8, 46]]];
-  const clouds = side => { for (const c of KUMO[side]) kumo(...c, 1, true); };
-  const paintBase = () => {
-    g.fillStyle = lg(0, 0, 0, SCR.h, '#d6a647', '#cd9a3d', '#b98331'); g.fillRect(0, 0, PW, SCR.h);
+  const painting = () => bake('byobu', PW * PS, SCR.h * PS, () => {
+    g.scale(PS, PS); g.fillStyle = lg(0, 0, 0, SCR.h, '#d6a647', '#cd9a3d', '#b98331'); g.fillRect(0, 0, PW, SCR.h);
     for (let i = 0; i < 190; i++) { const x = rnd(i, 1) * PW, y = rnd(i, 2) * SCR.h, s = 7 + 6 * rnd(i, 3); g.fillStyle = rnd(i, 4) > .5 ? 'rgba(255,226,150,.07)' : 'rgba(92,54,10,.06)'; g.fillRect(x, y, s, s); }      // 金箔一张张贴的痕迹，不对齐
-    kumo(150, 22, 130, 24, 3, .8); kumo(-10, 40, 74, 18, 5, .7); kumo(118, 104, 92, 17, 8, .62);
-    { const q = g.createRadialGradient(PW / 2, 60, 10, PW / 2, 60, 150); q.addColorStop(0, 'rgba(255,232,160,.42)'); q.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = q; g.fillRect(0, 0, PW, SCR.h); }
-    peak(); foot();
+    kumo(150, 22, 130, 24, 3, .8); kumo(-10, 40, 74, 18, 5, .7); kumo(118, 96, 92, 17, 8, .62);
     // 水边的石头和青水
     blob([[196, 170], [200, 150], [222, 146], [240, 156], [262, 140], [290, 146], [300, 172]], '#4f6a62'); blob([[202, 170], [206, 153], [221, 149], [234, 158], [224, 172]], '#6d8a78'); blob([[250, 170], [256, 149], [276, 143], [287, 152], [276, 172]], '#7d9a84');
     fP([[96, 170], [120, 158, 160, 160], [186, 162, 204, 170]], '#3e7383'); for (let i = 0; i < 4; i++) fP([[118 + i * 6, 163 + i * 1.9], [140 + i * 8, 160 + i * 1.9, 172 + i * 5, 164 + i * 1.9]], 'rgba(236,226,190,.5)', 1, .6);
     // 老松：左下起根，拐两道弯，主枝横过整幅
     const bark = '#5a3c26', trunk = [[18, 176], [36, 138], [24, 104], [52, 72], [92, 62]], tw = [27, 21, 19, 15, 11];
-    limb([[92, 62], [104, 70], [116, 68]], [9, 6, 2.5], bark); limb([[302, 44], [262, 58], [222, 68], [196, 80]], [10, 8.5, 6, 3], bark); limb([[52, 74], [66, 44], [86, 36], [92, 40]], [11, 7, 4.5, 2.5], bark); limb([[27, 108], [8, 92], [-8, 94]], [10, 7, 5], bark); limb([[212, 70], [214, 86], [222, 98]], [6, 4.5, 2.2], bark);
-    const P = limb(trunk, tw, bark); limb(trunk, tw.map(v => v * .5), '#7b5636', -3.4); limb([[302, 42], [262, 56], [222, 66], [200, 76]], [4, 3.4, 2.4, 1], '#7b5636');
+    limb([[92, 62], [132, 74], [172, 60], [214, 70], [258, 54]], [11, 9.5, 8, 5.5, 2.5], bark); limb([[52, 74], [66, 44], [96, 30], [118, 34]], [11, 7, 4.5, 2.5], bark); limb([[27, 108], [8, 92], [-8, 94]], [10, 7, 5], bark); limb([[176, 62], [190, 88], [222, 98]], [6, 4.5, 2.2], bark);
+    const P = limb(trunk, tw, bark); limb(trunk, tw.map(v => v * .5), '#7b5636', -3.4); limb([[92, 60], [132, 72], [172, 58], [214, 68], [250, 55]], [4, 3.6, 3, 2, 1], '#7b5636');
     for (let i = 0; i < 46; i++) { const q = P(rnd(i, 11) * .97), a = (rnd(i, 12) - .5) * q[2] * .72, r = 1.6 + 2 * rnd(i, 13); g.strokeStyle = rnd(i, 14) > .45 ? 'rgba(42,25,14,.55)' : 'rgba(170,190,150,.6)'; g.lineWidth = .75; g.beginPath(); g.ellipse(q[0] + a, q[1] + (rnd(i, 15) - .5) * 5, r, r * .75, .3, .3, 4.2); g.stroke(); }
     // 松针：两大团正好在两位艺伎身后，衬她们的浅色和服
-    [[16, 88, 20, 10, 1], [62, 84, 27, 12, 2], [36, 56, 25, 12, 3], [84, 46, 25, 12, 4], [58, 27, 22, 10, 5],  [206, 56, 24, 12, 9], [246, 44, 24, 10, 10], [226, 86, 27, 12, 11], [196, 80, 15, 8, 12], [262, 70, 17, 8, 13]].forEach(([x, y, rx, ry, q]) => needles(x, y, rx * 1.22, ry * 1.3, q));
+    [[16, 88, 20, 10, 1], [62, 84, 27, 12, 2], [36, 56, 25, 12, 3], [84, 46, 25, 12, 4], [58, 27, 22, 10, 5], [112, 28, 22, 9, 6], [128, 60, 17, 8, 7], [170, 48, 20, 9, 8], [206, 56, 24, 12, 9], [246, 44, 24, 10, 10], [226, 86, 27, 12, 11], [196, 80, 15, 8, 12], [262, 70, 17, 8, 13]].forEach(([x, y, rx, ry, q]) => needles(x, y, rx * 1.22, ry * 1.3, q));
+    { const q = g.createRadialGradient(PW / 2, 60, 10, PW / 2, 60, 150); q.addColorStop(0, 'rgba(255,232,160,.42)'); q.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = q; g.fillRect(0, 0, PW, SCR.h); }
     kumo(-14, 124, 60, 15, 12, .92); kumo(222, 118, 86, 16, 15, .9); kumo(70, 136, 70, 13, 21, .75);
-  };
-  const painting = () => bake('byobu', PW * PS, SCR.h * PS, () => { g.scale(PS, PS); paintBase(); clouds(0); clouds(1); });
-  // 镜头贴近时看的那一块，另外画得细一些：[左, 上, 宽, 高]，屏风上的厘米
-  const HI = [100, 0, 100, 118], HS = 20, fine = (key, fn) => bake(key, HI[2] * HS, HI[3] * HS, () => { g.scale(HS, HS); g.translate(-HI[0], -HI[1]); fn(); });
-  const hiBase = () => fine('hiBase', paintBase), hiCloud = i => fine('hiCloud' + i, () => clouds(i)), hiAll = () => fine('hiAll', () => { g.drawImage(hiBase(), HI[0], HI[1], HI[2], HI[3]); for (const i of [0, 1]) g.drawImage(hiCloud(i), HI[0], HI[1], HI[2], HI[3]); });
-  // 雾：同一群云，缩得很小再放大，边就化开了
-  const mist = i => bake('mist' + i, HI[2] * 5, HI[3] * 5, () => { g.imageSmoothingQuality = 'high'; const w = 26, h = 31, c = bake('mistS' + i, w, h, () => { g.imageSmoothingQuality = 'high'; g.drawImage(bake('mistM' + i, w * 8, h * 8, () => { g.imageSmoothingQuality = 'high'; g.drawImage(hiCloud(i), 0, 0, w * 8, h * 8); }), 0, 0, w, h); }); g.drawImage(c, 0, 0, HI[2] * 5, HI[3] * 5); g.globalCompositeOperation = 'source-in'; g.fillStyle = lg(0, 0, 0, HI[3] * 5, '#f6d6d2', '#c4bbe2'); g.fillRect(0, 0, HI[2] * 5, HI[3] * 5); });
-  // 第 0 镜最后一秒多：雾从两边漫过来盖住酒店，天从太阳那边开始转金，最后就是这张画
-  let veil = null;
-  function gild(t, c) {
-    const k = FOC / c.d, at = (im, dx = 0) => g.drawImage(im, W / 2 + (HI[0] - PW / 2 + dx - c.x) * k, c.hz - (SCR.h - HI[1] - c.y) * k, HI[2] * k, HI[3] * k);
-    const r = mvS(t, ...PAINT.GOLD), a = mvS(t, PAINT.IN[0], PAINT.GOLD[1] - .25), fog = mvS(t, 3.45, 4.25), warm = mvS(t, PAINT.GOLD[0] + .1, PAINT.GOLD[1] + .05);
-    if (r >= 1) return at(hiAll());
-    if (fog > 0) { const y = c.hz - (PAINT.Y(640) - c.y) * k, q = g.createLinearGradient(0, y - 260, 0, y + 420); q.addColorStop(0, 'rgba(236,208,216,0)'); q.addColorStop(.5, `rgba(240,212,214,${.7 * fog})`); q.addColorStop(1, `rgba(222,208,228,${fog})`); g.fillStyle = q; g.fillRect(0, 0, W, H); }      // 雪地上起雾，把酒店和车慢慢收进去
-    if (r > 0) {
-      veil = veil || Object.assign(document.createElement('canvas'), {width: W, height: H}); const keep = g; g = veil.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); at(hiBase());
-      const f = lerp(-1500, 2300, r), q = g.createLinearGradient(W, 0, W - 898, 2009), L = 2200, p = x => clamp(x / L); g.globalCompositeOperation = 'destination-in'; for (let i = 0; i <= 8; i++) q.addColorStop(p(f + i / 8 * 1500), `rgba(0,0,0,${(1 - smoother(i / 8)).toFixed(3)})`); g.fillStyle = q; g.fillRect(0, 0, W, H); g = keep; g.drawImage(veil, 0, 0);
-    }
-    for (const i of [0, 1]) { const dx = (i ? 1 : -1) * 52 * (1 - a); g.globalAlpha = 1 - warm * warm; at(mist(i), dx); g.globalAlpha = 1; if (warm > 0) { g.globalAlpha = warm; at(hiCloud(i), dx); g.globalAlpha = 1; } }
-  }
+  });
   function byobu() {
-    const im = painting(), n = SCR.n, x0 = -PW / 2, D = SCR.z - CAM.z, close = D < 200, N = close ? 32 : 8, fold = PAINT.fold(D), F = SCR.fold * fold, fine = close && hiAll();
+    const im = painting(), n = SCR.n, x0 = -PW / 2, N = 8;
     // 地上的影子
     quad([[x0 - 4, 1.3, SCR.z - 26], [-x0 + 8, 1.3, SCR.z - 26], [-x0 + 14, 1.3, SCR.z + 12], [x0, 1.3, SCR.z + 12]], 'rgba(60,16,10,.32)');
     for (let i = 0; i < n; i++) {
-      const za = SCR.z + (i % 2 ? F : 0), zb = SCR.z + (i % 2 ? 0 : F), xa = x0 + i * SCR.w;
-      for (let j = 0; j < N; j++) { const f = j / N, X0 = xa + f * SCR.w, X1 = xa + (j + 1) / N * SCR.w, Z = lerp(za, zb, (j + .5) / N), k = kZ(Z), a = SX(X0, lerp(za, zb, f)), b = SX(X1, lerp(za, zb, (j + 1) / N)); if (b < 0 || a > W) continue;
-        const px = X0 - x0, y = SY(SCR.h, Z); g.drawImage(im, px * PS, 0, SCR.w / N * PS, im.height, a, y, b - a + .7, SCR.h * k);
-        if (fine && px >= HI[0] && px + SCR.w / N <= HI[0] + HI[2]) g.drawImage(fine, (px - HI[0]) * HS, 0, SCR.w / N * HS, HI[3] * HS, a, y, b - a + .7, HI[3] * k); }
-      g.globalAlpha = fold;
+      const za = SCR.z + (i % 2 ? SCR.fold : 0), zb = SCR.z + (i % 2 ? 0 : SCR.fold), xa = x0 + i * SCR.w;
+      for (let j = 0; j < N; j++) { const f = j / N, X0 = xa + f * SCR.w, X1 = xa + (j + 1) / N * SCR.w, Z = lerp(za, zb, (j + .5) / N), k = kZ(Z), a = SX(X0, lerp(za, zb, f)), b = SX(X1, lerp(za, zb, (j + 1) / N)); g.drawImage(im, (X0 - x0) * PS, 0, SCR.w / N * PS, im.height, a, SY(SCR.h + 2, Z), b - a + .7, SCR.h * k); }
       const c = i % 2 ? 'rgba(255,232,170,.13)' : 'rgba(70,34,6,.17)'; quad([[xa, 2, za], [xa, SCR.h + 2, za], [xa + SCR.w, SCR.h + 2, zb], [xa + SCR.w, 2, zb]], c);                      // 朝窗的一面亮，背窗的一面暗
       for (const [y0, y1] of [[0, 4], [SCR.h, SCR.h + 3.2]]) quad([[xa, y0, za], [xa, y1, za], [xa + SCR.w, y1, zb], [xa + SCR.w, y0, zb]], '#3a1712');
       quad([[xa - 1, 0, za], [xa - 1, SCR.h + 3, za], [xa + 1, SCR.h + 3, za], [xa + 1, 0, za]], '#3a1712');
-      if (i === n - 1) quad([[xa + SCR.w - 1, 0, zb], [xa + SCR.w - 1, SCR.h + 3, zb], [xa + SCR.w + 1, SCR.h + 3, zb], [xa + SCR.w + 1, 0, zb]], '#3a1712'); g.globalAlpha = 1;
+      if (i === n - 1) quad([[xa + SCR.w - 1, 0, zb], [xa + SCR.w - 1, SCR.h + 3, zb], [xa + SCR.w + 1, SCR.h + 3, zb], [xa + SCR.w + 1, 0, zb]], '#3a1712');
     }
   }
 
@@ -288,7 +240,7 @@
     gEll(X, Z, 30, 11, 'rgba(70,12,8,.36)');
     const body = (u, t) => person(who, {pose: 'dance', yaw: 180 * (1 - spin(u, lag)), k: dt => lift(u + dt - lag), fan: 1, face: 'calm', t, shadow: 0});
     // 前半段一直背对着站：存成图
-    if (u < 3.5) stand(X, 1.3, Z, () => { const im = bake('back' + who, 640, 960, () => { g.scale(4.5, 4.5); g.translate(71, 200); body(0, CUT[1] + LATE + 3.5); }); g.drawImage(im, -71, -200, 640 / 4.5, 960 / 4.5); }, a);
+    if (u < 3.5) stand(X, 1.3, Z, () => { const im = bake('back' + who, 640, 960, () => { g.scale(4.5, 4.5); g.translate(71, 200); body(0, CUT[1] + 3.5); }); g.drawImage(im, -71, -200, 640 / 4.5, 960 / 4.5); }, a);
     else stand(X, 1.3, Z, () => body(u, t), a);
   }
   const morsel = c => () => { fP([[-3.4, -.6], [0, -2, 3.4, -.4], [3.6, 2.2], [0, 1.2, -3.2, 2]], c); fP([[-2.6, .4], [0, -.7, 2.8, .7]], 'rgba(255,240,230,.7)', 1, .45); };
@@ -301,9 +253,11 @@
 
   shot(1, {
     cam: u => { const c = path(CUT[1] + u); return [c.x, c.y, c.z]; },
-    path, gild,
-    draw(u0, d, t) {
-      const u = u0 - LATE; now = u; hz = path(t).hz; g.translate(0, hz - H / 2);
+    path, draw: (u, d, t) => draw(u, t, path(t).hz),
+    inside: draw,                                                        // 从街上隔着窗看进来时用：inside(u, t, 视平线)
+  });
+  function draw(u, t, eye) {
+      now = u; hz = eye; g.translate(0, hz - H / 2);
       // 镜头停稳以后屋子不再动：画一次存成底图，每帧只补门外的雪
       if (u >= MOVE[1] && t < DOOR.GO) {
         const im = bake('still', W, H, () => { g.translate(0, hz - H / 2); room(t, false); byobu(); }); flat(() => g.drawImage(im, 0, 0)); next(t, {only: 'snow'});
@@ -318,6 +272,5 @@
       sakeSet(-52, 339);
       const up = mv(u, PLUCK, PLUCK + 1.1);
       const near = 1 - mv(u, 3.1, 3.9); zen(0, 238, 1); if (near > 0) { steam(16.5, 27, 227, t, 1, .9 * near, .85, up); steam(19, 27, 249, t, 3, .75 * near, .8, up); }
-    },
-  });
+  }
 })();

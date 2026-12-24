@@ -197,19 +197,9 @@
   }
   const am = u => ({h: lerp(...HOUR[0], clamp(u / 4.5)), t: u, busX: BUS.X + .5 * 340 * Math.max(0, u - 3.5) ** 2, people: morning(u)});
 
-  let still = null;
   shot(0, {
     cam: (u, d) => [0, CY, Z0 + PUSH * smoother(u / d)],
-    draw: (u, d, t) => {
-      if (t < PAINT.IN[0]) return stage(am(u));
-      // 从这里起，画面是贴在屏风上的一张画，镜头朝山顶凑近
-      const c = SCN[1].path(t), k = FOC / c.d; g.save(); g.translate(W / 2 + (PAINT.X(0) - c.x) * k, c.hz - (PAINT.Y(0) - c.y) * k); g.scale(k / PAINT.PX, k / PAINT.PX);
-      if (t < 4.25) stage(am(u));
-      else if (t < PAINT.GOLD[1]) {      // 雾已经盖住地面，后面的东西不再动：存一张，按贴近以后的大小画
-        still = still || onto(canvasOf(W * 1.5, H * 1.5), () => { g.scale(1.5, 1.5); stage(am(4.25)); }); g.drawImage(still, 0, 0, W, H);
-      }
-      g.restore(); SCN[1].gild(t, c);
-    },
+    draw: u => stage(am(u)),
     // 给第 6 镜用
     stage, am, at, len, walked, turn, gaze, staff, NOSE, START, SPOT, BUS, CY, Z0, PUSH,
   });

@@ -18,9 +18,11 @@ function frame(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
   KN = clamp((hourAt(t) - 15.5) / 2.5);
   const reset = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowColor = 'transparent'; g.filter = 'none'; };
-  if (!window.WIPE_ONLY) { g.save(); SCN[c.i].draw(c.u, c.d, t); g.restore(); reset(); }
+  if (!window.WIPE_ONLY) { g.save(); c.k >= 0 ? LNK[c.k].draw(c.s, t) : SCN[c.i].draw(c.u, c.d, t); g.restore(); reset(); }
   for (let k = 0; k < CUT.length - 2; k++) { const p = (t - CUT[k + 1]) / WIPE_HALF; if (LINK[k] === 'wipe' && Math.abs(p) < 1) { g.save(); wipe(k, p, t); g.restore(); reset(); } }
   if (!window.NOTEXT && !window.WIPE_ONLY) { g.save(); drawType(t); g.restore(); reset(); }
 }
 window.PLAN = CUT.slice(0, -1).map((a, i) => [a, CUT[i + 1]]);
+// 手机内存吃紧时，浏览器会把画布清空，烘焙好的山和屋子就没了。清空过就重新来一遍
+document.getElementById('c').addEventListener('contextrestored', () => location.reload());
 boot(render);

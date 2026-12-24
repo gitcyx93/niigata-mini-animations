@@ -34,13 +34,23 @@ const mixc = (a, b, k) => `rgb(${[0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[
 //   draw(u, d, t)            画这一镜。画之前 CAM 已经放好；t 是全片时间
 const SCN = [];
 const shot = (i, def) => { SCN[i] = def; };
+// ======== 衔接登记 ========
+// 第 k 镜走到第 k + 1 镜的一段路，每段一个文件 links/k-名字.js，整个包在函数里，只调用 link(k, {…})。这几秒整幅画面都归它画：
+//   len        这段路多少秒；trim 前一镜的尾巴剪掉多少秒（可不写）
+//   cam(s, t)  → [x, y, z]，s 是走上这段路后的秒数；draw(s, t) 画整幅。画之前 CAM 已经放好
+//   hour(s)    天色几点，不写就从前一镜的尾匀着走到后一镜的头；place 第几秒换左上角的地名；quiet [起, 止] 这几秒把地名收起来
+// 头一帧要和前一镜最后一帧一样，最后一帧要和后一镜第一帧一样，镜头的速度也接得上。check.cjs 会量
+const LNK = [];
+const link = (k, def) => { LNK[k] = def; };
 // 接缝：每一镜进来时镜头还在往右走，由快到停；离开时又从停到快。这段位移由这里统一加，分镜不用管，
 // 所以相邻两镜在接缝上的横向速度一定相同（主体平面 Z = 520 上，都是每秒 SEAM.px 像素）
 const SEAM = {px: 1500, settle: 1.1, go: .8, plane: 520};
 function camFor(t) {
-  const i = sceneAt(t), d = CUT[i + 1] - CUT[i], u = t - CUT[i], p = SCN[i].cam(u, d);
+  const i = sceneAt(t), k = linkAt(t), d = CUT[i + 1] - CUT[i] - (GAP[i] || 0), u = t - CUT[i];
+  if (k >= 0) { const p = LNK[k].cam(u - d, t); return {i, k, u, d, s: u - d, x: p[0], y: p[1], z: p[2]}; }
+  const p = SCN[i].cam(u, d);
   const v = SEAM.px * (SEAM.plane - p[2]) / FOC; let x = p[0];
   if (i > 0 && LINK[i - 1] === 'wipe' && u < SEAM.settle) x -= v * SEAM.settle / 3 * Math.pow(1 - u / SEAM.settle, 3);
   if (i < SCN.length - 1 && LINK[i] === 'wipe' && u > d - SEAM.go) x += v * SEAM.go / 3 * Math.pow((u - d + SEAM.go) / SEAM.go, 3);
-  return {i, u, d, x, y: p[1], z: p[2]};
+  return {i, k, u, d, x, y: p[1], z: p[2]};
 }

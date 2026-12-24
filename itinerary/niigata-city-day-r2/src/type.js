@@ -7,7 +7,7 @@ const drawType = (() => {
     let q = 1; for (const [a, b] of QUIET) q = Math.min(q, Math.max(1 - clamp((t - a) / .3), clamp((t - b) / .3)));
     if (q <= 0) return; g.globalAlpha = q;
     const x = 80 + text('NIIGATA', 80, 262, 26, TYPE.text, 600, 'left', 8) + 22;
-    const i = sceneAt(t), u = t - CUT[i], left = CUT[i + 1] - t, last = PLACES.length - 1;
+    const last = PLACES.length - 1; let i = 0; while (i < last && t >= PLACE_AT[i + 1]) i++; const u = t - PLACE_AT[i], left = PLACE_AT[i + 1] - t;
     // 换镜那一刻遮挡物盖满画面：旧的在这之前 .2 秒走完，新的在这之后才来
     const a = Math.min(i ? clamp((u - .08) / .22) : 1, i < last ? clamp((left - .04) / .2) : 1);
     if (a > 0) { g.globalAlpha = a * q; text(PLACES[i], x, 262, 26, TYPE.text, 400, 'left', 4); }
@@ -61,7 +61,7 @@ const drawType = (() => {
   function title(t) {
     const n = TITLE.findIndex(([a, b]) => t >= a && t <= b); if (n < 0) return;
     const [a, b] = TITLE[n], morning = n === 0, i = sceneAt(t); 
-    const c = camFor(t), dx = -(c.x - SCN[c.i].cam(c.u, c.d)[0]) * kZ(SEAM.plane);                      // 只跟接缝的横移，不跟分镜自己的推拉
+    const c = camFor(t), dx = c.k >= 0 ? 0 : -(c.x - SCN[c.i].cam(c.u, c.d)[0]) * kZ(SEAM.plane);                      // 只跟接缝的横移，不跟分镜自己的推拉
     work = work || canvas(CW, CH);
     on(work, x => {
       x.clearRect(0, 0, CW, CH); const look = morning ? 'dawn' : 'night', age = t - a; x.drawImage(bake(look).face, 0, 0);
