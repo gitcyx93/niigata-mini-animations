@@ -125,7 +125,7 @@ const {
   }
   function caster(c, H0) {              // 整理成 {x, y, z, w, h, mask, nx, nz（牌子朝哪，没有就永远正对太阳）}
     const y = c.y === undefined ? H0(c.x, c.z) : c.y, h = c.h || 1.7, o = {x: c.x, y: y - .04 * Math.min(1, h), z: c.z, h, w: c.w || (c.r ? c.r * 2 : .5), mask: null, face: null, off: [0], blur: c.blur || 0};
-    if (c.tree !== undefined) { const s = treeSide(c.tree, c.slim); o.mask = s.mask; o.w = h * s.w; o.y = y; }
+    if (c.tree !== undefined) { const s = treeSide(c.tree, c.slim); o.mask = s.mask; o.w = h * s.w; o.y = y; o.round = 1; }
     else if (c.bare !== undefined) { const s = bareSprite(c.bare); o.mask = maskOf(s.c, 'bare' + c.bare); o.w = h * s.w; }
     else if (c.mask) { o.mask = maskOf(c.mask, c.key || (c.mask.__k = c.mask.__k || 'm' + (++uid))); }
     if (c.ang !== undefined) { o.face = [Math.sin(c.ang), Math.cos(c.ang)]; if (c.deep) { const n = Math.max(2, Math.min(14, Math.ceil(c.deep / .05))); o.off = Array.from({length: n + 1}, (_, i) => c.deep * (i / n - .5)); o.blur += c.deep / n * .5; } }
@@ -326,6 +326,11 @@ const {
       const at = (r, u) => { const [a, b, d] = L[r], f = u * 2; return f < 1 ? [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] : [b[0] + (d[0] - b[0]) * (f - 1), b[1] + (d[1] - b[1]) * (f - 1)]; };
       for (let r = 0; r < n; r++) { if (L[r].some(p => p[2] < .3) || L[r + 1].some(p => p[2] < .3)) continue; for (const [a, b] of rows[r]) { const m = (a + b) / 2; let e = null; for (const q of rows[r + 1]) if (q[0] < b && q[1] > a) e = e ? [Math.min(e[0], q[0]), Math.max(e[1], q[1])] : [...q]; if (!e) e = [m, m]; Q.push([r, a, b, e[0], e[1], L[r][1][3] * .016 / c.w, at]); } }
     }
+    // 树是圆的一圈枝子，不是一块板：影子起头朝太阳那边补半个圆，不然贴着树根是一刀直边
+    if (c.round) { let a = 1, b = 0; for (const sp of rows.slice(0, 9)) for (const q of sp) { a = Math.min(a, q[0]); b = Math.max(b, q[1]); } if (b > a) {
+      const R = (b - a) / 2, m = (a + b) / 2, K = 6, at = (j, u) => { const t = j / K * Math.PI / 2, l = (m + (u - m) * Math.cos(t) - .5) * c.w, f = R * c.w * .85 * Math.sin(t) - .15, q = land(c.x + nz * l, c.y + c.h / n, c.z - nx * l, s, hb), x = q[0] + nx * f, z = q[1] + nz * f, P = P3([x, hb(x, z) + .003, z]); return [P[0], P[1]]; };
+      let ok = true; for (let j = 0; j <= K; j++) { const t = j / K * Math.PI / 2, f = R * c.w * .85 * Math.sin(t); if (P3([c.x + nx * f, hb(c.x, c.z), c.z + nz * f])[2] < 1) ok = false; } if (ok) for (let j = 0; j < K; j++) Q.push([j, a, b, a, b, .03, at]);
+    } }
     return Q;
   }
   // 所有影子一起画在四成大的画布上，从最宽的一圈画到最窄的一圈，一层比一层实，再整张压到雪上：互相盖住的地方不会黑两次
