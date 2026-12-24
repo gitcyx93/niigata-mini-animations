@@ -1,0 +1,16 @@
+{
+  "id": "1c9ed501-f4dc-46bc-b61b-706a6c73b3d9",
+  "title": "Snowy Lake",
+  "duration_s": 38.24,
+  "sound_prompt": "This is a delicate and peaceful contemporary classical instrumental piece composed in a warm major key with a clean, intimate production. The track is purely instrumental with no vocals, percussion, or nature sounds, maintaining a gentle, serene, and contented mood throughout. The arrangement is centered around an intimate, warm felt piano, accompanied by the crystalline, soft chime of a celesta and subtle, very light warm string quartet textures. The track's structure follows a precise narrative arc, opening in near-silence, blooming into gentle warmth and joy, and gracefully settling back into complete stillness. The production is clean, quiet, and high-fidelity, featuring a focused, centered mix with natural acoustic resonance and spacious, gentle reverb.",
+  "lyrics": "[Instrumental]",
+  "op_type": "lyria__generate_song",
+  "conversation_id": "3cc323c5-3687-43e1-b48c-efa859dde305",
+  "source_clip_id": null,
+  "created_at": "2026-12-24T08:03:55.520507Z",
+  "privacy": "unlisted",
+  "wav_url": "https://media.flowmusic.app/clips/1c9ed501-f4dc-46bc-b61b-706a6c73b3d9.wav",
+  "audio_url": "https://media.flowmusic.app/clips/1c9ed501-f4dc-46bc-b61b-706a6c73b3d9.m4a",
+  "image_url": null,
+  "web_url": "https://www.flowmusic.app/song/1c9ed501-f4dc-46bc-b61b-706a6c73b3d9"
+}

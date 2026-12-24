@@ -1,0 +1,16 @@
+{
+  "id": "1c1cdb8c-19b2-44c1-8654-6f899138960d",
+  "title": "Winter Dawn",
+  "duration_s": 38.52,
+  "sound_prompt": "This is a purely instrumental, intimate winter jazz trio piece in a major key with a warm, clean, and polished studio production, containing no vocals. The music is characterized by a gentle, peaceful, and warm mood built with generous acoustic space and dynamic restraint. The arrangement features an expressive acoustic piano with a warm, rounded tone, an acoustic upright bass playing soft, melodic root notes, and delicate brushed snare and cymbals providing a whispering pulse. The track's structure is dynamic yet delicate, evolving from near stillness through light, curious motifs to a warm, contented peak before gently settling back into complete quiet. The production is clean, warm, and high-fidelity, featuring a focused, centered mix with natural room resonance that enhances the acoustic intimacy.",
+  "lyrics": "[Instrumental]",
+  "op_type": "lyria__generate_song",
+  "conversation_id": "964d81d8-8404-4749-b2df-974c4bb84339",
+  "source_clip_id": null,
+  "created_at": "2026-12-24T08:03:55.735634Z",
+  "privacy": "unlisted",
+  "wav_url": "https://media.flowmusic.app/clips/1c1cdb8c-19b2-44c1-8654-6f899138960d.wav",
+  "audio_url": "https://media.flowmusic.app/clips/1c1cdb8c-19b2-44c1-8654-6f899138960d.m4a",
+  "image_url": null,
+  "web_url": "https://www.flowmusic.app/song/1c1cdb8c-19b2-44c1-8654-6f899138960d"
+}

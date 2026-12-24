@@ -1,0 +1,16 @@
+{
+  "id": "8a935c4d-74be-4527-8e3d-360a021b0211",
+  "title": "Swan Dawn",
+  "duration_s": 38.36,
+  "sound_prompt": "This is a purely instrumental contemporary acoustic chamber piece in a warm major key with a clean, intimate, and polished studio production, containing no vocals. The gentle and serene arrangement is built around a delicately fingerpicked nylon-string acoustic guitar, a soft, warm vibraphone with subtle mallet resonances, and a lyrical, breathy clarinet providing gentle melodic counterpoint. The track's structure follows an evocative progression, opening with near-silent stillness, expanding into a light, curious acoustic dialogue, reaching a gentle and warm melodic peak, and gradually settling back into quiet tranquility. The production is clean, polished, and high-fidelity, featuring a focused, centered mix with natural acoustic warmth and subtle room reverb that provides depth and space.",
+  "lyrics": "[Instrumental]",
+  "op_type": "lyria__generate_song",
+  "conversation_id": "80a0995b-a0da-4249-ad26-02866ce291aa",
+  "source_clip_id": null,
+  "created_at": "2026-12-24T08:03:55.737285Z",
+  "privacy": "unlisted",
+  "wav_url": "https://media.flowmusic.app/clips/8a935c4d-74be-4527-8e3d-360a021b0211.wav",
+  "audio_url": "https://media.flowmusic.app/clips/8a935c4d-74be-4527-8e3d-360a021b0211.m4a",
+  "image_url": "https://media.flowmusic.app/assets/25d4d1e6-6b79-5a21-8d6f-8df0c1fdd393.jpg",
+  "web_url": "https://www.flowmusic.app/song/8a935c4d-74be-4527-8e3d-360a021b0211"
+}
