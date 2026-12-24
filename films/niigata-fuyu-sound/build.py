@@ -96,7 +96,7 @@ add('swan_dawn','叫声','清晨的天鹅',[[1.2,7.5]],'起跑前叫一声，整
 SNOW=[('379212',[1.65,3.3,4.8,5.6]),('262699',[2.45,3.15,3.6,6.3]),('422630',[2.05,2.5,3.0,3.3])]
 SPR=[('235561',[.6,1.,1.5,2.]),('344553',[.4,5.1,2.75,3.9]),('398881',[.15])]
 dg=[(M[f'field_dig{k}_push']['start']+.13,1,.66,d) for k,d in zip(range(1,5),(-2,-1,1,-1))]; sp=[(M[f'field_dig{k}_spray']['start']+.12,1,.76,d) for k,d in zip(range(1,5),(-2,-1,0,-2))]
-add('dig','动作','嘴拨雪',[[9.1,11.1]],'拨四下，第三下露出稻谷，最重',[(t[0],hits(-29,dg,bits(t[0],t[1],.12,.2,hp=160,lp=7000),1)) for t in SNOW])
+add('dig','动作','嘴拨雪',[[9.1,11.1]],'拨四下，第三下露出稻谷，最重',[(t[0],hits(-32,dg,bits(t[0],t[1],.1,.13,hp=320,lp=7000),1)) for t in SNOW])
 add('spray','动作','雪粒散开',[[9.25,11.3]],'甩开的雪粒落下来，细而轻',[(t[0],hits(-41,sp,bits(t[0],t[1],.06,.3,hp=1800,lp=11000),1)) for t in SPR])
 pk=[(M[f'field_peck{k}']['start'],1,.76,d) for k,d in((1,0),(2,1),(3,-1),(4,-2))]+[ev(k,2) for k in('field_bird0_peck1','field_bird1_peck1')]; pk=[e for e in pk if not 12.0<e[0]<12.74]
 add('peck','动作','啄稻谷',[[10.5,14.4]],'嘴碰到稻谷的一下；停住的时候不出声',[(i,hits(-36,sorted(pk),bits(i,h,.02,.1,hp=700,lp=9000,sp=s),1)) for i,h,s in(('398893',[1.,2.3,3.4,8.75],1),('99724',[.0+.03],1.2),('235278',[.03],.8))])
@@ -141,18 +141,19 @@ add('smile','人声','喝完轻轻笑',[[30,31.3]],'三个人笑到镜头抬走'
 # ———— 天黑：一只一只落水，越来越静 ————
 LAND=[('316574',[.5,.8]),('316568',[.45,.85]),('391969',[2.2,3.8])]
 td=[(M['lake_near5_touch']['start']+.15,.5,.72,-5)]+[ev(f'lake_near{k}_touch',d) for k,d in((6,0),(1,-1),(2,-1),(3,-2),(4,-3))]+each('lake_far_touch',1); 
-add('land','动作','白鸟落水',[[32.6,35]],'每只触水的一下，越往后越轻',[(t[0],hits(-29,sorted(td),bits(t[0],t[1],.05,.5,hp=150,lp=5500),1.5)) for t in LAND])
-add('last_land','动作','最后一只落水、滑行',[[35.4,37]],'全片最后一个动作，滑行慢慢停',[(t[0],hits(-30,[(M['lake_last_touch']['start'],.85,.17,0)],bits(t[0],t[1][:1],.05,1.2,hp=140,lp=5000),0)) for t in LAND])
+add('land','动作','白鸟落水',[[32.6,35]],'每只触水的一下，越往后越轻',[(t[0],hits(-29,sorted(td),bits(t[0],t[1],.05,.32,hp=170,lp=4200),1.5)) for t in LAND])
+add('last_land','动作','最后一只落水、滑行',[[35.4,37]],'全片最后一个动作，滑行慢慢停',[(t[0],hits(-35,[(M['lake_last_touch']['start'],.6,.17,6)],bits(t[0],t[1][:1],.05,.6,hp=170,lp=3600),0)) for t in LAND])
 hf=[e for k in ids(r'lake_near\d_homeflaps') for e in flaps(k)]+[(33.0,.4,.3,-2),(33.7,.35,.2,-3),(34.3,.4,.1,-3)]
-add('fold','动作','收翅',[[33.4,36.9]],'最后落水那只收翅最清楚',[(i,hits(-36,[(M[f'lake_near{k}_fold']['start']+.25,.45,M[f'lake_near{k}_fold']['x'],-3) for k in(5,6,1,2,3)]+[(M['lake_last_fold']['start']+.25,.9,.22,0)],bits(i,h,.15,.3,hp=130,lp=4500),1)) for i,h in(('280205',[4.05,7.35]),('371717',[4.4,9.1]),('14186',[1.8]))])
+add('fold','动作','收翅',[[33.4,36.9]],'最后落水那只收翅最清楚',[(i,hits(-36,[(M[f'lake_near{k}_fold']['start']+.25,.45,M[f'lake_near{k}_fold']['x'],-3) for k in(5,6,1,2,3)]+[(M['lake_last_fold']['start']+.25,.9,.22,0)],bits(i,h,.15,.3,hp=600,lp=5500),1)) for i,h in(('280205',[4.05,7.35]),('371717',[4.4,9.1]),('14186',[1.8]))])
 # ———— 转场：四段都有自己的声音，大小跟着镜头快慢 ————
 E=lambda k:k*k*(3-2*k)
 def sweep(c): k=np.clip((tt-c+1.1)/2.2,0,1); v=np.where(k<.5,6*(k*2)*(1-k*2),6*np.clip(k*2-1,0,1)*(1-np.clip(k*2-1,0,1))); return np.clip(v/1.5,0,1)      # 抬头落下、入水出水：各有一次最快，正中间慢下来
-def cam(i,cut,v,g,bright=1): y=bed(i,cut,140); lo,hi=filt(y,None,700),filt(y,700,6500); y=lo*v[:,None]**1.2+hi*v[:,None]**2*bright; return y/loud(y)*db(g)
+def cam(i,cut,v,g,bright=1,far=None):      # far：压暗，推远
+    y=bed(i,cut,140); lo,hi=filt(y,None,700),filt(y,700,6500); y=lo*v[:,None]**1.2+hi*v[:,None]**2*bright; y=filt(y,None,far) if far else y; return y/loud(y)*db(g)
 def skein(c,t,g,d):                               # 天上那队白鸟：扇翅从左到右
     r=np.random.default_rng(int(c)); E_=sorted((c-.75+k/2.5*.5+r.uniform(-.05,.05),.42,.1+.8*k/8,-d*abs(k-4)*.5) for k in range(9)); return hits(g,E_,W(t),1.5,int(c))
 for id,c,g in(('t_sky1',8.,-33),('t_sky2',32.,-36)):
-    add(id,'转场','镜头抬向天空，一队白鸟飞过',[[c-1.1,c+1.1]],'风跟着镜头快慢走，正中间慢下来时听见翅膀从左到右',[(i,cam(i,q,sweep(c),g)+skein(c,WING[j],g+9,1)) for j,(i,q) in enumerate((('379472',None),('792292',None),('393003',(.6,5.4))))])
+    add(id,'转场','镜头抬向天空，一队白鸟飞过',[[c-1.1,c+1.1]],'风跟着镜头快慢走，正中间慢下来时听见翅膀从左到右',[(i,cam(i,q,sweep(c),g-9,.5,1400)+skein(c,WING[j],g+7,1)) for j,(i,q) in enumerate((('379472',None),('792292',None),('393003',(.6,5.4))))])
 tv=np.sin(np.clip((tt-13.9)/2.2,0,1)*np.pi)**2
 add('t_trees','转场','雪杉扫过',[[13.9,16.1]],'枝叶擦过去，最响在 15 秒，从右到左',[(i,cam(i,q,tv,-30,1.2)*np.stack([.75+.45*smooth((tt-14.4)/1.2),1.2-.45*smooth((tt-14.4)/1.2)],1)) for i,q in(('178615',None),('347557',None),('368453',None))])
 def plunge(i,h,g,gi,gc): y=one(i,h,23.95,g,.5,hp=70,lp=2600,o_=.6,i_=.12); b=bed(gi,gc,60,650)*(win(23.95,24.7,.25,.4)[:,None]); return y+b*db(-41)+one('386437',(3.05,3.5),25.12,-41,.4,hp=300)
