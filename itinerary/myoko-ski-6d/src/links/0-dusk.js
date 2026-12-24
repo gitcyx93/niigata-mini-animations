@@ -36,10 +36,12 @@
       for (let i = 0; i < MW; i++) { const X = (i + .5) * 8, D = F0 + arm * out + wob - X - (Y - 960) * .12, a = sst(0, 55, D), k = a * sst(120, 1150, D + 700 * deep) , n = (j * MW + i) * 4; for (let q = 0; q < 3; q++) { const blue = lerp(255, B[q] * 1.08, a); d[n + q] = lerp(blue, [62, 74, 134][q], k); } d[n + 3] = 255; }
     } x.putImageData(im, 0, 0); return c;
   }
+  // 她还在笑、缆椅还在走：在画面里的时候每格现画第 1 镜，结尾之后接着往下演
+  const now = s => { const c = keep('now', () => canvas(W, H)), g0 = g, v = V3; day(); g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; try { SCN[0].draw(end0() + s, end0(), CUT[1] - LEN + s); } finally { g = g0; V3 = v; } return c; };
   function draw(s) {
     // 最后这一点现画第 2 镜还没开始的那几格：缆椅已经在往前走，过接缝不停
     if (s >= LEN - LIVE) { const u = s - LEN, y = Math.round(980 * (1 - clamp((s - .68) / (LEN - .68))) ** 3); g.save(); SCN[1].back(u); g.save(); g.translate(0, y); SCN[1].front(u); g.restore(); paperGrain(); g.restore(); return; }
-    const A = day(), D = dark(), L = lit(), up = smoother(clamp((s - .26) / .66)), oy = H * up, z = lerp(1.2, 1, sst(.26, .96, s));
+    const A = s < .6 ? now(s) : keep('last', () => { const c = canvas(W, H); c.getContext('2d').drawImage(now(.6), 0, 0); return c; }), D = dark(), L = lit(), up = smoother(clamp((s - .26) / .66)), oy = H * up, z = lerp(1.2, 1, sst(.26, .96, s));
     g.save();
     if (up < 1) { g.drawImage(A, 0, oy); if (s > 0) { g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.drawImage(tide(s), 0, oy, W, H); g.globalCompositeOperation = 'source-over'; } }
     if (up > 0) {
