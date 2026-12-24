@@ -126,11 +126,10 @@
     for (let x = x0; x <= x1 + 1; x += h * .22) pts.push([x, y(x)]);
     const shape = () => { g.beginPath(); g.moveTo(x0, deep); smooth(pts); g.lineTo(x1, deep); g.closePath(); };
     shape(); g.fillStyle = vg(-h * 1.25, deep * .8, top, low); g.fill(); g.save(); shape(); g.clip();
-    for (let row = 0; row < 1 + deep / h; row++) {             // 往下一道一道的雪棱，每道上沿亮，底下是背光
-      const seed2 = seed + row * 5.3, py = x => y(x) * .55 + h * (.12 + row * .58) + h * .2 * wob(x * 95 / h, seed2), line = []; for (let x = x0; x <= x1 + 1; x += h * .3) line.push([x, py(x)]);
-      for (const [off, c, th] of [[0, lo, .5], [h * .1, hi, .2]]) { g.beginPath(); g.moveTo(line[0][0], line[0][1] + off); smooth(line.map(([x, v]) => [x, v + off])); smooth([...line].reverse().map(([x, v]) => [x, v + off + h * th * Math.max(0, .15 + 1.1 * wob(x * 140 / h, seed2 + 2))])); g.closePath(); g.fillStyle = c; g.fill(); }
-    }
-    g.restore(); g.beginPath(); g.moveTo(...pts[0]); smooth(pts); g.strokeStyle = rim; g.lineWidth = h * .035; g.stroke();
+    // 面上只有软的起伏：背光处暗一点，朝光的一侧亮一点，越往下越平
+    const rgb = c => rgba(c).slice(0, 3).map(Math.round), al = c => rgba(c)[3], n = Math.round((x1 - x0) / h * .8);
+    for (let i = 0; i < n * (1 + deep / h); i++) { const row = (deep / h + .6) * rnd(i, seed + 40), r = rnd(i, seed), q = rnd(i, seed + 9), x = lerp(x0, x1, rnd(i, seed + 41)), yy = y(x) * .6 + h * (.3 + row * .62 + .4 * q), rx = h * (.7 + .8 * q); softE(x + rx * .3, yy, rx, h * (.3 + .2 * r), rgb(lo), al(lo) * .8, .16); softE(x - rx * .4, yy - h * .3, rx * .8, h * .26, rgb(hi), al(hi), -.12); }
+    g.restore(); g.beginPath(); g.moveTo(...pts[0]); smooth(pts); g.strokeStyle = rim; g.globalAlpha = .4; g.lineWidth = h * .03; g.stroke(); g.globalAlpha = 1;
   }
   // ---- 压着雪的杉枝：从左往右伸，枝头被雪压得往下垂 ----
   function bough(seed) {
@@ -155,6 +154,7 @@
   const curve = (p, off) => { const out = []; for (let i = 0; i <= 40; i++) { const s = i / 40, q = 1 - s, b = [q * q * q, 3 * q * q * s, 3 * q * s * s, s * s * s], d = [-3 * q * q, 3 * q * q - 6 * q * s, 6 * q * s - 3 * s * s, 3 * s * s]; const X = p.reduce((v, a, j) => v + a[0] * b[j], 0), Z = p.reduce((v, a, j) => v + a[1] * b[j], 0), dx = p.reduce((v, a, j) => v + a[0] * d[j], 0), dz = p.reduce((v, a, j) => v + a[1] * d[j], 0), n = Math.hypot(dx, dz) || 1; out.push([X - dz / n * off, Z + dx / n * off]); } return out; };
   function ground(top) {
     const X0 = Math.round(CAM.x / 720) * 720, G = g.createLinearGradient(0, top, 0, H); G.addColorStop(0, C('#cbc8e4', '#4c5a90')); G.addColorStop(.25, C('#a3add8', '#3a477c')); G.addColorStop(1, C('#7484bb', '#1d2652')); g.fillStyle = G; g.fillRect(0, top, W, H + 400 - top);
+    snowField(CAM.z, 2300, rgba(C('#6f7fbe', '#141c46')).slice(0, 3).map(Math.round), rgba(C('#eee6f4', '#6d7db4')).slice(0, 3).map(Math.round), 1, [830, 1150]);
     const road = []; for (let X = X0 - 2400; X <= X0 + 2400; X += 120) road.push([X, 840 + 14 * wob(X, 2)]); strip(road, 300, C('rgba(126,140,192,.42)', 'rgba(22,29,66,.42)'));
     const dark = C('rgba(88,104,162,.55)', 'rgba(12,17,46,.6)'), lite = C('rgba(246,226,228,.6)', 'rgba(118,134,190,.4)');
     for (const z of [868, 1034]) { const r = []; for (let X = X0 - 2400; X <= X0 + 2400; X += 90) r.push([X, z + 7 * wob(X, z)]); strip(r, 30, dark); strip(r.map(([X, Z]) => [X, Z + 30]), 7, lite); }
@@ -165,21 +165,22 @@
   }
   const foot = (X, Z) => { gEll(X - 10, Z + 2, 28, 13, C('rgba(66,70,136,.3)', 'rgba(8,12,36,.34)')); if (SUN > 0 && N < 1) gEll(X - 74, Z + 4, 78, 11, `rgba(74,74,142,${(.24 * SUN * (1 - N)).toFixed(3)})`); };      // 晨光低，影子往左拖得长
 
-  // 夜里坐车回来，雪山从右边进画面，图的左边是直的：裁成一道往左下去的山脊
+  // 坐车离开或回来时，雪山这张图的边会进画面，边是直的：裁成一道慢慢下去的山脊。早上裁右边，夜里裁左边
   function shoulder(far) {
-    const x = -235 - CAM.x * .36 - 3, w = 330 * smoother((-CAM.x - 660) / 1300); g.save(); g.beginPath(); g.moveTo(x, far + 60);
-    for (let i = 0; i <= 26; i++) { const k = i / 26; g.lineTo(x + w * (k + .16 * Math.sin(k * 9) * (1 - k) + .035 * (rnd(i, 5) - .5)), far + 40 - 620 * k); }
-    g.lineTo(x + w, -200); g.lineTo(x + 2400, -200); g.lineTo(x + 2400, far + 60); g.closePath(); g.clip();
+    const L = CAM.x < 0, x = L ? -238 - CAM.x * .36 : 1082 - CAM.x * .36, w = L ? 640 * smoother((-CAM.x - 660) / 520) : -420 * smoother((CAM.x - 60) / 760), out = L ? 2400 : -2400;
+    g.save(); g.beginPath(); g.moveTo(x, far + 60);
+    for (let i = 0; i <= 30; i++) { const k = i / 30; g.lineTo(x + w * (Math.pow(k, .7) + .05 * Math.sin(k * 11) * (1 - k) + .03 * (rnd(i, 5) - .5)), far + 40 - 620 * k); }
+    g.lineTo(x + w, -200); g.lineTo(x + out, -200); g.lineTo(x + out, far + 60); g.closePath(); g.clip();
   }
   // ======== 整个布景。o：{h 钟点（可以传 23 → 31.2，走过半夜到早上）, t, busX 巴士车头, people} ========
   function stage(o) {
     const keepM = M, keepN = N, keepKN = KN, keepS = SUN, tone = wdTone(o.h), H24 = wdHour(o.h);
     N = KN = tone.night; M = wdStep(H24, 8.7, 11) * (1 - N) * (H24 <= 14 ? 1 : 0); SUN = H24 < 12.1 ? smoother((H24 - 6.2) / 2.5) * (1 - M) : 0;      // SUN：晨光照到几成
     const far = H / 2 + CAM.y * FOC / 3726;                   // 雪地的后沿在画面上多高；山脚比它低一点
-    if (!o.wall) { sky(o.h, {hz: 1400, t: o.t}); if (o.road && o.plain !== 0) { g.globalAlpha = o.plain === undefined ? 1 : o.plain; mountains('plain', o.h, far + 14, {par: 0, far: .2, s: 1.35}); g.globalAlpha = 1; } if (CAM.x < 3600) { if (CAM.x < -660) shoulder(far); mountains('naeba', o.h, far + BASE - 1071, {t: o.t, dx: -CAM.x * .36}); if (CAM.x < -660) g.restore(); } }                 // wall：一面墙把天和山全挡住了
+    if (!o.wall) { sky(o.h, {hz: 1400, t: o.t}); if (o.road && o.plain !== 0) { g.globalAlpha = o.plain === undefined ? 1 : o.plain; mountains('plain', o.h, far + 14, {par: 0, far: .2, s: 1.35}); g.globalAlpha = 1; } if (CAM.x < 3600) { const cut = CAM.x < -660 || CAM.x > 60; if (cut) shoulder(far); mountains('naeba', o.h, far + BASE - 1071, {t: o.t, dx: -CAM.x * .36}); if (cut) g.restore(); } }                 // wall：一面墙把天和山全挡住了
     ground(far - 1);
     plane(3300, () => baked('woods', -3000, 3400, -760, 30, .34, () => { for (let i = 0; i < 44; i++) { const x = -2900 + i * 142 + rnd(i, 2) * 80; if (x > 640 && x < 1300) continue; cedarK(x, 0, 330 + 300 * rnd(i, 3) * (x > 1300 || x < -900 ? 1.2 : .7), i, C('#4d628f', '#141f2c')); } }));
-    plane(3000, () => baked('tower', 440, 1450, -1640, 10, .42, tower, [[0, 0], [.42, 0], [.82, .4], [.84, 1], [1, 1]]));
+    plane(3000, () => { if (CAM.x > 400) g.translate(-.5 * (CAM.x - 400), 0); baked('tower', 440, 1450, -1640, 10, .42, tower, [[0, 0], [.42, 0], [.82, .4], [.84, 1], [1, 1]]); });      // 车开出去以后高楼走得快一点，老街进画面时已经看不见它
     plane(2300, () => baked('wing', -1060, 470, -600, 10, .5, wing, [[0, .12], [1, .5]]));
     plane(1900, () => baked('mid', -2300, 2300, -640, 30, .5, () => { for (const [x, h] of [[-1960, 420], [-1700, 520], [-1420, 380], [-1190, 300], [1020, 330], [1190, 500], [1420, 400], [1660, 560], [1930, 430], [2160, 500]]) cedarK(x, 0, h, x, C('#3d527f', '#121c2a')); }));
     plane(1600, () => baked('lobby', 90, 930, -400, 10, .62, lobby, [[0, .1], [1, .4]]));
@@ -207,12 +208,11 @@
   }
 
   // ======== 早上的动作 ========
-  // 导游站在车头边招手；三位先后走来，一起停下抬头看山（.95–1.75 秒停住），再绕过车头上车；人齐了车起步
+  // 导游站在车头边招手；三位一起走过来，边走边抬头看山，绕过车头上车；导游跟着上，人齐了车起步
   const at = (pts, d) => { for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], n = Math.hypot(bx - ax, bz - az); if (d <= n || i === pts.length - 1) { const k = clamp(d / n); return {X: lerp(ax, bx, k), Z: lerp(az, bz, k), end: d >= n && i === pts.length - 1, yaw: Math.atan2(bx - ax, -(bz - az)) * 180 / Math.PI}; } d -= n; } };
   const len = pts => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
   const walked = (u, a, v) => { const s = Math.max(0, u - a), r = .3; return s < r ? v * s * s / (2 * r) : v * (s - r / 2); };     // 起步有 .3 秒加速
   const NOSE = [[4, 1010], [0, 1110], [-80, 1120]];           // 绕过车头的路
-  const STOP = {g0: [160, 895], g1: [48, 935], g2: [106, 968]};
   const turn = (a, b, k) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
   // 抬头看山：身体转向左后方，头仰起来，脸还看得见。k 是做到几成
   const gaze = (yaw, k) => ({yaw: turn(yaw, -132, k), headYaw: turn(yaw, -72, k), headPitch: 24 * k, face: k > .5 ? 'wow' : 'smile'});
@@ -220,13 +220,15 @@
   const START = -92;                                          // 起步前面朝巴士（朝左）
   function morning(u) {
     const out = staff(0);
-    for (const [who, a, go] of [['g1', .0, 1.86], ['g2', .08, 1.98], ['g0', .14, 1.92]]) {
-      const p1 = [SPOT[who], STOP[who]], l1 = len(p1), k1 = smoother((u - a) / .86), p2 = [STOP[who], ...NOSE], d2 = walked(u, go, who === 'g0' ? 235 : 215), q1 = at(p1, l1 * k1), q = d2 > 0 ? at(p2, d2) : q1; if (q.end && d2 > 0) continue;
-      const look = smoother((u - .7) / .25) * (1 - smoother((u - 1.75) / .3)), base = turn(START, q.yaw, smoother((u - a) / .3)), dist = d2 > 0 ? l1 + d2 : l1 * k1, moving = d2 > 0 ? clamp((u - go) / .25) : Math.min(clamp((u - a) / .2), clamp((a + .86 - u) / .2));
-      out.push({who, X: q.X, Z: q.Z, o: {pose: moving > 0 ? 'walk' : 'stand', go: moving, ph: dist / 70 * Math.PI, ...gaze(base, look)}});
+    // 三位一起动身，边走边抬头看一眼山；离车头远的走得快一点，到车头正好前后脚
+    for (const [who, a, v] of [['g1', .02, 250], ['g2', .06, 250], ['g0', .1, 285]]) {
+      const dist = walked(u, a, v), q = at([SPOT[who], ...NOSE], dist); if (q.end) continue;
+      const go = clamp((u - a) / .2), look = smoother((u - .1) / .3) * (1 - smoother((u - .75) / .3)), yaw = turn(START, q.yaw, smoother((u - a) / .3));
+      out.push({who, X: q.X, Z: q.Z, o: {pose: go > 0 ? 'walk' : 'stand', go, ph: dist / 70 * Math.PI, yaw, headYaw: turn(yaw, -72, look), headPitch: 24 * look, face: look > .5 ? 'wow' : 'smile'}});
     }
-    const dg = walked(u, 1.2, 200), q = at([SPOT.guide, ...NOSE], dg), wave = smoother((u - .05) / .3) * (1 - smoother((u - .85) / .35));
-    if (!q.end) out.push({who: 'guide', X: q.X, Z: q.Z, o: dg > 0 ? {pose: 'walk', yaw: turn(50, q.yaw, smoother((u - 1.2) / .3)), ph: dg / 70 * Math.PI} : {pose: wave > .01 ? 'wave' : 'stand', yaw: 50, k: wave, face: 'smile'}});
+    // 导游招手，看他们都过去了，最后一个上车
+    const dg = walked(u, 1.35, 250), q = at([SPOT.guide, ...NOSE], dg), wave = smoother((u - .05) / .3) * (1 - smoother((u - 1.0) / .3));
+    if (!q.end) out.push({who: 'guide', X: q.X, Z: q.Z, o: dg > 0 ? {pose: 'walk', yaw: turn(50, q.yaw, smoother((u - 1.35) / .3)), ph: dg / 70 * Math.PI} : {pose: wave > .01 ? 'wave' : 'stand', yaw: 50, k: wave, face: 'smile'}});
     return out;
   }
   const am = u => ({h: lerp(...HOUR[0], clamp(u / DUR[0])), t: u, busX: BUS.X, people: morning(u)});

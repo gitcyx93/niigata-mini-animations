@@ -28,16 +28,17 @@
 
 | 谁 | 只写 | 任务书 |
 |---|---|---|
-| 总筹划（主对话） | `SCRIPT.md` `PLAN.md` `src/link.js` `src/links/0-bus.js` `src/core.js` `src/plan.js` `src/trip.js` `src/main.js` `build.sh` `tools/` | 本文件 |
+| 总筹划（主对话） | `SCRIPT.md` `PLAN.md` `src/core.js` `src/plan.js`（票和片名的时刻除外） `src/main.js` `build.sh` `tools/` | 本文件 |
 | 世界 | `src/world.js` | `briefs/world.md` |
 | 人物 | `src/people.js` | `briefs/people.md` |
-| 字 | `src/type.js` | `briefs/type.md` |
-| 苗场 | `src/scenes/0-naeba-am.js` `src/scenes/6-naeba-pm.js` `src/links/5-bus.js` | `briefs/naeba.md` |
+| 文字 | `src/type.js` `src/trip.js`，`src/plan.js` 里的 `TICKET_IN` `TITLE_IN`，`SCRIPT.md` 里写字的部分 | `briefs/type.md`（第一版的任务书，样子以主人新定的为准） |
+| 苗场 | `src/scenes/0-naeba-am.js` `src/scenes/6-naeba-pm.js` | `briefs/naeba.md` |
 | 古町 | `src/scenes/1-furumachi.js` | `briefs/furumachi.md` |
 | 斋藤家 | `src/scenes/2-saito.js` | `briefs/saito.md` |
-| 今代司 | `src/scenes/3-kura.js` `src/links/2-garden.js` | `briefs/kura.md` |
-| 万代 | `src/scenes/4-bandai.js` `src/links/3-river.js` | `briefs/bandai.md` |
-| 居酒屋 | `src/scenes/5-izakaya.js` `src/links/4-street.js` | `briefs/izakaya.md` |
+| 今代司 | `src/scenes/3-kura.js` | `briefs/kura.md` |
+| 万代 | `src/scenes/4-bandai.js` | `briefs/bandai.md` |
+| 居酒屋 | `src/scenes/5-izakaya.js` | `briefs/izakaya.md` |
+| 转场 | `src/link.js` `src/links/*.js`，`SCRIPT.md` 里衔接的部分 | `briefs/links.md` |
 | 评审 | 什么都不写，只报告 | `briefs/review.md` |
 
 ## 总筹划怎么管
@@ -49,7 +50,12 @@
 5. **评审**：没参与画的 agent 只看成片，按任务书挑毛病。
 6. **返工**：总筹划筛过评审意见，发回原来的会话。最多两轮，剩下的如实写进交付。
 
-主人的意见只由总筹划接，拆成对应文件的改动再发下去。
+主人对某一幕画面的意见，直接和那一幕的会话说；对转场的意见和「转场」会话说；总筹划负责合并、整片检查和跨几幕的事。
+
+- 动手前先合并 `claude/busy-sagan-b7fg8k`，做完推自己的分支，再告诉总筹划。
+- 自己那一幕在 `src/plan.js` 里的长短、票和片名的时刻，以及 `SCRIPT.md` 里自己那一行，可以自己改；别的数不动。
+- 画面停着的时候，要么有东西在动，要么有字，不要两样都没有。
+- 一幕最前和最后的画面、机位，或者路上借用的东西（`SCN[i].…`、`LNK[k].…`）变了，要告诉「转场」。
 
 ## 合同（所有人都要遵守）
 
@@ -93,4 +99,4 @@
 | 2→3 出庭园进酒藏 | 做好了，总筹划看过抽帧，改了墙边的松，已合并 |
 | 5→6 坐巴士回苗场 | 做好了，总筹划看过抽帧，已合并 |
 
-`bash build.sh clip 23.5 first-three.html` 生成只放开头这么多秒的一份，给人看片段用。
+`bash build.sh clip 23.5 片段.html` 生成只放开头这么多秒的一份，`bash build.sh clip 48.5-59.5 片段.html` 只放中间这一段，给人看片段用；不动正式版。

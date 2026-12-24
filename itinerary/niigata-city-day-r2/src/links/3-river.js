@@ -1,12 +1,13 @@
 // ======== 酒藏 → 万代：离开柜台往右走，墙上开着一扇门，走出去就是信浓川边 ========
 // 门洞里画的就是第 4 镜自己的世界。两边的坐标只差一个平移：酒藏的 (X, Y, Z) 就是河边的 (X + D[0], Y + D[1], Z + D[2])
 (() => {
-  const LEN = 2.4, A = [403, 141, 70], E = [600, 172, 300], RIVER = [0, -178, -240], TILT = -250;      // A 酒藏停稳的机位，E 出门后站定的地方，RIVER 第 4 镜的起点；TILT 酒藏那边的移轴
+  const LEN = 2.4, TRIM = .45, A = [403, 141, 70], E = [600, 172, 300], RIVER = [0, -178, -240], TILT = -250;      // A 酒藏停稳的机位，E 出门后站定的地方，RIVER 第 4 镜的起点；TILT 酒藏那边的移轴
   const D = E.map((v, i) => RIVER[i] - v), sm = (s, a, b) => smoother((s - a) / (b - a));
   const Z = 227, Z1 = 251, XW = 520, X0 = 546, X1 = 654, HT = 206;                                      // 墙的里外两面；墙的左头；门洞的左右和高
   const CE = 516, TOP = 92, ZF = 184, ZB = 130;                                                       // 柜台到这里为止；台面的高度和前后沿
   const tiltAt = s => TILT * (1 - sm(s, 0, LEN * .9));
-  const cam = s => [lerp(A[0], E[0], sm(s, 0, 1.8)), lerp(A[1], E[1], sm(s, .5, LEN)), lerp(A[2], E[2], sm(s, .25, LEN))];
+  const go = (s, a, b) => { const q = clamp((s - a) / (b - a)); return q * q * (6 - 8 * q + 3 * q * q); };      // 起步利落、收尾柔：三分之一处最快，后面一路慢下来
+  const cam = s => [lerp(A[0], E[0], go(s, 0, 1.8)), lerp(A[1], E[1], go(s, .4, LEN)), lerp(A[2], E[2], go(s, .35, LEN))];
   const across = (x0, x1, st) => { const l = g.createLinearGradient(x0, 0, x1, 0); st.forEach(([p, c]) => l.addColorStop(p, c)); return l; };
   const wood = (x0, x1, y0, y1) => { g.fillStyle = across(x0, x1, [[0, '#4a3231'], [.5, '#7d563d'], [.85, '#a3754f'], [1, '#5a3d30']]); g.fillRect(x0, y0, x1 - x0, y1 - y0); };
   const P = (X, Y, z) => { const q = Math.max(z, CAM.z + 30); return [SX(X, q), SY(Y, q)]; };
@@ -44,7 +45,7 @@
     quad([[X0, 0, Z], [X1, 0, Z], [X1 - 40, 0, 80], [X0 - 60, 0, 80]], `rgba(255,160,88,${a})`);
   }
   link(3, {
-    len: LEN, cam,
+    len: LEN, trim: TRIM, cam,                                    // 车票一收镜头就动，第 3 镜尾巴上不动的那段剪掉
     draw: (s, t) => {
       const k = tiltAt(s); g.translate(0, k);
       const edge = SX(XW, Z), clear = z => SX(X0, z) < 0 && SX(X1, z) > W && SY(HT, z) + k < 0 && SY(0, z) + k > H;      // 门框整个到了镜头外面

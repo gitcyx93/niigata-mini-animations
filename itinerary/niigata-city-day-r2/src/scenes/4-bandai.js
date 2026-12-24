@@ -119,7 +119,7 @@
   }
 
   // ---- 三位客人：走过来，先后站住，趴到栏杆上看。太阳碰到栏杆，三个人都不动；最近的灯亮了，直起身再往前走 ----
-  const TOUCH = 2.4, HOLD = .95, LEAVE = 3.75, STOP = 1.45;                                           // 都是进入这一镜后的秒数
+  const HEAD = .45, TOUCH = 2.4, HOLD = .7, LEAVE = 3.4, STOP = 1.45;                                           // 从 HEAD 算起：镜头到河边时人已经走上桥了
   const WHO = [['g0', 118, 0], ['g1', 40, .1], ['g2', -36, .2]];
   const DUSK = '#2c1240';
   // 逆着落日的人：先画到小画布上，朝太阳（画面左边）的一侧染上橙光，往右淡掉；再沿朝太阳的轮廓加一道亮边。a 是光的强弱
@@ -138,7 +138,7 @@
     const still = u < TOUCH ? u : Math.max(TOUCH, u - HOLD);                                            // 停住的时候呼吸、眨眼也停
     for (const [who, s0, lag] of WHO) {
       const a = Math.min(1, (u - lag) / STOP), b = Math.max(0, u - LEAVE - lag), gone = 150 * (b < .4 ? b * b / .8 : b - .2), went = 190 * (1 - Math.pow(1 - a, 1.7)) - 190 + gone;
-      const down = smoother((u - STOP + .15 - lag) / .6) * (1 - smoother((u - 3.45 - lag * .5) / .5)), [X, , Z] = P(s0 + went, 34, 0), pic = who === 'g1';
+      const down = smoother((u - STOP + .15 - lag) / .6) * (1 - smoother((u - LEAVE + .3 - lag * .5) / .5)), [X, , Z] = P(s0 + went, 34, 0), pic = who === 'g1';
       const o = {pose: pic ? 'photo' : 'stand', ph: went / 70 * Math.PI, go: Math.max(clamp((1 - a) * 2.2), clamp(b * 3)), yaw: lerp(90, pic ? 62 : 50, down), headYaw: lerp(90, 78, down), headPitch: 3 * down, lean: pic ? down * .45 : down, rail: 80, face: down > .5 ? 'smile' : 'calm', t: still + 27.1, tone: [DUSK, .28], shadow: 0};
       if (pic) { o.k = down; o.aim = 0; if (down < .02) o.item = ''; } else o.item = 'bag';
       sunlit(X, Z, .9 - .42 * clamp(u / 5), () => { person(who, o); if (pic) { const h = personHand(who, {...o, k: 0, lean: 0}, 'r'); bag(lerp(h[0], -16, down), lerp(h[1], -44, down)); } },
@@ -209,8 +209,8 @@
   [[255, 190, 110, 1.6], [255, 214, 130, 1.5], [255, 150, 70, 1.5], [255, 150, 70, 1.9], [255, 166, 84, 2], [255, 70, 50, 1.4], [255, 150, 74, 1.6], [255, 150, 74, 1.8]].forEach(([r, gg, b, f]) => radialSprite([r, gg, b], f));
   shot(4, {
     cam: (u, d) => [0, -178, -240 + 34 * smoother(u / d)],
-    draw: (u, d, t) => {
-      const h = hourAt(t), q = dusk(u, d), sun = [386, SUNY + 22 * (u - TOUCH), 60];
+    draw: (u0, d, t) => {
+      const u = u0 + HEAD, h = hourAt(t), q = dusk(u0, d), sun = [386, SUNY + 22 * (u - TOUCH), 60];
       dayEnd(q, sun, t); ridge(q); city(u, q);
       water(960, 1800, h, t); sunPath(962, 1760, sun, t, q);
       reflection(u, q, t);
