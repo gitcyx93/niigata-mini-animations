@@ -119,7 +119,7 @@
       g.translate(0, drop(s)); const o = {s, lift: seg(s, tWall - .45, tDoor - .12)};
       if (CAM.z < ZW - 30) return SCN[2].world(t - CUT[2], t, {snow: true, people: 1, beyond: o});
       SCN[2].sky(); beyond(t, o);
-      if (ZF - CAM.z > 60) { g.save(); g.beginPath(); g.rect(-10, -100, W + 20, H + 200); g.rect(SX(DX - DW, ZF), SY(DH, ZF), DW * 2 * kZ(ZF), DH * kZ(ZF)); g.clip('evenodd'); snowing(t, hourAt(t), {n: 34, far: true}); g.restore(); }
+      if (ZF - CAM.z > 60) { g.save(); g.beginPath(); g.rect(-10, -100, W + 20, H + 200); g.rect(SX(DX - DW, ZF), SY(DH, ZF), DW * 2 * kZ(ZF), DH * kZ(ZF)); g.clip('evenodd'); g.restore(); }
     },
   });
 })();

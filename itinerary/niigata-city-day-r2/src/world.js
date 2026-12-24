@@ -25,21 +25,52 @@ function wdPlant(key, x, y, box, fn) {
 }
 
 // ---- 雪 ----
-// 积雪：盖在一条横边上，两头圆圆地收掉，顶上缓缓地高低，下沿垂出来一点；上白下蓝
-function snowK(x0, x1, y, th = 14, seed = 0) {
-  const w = x1 - x0, n = Math.max(3, Math.round(w / Math.max(18, th * 2.4))), top = [], bot = [];
-  for (let i = 0; i <= n; i++) { const u = i / n, x = lerp(x0, x1, u), e = Math.pow(Math.sin(clamp(u, .02, .98) * Math.PI), .32); top.push([x, y - th * e * (.72 + .22 * Math.sin(u * 5 + seed * 1.7) + .2 * rnd(seed, i))]); bot.push([x, y + 1 + th * (.08 + .34 * rnd(seed + 7, i) ** 2)]); }
-  g.beginPath(); g.moveTo(x0 - th * .3, y + th * .1); g.quadraticCurveTo(x0 - th * .42, y - th * .4, top[0][0], top[0][1]); smooth(top); g.quadraticCurveTo(x1 + th * .42, y - th * .4, x1 + th * .3, y + th * .1); smooth(bot.reverse()); g.closePath(); g.fillStyle = snowFill(y - th * 1.1, y + th * .35); g.fill();
-}
-// 一团团的雪堆（墙脚、路边、树下）：大的轮廓，里面再叠一两道背光的坡
-function driftK(x0, x1, y, h, seed = 0) {
-  const w = x1 - x0, n = Math.max(4, Math.round(w / Math.max(50, h * 1.1))), top = [];
-  for (let i = 0; i <= n; i++) { const u = i / n; top.push([lerp(x0, x1, u), y - h * Math.pow(Math.sin(u * Math.PI), .6) * (.6 + .5 * rnd(seed, i))]); }
-  const path = () => { g.beginPath(); g.moveTo(x0, y + 2); smooth(top); g.lineTo(x1, y + 2); g.closePath(); };
-  path(); g.fillStyle = snowFill(y - h * 1.05, y + 2 + h * .25); g.fill();
-  g.save(); path(); g.clip(); g.fillStyle = kc('#8ea8d4', '#3f4f80');
-  for (let i = 0; i < Math.min(5, n - 1); i++) { const cx = lerp(x0, x1, (i + .35 + .5 * rnd(seed + 3, i)) / Math.min(5, n - 1)), r = h * (.7 + .8 * rnd(seed + 4, i)), cy = y - h * (.2 + .25 * rnd(seed + 5, i)); g.globalAlpha = .26; g.beginPath(); g.moveTo(cx - r * 1.5, y + 3); g.quadraticCurveTo(cx - r * .5, cy - h * .1, cx + r * .25, cy - h * .16); g.quadraticCurveTo(cx - r * .1, cy + h * .12, cx + r * .3, y + 3); g.closePath(); g.fill(); }
+// 雪都用同一套画法：先铺背光的蓝，再把同一个外形往上错开盖两层亮的，下沿自然留出一道有厚薄的暗边；
+// 面上只有很软的起伏和一点颗粒，不画硬边的条纹。path 画外形，th 是雪有多厚，[x0, x1, y0, y1] 是范围
+const kv = (day, night) => kc(day, night).match(/\d+/g).map(Number);
+function softE(x, y, rx, ry, rgb, a, rot = 0) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1), c = k => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(a * k).toFixed(3)})`; q.addColorStop(0, c(1)); q.addColorStop(.35, c(.72)); q.addColorStop(.7, c(.22)); q.addColorStop(1, c(0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }
+function snowSkin(path, th, x0, x1, y0, y1, seed) {
+  const w = x1 - x0, h = y1 - y0, dark = kv('#7f9bd0', '#36467a'), lite = kv('#ffffff', '#c3cfe9');
+  path(); g.fillStyle = vg(y0, y1, kc('#c3d1ea', '#6f80b0'), kc('#a5b9de', '#52639a')); g.fill();
+  g.save(); path(); g.clip();
+  g.translate(0, -th * .17); path(); g.fillStyle = kc('#dbe5f4', '#8494c0'); g.fill();
+  g.translate(0, -th * .2); path(); g.fillStyle = vg(y0, y1, kc('#fdfdff', '#b3c0de'), kc('#ebf1fa', '#97a6cd')); g.fill(); g.translate(0, th * .37);
+  const n = Math.min(14, Math.max(3, Math.round(w / Math.max(26, h * 1.1))));
+  for (let i = 0; i < n; i++) { const x = x0 + w * (i + rnd(seed + 31, i)) / n, r = h * (.7 + .9 * rnd(seed + 32, i)), y = y0 + h * (.35 + .5 * rnd(seed + 33, i)); softE(x, y, r * 1.5, r * .42, dark, .13 + .12 * rnd(seed + 34, i), -.12); softE(x - r * .5, y - r * .3, r * 1.1, r * .3, lite, .55, -.12); }
+  const m = Math.min(90, Math.round(w * h / 260)); for (let i = 0; i < m; i++) { g.globalAlpha = .1 + .16 * rnd(seed + 35, i); g.fillStyle = kc(i % 3 ? '#8ea6d2' : '#ffffff', i % 3 ? '#4a5a8c' : '#d2dbf0'); g.beginPath(); g.ellipse(x0 + w * rnd(seed + 36, i), y0 + h * rnd(seed + 37, i), .7 + 1.1 * rnd(seed + 38, i), .5 + .5 * rnd(seed + 38, i), 0, 0, TAU); g.fill(); }
   g.globalAlpha = 1; g.restore();
+}
+// 雪面的高低：一道长的起伏，加几处小鼓包，左右不对称。u 是 0–1，返回 0.6–1.15 左右
+const snowLump = (u, w, th, seed) => .8 + .13 * Math.sin(u * 4.3 + seed * 1.7) + .1 * Math.sin(u * w / Math.max(30, th * 3.1) + seed * 2.9) + .1 * (rnd(seed, Math.round(u * 40)) - .5);
+// 积雪：盖在一条横边上，两头圆圆地收掉，下沿垂出来一点，有几处已经滑掉
+function snowK(x0, x1, y, th = 14, seed = 0) {
+  const w = x1 - x0, n = Math.max(4, Math.min(40, Math.round(w / Math.max(9, th * 1.1)))), top = [], bot = [];
+  for (let i = 0; i <= n; i++) { const u = i / n, x = lerp(x0, x1, u), e = Math.pow(Math.sin(clamp(u, .015, .985) * Math.PI), .34); top.push([x, y - th * e * snowLump(u, w, th, seed)]); bot.push([x, y + 1 + th * (.06 + .4 * rnd(seed + 7, i) ** 2)]); }
+  bot.reverse(); const path = () => { g.beginPath(); g.moveTo(x0 - th * .2, y + th * .1); g.quadraticCurveTo(x0 - th * .34, y - th * .3, top[0][0], top[0][1]); smooth(top); g.quadraticCurveTo(x1 + th * .34, y - th * .3, x1 + th * .2, y + th * .1); smooth(bot); g.closePath(); };
+  snowSkin(path, th, x0 - th * .3, x1 + th * .3, y - th * 1.05, y + th * .35, seed);
+}
+// 一团团的雪堆（墙脚、路边、树下）：外形高低不一，背光的一侧软软地暗下去
+function driftK(x0, x1, y, h, seed = 0) {
+  const w = x1 - x0, n = Math.max(6, Math.min(40, Math.round(w / Math.max(22, h * .55)))), top = [];
+  for (let i = 0; i <= n; i++) { const u = i / n; top.push([lerp(x0, x1, u), y - h * Math.pow(Math.sin(u * Math.PI), .7) * (.72 + .2 * Math.sin(u * w / (h * 2.6) + seed * 2.1) + .16 * rnd(seed, i))]); }
+  const path = () => { g.beginPath(); g.moveTo(x0, y + 2); smooth(top); g.lineTo(x1, y + 2); g.closePath(); };
+  snowSkin(path, h * .5, x0, x1, y - h, y + 2, seed);
+}
+// 开阔的雪地：稀稀的几道浅坡，坡脊清楚、背光面往下软软地化掉；再撒一点颗粒。都钉在地面上，跟镜头走。
+// z0–z1 前后范围，skip 这一段是路不画；dark lite 是背光、受光的颜色
+const fieldSpr = {};
+function snowField(z0, z1, dark, lite, a = 1, skip) {
+  const spr = v => fieldSpr[v + dark + lite] || (fieldSpr[v + dark + lite] = wdBake(`field${v}|${dark}|${lite}`, 256, 96, 1, () => {
+    const ridge = x => 40 - 26 * Math.pow(Math.sin(clamp(x / 256) * Math.PI), 1.3) * (.8 + .3 * Math.sin(x / 41 + v * 2.2)), line = []; for (let x = 0; x <= 256; x += 16) line.push([x, ridge(x)]);
+    g.beginPath(); g.moveTo(...line[0]); smooth(line); g.lineTo(256, 96); g.lineTo(0, 96); g.closePath(); g.save(); g.clip(); softE(140, 34, 118, 46, dark, .8); g.restore();
+    g.globalCompositeOperation = 'destination-over'; softE(120, 24, 110, 22, lite, .8); g.globalCompositeOperation = 'source-over'; }));
+  const al = g.globalAlpha, st = 620, sz = 210, near = Math.max(z0, CAM.z + 150);
+  for (let row = Math.floor(z1 / sz); row * sz > near; row--) { const half = W / 2 / kZ(row * sz) + 420; for (let c = Math.floor((CAM.x - half) / st); c <= (CAM.x + half) / st; c++) {
+    const r = rnd(c * 7 + 3, row), q = rnd(row * 5 + 1, c), z = row * sz + 150 * q, X = (c + r) * st; if (z <= near || skip && z > skip[0] && z < skip[1]) continue;
+    const k = kZ(z), x = SX(X, z), y = SY(0, z), w = (200 + 260 * q) * k, h = Math.min(w * .3, (SY(0, z - 60) - y) * 1.7); if (y - h > H || h < 2) continue;
+    g.globalAlpha = al * a * (.34 + .3 * r) * clamp((z - near) / 120); g.drawImage(spr(Math.floor(q * 3)), x - w, y - h * .4, w * 2, h);
+    for (let i = 0; i < 5; i++) { const px = x + (rnd(row + i, c) - .5) * w * 2.6, py = y + (rnd(c + i, row) - .3) * h * 2.2; g.globalAlpha = al * a * .5; fE(px, py, Math.min(3.2, 1.5 * k + .6), Math.min(1.8, .8 * k + .4), `rgb(${i % 2 ? lite : dark})`); } } }
+  g.globalAlpha = al;
 }
 // 朝着街的瓦屋顶：上面盖着厚雪，檐口露出一两排瓦，雪从檐边鼓出来，挂几根冰柱
 function roofK(x0, x1, y, rise, o = {}) {
@@ -48,9 +79,12 @@ function roofK(x0, x1, y, rise, o = {}) {
   const n = Math.max(4, Math.round(w / 17)), tw = (w + 28) / n;
   for (let i = 0; i < n; i++) { const x = x0 - 14 + i * tw; g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.moveTo(x, y); g.lineTo(lerp(x, (x0 + x1) / 2, .12), y - rise * .42); g.lineTo(lerp(x + 3, (x0 + x1) / 2, .12), y - rise * .42); g.lineTo(x + 3, y); g.fill(); g.fillStyle = 'rgba(170,186,216,.13)'; g.fillRect(x + tw * .45, y - rise * .2, 2, rise * .2); }
   g.fillStyle = '#12141a'; g.fillRect(x0 - 14, y, w + 28, eave); g.fillStyle = '#2a2e37'; for (let i = 0; i <= n; i++) { g.beginPath(); g.arc(x0 - 14 + i * tw, y + eave * .35, Math.min(5, eave * .5), 0, TAU); g.fill(); }
-  const lo = [], m = Math.max(4, Math.round(w / 46)); for (let i = 0; i <= m; i++) lo.push([lerp(x1 + 5, x0 - 5, i / m), y - rise * (.1 + .24 * rnd(seed, i))]);
-  const up = [[x0 + sl, y - rise - th], [lerp(x0, x1, .3), y - rise - th * (1.02 + .2 * rnd(seed, 50))], [lerp(x0, x1, .68), y - rise - th * (.96 + .26 * rnd(seed, 51))], [x1 - sl, y - rise - th]];
-  g.beginPath(); g.moveTo(lo[m][0], lo[m][1]); g.quadraticCurveTo(x0 + sl * .2, y - rise * .7 - th * .5, up[0][0], up[0][1]); smooth(up); g.quadraticCurveTo(x1 - sl * .2, y - rise * .7 - th * .5, lo[0][0], lo[0][1]); smooth(lo); g.closePath(); g.fillStyle = snowFill(y - rise - th, y - rise * .1); g.fill();
+  // 雪比屋脊高出一点，中间厚、两头薄；下沿参差，有一两处滑掉了，露出瓦
+  const t = th * .72, m = Math.max(8, Math.min(44, Math.round(w / 24))), lo = [], up = [], slid = rnd(seed, 60);
+  for (let i = 0; i <= m; i++) { const u = i / m, gap = Math.exp(-(((u - .2 - .6 * slid) / .05) ** 2)); lo.push([lerp(x0 - 4, x1 + 4, u), y - rise * (.1 + .13 * rnd(seed, i) + .07 * Math.sin(u * 9 + seed) + .2 * gap)]); up.push([lerp(x0 + sl, x1 - sl, u), y - rise - t * Math.pow(Math.sin(clamp(u, .02, .98) * Math.PI), .22) * snowLump(u, w, t, seed)]); }
+  lo.reverse(); const path = () => { g.beginPath(); g.moveTo(lo[m][0], lo[m][1]); g.quadraticCurveTo(x0 + sl * .3, y - rise * .72 - t * .3, up[0][0], up[0][1]); smooth(up); g.quadraticCurveTo(x1 - sl * .3, y - rise * .72 - t * .3, lo[0][0], lo[0][1]); smooth(lo); g.closePath(); };
+  g.save(); g.translate(2, t * .28); path(); g.fillStyle = 'rgba(8,12,28,.38)'; g.fill(); g.restore();      // 雪压在瓦上的影子
+  snowSkin(path, t * 1.1, x0, x1, y - rise - t, y - rise * .1, seed);
   g.fillStyle = kc('#dbe8f8', '#7d8fbd'); for (let i = 0; i < w / 60; i++) { const x = lerp(x0, x1, rnd(seed + 8, i)), l = 5 + 13 * rnd(seed + 9, i); g.globalAlpha = .75; g.beginPath(); g.moveTo(x - 1.6, y + eave); g.lineTo(x, y + eave + l); g.lineTo(x + 1.6, y + eave); g.fill(); } g.globalAlpha = 1;
 }
 
@@ -405,7 +439,7 @@ function snowing(t, h, o = {}) {
       const im = wdFlake(soft ? 9 : i % 5, cool), R = r * (soft ? 1.5 : 2.1); g.globalAlpha = al * clamp(a * (1 - L)); g.drawImage(im, x - R, y - R, R * 2, R * 2);
       if (L > .03) { g.globalAlpha = al * clamp(a * L * 1.5 + L * .25); g.drawImage(wdFlake(soft ? 9 : i % 5, warm), x - R * 1.1, y - R * 1.1, R * 2.2, R * 2.2); } } };
   if (!o.near) { layer(Math.round(N * 1.5), 201, 1, 2.2, [2, 4], .25, .6, .25, false); layer(N, 211, 2.2, 6.4, [4, 7], .55, 1, .8, false); }
-  if (!o.far) layer(Math.max(6, Math.round(N / 9)), 221, 9, 24, [9, 14], .28, .62, 2.4, true);
+  if (!o.far) layer(Math.max(6, Math.round(N / 9)), 221, 6, 13, [9, 14], .18, .42, 2.4, true);
   g.globalAlpha = al;
 }
 
