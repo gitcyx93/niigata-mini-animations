@@ -93,15 +93,18 @@ const dk = (c, k = .5) => tones(cM(c, P.paper, .2), cM(c, P.paper, .06), cM(c, P
 const PANTS = tones(cM(P.cloth, P.cloth2, .75), cM(P.cloth, P.cloth2, .42), cM(P.cloth, P.clothSh, .25), P.clothSh);
 const HAIR = tones(cM(P.bark, P.skinSh, .3), cM(P.clothSh, P.skinSh, .34), cM(P.clothSh, P.skinSh, .16), P.clothSh);
 const GREY = tones(P.half, cM(P.cloth2, P.half, .55), cM(P.cloth2, P.half, .2), cM(P.cloth2, P.cloth, .4));
+// 主角：五头身，头、绒球、手套、靴子都放大，雪衣更鼓；明暗只有两档，不起颗粒（toon）。大脸在 heroine.js，这里是同一个人的小样子
+const two = (a, b) => [a, a, b, b], HSKIN = two(cM(cM(P.skin, P.paper, .4), P.rose, .05), cM(cM(P.skin, P.rose, .4), P.dusk, .16)), HHAIR = two(cM(P.clothSh, P.skinSh, .13), cM(P.clothSh, P.night, .4));
+const TOON = {toon: 1, hd: 1.33, skin: HSKIN, hair: HHAIR, braids: 1};
 const WHO = {
-  hero:   {h: 1.66, w: 1, puff: 1, quilt: .078, jacket: HERO, pants: PANTS, hat: 'pom', hatC: CREAM, hair: HAIR, bob: 1, goggles: 'up', lens: [P.emberHi, P.lampO, cM(P.lampO, P.ember, .75)], glove: dk(P.cloth2), boot: dk(P.cloth2, .4), gear: 'ski', board: [cM(P.cloth, P.clothSh, .4), P.lampO], hem: -.02, collar: 1},
-  friend: {h: 1.62, w: .9, puff: .55, quilt: .12, jacket: dk(cM(P.dusk, P.cloth2, .45), .7), pants: dk(cM(P.cloth, P.cloth2, .2), .9), hat: 'beanie', hatC: dk(cM(P.cloth, P.eve, .4)), hair: HAIR, tail: 1, goggles: 'up', lens: [P.half, P.sh2, P.sh3], glove: dk(P.cloth), boot: dk(P.cloth2, .4), gear: 'ski', board: [P.sh3, P.half], hem: -.09, collar: 1},
-  skierA: {h: 1.8, w: 1.08, puff: .3, quilt: 0, jacket: dk(cM(P.cloth, P.cloth2, .3), .9), pants: dk(cM(P.cloth2, P.cloth, .25), .8), hat: 'helmet', hatC: dk(P.cloth, .9), hair: HAIR, goggles: 'on', lens: [P.half, P.sh2, P.eve], glove: dk(P.cloth), boot: dk(P.cloth), gear: 'ski', board: [P.cloth, P.sh1], hem: -.05, collar: 1},
-  skierB: {h: 1.72, w: 1.04, puff: .2, quilt: 0, jacket: dk(cM(P.sh3, P.cloth2, .5), .6), pants: dk(cM(P.cloth, P.bark, .3), .8), baggy: 1, hat: 'slouch', hatC: dk(cM(P.cloth2, P.cloth, .4)), hair: HAIR, goggles: 'on', lens: [P.half, P.dusk, P.eve2], glove: dk(P.cloth), boot: dk(P.cloth2), gear: 'board', board: [P.eve2, P.sh1], hem: -.14, hood: 1},
+  hero:   {...TOON, h: 1.66, w: 1.02, puff: 1.7, quilt: .125, jacket: two(P.hero, cM(P.hero, P.heroSh, .62)), pants: two(cM(P.cloth, P.cloth2, .4), cM(P.cloth, P.clothSh, .45)), hat: 'pom', hatC: two(cM(cM(P.paper, P.skin, .1), P.sh1, .1), cM(P.sh1, P.dusk, .36)), big: 1.2, goggles: 'up', lens: [P.emberHi, P.lampO, cM(P.lampO, P.ember, .75)], glove: two(cM(P.cloth2, P.paper, .06), cM(P.cloth2, P.clothSh, .5)), boot: two(cM(P.cloth2, P.paper, .1), cM(P.cloth2, P.clothSh, .45)), gear: 'ski', board: [cM(P.cloth, P.clothSh, .4), P.lampO], hem: -.02, collar: 1},
+  friend: {toon: 1, skin: HSKIN, hd: 1.2, h: 1.62, w: .9, puff: .55, quilt: .12, jacket: dk(cM(P.dusk, P.cloth2, .45), .7), pants: dk(cM(P.cloth, P.cloth2, .2), .9), hat: 'beanie', hatC: dk(cM(P.cloth, P.eve, .4)), hair: HAIR, tail: 1, goggles: 'up', lens: [P.half, P.sh2, P.sh3], glove: dk(P.cloth), boot: dk(P.cloth2, .4), gear: 'ski', board: [P.sh3, P.half], hem: -.09, collar: 1},
+  skierA: {toon: 1, skin: HSKIN, hd: 1.12, h: 1.8, w: 1.08, puff: .3, quilt: 0, jacket: dk(cM(P.cloth, P.cloth2, .3), .9), pants: dk(cM(P.cloth2, P.cloth, .25), .8), hat: 'helmet', hatC: dk(P.cloth, .9), hair: HAIR, goggles: 'on', lens: [P.half, P.sh2, P.eve], glove: dk(P.cloth), boot: dk(P.cloth), gear: 'ski', board: [P.cloth, P.sh1], hem: -.05, collar: 1},
+  skierB: {toon: 1, skin: HSKIN, hd: 1.15, h: 1.72, w: 1.04, puff: .2, quilt: 0, jacket: dk(cM(P.sh3, P.cloth2, .5), .6), pants: dk(cM(P.cloth, P.bark, .3), .8), baggy: 1, hat: 'slouch', hatC: dk(cM(P.cloth2, P.cloth, .4)), hair: HAIR, goggles: 'on', lens: [P.half, P.dusk, P.eve2], glove: dk(P.cloth), boot: dk(P.cloth2), gear: 'board', board: [P.eve2, P.sh1], hem: -.14, hood: 1},
   dyer:   {h: 1.6, w: .94, puff: 0, quilt: 0, jacket: dk(cM(P.eve2, P.cloth, .45), .7), pants: dk(cM(P.eve2, P.cloth, .6), .8), samue: 1, short: .5, bare: 1, hair: GREY, crop: 1, band: CREAM, old: 1, glove: SKIN, boot: CREAM, tabi: 1, hem: -.12},
-  heroIndoor: {h: 1.66, w: .97, puff: .12, quilt: 0, knit: 1, jacket: tones(cM(P.paper, P.amber, .1), cM(P.paper, P.amber, .2), cM(P.sh1, P.amber, .34), cM(P.cloth2, P.amber, .4)), pants: PANTS, hair: HAIR, bob: 1, bare: 1, glove: SKIN, boot: CREAM, tabi: 1, hem: -.05, roll: 1},
+  heroIndoor: {...TOON, h: 1.66, w: .97, puff: .12, quilt: 0, knit: 1, jacket: tones(cM(P.paper, P.amber, .1), cM(P.paper, P.amber, .2), cM(P.sh1, P.amber, .34), cM(P.cloth2, P.amber, .4)), pants: PANTS, bare: 1, glove: HSKIN, boot: CREAM, tabi: 1, hem: -.05, roll: 1},
 };
-WHO.heroBath = {...WHO.heroIndoor, bath: 1, knit: 0, bob: 0, roll: 0, jacket: SKIN, pants: SKIN, boot: SKIN, towel: CREAM, up: 1};
+WHO.heroBath = {...WHO.heroIndoor, bath: 1, knit: 0, braids: 0, roll: 0, jacket: HSKIN, pants: HSKIN, boot: HSKIN, towel: CREAM, up: 1};
 
 // -------- 骨架 --------
 const turn = (B, [yw, pt, rl]) => {
@@ -118,13 +121,13 @@ function limb(A, Q, l1, l2, hint) {                     // 两节的反向求解
 }
 // 算出全身关节的世界坐标。pin: {handL, handR, footL, footR, hip, tool} 是世界坐标，写了就把那一处钉在那里（tool 是手里东西的尖）
 function solvePerson(o) {
-  const p = typeof o.pose === 'string' ? POSES[o.pose] : o.pose, soak = p === POSES.soak, name = o.who || 'hero', w0 = WHO[soak && name === 'heroIndoor' || o.bath ? 'heroBath' : name], w = o.gloves === false ? {...w0, bare: 1, glove: SKIN} : w0, S = w.h / 1.7, a = o.face || 0, pin = o.pin || {};
+  const p = typeof o.pose === 'string' ? POSES[o.pose] : o.pose, soak = p === POSES.soak, name = o.who || 'hero', w0 = WHO[soak && name === 'heroIndoor' || o.bath ? 'heroBath' : name], w = o.gloves === false ? {...w0, bare: 1, glove: w0.skin || SKIN} : w0, S = w.h / 1.7, a = o.face || 0, pin = o.pin || {};
   let R0 = {r: [Math.cos(a), 0, -Math.sin(a)], u: [0, 1, 0], f: [Math.sin(a), 0, Math.cos(a)]};
   if (o.up) { const u = norm(o.up), f = orth(R0.f, u); R0 = {r: cross(u, f), u, f}; }
   const at = o.at || [0, 0, 0], M = q => inB(at, R0, q[0] * S, q[1] * S, q[2] * S), D = q => inB([0, 0, 0], R0, ...q);
   const J = {who: w, S, R0, at, p, side: {}}; J.hip = pin.hip || M(p.hip); J.H = turn(R0, p.hipR);
   J.waist = inB(J.hip, turn(J.H, p.chest.map(v => v * .4)), 0, .2 * S, 0); J.C = turn(J.H, p.chest); J.chest = inB(J.waist, J.C, 0, .14 * S, 0); J.neck = inB(J.waist, J.C, 0, .285 * S, -.005 * S);
-  J.B = turn(J.C, p.head); J.hs = S * 1.1 * (o.headScale || 1); J.chin = o.chin || 0; J.head = inB(inB(J.neck, turn(J.C, p.head.map(v => v * .4)), 0, .055 * S, .012 * S), J.B, 0, .115 * J.hs, .012 * S);
+  J.B = turn(J.C, p.head); J.hs = S * 1.1 * (w.hd || 1) * (o.headScale || 1); J.chin = o.chin || 0; J.head = inB(inB(J.neck, turn(J.C, p.head.map(v => v * .4)), 0, .055 * S, .012 * S), J.B, 0, .115 * J.hs, .012 * S);
   for (const s of ['L', 'R']) {
     const e = s === 'L' ? -1 : 1, q = J.side[s] = {e}, tool = s === (o.toolHand || 'R') && o.hold;
     q.foot = turn(R0, [p.footR[s][0], -p.footR[s][1], p.footR[s][2]]);
@@ -151,7 +154,7 @@ const seg = (a, b, ra, rb, o) => ({a, b, ra, rb, qd: null, q: 0, amp: 0, ga: 1, 
 function build(J, o, near, fine = 1) {                    // fine：褶和起鼓随大小渐渐出来，换细节档时不跳
   const w = J.who, S = J.S, W0 = w.w * S, pf = w.puff, out = [], put = (name, mat, prims, x) => { const l = {name, mat, prims, k: .03, ...x}; out.push(l); return l; };
   const H = (x, y, z) => inB(J.hip, J.H, x * W0, y * S, z * W0), Wa = (x, y, z) => inB(J.waist, J.C, x * W0, y * S, z * W0), C = (x, y, z) => inB(J.chest, J.C, x * W0, y * S, z * W0);
-  const spine = norm(sub(J.neck, J.hip)), qz = fine && w.quilt ? (o.quilt || w.quilt) * S : 0, qa = (.22 + .3 * pf) * fine * (o.folds === undefined ? 1 : o.folds);
+  const spine = norm(sub(J.neck, J.hip)), qz = fine && w.quilt ? (o.quilt || w.quilt) * S : 0, qa = (w.toon ? .24 : .22 + .3 * pf) * fine * (o.folds === undefined ? 1 : o.folds);
   const sk = fine * (o.folds === undefined ? 1 : o.folds), r = v => v * S * (1 + .1 * pf);
   // 腿：宽裤子，裤脚更宽，膝盖和脚踝有褶
   const bg = w.bath ? .8 : w.samue || w.knit ? .92 : 1.06 + (w.baggy ? .12 : 0);
@@ -163,9 +166,9 @@ function build(J, o, near, fine = 1) {                    // fine：褶和起鼓
       seg(q.knee, cuff, .076 * S * bg, (w.bath ? .045 : w.samue ? .058 : .086) * S * bg, {qd: sh, q: .07 * S, amp: w.bath ? 0 : f, ga: .7, gb: 1.1, off: .4, fold: 1, ref: q.foot.f}),
       seg(H(q.e * .05, 0, 0), H(q.e * .05, 0, 0), .11 * S, .11 * S, {ghost: true})], {k: .035, side: s});
     // 鞋
-    const F = q.foot, A = (x, y, z) => inB(q.ank, F, x * S, y * S, z * S);
+    const F = q.foot, bb = w.big || 1, A = (x, y, z) => inB(q.ank, F, x * S, y * S, z * S);
     put('boot' + s, w.boot, w.tabi || w.bath ? [seg(A(0, -.035, -.045), A(0, -.05, .15), .04 * S, .032 * S), seg(A(0, 0, 0), ma(q.ank, sh, -.08), .042 * S, .045 * S)]
-      : [seg(A(0, -.04, -.06), A(0, -.052, .16), .056 * S, .046 * S), seg(A(0, 0, 0), ma(q.ank, sh, -.16 * S), .064 * S, .07 * S), seg(A(0, -.01, .02), A(0, -.03, .09), .056 * S, .05 * S)], {side: s, k: .02});
+      : [seg(A(0, -.04, -.06), A(0, -.052, .16), .056 * S * bb, .046 * S * bb), seg(A(0, 0, 0), ma(q.ank, sh, -.16 * S), .064 * S * bb, .07 * S * bb), seg(A(0, -.01, .02), A(0, -.03, .09), .056 * S * bb, .05 * S * bb)], {side: s, k: .02});
   }
   // 上身：胸、肚子、下摆是一整块。衣服下摆用一个平面切齐
   const hemO = H(0, w.hem - .0, 0), hemN = J.H.u, qt = w.quilt ? {qd: spine, q: qz, amp: qa, org: J.hip} : {qd: norm(add(spine, mul(J.C.r, .45))), q: .13 * S, amp: w.bath ? 0 : .3 * sk, org: J.hip, fold: 1, ref: J.C.r};
@@ -197,7 +200,7 @@ function build(J, o, near, fine = 1) {                    // fine：褶和起鼓
 }
 // 手：掌、四指两节、拇指。远了只剩一团
 function hand(J, q, s, put, near) {
-  const w = J.who, S = J.S * 1.12, gl = w.bare || w.bath ? 1 : 1.42, c = q.hold ? .72 : q.curl, {hd, td, pn, wri} = q, at = (a, b, n) => ma(ma(ma(wri, hd, a * S), td, b * S), pn, n * S), dir = (th, sp) => norm(add(add(mul(hd, Math.cos(th)), mul(pn, Math.sin(th))), mul(td, sp)));
+  const w = J.who, S = J.S * 1.12, gl = w.bare || w.bath ? 1 : 1.42 * (w.big || 1), c = q.hold ? .72 : q.curl, {hd, td, pn, wri} = q, at = (a, b, n) => ma(ma(ma(wri, hd, a * S), td, b * S), pn, n * S), dir = (th, sp) => norm(add(add(mul(hd, Math.cos(th)), mul(pn, Math.sin(th))), mul(td, sp)));
   const palm = [seg(at(.0, 0, 0), at(.03, 0, 0), .026 * S * gl, .027 * S * gl), seg(at(.035, .019, 0), at(.072, .022, 0), .02 * S * gl, .018 * S * gl), seg(at(.035, -.016, 0), at(.07, -.02, 0), .02 * S * gl, .018 * S * gl), seg(at(.04, 0, 0), at(.075, 0, 0), .021 * S * gl, .019 * S * gl)];
   if (!near) { put('hand' + s, w.glove, [seg(at(.01, 0, 0), at(.075, 0, .02), .036 * S * gl, .036 * S * gl)], {side: s, k: .02}); return; }
   const fin = [], tips = [];
@@ -214,12 +217,18 @@ function hand(J, q, s, put, near) {
 // 头：皮肤、头发、帽子、雪镜各是一层，靠「这一点在头上哪里」来切边，所以从任何角度看帽檐都绕着头走
 function head(J, o, put, near) {
   const w = J.who, k = J.hs, B = J.B, h = (x, y, z) => inB(J.head, B, x * k, y * k, z * k), loc = X => { const d = sub(X, J.head); return [dot(d, B.r) / k, dot(d, B.u) / k, dot(d, B.f) / k]; }, gog = w.goggles && (o.goggles || w.goggles), on = gog === 'on';
-  J.h = h; const sk = [seg(h(0, 0, 0), h(0, 0, 0), .105 * k, .105 * k), seg(h(-.012, -.058, .022), h(.012, -.058, .022), .07 * k, .07 * k), ...(J.chin ? [seg(h(-.01, -.066 - J.chin, .03), h(.01, -.066 - J.chin, .03), .056 * k, .056 * k)] : []), seg(h(0, -.03, .1), h(0, -.036, .112), .012 * k, .015 * k)];
+  J.h = h; const sk = [seg(h(0, 0, 0), h(0, 0, 0), .105 * k, .105 * k), seg(h(-.012, -.058, .022), h(.012, -.058, .022), .07 * k, .07 * k), ...(J.chin ? [seg(h(-.01, -.066 - J.chin, .03), h(.01, -.066 - J.chin, .03), .056 * k, .056 * k)] : []), w.toon ? seg(h(0, -.036, .094), h(0, -.038, .098), .012 * k, .013 * k) : seg(h(0, -.03, .1), h(0, -.036, .112), .012 * k, .015 * k)];
   if (!w.hat || w.crop) for (const e of [-1, 1]) sk.push(seg(h(e * .104, .008, -.008), h(e * .1, -.022, -.004), .017 * k, .013 * k));
-  put('skin', w.old ? tones(SKIN[0], cM(P.skin, P.skinSh, .14), cM(P.skin, P.skinSh, .7), cM(P.skinSh, P.bark, .2)) : SKIN, sk, {k: .012, part: 'head', fine: 1});
+  put('skin', w.skin ? w.skin : w.old ? tones(SKIN[0], cM(P.skin, P.skinSh, .14), cM(P.skin, P.skinSh, .7), cM(P.skinSh, P.bark, .2)) : SKIN, sk, {k: .012, part: 'head', fine: 1});
   if (w.bob) put('nape', w.hair, [seg(h(-.05, -.05, -.05), h(.05, -.05, -.05), .068 * k, .068 * k), seg(h(-.08, -.03, -.01), h(-.076, -.085, .0), .034 * k, .026 * k), seg(h(.08, -.03, -.01), h(.076, -.085, .0), .034 * k, .026 * k)], {k: .02, part: 'head'});
   if (w.tail) put('tail', w.hair, [seg(h(0, -.05, -.1), h(.01, -.12, -.15), .032 * k, .036 * k), seg(h(.01, -.12, -.15), h(.0, -.22, -.14), .036 * k, .012 * k)], {k: .02, part: 'head'});
-  const fringe = w.crop ? x => .066 - 5 * x * x : w.up ? x => .07 - 3 * x * x : x => .052 + .1 * Math.abs(x - .025) - 5 * x * x;
+  if (w.braids) for (const e of [-1, 1]) {                // 辫子：从耳后出来，五节胖鼓鼓的，往下垂；swing 是往哪甩（世界方向，1 约等于和重力一样大）
+    const n = 5, sw = o.swing || [0, 0, 0]; let c = h(e * .108, -.035, .0), pr = []; const dn = i => norm(add([sw[0] * (i + 1) / n * 1.4, -1 + sw[1] * (i + 1) / n * 1.4, sw[2] * (i + 1) / n * 1.4], mul(add(mul(B.r, e * .3), mul(B.f, .42 * Math.max(0, B.u[1]) ** 2)), 1 - i / n)));
+    for (let i = 0; i < n; i++) { const d = dn(i), z = ma(c, B.r, (i % 2 ? .009 : -.009) * k); pr.push(seg(z, ma(z, d, .006 * k), (.045 - .0025 * i) * k, (.044 - .0025 * i) * k)); c = ma(c, d, .059 * k); }
+    const s = e < 0 ? 'L' : 'R', d = dn(n - 1), t = ma(c, d, .03 * k); put('braid' + s, w.hair, pr, {part: 'head', k: .0012, kz: .004, fine: 1, e});
+    put('tuft' + s, w.hair, [seg(ma(c, d, -.01 * k), t, .017 * k, .029 * k), seg(t, ma(t, d, .035 * k), .027 * k, .006 * k)], {part: 'head', k: .008, fine: 1, e}); put('tie' + s, two(cM(P.verm, P.rose, .3), cM(P.verm, P.clothSh, .25)), [seg(ma(c, d, -.008 * k), ma(c, d, .002 * k), .02 * k, .02 * k)], {part: 'head', k: .004, fine: 1, e});
+  }
+  const fringe = w.braids ? x => .078 - .62 * Math.abs(x) - 3 * x * x : w.crop ? x => .066 - 5 * x * x : w.up ? x => .07 - 3 * x * x : x => .052 + .1 * Math.abs(x - .025) - 5 * x * x;
   put('hair', w.hair, [seg(h(0, .004, -.004), h(0, .012, -.012), .112 * k, .112 * k), ...(w.up ? [seg(h(0, .1, -.05), h(0, .1, -.05), .04 * k, .04 * k)] : [])], {part: 'head', k: .012, fine: 1, cut: X => {
     const [x, y, z] = loc(X), back = Math.max(z - .012 + (y < 0 ? -y * .3 : 0), -.085 - y), top = fringe(x) - y, lock = w.crop || w.up ? 1 : Math.max(.078 - Math.abs(x), -.07 - y, z - .062); return Math.min(back, top, lock) * k; }});
   if (w.band) put('band', w.band, [seg(h(0, .004, 0), h(0, .004, 0), .119 * k, .119 * k)], {part: 'head', fine: 1, cut: X => { const [, y, z] = loc(X); return (Math.abs(y - .052 - .12 * z) - .017) * k; }});
@@ -229,8 +238,8 @@ function head(J, o, put, near) {
     const he = w.hat === 'helmet', sl = w.hat === 'slouch', d = [seg(h(0, .018, -.006), h(0, .03, -.01), (he ? .13 : .12) * k, (he ? .128 : .116) * k, {})];
     if (!he) d.push(seg(h(0, .07, sl ? -.03 : -.014), h(0, sl ? .1 : .088, sl ? -.07 : -.018), .09 * k, (sl ? .07 : .07) * k));
     put('hat', w.hatC, d, {part: 'head', k: .025, cut: X => { const [x, y, z] = loc(X); return (brim(x, z) - y) * k; }});
-    if (!he) put('cuff', w.hatC, [seg(h(0, .01, -.002), h(0, .014, -.002), .129 * k, .129 * k)], {part: 'head', fine: 1, rib: near ? loc : null, cut: X => { const [x, y, z] = loc(X); return (Math.abs(y - brim(x, z) - .021) - .024) * k; }});
-    if (w.hat === 'pom') { const b = [], c = [0, .188, -.02]; for (let i = 0; i < (near ? 11 : 1); i++) { const a = i * 2.4, y = 1 - 2 * (i + .5) / 11, r = Math.sqrt(1 - y * y), q = near ? .018 : 0, m = h(c[0] + Math.cos(a) * r * q, c[1] + y * q, c[2] + Math.sin(a) * r * q); b.push(seg(m, m, (near ? .031 : .046) * k, (near ? .031 : .046) * k)); } put('pom', w.hatC, b, {part: 'head', k: .004, kz: .01}); }
+    if (!he) put('cuff', w.hatC, [seg(h(0, .01, -.002), h(0, .014, -.002), .129 * k, .129 * k)], {part: 'head', fine: 1, rib: near && !w.toon ? loc : null, cut: X => { const [x, y, z] = loc(X); return (Math.abs(y - brim(x, z) - .021) - .024) * k; }});
+    if (w.hat === 'pom') { const b = [], c = [0, w.toon ? .206 : .188, -.02], pb = w.toon ? 1.3 : 1; for (let i = 0; i < (near ? 11 : 1); i++) { const a = i * 2.4, y = 1 - 2 * (i + .5) / 11, r = Math.sqrt(1 - y * y), q = (near ? .018 : 0) * pb, m = h(c[0] + Math.cos(a) * r * q, c[1] + y * q, c[2] + Math.sin(a) * r * q); b.push(seg(m, m, (near ? .031 : .046) * k * pb, (near ? .031 : .046) * k * pb)); } put('pom', w.hatC, b, {part: 'head', k: .004, kz: .01}); }
   }
   if (gog) {
     const y0 = on ? -.004 : w.hat === 'helmet' ? .088 : .108, R = on ? .125 : .138, tl = on ? 0 : .1, sh = y => y - y0;
@@ -271,7 +280,7 @@ function lookAt(o, J) {
 }
 function field(L, E, clipY) {
   const k0 = E.k0, K = Math.max(.6, L.k * k0), Kz = Math.max(.8, (L.kz || L.k) * k0), A = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, zr = 0, nr = 0;
-  const c = clamp(E.px / 94, 1.5, 20) / E.zoom * (L.fine ? E.px > 300 ? .66 : .8 : 1);
+  const c = clamp(E.px / 94, 1.5, 20) / E.zoom * (L.fine ? E.px > 300 ? .66 : .8 : 1) * (E.toon && !/hand|fing|thumb/.test(L.name) ? 1.25 : 1);      // 两档画法没有颗粒，格子可以粗一点
   for (const p of L.prims) {
     const a = P3(p.a), b = p.b === p.a ? a : P3(p.b); if (a[2] < .25 || b[2] < .25) continue;
     const za = dot(sub(p.a, V3.eye), E.f) * k0, zb = p.b === p.a ? za : dot(sub(p.b, V3.eye), E.f) * k0, ra = p.ra * a[3], rb = p.rb * b[3], dx = b[0] - a[0], dy = b[1] - a[1], l2 = Math.max(1e-6, dx * dx + dy * dy), l = Math.sqrt(l2), L3 = Math.sqrt(l2 + (zb - za) ** 2), q = p.qd && p.amp && p.q ? E.vw(p.qd) : null, ref = p.ref ? E.vw(p.ref) : null;
@@ -330,11 +339,12 @@ function grain(col) { if (!grains[col]) { const n = 96, q = document.createEleme
 // fire  {at, r, gain, fade: [y0, y1], dim} 近处的一团火：每一点按到火的方向和远近受光，y0 往上渐暗。写了它，明暗就不再看 sun（sun 只管投影往哪偏）
 // rim   {dir, color, w, on} 从 dir 那边来的一条冷边，on 是正则，只给名字对上的几层     paint  (四档颜色) => 四档颜色，整个人换色     hide  正则，不画名字对上的那几层
 // folds  褶和起鼓的深浅，不写是 1     quilt  羽绒服一格多宽（米）
+// swing  主角的辫子往哪甩：世界方向 [x, y, z]，长 1 约等于和重力一样大，不写就垂着；动画里拿头的加速度取反来填
 // headScale  头的大小，不写是 1     chin  下巴加长多少（头的单位，.01 上下），年纪显得大些
 // lod   0 最细，1 去掉手指和褶，2 最简；不写就按画面大小自己挑
 function drawPerson(o) {
   const J = solvePerson(o); if (P3(J.waist)[2] < .3) return null;
-  const E = lookAt(o, J), lod = o.lod === undefined ? E.px > 260 ? 0 : E.px > 110 ? 1 : 2 : o.lod, near = lod === 0, w = J.who, clipY = o.clipY !== undefined ? o.clipY : w.bath && o.pose === 'soak' ? J.at[1] : undefined;
+  const E = lookAt(o, J); E.toon = J.who.toon; const lod = o.lod === undefined ? E.px > 260 ? 0 : E.px > 110 ? 1 : 2 : o.lod, near = lod === 0, w = J.who, clipY = o.clipY !== undefined ? o.clipY : w.bath && o.pose === 'soak' ? J.at[1] : undefined;
   let Ls = build(J, o, near, clamp((E.px - 80) / 140)); if (lod === 2) Ls = Ls.filter(l => !/strap|frame|cuff|neck|seat/.test(l.name)); if (w.bath) Ls = Ls.filter(l => !/leg|boot/.test(l.name) || clipY === undefined); if (o.hide) Ls = Ls.filter(l => !o.hide.test(l.name)); if (o.goggles === 'none') Ls = Ls.filter(l => !/strap|frame|lens/.test(l.name));
   const tn = o.tone, tint = m => o.paint ? o.paint(m) : tn ? m.map((c, i) => i < 2 ? tn.lit ? cM(c, tn.lit, (tn.k || .25) * (i ? 1 : 1.2)) : c : tn.shade ? cM(c, tn.shade, tn.s === undefined ? .3 : tn.s) : c) : m;
   const Z = p => dot(sub(p, V3.eye), E.f), toV = p => norm(sub(V3.eye, p)), items = [], zc = Z(J.waist), zh = Z(J.head);
@@ -344,7 +354,7 @@ function drawPerson(o) {
     const q = L.side && J.side[L.side], n = L.name.replace(/[LR]$/, ''); let z;
     if (n === 'torso') z = zc; else if (n === 'seat') z = zc + .5; else if (n === 'collar' || n === 'neck') z = dot(toV(J.neck), J.C.u) < -.45 ? zc + .001 : zc - .001;
     else if (L.part === 'head') { const v = toV(J.head), front = dot(v, J.B.f) > 0, i = ['skin', 'hair', 'band', 'towel', 'hat', 'pom', 'cuff', 'strap', 'frame', 'lens'].indexOf(L.name); const base = dot(toV(J.neck), J.C.u) < -.45 ? zc + .1 : Math.min(zh, zc - .002);
-      z = base - i * 1e-4; if (L.name === 'nape' || L.name === 'tail') z = base + (front ? 5e-4 : L.name === 'tail' ? -2e-2 : -1.5e-4); if (L.name === 'pom' && dot(v, J.B.u) < -.1) z = base + 6e-4; if (L.name === 'towel' && dot(v, J.B.u) < -.3) z = base + 6e-4; }
+      z = base - i * 1e-4; if (L.name === 'nape' || L.name === 'tail') z = base + (front ? 5e-4 : L.name === 'tail' ? -2e-2 : -1.5e-4); if (L.e) { const sd = dot(v, J.B.r) * L.e, nm = L.name[0] === 'b' ? 0 : L.name[1] === 'u' ? 2e-6 : -2e-6; const arm = J.side[L.name.slice(-1)], af = (Z(arm.elb) + Z(arm.wri)) / 2, az = af < zc ? Math.min(af, zc - .01) : af + .02, zb = Z(L.prims[0].a) - .02; z = sd < -.3 && front ? base + 6e-4 + nm : front ? Math.min(base - 2e-3, zb < Z(arm.elb) ? az - .02 : base) + nm : base - 1.8e-4 + nm; } if (L.name === 'pom' && dot(v, J.B.u) < -.1) z = base + 6e-4; if (L.name === 'towel' && dot(v, J.B.u) < -.3) z = base + 6e-4; }
     else if (n === 'leg') { const over = dot(norm(sub(q.knee, q.hj)), vh) - Math.max(0, dot(down, vh)) > .22 || dot(down, vh) > .75; z = over ? Math.min(zc - .003, (Z(q.knee) + Z(q.hj)) / 2) : zc + .3 + (Z(q.knee) + Z(q.ank) * .5 - zc * 1.5) * .15; q.zl = z; }
     else if (n === 'boot') { const sh = norm(sub(q.ank, q.knee)); z = q.zl + (dot(sh, toV(q.ank)) > .55 ? -1e-3 : 1e-3); }
     else { const zf = (Z(q.elb) + Z(q.wri)) / 2, za = zf < zc ? Math.min(zf, zc - .01) : zf + .02, awy = dot(norm(sub(q.wri, q.elb)), toV(q.wri)) > 0 ? -1 : 1, fr = Z(ma(q.grip, q.pn, .02)) < Z(q.grip) ? -1 : 1; q.za = za; q.zr = za + awy * 2e-3;
@@ -357,17 +367,18 @@ function drawPerson(o) {
     // 前面的东西投在后面那层上的影子
     if (lod < 2 && done.length) { const off = (L.part === 'head' ? .02 : /hand|fing|thumb/.test(L.name) ? .012 : .032) * kS; g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = back;
       for (const d of done) { if (d.x1 < F.x0 || d.x0 > F.x0 + F.w * F.c || d.y1 < F.y0 || d.y0 > F.y0 + F.h * F.c) continue; const same = L.side && d.L.side === L.side || L.part && d.L.part === L.part, hp = L.part === 'head';
-        if (hp && (same ? !(L.name === 'hair' && d.L.name === 'skin' || L.name === 'cuff' && /skin|hair|nape/.test(d.L.name) || L.name === 'hat' && !w.hat.match(/pom|bean|slou/) && /skin|hair/.test(d.L.name) || L.name === 'frame' && /cuff|hat|skin/.test(d.L.name) || L.name === 'towel' && d.L.name === 'hair' || L.name === 'band' && d.L.name === 'skin') : L.name !== (w.bob && dot(toV(J.head), J.B.f) < 0 ? 'nape' : 'skin'))) continue; if (/pom|fing|thumb/.test(L.name) || L.name === 'collar' && d.L.name === 'torso' || /^(fore|hand|fing|thumb)/.test(d.L.name) && same || /^(torso|seat)/.test(d.L.name) && /^leg/.test(L.name)) continue;
+        if (hp && (same ? !(L.name === 'hair' && d.L.name === 'skin' || L.name === 'cuff' && /skin|hair|nape/.test(d.L.name) || L.name === 'hat' && !w.hat.match(/pom|bean|slou/) && /skin|hair/.test(d.L.name) || L.name === 'frame' && /cuff|hat|skin/.test(d.L.name) || L.name === 'towel' && d.L.name === 'hair' || L.name === 'band' && d.L.name === 'skin') : L.e || L.name !== (w.bob && dot(toV(J.head), J.B.f) < 0 ? 'nape' : 'skin'))) continue; if (/pom|fing|thumb/.test(L.name) || L.name === 'collar' && d.L.name === 'torso' || /^(fore|hand|fing|thumb)/.test(d.L.name) && same || /^(torso|seat)/.test(d.L.name) && /^leg/.test(L.name)) continue;
         g.save(); g.clip(d.sil); g.translate(-sc[0] * off, -sc[1] * off + .004 * kS); g.fillStyle = d.mul;
         if (/^arm/.test(L.name)) { const q = J.side[L.side], a = P3(mix(q.sho, q.elb, .55)), b = P3(q.elb), c = P3(mix(q.elb, q.wri, .8)); g.strokeStyle = d.mul; g.lineCap = g.lineJoin = 'round'; g.lineWidth = .115 * J.S * b[3]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.stroke(); } else g.fill(L.shadowSil || sil); g.restore(); } g.restore(); }
     g.fillStyle = m[1]; g.fill(sil);
-    const lit = L.shine ? .5 : .14, dp = L.shine ? .1 : -.4, sp = big && !L.shine;
+    const lit = L.shine ? .5 : w.toon ? .1 : .14, dp = L.shine ? .1 : -.4, sp = big && !L.shine && !w.toon;
     // 每一档：硬边以内整片铺色，硬边外面再带一窄条颗粒
     const tone = (v, soft, c) => { if (F.lo >= v + soft) return; const a = F.lo < v ? F.hi < v ? sil : shade(F, 1, v) : null; if (a) { g.fillStyle = c; g.fill(a); } if (sp && a !== sil) { const b = shade(F, 1, v + soft); if (a) b.addPath(a); g.fillStyle = grain(c); g.fill(b, 'evenodd'); } };
-    tone(lit, .13, m[2]); tone(dp, .12, m[3]);
-    if (lod < 2 && F.hi > .84) { g.fillStyle = m[0]; g.fill(shade(F, -1, L.shine ? .82 : .84)); }
+    tone(lit, w.toon ? 0 : .13, m[2]); if (!w.toon || L.shine) tone(dp, .12, m[3]);
+    if (lod < 2 && F.hi > .84 && (!w.toon || L.shine)) { g.fillStyle = m[0]; g.fill(shade(F, -1, L.shine ? .82 : .84)); }
     if (o.rim && (o.rim.on || /./).test(L.name)) { const b = new Path2D(), k = (o.rim.w || .008) * kS, v = E.vw(norm(o.rim.dir)), n = Math.hypot(v[0], v[1]) || 1; b.rect(F.x0 - 50, F.y0 - 50, F.w * F.c + 100, F.h * F.c + 100); b.addPath(sil, new DOMMatrix([1, 0, 0, 1, -v[0] / n * k, -v[1] / n * k])); g.save(); g.clip(sil); g.fillStyle = o.rim.color; g.fill(b, 'evenodd'); g.restore(); }
-    if (near && (L.gaps || L.shine || L.name === 'hair' && !w.hat || L.name === 'torso' && !w.bath && !w.knit)) { g.save(); g.clip(sil); detail(L, m, kS); g.restore(); }
+    if (L.name[0] === 'b' && L.e && E.px > 150) { g.fillStyle = tint([0, cM(P.cloth2, P.skinSh, .25)])[1]; for (const p of L.prims) { const c = P3(p.a), r = p.ra * c[3]; g.beginPath(); g.ellipse(c[0] + sc[0] * r * .32, c[1] + sc[1] * r * .32, r * .34, r * .17, Math.atan2(sc[1], sc[0]) + 1.4, 0, TAU); g.fill(); } }
+    if (near && (L.gaps || L.shine || L.name === 'hair' && !w.hat && !w.toon || L.name === 'torso' && !w.bath && !w.knit)) { g.save(); g.clip(sil); detail(L, m, kS); g.restore(); }
     done.push({L, sil, mul: mulOf(m[1], m[3]), x0: F.x0, y0: F.y0, x1: F.x0 + F.w * F.c, y1: F.y0 + F.h * F.c}); if (L.name === 'skin') face();
   }
   const seen = (p, n) => dot(norm(n), toV(p)), ln = (ps, c, wd) => { g.strokeStyle = c; g.lineCap = g.lineJoin = 'round'; g.lineWidth = Math.max(.6 / E.zoom, wd * E.k0); g.beginPath(); ps.forEach((p, i) => { const q = P3(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke(); };
@@ -386,11 +397,23 @@ function drawPerson(o) {
   // 五官贴在脸的曲面上，跟着头转
   function face() {
     const k = J.hs, px = .24 * k * E.k0 * E.zoom, ch = J.chin; if (px < 17) return; const v = toV(J.head), B = J.B, md = {...(J.p.mood || MOODS.calm)}, over = typeof o.mood === 'string' ? MOODS[o.mood] : o.mood; Object.assign(md, over); if (o.look) [md.lookx, md.looky] = o.look;
-    const ink = tint([0, 0, cM(P.clothSh, P.skinSh, .12)])[2], sh = tint(SKIN)[3], on = w.goggles && (o.goggles || w.goggles) === 'on';
+    const ink = tint([0, 0, cM(P.clothSh, P.skinSh, .12)])[2], sh = tint(w.skin ? two(0, cM(w.skin[3], P.skinSh, .45)) : SKIN)[3], on = w.goggles && (o.goggles || w.goggles) === 'on';
     const at = (x, y, fn) => { const zs = Math.sqrt(Math.max(0, .105 ** 2 - x * x - y * y)), zj = .022 + Math.sqrt(Math.max(0, .0745 ** 2 - x * x - (y + .058) ** 2)), zc = ch ? .03 + Math.sqrt(Math.max(0, .058 ** 2 - x * x - (y + .066 + ch) ** 2)) : 0, z = Math.max(zs, y < -.02 ? zj : 0, y < -.05 ? zc : 0), n = norm(y < -.02 && zj > zs ? inB([0, 0, 0], B, x, (y + .05) * .7, z) : inB([0, 0, 0], B, x, y * .7, z)), vis = dot(n, v); if (vis < .12) return; const e1 = orth(B.r, n), e2 = orth(B.u, n), p = J.h(x, y, z + .001), a = P3(p), b = P3(ma(p, e1, .01)), c = P3(ma(p, e2, .01));
       g.save(); g.globalAlpha = clamp((vis - .12) * 6); g.transform((b[0] - a[0]) * 100 * k, (b[1] - a[1]) * 100 * k, (a[0] - c[0]) * 100 * k, (a[1] - c[1]) * 100 * k, a[0], a[1]); fn(clamp((vis - .12) * 6)); g.restore(); };
     const el = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fill(); }, st = (c, lw, f) => { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); f(); g.stroke(); };
     const fine = px > 70;
+    if (w.toon) {                                       // 和 heroine.js 同一张脸：竖椭圆眼、一小笔鼻影、一道弧的嘴
+      if (!on) for (const e of [-1, 1]) {
+        if (md.blush > 0) at(e * .058, -.037, a => { g.globalAlpha = a * .4 * Math.min(1, md.blush + .3); el(0, 0, .018, .0105, P.rose); });
+        at(e * .038, -.012, () => { const op = md.eye; if (op < .3 || md.squint) { const u = op < .3 && !md.squint ? 1 : -1; st(ink, .0062, () => { g.moveTo(-.0135, -.003 * u); g.quadraticCurveTo(0, .0095 * u, .0135, -.003 * u); }); } else { const q = Math.min(1.35, Math.max(.6, op)); el(md.lookx * .005, -md.looky * .004, .0078, .0118 * q, ink); if (px > 45) el(md.lookx * .005 - .0026, -md.looky * .004 - .0046 * q, .0028, .003, P.paper); } });
+        if (px > 40) at(e * .039, .021 + md.brow * .008, () => { const q = md.tilt * .005 * e; st(HHAIR[0], .005, () => { g.moveTo(-.012, .002 - q); g.quadraticCurveTo(0, -.003, .012, .002 + q); }); });
+      }
+      if (px > 40) at(0, -.044 - ch * .35, () => st(sh, .0042, () => { g.moveTo(-.005, 0); g.quadraticCurveTo(0, .0045, .005, 0); }));
+      at(0, -.074 - ch * .8, () => { const wd = .02 * md.wide, cv = md.curve * .009, op = md.open * .027, mc = tint([0, 0, cM(cM(P.verm, P.clothSh, .5), P.skinSh, .3)])[2];
+        if (md.open < .08) st(mc, .0052, () => { g.moveTo(-wd, -cv * .7); g.quadraticCurveTo(0, cv * 1.6, wd, -cv * .7); });
+        else { const up = op * .75 * (1 - clamp(md.curve)); g.fillStyle = mc; g.beginPath(); g.moveTo(-wd, -cv * .6); g.bezierCurveTo(-wd * .6, cv * .5 - up, wd * .6, cv * .5 - up, wd, -cv * .6); g.bezierCurveTo(wd * .95, op * 1.2 + cv, -wd * .95, op * 1.2 + cv, -wd, -cv * .6); g.fill(); if (fine && md.open > .4) { g.clip(); el(0, op * 1.05 + cv * .4, wd * .6, op * .45, cM(P.rose, P.verm, .4)); if (md.curve > .4) fR(-wd, -cv * .8, wd * 2, .0075 + cv * .5, P.paper); } } });
+      return;
+    }
     if (!on) for (const e of [-1, 1]) {
       if (md.blush > 0) at(e * .056, -.036, a => { g.globalAlpha = a * .32 * md.blush; el(0, 0, .019, .0125, P.rose); });
       const op = md.eye;
@@ -457,7 +480,7 @@ function personShadow(o) {
   const e1 = norm(cross(sun, Math.abs(sun[1]) > .98 ? [1, 0, 0] : [0, 1, 0])), e2 = cross(sun, e1);
   const hull = P0 => { const q = P0.slice().sort((a, b) => a[0] - b[0] || a[2] - b[2]), cr = (a, b, c) => (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]), h = []; for (const p of q) { while (h.length > 1 && cr(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } const m = h.length + 1; for (let i = q.length - 2; i >= 0; i--) { while (h.length >= m && cr(h[h.length - 2], h[h.length - 1], q[i]) <= 0) h.pop(); h.push(q[i]); } h.pop(); if (h.length > 2) polys.push({pts: h.map(p => p.slice(0, 3)), d: h.reduce((s, p) => s + p[3], 0) / h.length}); };
   const N = o.lod === 2 ? 6 : 9;
-  for (const L of build(J, o, false, 0)) { if (/lens|frame|strap|cuff|hair|nape|band|collar/.test(L.name)) continue; for (const p of L.prims) { if (p.ghost) continue; const l = len(sub(p.b, p.a)), n = Math.max(1, Math.ceil(l / .16)), ring = t => { const c = mix(p.a, p.b, t), r = (p.ra + (p.rb - p.ra) * t) * 1.02; return Array.from({length: N}, (_, i) => drop(ma(ma(c, e1, Math.cos(i / N * TAU) * r), e2, Math.sin(i / N * TAU) * r))); }; if (l < .02) { hull(ring(0)); continue; } let a = ring(0); for (let i = 1; i <= n; i++) { const b = ring(i / n); hull(a.concat(b)); a = b; } } }
+  for (const L of build(J, o, false, 0)) { if (/lens|frame|strap|cuff|hair|nape|band|collar|tie/.test(L.name)) continue; for (const p of L.prims) { if (p.ghost) continue; const l = len(sub(p.b, p.a)), n = Math.max(1, Math.ceil(l / .16)), ring = t => { const c = mix(p.a, p.b, t), r = (p.ra + (p.rb - p.ra) * t) * 1.02; return Array.from({length: N}, (_, i) => drop(ma(ma(c, e1, Math.cos(i / N * TAU) * r), e2, Math.sin(i / N * TAU) * r))); }; if (l < .02) { hull(ring(0)); continue; } let a = ring(0); for (let i = 1; i <= n; i++) { const b = ring(i / n); hull(a.concat(b)); a = b; } } }
   if (J.who.gear && !o.noSkis) for (const b of boards(J)) for (let i = 0; i < b.l.length - 2; i += 2) hull([b.l[i], b.r[i], b.l[i + 2], b.r[i + 2]].map(drop));
   for (const s of ['L', 'R']) { const q = J.side[s]; if (q.pole) { const a = ma(q.grip, q.pole, -.1), n = 5; for (let i = 0; i < n; i++) hull([[i, -1], [i, 1], [i + 1, -1], [i + 1, 1]].map(([k, e]) => drop(ma(ma(a, q.pole, 1.1 * k / n), e1, .011 * e)))); } }
   const toPath = grow => { const path = new Path2D(); for (const {pts, d} of polys) { const c = pts.reduce((a, p) => add(a, p), [0, 0, 0]).map(v => v / pts.length), m = d * grow; if (pts.some(p => dot(sub(p, V3.eye), V3.f) < .2)) continue; pts.forEach((p, i) => { const e = sub(p, c), l = len(e) || 1, q = P3(ma(p, e, Math.max(-.8, m / l))); i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]); }); path.closePath(); } return path; };

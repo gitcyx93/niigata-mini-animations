@@ -155,7 +155,7 @@
   const HD = v3.norm([.5, -.86, .02]), TD = v3.norm([.86, .5, .1]), HS = 1.12, TIP = [.186, .017];
   const tipAt = u => { const k = smoother(ramp(u, .35, T0)), d = Math.max(0, u - T0); return [TOUCH[0] - .1 * (1 - k) + .006 * Math.sin(d * 3), -.004 + .2 * (1 - k), TOUCH[2] + .02 * (1 - k)]; };      // 指尖没入水面 4 毫米
   const palm = tip => v3.sub(v3.sub(tip, v3.mul(HD, TIP[0] * HS)), v3.mul(TD, TIP[1] * HS));
-  const man = tip => { const w = palm(tip), o = {who: 'hero', pose: CROUCH, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: [.2, -.9]}, J = solvePerson(o), back = q => v3.sub(q.elb, q.wri); o.fingers = {L: back(J.side.L), R: back(J.side.R)}; return o; };      // 共用的那两只手往回收进袖子里
+  const man = tip => { const w = palm(tip), o = {who: 'hero', pose: CROUCH, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: [.2, -.9], mood: 'smile', folds: .35, swing: [-.35, 0, 0]}, J = solvePerson(o), back = q => v3.sub(q.elb, q.wri); o.fingers = {L: back(J.side.L), R: back(J.side.R)}; return o; };      // 共用的那两只手往回收进袖子里
   const FINGERS = [      // [a, b, 粗细]：拇指、小指、无名指、中指、食指，先画离镜头远的
     [[.018, .012, .015], [.05, .038, .0125], [.078, .05, .0105], [.1, .05, .0085]],
     [[.068, -.027, .0095], [.093, -.034, .0085], [.108, -.034, .0078], [.117, -.028, .007]],
@@ -173,14 +173,11 @@
       L.concat(Rr.reverse()).forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])); path.closePath(); return path; };
     FINGERS.forEach((f, i) => layer(tube(f), f[1][2] * k * 1.1));
     const b = BACK.map(p => at(...p)), path = new Path2D(); b.forEach((p, i) => { const q = b[(i + 1) % b.length], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; i ? path.quadraticCurveTo(p[0], p[1], mx, my) : path.moveTo(mx, my); }); path.quadraticCurveTo(b[0][0], b[0][1], (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2); path.closePath(); layer(path, .02 * k);
-    // 指节、手背上的筋、食指的指甲
-    const ln = (p, c, wd) => { g.strokeStyle = c; g.lineWidth = wd * k; g.lineCap = 'round'; g.beginPath(); const [a, m, z] = p.map(v => at(...v)); g.moveTo(a[0], a[1]); g.quadraticCurveTo(m[0], m[1], z[0], z[1]); g.stroke(); };
-    ln([[.084, .012], [.089, .014], [.09, .02]], C[2], .0022); ln([[.082, -.006], [.086, -.003], [.087, .003]], C[2], .002); ln([[.04, .012], [.06, .016], [.076, .019]], C[2], .0022); ln([[.119, .019], [.122, .025], [.119, .03]], C[2], .002); ln([[.163, .0195], [.17, .0215], [.176, .02]], C[0], .0052);
     // 袖口：一圈收紧的罗纹，压住袖子和手腕接上的地方
     const q = J.side.R, fr = v3.norm(v3.sub(w, q.elb)), c0 = P3(v3.add(w, v3.mul(fr, -.05))), c1 = P3(v3.add(w, v3.mul(fr, -.004))), dx = c1[0] - c0[0], dy = c1[1] - c0[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, r0 = .043 * k, r1 = .034 * k, jk = cast.n.jacket, A = Math.atan2(uy, ux);
     const cuff = new Path2D(); cuff.moveTo(c0[0] - uy * r0, c0[1] + ux * r0); cuff.lineTo(c1[0] - uy * r1, c1[1] + ux * r1); cuff.ellipse(c1[0], c1[1], r1 * .3, r1, A, Math.PI / 2, -Math.PI / 2, true); cuff.lineTo(c0[0] + uy * r0, c0[1] - ux * r0); cuff.ellipse(c0[0], c0[1], r0 * .3, r0, A, -Math.PI / 2, Math.PI / 2, true); cuff.closePath();
     g.save(); g.clip(cuff); g.fillStyle = jk[3]; g.fill(cuff); const sg = -uy * lx + ux * ly > 0 ? 1 : -1; g.translate(-uy * sg * r0 * .6, ux * sg * r0 * .6); g.fillStyle = jk[2]; g.fill(cuff); g.translate(-uy * sg * r0 * .75, ux * sg * r0 * .75); g.fillStyle = jk[1]; g.fill(cuff); g.restore();
-    g.strokeStyle = jk[3]; g.globalAlpha = .5; g.lineWidth = .0028 * k; for (let i = -3; i <= 3; i++) { const v = i / 4; g.beginPath(); g.moveTo(c0[0] - uy * r0 * v + ux * r0 * .1, c0[1] + ux * r0 * v + uy * r0 * .1); g.lineTo(c1[0] - uy * r1 * v, c1[1] + ux * r1 * v); g.stroke(); } g.globalAlpha = 1;
+    g.strokeStyle = jk[3]; g.globalAlpha = .5; g.lineWidth = .005 * k; for (let i = -1; i <= 1; i++) { const v = i / 2; g.beginPath(); g.moveTo(c0[0] - uy * r0 * v + ux * r0 * .1, c0[1] + ux * r0 * v + uy * r0 * .1); g.lineTo(c1[0] - uy * r1 * v, c1[1] + ux * r1 * v); g.stroke(); } g.globalAlpha = 1;
   }
   const hero = (tip, lod) => dressed(() => { const P = drawPerson(lod === undefined ? man(tip) : {...man(tip), lod}); hand(tip, P.J); });
 
@@ -199,7 +196,7 @@
   // 越往脚下看水越透的那层暗，和 patch 里的 re 是同一条
   const veil = y0 => keep('veil', () => { const h = Math.round((H - y0) / 4), w = W / 4, c = canvas(w, h), im = c.x.createImageData(w, h); view3(VIEW); for (let y = 0, n = 0; y < h; y++) for (let x = 0; x < w; x++, n += 4) { const d = ray3((x + .5) * 4, y0 + (y + .5) * 4); for (let e = 0; e < 3; e++) im.data[n + e] = DEEP[e]; im.data[n + 3] = 255 * (1 - lerp(.95, .66, sst(.08, .5, -d[1]))); } c.x.putImageData(im, 0, 0); return c; });
   // 手点在水里慢慢搅的时候，人几乎不动：按 1 毫米一格存成图，来回用
-  const BX = [0, 640, 640, 720], still = new Map();
+  const BX = [0, 520, 760, 840], still = new Map();
   function resting(tip) {
     const q = tip.map(v => Math.round(v * 1000) / 1000), key = q.join(); if (still.has(key)) return still.get(key);
     const c = canvas(BX[2], BX[3]), old = g; g = c.x; g.translate(-BX[0], -BX[1]); view3(VIEW); hero(q); g = old; if (still.size > 15) still.delete(still.keys().next().value); still.set(key, c); return c;
