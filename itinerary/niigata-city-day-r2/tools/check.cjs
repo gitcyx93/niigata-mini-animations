@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 合同检查：机器能判的都在这里。node tools/check.cjs --out /tmp/x [--scene 3]
-// 管：报错、同一时刻两次画的是不是同一帧、分镜有没有往全局留名字、字有没有加阴影、接缝有没有盖满、接缝两边速度、片名和地名处的底色够不够暗、每帧耗时
+// 管：报错、同一时刻两次画的是不是同一帧、分镜有没有往全局留名字、字有没有加阴影、接缝有没有盖满、接缝两边速度、片名和到站说明处的底色够不够暗、每帧耗时
 // 不管：好不好看、焦点对不对、动作顺不顺。那些要人看，或者交给评审
 const {chromium} = require('playwright'), fs = require('fs'), path = require('path'), {execFileSync} = require('child_process');
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1]; };
@@ -30,8 +30,8 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k)
     const ms = []; for (const i of S) for (let t = CUT[i]; t < CUT[i + 1]; t += .5) render(t);          // 先画一遍，把烘焙的时间排除在外
     for (const i of S) for (const k of [.1, .35, .6, .85]) { const t = CUT[i] + (CUT[i + 1] - CUT[i]) * k;
       window.NOTEXT = false; const s = performance.now(); render(t); grab(0, 0, 1, 1); ms.push(performance.now() - s); const h1 = hash(grab()); render((t + 13.7) % T); render(t); if (hash(grab()) !== h1) bad.push(`${t.toFixed(2)} 秒：两次画的不是同一帧`);
-      window.NOTEXT = true; render(t); const q = QUIET.some(([a, b]) => t > a && t < b + .3) ? 9 : contrast(80, 236, 460, 34); if (q < 3) bad.push(`${t.toFixed(2)} 秒：地名小字处的底色太亮，对白字 ${q.toFixed(1)}:1，要 3:1 以上`);
-      if (TITLE.some(([a, b]) => t >= a && t <= b)) { const v = contrast(80, 300, 800, 200); if (v < 3) bad.push(`${t.toFixed(2)} 秒：片名处的底色太亮，对白字 ${v.toFixed(1)}:1，要 3:1 以上`); } }
+      window.NOTEXT = true; render(t); for (const k in SAY) { const [a, b] = SAY[k].at.map(v => v + CUT[k]); if (t < a + .4 || t > b - .4) continue; const q = contrast(80, 84, 600, 160); if (q < 3) bad.push(`${t.toFixed(2)} 秒：到站说明处的底色太亮，对白字 ${q.toFixed(1)}:1，要 3:1 以上`); }
+      if (TITLE.some(([a, b]) => t >= a && t <= b)) { const v = contrast(80, 130, 820, 360); if (v < 3) bad.push(`${t.toFixed(2)} 秒：片名处的底色太亮，对白字 ${v.toFixed(1)}:1，要 3:1 以上`); } }
     window.NOTEXT = false;
     if (only === null) for (let k = 0; k < N - 1; k++) { if (LINK[k] !== 'wipe') { window.NOTEXT = true; for (const z of new Set([CUT[k + 1] - GAP[k], CUT[k + 1]])) { render(z - .0005); const p = grab(); render(z + .0005); const q = grab(); let s = 0; for (let i = 0; i < p.length; i += 4) s += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]); s /= p.length * .75; if (s > 2) bad.push(`衔接 ${k}→${k + 1}：${z.toFixed(2)} 秒前后不是同一个画面，平均差 ${s.toFixed(1)}`); } window.NOTEXT = false; continue; }
       window.WIPE_ONLY = true;
