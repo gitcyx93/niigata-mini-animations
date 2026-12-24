@@ -303,7 +303,7 @@ function wdMiniTree(v, col) {
 }
 // 晨光照在雪上的颜色，按这张图里的位置：峰顶是最亮的暖白，往下是浅粉橙，再到淡玫瑰。
 // 压着片名的那一段不超过白字 3:1；右边那座山是同一个太阳，暗一档
-function wdDawn(ix, iy) { const X = ix - 180, Y = iy + 192, c = wdLerp([255, 234, 208], [252, 204, 178], wdStep(Y, 225, 300)), main = wdLerp(c, wdLerp([185, 132, 147], [200, 150, 166], wdStep(Y, 425, 470)), wdStep(Y, 284, 318)); return wdLerp(main, wdLerp([232, 180, 168], [204, 152, 164], wdStep(Y, 340, 480)), wdStep(X, 850, 905)); }
+function wdDawn(ix, iy) { const X = ix - 180, Y = iy + 192, c = wdLerp([255, 234, 208], [252, 204, 178], wdStep(Y, 225, 300)), main = wdLerp(c, wdLerp([181, 129, 146], [204, 154, 168], wdStep(Y, 496, 530)), wdStep(Y, 284, 318)); return wdLerp(main, wdLerp([232, 180, 168], [204, 152, 164], wdStep(Y, 340, 480)), wdStep(X, 850, 905)); }
 // mode：shade 太阳还没照到，dawn 全照到，day 白天，night 夜场
 function wdNaeba(mode) {
   const S = WD_NAEBA;
@@ -347,7 +347,9 @@ function wdNaebaLit(i) {
     // 逐个像素算：这块坡朝不朝太阳（肋的背面、沟里不亮），再看太阳照到多低。小脊高一点，先照到，所以界线自己就沿着脊和沟走
     const M = wdTerrain(S), up = i / WD_LIT, q1 = clamp((up - .12) / .25), q2 = clamp((up - .37) / .63), e = 205 + 215 * q1 + 150 * q2, e2 = 325 + 66 * q1 + 38 * q2, c = document.createElement('canvas'); c.width = S.w; c.height = S.h; const x = c.getContext('2d'), im = x.createImageData(S.w, S.h);
     for (let k = 0; k < S.w * S.h; k++) { const m = M.pix[k]; if (m < 0) continue; const X = k % S.w - 180, Y = (k / S.w | 0) + 192; if (Y > 700 || X < 480) continue; const l = M.dawn[m], face = .4 * wdStep(l, .34, .4) + .6 * wdStep(l, .5, .57), y = Y - M.RB[m] * 1.5;
-      const lim = lerp(e + Math.max(0, X - 650) * .28 - Math.max(0, 650 - X) * 1.3, e2 + (X - 960) * .2, wdStep(X, 790, 905)), low = 1 - wdStep(y, lim - 7, lim + 7); im.data[k * 4 + 3] = 255 * face * low; }
+      const lim = lerp(e + Math.max(0, X - 650) * .28 - Math.max(0, 650 - X) * 1.3, e2 + (X - 960) * .2, wdStep(X, 790, 905)), low = 1 - wdStep(y, lim - 7, lim + 7); 
+      // 片名那一段：一道脊把光挡在左边，界线从峰顶左侧斜着往右下走，沿着肋和沟进进出出
+      const bx = Y < 325 ? lerp(520, 724, clamp((Y - 262) / 63)) : Y < 495 ? lerp(724, 810, (Y - 325) / 170) : lerp(810, 826, clamp((Y - 495) / 60)), sh = wdStep(X + M.RB[m] * 1.9 * (1 - .75 * wdStep(Y, 470, 520)), bx - 6, bx + 6); im.data[k * 4 + 3] = 255 * face * low * sh; }
     x.putImageData(im, 0, 0); const sm = document.createElement('canvas'); sm.width = S.w; sm.height = S.h; const y = sm.getContext('2d'); y.imageSmoothingQuality = 'high'; [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]].forEach(([a, b], n) => { y.globalAlpha = 1 / (n + 1); y.drawImage(c, a, b); });      // 地形是两像素一格，边上抹平锯齿
     x.clearRect(0, 0, S.w, S.h); x.drawImage(sm, 0, 0); x.globalCompositeOperation = 'source-in'; x.drawImage(wdNaeba('dawn'), 0, 0);
     g.drawImage(wdNaeba('shade'), 0, 0); g.drawImage(c, 0, 0);
