@@ -200,12 +200,12 @@
     // 柱子和大松在木板上的倒影
     for (const X of PIL_O) quad([[X - 6, FL, ZO], [X + 6, FL, ZO], [X + 5, FL, ZO - 120], [X - 5, FL, ZO - 120]], vg(kE, kI, 'rgba(70,38,22,.75)', 'rgba(70,38,22,0)'));
     // 榻榻米
-    quad([[-1200, FL, ZI], [1200, FL, ZI], [1200, FL, -160], [-1200, FL, -160]], vg(kI, H, '#d8cf9d', '#a79a68'));
+    quad([[-1200, FL, ZI], [1200, FL, ZI], [1200, FL, -260], [-1200, FL, -260]], vg(kI, H, '#d8cf9d', '#a79a68'));
     for (let i = 0; i < 46; i++) { const z = ZI - i * 3.2; if (z - CAM.z > 60) { const y = SY(FL, z); fR(0, y, W, 1.3, 'rgba(112,102,58,.17)'); } }
-    for (const X of [-446, -264, -82, 100, 282, 464]) quad([[X - 3.6, FL, ZI], [X + 3.6, FL, ZI], [X + 3.6, FL, -160], [X - 3.6, FL, -160]], '#35493f');
+    for (const X of [-446, -264, -82, 100, 282, 464]) quad([[X - 3.6, FL, ZI], [X + 3.6, FL, ZI], [X + 3.6, FL, -260], [X - 3.6, FL, -260]], '#35493f');
     quad([[-1200, FL, ZI + 9], [1200, FL, ZI + 9], [1200, FL, ZI - 4], [-1200, FL, ZI - 4]], '#6b4129'); fR(0, SY(FL, ZI + 9), W, 2, '#b98a5c');
     // 午后的太阳从庭园那边照进来：亮块和柱影斜着落在地上
-    const sun = (X0, X1) => quad([[X0, FL + .1, ZO], [X1, FL + .1, ZO], [X1 + 118, FL + .1, -130], [X0 + 118, FL + .1, -130]], vg(kE, SY(FL, -130), 'rgba(255,240,206,.42)', 'rgba(255,240,206,.3)'));
+    const sun = (X0, X1) => quad([[X0, FL + .1, ZO], [X1, FL + .1, ZO], [X1 + 163, FL + .1, -260], [X0 + 163, FL + .1, -260]], vg(kE, SY(FL, -130), 'rgba(255,240,206,.42)', 'rgba(255,240,206,.3)'));
     for (let i = 0; i < PIL_O.length - 1; i++) sun(PIL_O[i] + 7, PIL_O[i + 1] - 7); sun(-1100, PIL_O[0] - 7); sun(PIL_O[3] + 7, 1100);
     fR(0, kE - 1, W, 4, '#fff3da'); quad([[-1200, FL, ZO], [1200, FL, ZO], [1200, FL - 9, ZO], [-1200, FL - 9, ZO]], '#7a4a2d');
   }
@@ -246,30 +246,43 @@
   PF(); bits(); PR(); slopeB(); skyB(); const MOUND = bake('mound', -1200, 1060, -12, 290, 1, mound);         // 先烤好，免得第一帧卡一下
 
   shot(2, {
-    cam: (u, d) => [0, 170, -200 + 24 * smoother((u - .5) / (REST - .5))],
-    draw: (u, d, t) => {
+    // 镜头是从古町那间屋走过来的，进门以后慢慢停下
+    cam: u => { const c = SCN[1].path(CUT[2] + u); return DOOR.to([c.x, c.y, c.z]); },
+    draw: (u, d, t) => { g.translate(0, SCN[1].path(t).hz - H / 2); world(u, t, {snow: true, people: 1}); },
+    world, sky: () => skyD(),
+  });
+  const skyD = () => g.drawImage(skyB().c, 0, 0, W, 1080, -60 - clamp(CAM.x * .16, -60, 60), 0, W + 120, 1080);
+  // 几成透明地画一组东西
+  let gc = null;
+  function ghost(a, fn) { if (a >= 1) return fn(); gc = gc || Object.assign(document.createElement('canvas'), {width: W, height: H}); const m = g.getTransform(), keep = g; g = gc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(m); try { fn(); } finally { g = keep; } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.drawImage(gc, 0, 0); g.restore(); }
+  // o：people 画不画人（0–1），snow 下不下雪；only: 'snow' 只补雪（古町那一镜隔着门看这边时用）
+  const FAR = 4200;
+  function world(u, t, o) {
       const h = hourAt(t), y0 = SY(436, ZE), y1 = SY(FL, ZO) + 3;
       g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip();                          // 屋外只在檐口和地板之间露出来，别处不必画
-      g.drawImage(skyB().c, 0, 0, W, 1080, -60 - clamp(CAM.x * .16, -60, 60), 0, W + 120, 1080);
-      plane(1500, () => put(slopeB()));
-      fR(0, 1070, W, H - 1070, vg(1125, 1270, '#e6eef8', '#fbfcfe'));
+      if (o.only === 'snow') { snowing(t, h, {n: 34, far: true}); g.restore(); return; }
+      skyD();
+      // 坡在很远的地方，镜头走出庭园也碰不到它；从缘侧看，大小和位置跟放在 1500 时一样
+      plane(FAR, () => { const k = (FAR + 176) / 1676; g.translate(0, -170); g.scale(k, k); g.translate(0, 170); put(slopeB()); });
+      if (LNK[2]) LNK[2].beyond(t, o.beyond);                                              // 墙、街和对面的酒藏
+      const gy = Math.max(1070, LNK[2] ? SY(0, 1200) : 0); if (gy < H + 60) fR(0, gy, W, H + 60 - gy, vg(Math.max(1125, SY(0, 1112)), Math.max(1270, SY(0, 760)), '#e6eef8', '#fbfcfe'));      // 雪地到墙脚为止
       plane(1120, () => put(MOUND));
+      if (LNK[2]) LNK[2].prints();
       gEll(PX + 60, PZ - 6, 230, 40, 'rgba(120,154,200,.4)');                              // 松影
       pond();
       const side = EDGE.map(e => [e[1], () => stand(e[0], 0, e[1], () => { fE(6, 2, e[2] * .6, 4, 'rgba(96,130,176,.45)'); stone(e[2], e[3], e[0]); })]);
       side.push([PZ, () => { stand(PX, 0, PZ, () => bigPine(u - DROP)); stand(PX, 0, PZ - 1, () => driftK(-120, 130, 12, 34, 5)); }]);
       side.push([822, () => { gEll(212, 818, 62, 14, 'rgba(110,144,190,.45)'); stand(204, 0, 822, () => { g.scale(1.25, 1.25); lantern(); }); }]);
-      side.push([818, () => { gEll(-62, 814, 34, 10, 'rgba(110,144,190,.55)'); stand(-68, 0, 818, () => photographer(u)); }]);
+      if (o.people) side.push([818, () => { gEll(-62, 814, 34, 10, 'rgba(110,144,190,.55)'); stand(-68, 0, 818, () => ghost(o.people, () => photographer(u))); }]);
       side.sort((a, b) => b[0] - a[0]).forEach(s => s[1]());
-      snowing(t, h, {n: 34, far: true}); g.restore();
+      if (o.snow) snowing(t, h, {n: 34, far: true}); g.restore();
       eaves();
-      stand(170, 0, 262, () => stone(120, 24, 3, 0)); stand(172, 22, 262, () => person('g2', {pose: 'point', view: 's', aim: 34, k: dt => seg(u + dt, .6, 1.15) * (1 - seg(u + dt, 2, 2.55)), headPitch: 12, face: 'smile'}), true);      // 站在缘侧外面的踏石上
+      stand(170, 0, 262, () => stone(120, 24, 3, 0)); if (o.people) stand(172, 22, 262, () => ghost(o.people, () => person('g2', {pose: 'point', view: 's', aim: 34, k: dt => seg(u + dt, .6, 1.15) * (1 - seg(u + dt, 2, 2.55)), headPitch: 12, face: 'smile'})), true);      // 站在缘侧外面的踏石上
       floor();
       for (const X of PIL_O) pillar(X, ZO, 13, 430);
       beam();
       cushion(46, -56, '#959a6e', '#6d7249'); cushion(-250, -50, '#959a6e', '#6d7249');
-      drinker(u, t);
+      if (o.people) ghost(o.people, () => drinker(u, t));
       for (const X of PIL_I) pillar(X, ZI, 14, 560);
-    },
-  });
+  }
 })();

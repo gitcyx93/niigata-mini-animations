@@ -7,7 +7,9 @@
   // 站位：[X, Z]
   const AT = {g0: [-95, 456], g1: [94, 456], g2: [-131, 500], A: [-60, 520], B: [60, 520], jikata: [0, 596]};
   const go = u => smoother(ramp(u, ...MOVE));
-  const HZ = u => lerp(660, 640, go(u));
+  const HZ0 = u => lerp(660, 640, go(u)); let hz = 660;
+  const own = u => { const m = go(u); return [0, lerp(86, 150, m), 147 + 5 * (1 - (1 - ramp(u, 0, MOVE[1])) ** 2) + 115 * m]; };
+  const path = t => { const u = t - CUT[1]; return t > DOOR.GO ? DOOR.cam(t, own(u), HZ0(u)) : {x: 0, y: own(u)[1], z: own(u)[2], hz: HZ0(u)}; };
 
   // ---- 时间：每个动作几成。起因是三味线的第一拨：碗里起涟漪，热气往上走，客人先后回头，镜头抬起来 ----
   const mv = (u, a, b) => smoother(ramp(u, a, b));
@@ -83,23 +85,13 @@
     }
   }
 
-  // ======== 窗外：雪后的小庭，正午 ========
+  // ======== 左边的门：一扇开着，门里是斋藤家；其余的是关着的纸门 ========
   const flat = fn => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); fn(); g.restore(); };
-  // 树和篱笆不动，画一次存成图：[左边 X, 宽, 高, 每厘米几个像素]
-  const card = (key, x0, w, h, q, fn) => { const im = bake(key, Math.ceil(w * q), Math.ceil((h + 40) * q), () => { g.scale(q, q); g.translate(-x0, h); fn(); }); g.drawImage(im, x0, -h, w, h + 40); };
-  function garden(t, X0, X1, snow) {
-    hole(X0, X1, 0, 212, BACK, () => {
-      { const im = bake('sora', W, H, () => sky(12.2)); flat(() => g.drawImage(im, 0, 0)); }
-      plane(1240, () => { B(-2200, -80, 600, 92, '#c9d4e4'); card('sugi', -1000, 1150, 460, 1.2, () => { for (let i = 0; i < 8; i++) cedarK(-950 + i * 142, -60, 250 + 90 * rnd(i, 3), i, '#48687a'); }); });
-      quad([[-2600, 0, 1240], [700, 0, 1240], [500, 0, BACK], [-1600, 0, BACK]], '#eef3fa');
-      plane(985, () => card('kaki', -900, 920, 240, 1.6, () => { for (let x = -900; x < 20; x += 13) B(x, 0, x + 11, 82 + 3 * rnd(x), x % 3 ? '#8b7350' : '#7c6646'); B(-900, 58, 20, 62, '#4e3e2c'); snowK(-900, 20, -82, 15, 4); pineK(-385, 6, 205, 3); pineK(-256, 6, 150, 8); }));
-      stand(-226, 0, 860, () => { fP([[-15, 0], [-9, -10], [9, -10], [15, 0]], '#7d848c'); fR(-6, -48, 12, 40, '#8f969d'); fR(-15, -54, 30, 7, '#7d848c'); fR(-11, -73, 22, 19, '#8f969d'); fR(-6, -70, 12, 13, '#4c4a4a'); fP([[-23, -73], [0, -91], [23, -73]], '#7d848c'); snowK(-22, 22, -77, 16, 5); });
-      plane(840, () => driftK(-900, 60, 0, 26, 7));
-      plane(BACK, () => B(X0, 0, X1, 212, 'rgba(224,232,240,.24)'));       // 雪地的反光隔着玻璃，把外面往后推，不抢屏风
-      if (snow) flat(() => snowing(t, hourAt(t)));
-    });
-    // 玻璃拉门的框：一扇一扇，下半截是木板
-    plane(BACK - 2, () => { const w = 92; for (let x = X1; x > X0; x -= w) { B(x - w, 0, x, 30, '#6b4a30'); B(x - w, 26, x, 31, '#54371f'); B(x - 5, 0, x, 212, '#54371f'); B(x - w, 0, x - w + 3, 212, '#6b4a30'); B(x - w, 118, x, 121, '#6b4a30'); } });
+  function next(t, o) { const k = [CAM.x, CAM.y, CAM.z]; hole(DOOR.X0, DOOR.X1, 0, DOOR.HT, BACK, () => { [CAM.x, CAM.y, CAM.z] = DOOR.to(k); try { SCN[2].world(t - CUT[2], t, {...o, people: mv(t, DOOR.GO + 1.15, DOOR.GO + 1.75)}); if (o.only) return; const a = .62 * (1 - mv(t, DOOR.GO + .5, DOOR.GO + 1.9)); if (a > 0) flat(() => fR(0, 0, W, H, `rgba(250,248,240,${a})`)); } finally { [CAM.x, CAM.y, CAM.z] = k; } }); }
+  function doors(t, o) {
+    next(t, o);
+    plane(BACK - 2, () => { const w = DOOR.X1 - DOOR.X0; B(DOOR.X0, 0, DOOR.X1, 2.6, '#6b4a30'); B(DOOR.X0, 2.2, DOOR.X1, 2.8, '#8a6242');
+      for (let x = DOOR.X0; x > -560; x -= w) { B(x - w, 0, x, 212, '#54371f'); B(x - w + 4, 34, x - 4, 205, '#f1ead8'); g.fillStyle = lg(0, -205, 0, -34, 'rgba(255,244,214,.75)', 'rgba(214,206,190,.35)'); g.fillRect(x - w + 4, -205, w - 8, 171); B(x - w + 4, 4, x - 4, 31, '#7a5636'); for (let i = 1; i < 4; i++) B(x - w + i * w / 4 - .6, 34, x - w + i * w / 4 + .6, 205, '#7d5b3c'); for (let y = 58; y < 200; y += 24.5) B(x - w + 4, y, x - 4, y + 1.1, '#7d5b3c'); } });
   }
 
   // ======== 屋子 ========
@@ -113,14 +105,14 @@
     const L = -640, R = 640, near = CAM.z + 32;
     // 后墙：左边开着玻璃门，中间立屏风，右边是床之间
     plane(BACK, () => { g.fillStyle = lg(0, -CEIL, 0, -60, '#513726', '#a58a5c'); g.fillRect(-180, -CEIL, R + 180, CEIL); });
-    garden(t, -560, -168, snow);
+    doors(t, {snow});
     plane(BACK - 4, () => { B(L, 208, R, 215, wood); B(L, 214, R, 215.5, woodL); g.globalAlpha = .82; for (let x = -542; x < 560; x += 372) g.drawImage(ranma(), x, -246, 372, 31); g.globalAlpha = 1; g.fillStyle = 'rgba(38,22,14,.5)'; g.fillRect(L, -CEIL, R - L, 37); B(L, 245, R, CEIL, '#2c1b13'); B(-176, 0, -164, CEIL, wood); B(-176, 0, -173, CEIL, woodL); B(196, 0, 208, CEIL, wood); B(196, 0, 199, CEIL, woodL); });
     // 床之间：挂轴和一枝山茶
     hole(208, 420, 12, 206, BACK - 4, () => { plane(780, () => { B(100, 0, 520, 260, '#7f8a6a'); g.fillStyle = lg(0, -215, 0, 0, 'rgba(24,22,14,.6)', 'rgba(24,22,14,.12)'); g.fillRect(100, -260, 420, 260); B(296, 52, 352, 196, '#c9b88e'); B(302, 70, 346, 178, '#efe6d0'); fE(326, -142, 13, 13, '#c4452f'); fP([[304, -92], [318, -108, 330, -98], [340, -90, 345, -104], [345, -72], [303, -72]], '#6d7f86'); B(292, 50, 356, 54, '#3a2418'); }); quad([[100, 12, 780], [520, 12, 780], [520, 12, 690], [100, 12, 690]], '#70452a'); });
     plane(BACK - 5, () => { B(208, 0, 420, 12, '#5a3724'); B(418, 0, 430, CEIL, wood); });
     stand(262, 12, 735, () => { fP([[-9, 0], [-13, -16, -5, -25], [5, -25], [13, -16, 9, 0]], '#39505a'); fP([[0, -24], [-3, -44, -14, -62]], '#4a3526', 1, 1.6); fP([[0, -26], [8, -40, 13, -50]], '#4a3526', 1, 1.4); fE(-7, -48, 7, 3, '#3c6146', .5); fE(6, -40, 7, 3, '#3c6146', -.6); fE(-15, -63, 6.5, 6, '#c8412f'); fE(-15, -62, 2.2, 2.4, '#f1cf72'); fE(14, -52, 4, 4.4, '#c8412f'); });
     // 天花：一条条压条往里收，近处最暗
-    const cy = SY(CEIL, BACK), cb = SY(CEIL, Math.max(near, CAM.z + 170)), top = -(HZ(now) - H / 2) - 4; g.fillStyle = lg(0, cb, 0, cy, '#241610', '#472f20'); g.fillRect(-20, top, W + 40, cy - top + 1);
+    const cy = SY(CEIL, BACK), cb = SY(CEIL, Math.min(BACK - 60, Math.max(near, CAM.z + 170))), top = -(hz - H / 2) - 4; g.fillStyle = lg(0, cb, 0, cy, '#241610', '#472f20'); g.fillRect(-20, top, W + 40, cy - top + 1);
     for (let x = -600; x < 620; x += 52) quad([[x, CEIL, near], [x + 3.4, CEIL, near], [x + 3.4, CEIL, BACK], [x, CEIL, BACK]], '#1f130d');
     for (const z of [250, 340, 440, 560]) quad([[L, CEIL, z], [R, CEIL, z], [R, CEIL, z + 2], [L, CEIL, z + 2]], 'rgba(30,18,12,.45)');
     floor(t, L, R, near);
@@ -143,7 +135,7 @@
 
   // ======== 膳和菜 ========
   // 在 (X, h, Z) 放一件东西：局部厘米，原点在底面中心；r 是圆口压扁的比例（离得越近看得越俯）
-  const at = (X, h, Z, fn) => { const d = Z - CAM.z; if (d < 30) return; const k = FOC / d; g.save(); g.translate(SX(X, Z), SY(h, Z)); g.scale(k, k); fn((CAM.y - h) / d, k); g.restore(); };
+  const at = (X, h, Z, fn) => { const d = Z - CAM.z; if (d < 30) return; const k = FOC / d; g.save(); g.translate(SX(X, Z), SY(h, Z)); g.scale(k, k); fn(Math.max(.012, (CAM.y - h) / d), k); g.restore(); };
   const oval = (y, R, r, c) => fE(0, y, R, R * r, c);
   // 圆角矩形平放在高度 h 上
   function ring(X, Z, a, b, R, h) { const p = []; for (const [sx, sz, q0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 12; i++) { const q = (q0 + i / 12) * Math.PI / 2; p.push([X + sx * (a - R) + Math.cos(q) * R, h, Z + sz * (b - R) + Math.sin(q) * R]); } return p; }
@@ -260,15 +252,17 @@
   }
 
   shot(1, {
-    cam: (u, d) => { const m = go(u); return [0, lerp(86, 150, m), 147 + 5 * (1 - (1 - ramp(u, 0, MOVE[1])) ** 2) + 115 * m]; },
-    draw(u, d, t) {
-      now = u; g.translate(0, HZ(u) - H / 2);
-      // 镜头停稳以后屋子不再动：画一次存成底图，每帧只补窗外的雪
-      if (u >= MOVE[1] && u <= d - SEAM.go) {
-        const im = bake('still', W, H, () => { g.translate(0, HZ(u) - H / 2); room(CUT[1] + MOVE[1], false); byobu(); }); flat(() => g.drawImage(im, 0, 0));
-        for (const [y0, y1] of [[31, 118], [121, 207]]) hole(-257, -177, y0, y1, BACK - 2, () => flat(() => snowing(t, hourAt(t))));
+    cam: u => { const c = path(CUT[1] + u); return [c.x, c.y, c.z]; },
+    path, draw: (u, d, t) => draw(u, t, path(t).hz),
+    inside: draw,                                                        // 从街上隔着窗看进来时用：inside(u, t, 视平线)
+  });
+  function draw(u, t, eye) {
+      now = u; hz = eye; g.translate(0, hz - H / 2);
+      // 镜头停稳以后屋子不再动：画一次存成底图，每帧只补门外的雪
+      if (u >= MOVE[1] && t < DOOR.GO) {
+        const im = bake('still', W, H, () => { g.translate(0, hz - H / 2); room(t, false); byobu(); }); flat(() => g.drawImage(im, 0, 0)); next(t, {only: 'snow'});
       } else { room(t); byobu(); }
-      stand(AT.jikata[0], 1.3, AT.jikata[1], () => person('jikata', {pose: 'play', yaw: 0, k: pluck(u), ph: u > PLUCK ? (u - PLUCK) * 2.6 : 0, t}));
+      const k = ['jikata', {pose: 'play', yaw: 0, k: pluck(u), ph: u > PLUCK ? (u - PLUCK) * 2.6 : 0, t}]; plane(AT.jikata[1], () => { g.translate(AT.jikata[0], -1.3); person(...k); });
       hibachi(187, 604, t);
       dancer('geikoA', u, t); dancer('geikoB', u, t);
       guest('g2', u, t); zen(-108, 496, .5);
@@ -278,6 +272,5 @@
       sakeSet(-52, 339);
       const up = mv(u, PLUCK, PLUCK + 1.1);
       const near = 1 - mv(u, 3.1, 3.9); zen(0, 238, 1); if (near > 0) { steam(16.5, 27, 227, t, 1, .9 * near, .85, up); steam(19, 27, 249, t, 3, .75 * near, .8, up); }
-    },
-  });
+  }
 })();

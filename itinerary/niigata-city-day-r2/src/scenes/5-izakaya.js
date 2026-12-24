@@ -42,7 +42,9 @@
   const put = (X, Z, fn, h = TH) => stand(X, h, Z, () => fn((CAM.y - h) / (Z - CAM.z)));
   // 不动的菜：按镜头停稳时的角度烘焙成一张图，推近时只缩放
   let dishN = 0;
-  function dish(X, Z, w, up, dn, fn) { const key = 'dish' + dishN++ + (fn.v || ''), r = (CY - TH) / (Z - Z0); stand(X, TH, Z, () => bake(key, -w, -up, w, dn, 8, () => fn(r))); }
+  // 从窗外走进来的时候（far > 0）角度一直在变，照那时的角度现画，快到了再合到烘焙的那个角度上
+  let far = 0;
+  function dish(X, Z, w, up, dn, fn) { const key = 'dish' + dishN++ + (fn.v || ''), r = (CY - TH) / (Z - Z0); stand(X, TH, Z, () => far > 0 ? fn(lerp(r, (CAM.y - TH) / (Z - CAM.z), far)) : bake(key, -w, -up, w, dn, 8, () => fn(r))); }
   const shade = (rx, r, a = .42) => { glowAt([38, 14, 5], Math.min(1, a * 2.1), 0, 1.2, rx * 1.42, rx * r * 1.46, .85); };
   // 热气：一团团往上走，越高越散，左右慢慢飘
   function steam(t, x, y, h, w, n, a, seed = 0, drift = 0) {
@@ -143,7 +145,7 @@
     const X = 132, n = 44, up = [], lo = [];
     for (let i = 0; i <= n; i++) { const x = lerp(-X, X, i / n); up.push([SX(x, backZ(x)), SY(TH, backZ(x))]); lo.push([SX(x, frontZ(x)), SY(TH, frontZ(x))]); }
     const face = 8.5 * kZ(380), path = p => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
-    const y0 = up[n >> 1][1], y1 = lo[n >> 1][1];
+    const y0 = up[n >> 1][1], y1 = lo[n >> 1][1], px = Math.min(1, kZ(458) / 5.3);      // px：离得远的时候，线和光跟着变小
     // 前沿的厚度：上棱亮，树皮边往里收
     path([...lo, ...lo.slice().reverse().map(([x, y], i) => [x, y + face * (.94 + .06 * Math.sin(i * 1.3))])]); g.fillStyle = lin(0, y1, 0, y1 + face, '#9a5626', '#6f3916', '#3c1c0a'); g.fill();
     path([...up, ...lo.slice().reverse()]); g.fillStyle = lin(0, y0, 0, y1, '#7d431c', '#ad6a30', '#b26c30', '#8f5022'); g.fill();
@@ -152,12 +154,12 @@
     for (let i = 0; i < 24; i++) {
       const z = 382 + i * 6.5 + rnd(i, 61) * 3; g.beginPath();
       for (let j = 0; j <= 22; j++) { const x = lerp(-X, X, j / 22), bend = [[-58, 432], [70, 474]].reduce((s, [a, b]) => { const d = (x - a) / 26, e = (z - b) / 13; return s + Math.sign(z - b) * 6.5 * Math.exp(-d * d - e * e * .5); }, 0), zz = z + bend + Math.sin(x * .021 + i * .33) * 3; j ? g.lineTo(SX(x, zz), SY(TH, zz)) : g.moveTo(SX(x, zz), SY(TH, zz)); }
-      g.strokeStyle = i % 3 ? `rgba(84,38,12,${.12 + rnd(i, 62) * .16})` : 'rgba(255,200,130,.13)'; g.lineWidth = 1.6 + rnd(i, 63) * 3.4; g.stroke();
+      g.strokeStyle = i % 3 ? `rgba(84,38,12,${.12 + rnd(i, 62) * .16})` : 'rgba(255,200,130,.13)'; g.lineWidth = (1.6 + rnd(i, 63) * 3.4) * px; g.stroke();
     }
     // 吊灯照下来的一片光
-    add(() => glowAt([255, 170, 84], .42, W / 2 - CAM.x * 4, lerp(y0, y1, .42), 620, 380, 1.3));
+    add(() => glowAt([255, 170, 84], .42, SX(0, 458), lerp(y0, y1, .42), 620 * px, 380 * px * px, 1.3));
     g.restore();
-    g.strokeStyle = 'rgba(255,206,140,.55)'; g.lineWidth = 3.5; g.beginPath(); lo.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    g.strokeStyle = 'rgba(255,206,140,.55)'; g.lineWidth = 3.5 * px; g.beginPath(); lo.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
   }
 
   // ---- 菜 ----
@@ -331,13 +333,14 @@
     for (let i = 0; i < 26; i++) { const z = 344 + i * 2.6; g.strokeStyle = i % 2 ? 'rgba(52,32,12,.3)' : 'rgba(255,214,140,.08)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-60, SY(0, z)); g.lineTo(W + 60, SY(0, z)); g.stroke(); }
     for (const x of [-196, 176]) quad([[x - 3, 0, 332], [x + 3, 0, 332], [x + 3, 0, ZC], [x - 3, 0, ZC]], '#3f1c10');
   }
-  function draw(u, d, t) {
+  // 屋里的世界：CAM 是这间屋自己的坐标，不含移轴、放大和四周的压暗。衔接从窗外看进来，画的也是这个。away 是离坐下还有多远（1 在街上，0 坐下了）
+  function world(u, t, away = 0) {
+    far = away; try { inside(u, t); } finally { far = 0; }
+  }
+  function inside(u, t) {
     const close = smoother(ramp(u, 1.3, BEAT.hit)) * (1 - smoother(ramp(u, BEAT.hold, BEAT.hold + .6))), hit = u - BEAT.hit, glint = hit > 0 ? Math.exp(-hit * 3.2) : 0;
     const glow = () => lit(0, 80, ZT, 46 + 8 * glint, [255, 214, 140], close * .3 + .3 * glint, 1.5);
     const spark = () => lit(0, 73, ZT, 15, [255, 236, 190], .45 * glint, 1.6);
-    g.fillStyle = '#1d0e07'; g.fillRect(0, 0, W, H); g.save();
-    // 放大以后接缝处的横移也会变快，这里减回去，和前后两镜对齐
-    g.translate(W / 2 + CAM.x * kZ(SEAM.plane) * (ZOOM - 1), EYE[1]); g.scale(ZOOM, ZOOM); g.translate(-W / 2, -EYE[0] + SHIFT);
     plane(ZB, () => bake('wall', -460, -360, 460, 10, 2.4, wallArt));
     counter(t, u);
     floor();
@@ -356,11 +359,21 @@
     if (u > PICK.cup) { const s = SEAT[2], b = setDown(); stand(s.x, s.y, s.z, () => { g.translate(b[0], b[1]); cup(t, 0, .3); }, s.flip); }
     if (u > PICK.hide) { const s = SEAT[2], p = pick(u); if (p.over) stand(s.x, bodyY(2, u), s.z, () => { g.translate(p.h[0], p.h[1]); sticks(u, p, 5); }, s.flip); }
     splash(u);
-    g.restore();
+  }
+  function draw(u, d, t) {
+    g.fillStyle = '#1d0e07'; g.fillRect(0, 0, W, H); g.save();
+    // 放大以后接缝处的横移也会变快，这里减回去，和前后两镜对齐
+    g.translate(W / 2 + CAM.x * kZ(SEAM.plane) * (ZOOM - 1), EYE[1]); g.scale(ZOOM, ZOOM); g.translate(-W / 2, -EYE[0] + SHIFT);
+    world(u, t); g.restore(); shade5(1);
+  }
+  function shade5(a) {
+    if (a <= 0) return; g.globalAlpha = a;
     // 离灯越远越暗；四周压一点暖的暗，桌子中间最亮
     g.drawImage(verticalSprite('izTop', [[0, [26, 11, 5, 190]], [1, [26, 11, 5, 0]]]), 0, 0, W, 420);
-    g.drawImage(verticalSprite('izBot', [[0, [26, 11, 5, 0]], [1, [26, 11, 5, 200]]]), 0, 1240, W, 680);
+    g.drawImage(verticalSprite('izBot', [[0, [26, 11, 5, 0]], [1, [26, 11, 5, 200]]]), 0, 1240, W, 680); g.globalAlpha = 1;
   }
-  // 只推近一次：进来以后慢慢靠近，碰杯之前停稳
-  shot(5, {cam: u => [0, CY, Z0 - 16 * (1 - smoother(u / 1.95))], draw});
+  // 只推近一次：从窗外走进来的那一下没有停死，接着慢慢靠近，碰杯之前停稳
+  // lens：移轴和放大合起来，等于地平线在画面上的高度 hz、整幅放大 zoom。衔接照这两个数把镜头带过来
+  const PUSH = 16, STILL = 1.95;
+  shot(5, {cam: u => [0, CY, Z0 - PUSH * Math.pow(1 - clamp(u / STILL), 3)], draw, world, shade: shade5, lens: {zoom: ZOOM, hz: EYE[1] + ZOOM * (H / 2 - EYE[0] + SHIFT)}, speed: 3 * PUSH / STILL});
 })();

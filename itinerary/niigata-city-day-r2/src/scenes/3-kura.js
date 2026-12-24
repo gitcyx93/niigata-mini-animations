@@ -145,9 +145,10 @@
     for (const [x, dz, who, o] of FOLK) doll('hall' + who + n, [-46, -205, 110, 212], 2.4, x, DECK, 448 + dz, () => person(who, o(v))); }
   function hallNear(u, t) {
     // 近处一桶刚蒸好的米，热气从这里上来
+    gEll(-118, 256, 100, 70, 'rgba(34,22,34,.42)'); gEll(164, 326, 84, 40, 'rgba(34,22,34,.38)');
     drum(-128, 250, 74, 80, 0, 118, ({X, arc, body, ry}) => {
       body(); g.fillStyle = rg(X - 80, X + 80, [[0, '#4a3231'], [.4, '#9a6d49'], [.75, '#d3a26c'], [1, '#6a4938']]); g.fill();
-      g.strokeStyle = 'rgba(70,40,26,.4)'; g.lineWidth = 1.2; for (let i = 1; i < 14; i++) { const c = -Math.cos(i / 14 * Math.PI); g.beginPath(); g.moveTo(X + c * 80, -118); g.lineTo(X + c * 74, 40); g.stroke(); }
+      g.strokeStyle = 'rgba(70,40,26,.4)'; g.lineWidth = 1.2; for (let i = 1; i < 14; i++) { const c = -Math.cos(i / 14 * Math.PI); g.beginPath(); g.moveTo(X + c * 80, -118); g.lineTo(X + c * 74, Math.sin(i / 14 * Math.PI) * Math.abs(ry(0, 74))); g.stroke(); }
       for (const h of [22, 84]) { g.strokeStyle = rg(X - 80, X + 80, [[0, '#5e4428'], [.74, '#dcb86e'], [1, '#5e4428']]); g.lineWidth = 8; g.beginPath(); arc(h, 77 + h * .03); g.stroke(); }
       const e = Math.abs(ry(118, 80)); fE(X, -118, 80, e, '#d9ac78'); fE(X, -117, 73, e * .9, '#7a5640'); fE(X, -113, 71, e * .84, '#e3dccf'); fE(X + 8, -118, 56, e * .6, '#f6f1e6');
       for (let i = 0; i < 90; i++) { const a = rnd(i, 81) * TAU, r = Math.sqrt(rnd(i, 82)); fE(X + Math.cos(a) * r * 60, -115 + Math.sin(a) * r * e * .66, 1.5, .8, i % 3 ? '#ffffff' : '#e2d9c8', a); }
@@ -336,7 +337,8 @@
   }
 
   shot(3, {
-    cam,
+    cam, ball: sugidama,
+    hall: (u, t) => { if (!ready) prepare(); hall(u, t); steam(t, -40, 60, 640, 700, 520, 8, .18, 40); hallFolk(u); rays(t, true); hallNear(u, t); },      // 从门外走进来的那段路要用：开头这一间
     draw: (u, d, t) => {
       if (!ready) prepare();
       const k = move(u), low = SX(XP, ZN) < -60, bot = low ? SY(172, ZN) + 6 : H + 400;          // 布帘盖满以后，横木以下的酒藏不用画
