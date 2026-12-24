@@ -1,7 +1,198 @@
-// ======== 分镜 4：万代，日落。占位 ========
+// ======== 分镜 4：万代，日落 ========
+// 站在万代一侧的河岸，从上游往西看万代桥：桥从右边近处伸向左边远处，太阳落在第二个拱的上方，倒影在拱洞的水里。
+// 桥照实物画（来源见交付）：六个扁拱，花岗石贴面；石栏杆，石柱之间嵌黑色铁栅；黑色铁灯柱，顶上一盏带尖顶的方灯；每个桥墩侧面挂一盏铁灯。
+// 为了让人看得清，桥比实物矮、短，窄了很多。
 (() => {
+  // ---- 桥的坐标：s 沿桥往远处（每走 1，深 1、往左 .8），off 往桥的另一侧，Y 桥面为 0 ----
+  const X0 = 150, WY = -420, PIER = [-630, -210, 210, 630, 1050, 1470, 1890, 2310], DECKW = 420, VAULT = 130;   // VAULT：拱洞看进去的深度，画浅一点，洞才透光
+  const P = (s, off, Y) => [X0 - .8 * s + .78 * off, Y, 520 + s + .62 * off];
+  let mir = false;                                                     // 正在画倒影：高度按水面翻过去
+  const yy = Y => mir ? 2 * WY - Y : Y;
+  const S = (s, off, Y) => { const [X, , Z] = P(s, off, Y), z = Math.max(Z, CAM.z + 40); return [SX(X, z), SY(yy(Y), z)]; };
+  const line = pts => pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); line(pts); g.closePath(); g.fill(); };
+  const strip = (s0, s1, off, Y0, Y1, c) => poly([S(s0, off, Y0), S(s1, off, Y0), S(s1, off, Y1), S(s0, off, Y1)], c);
+  const sMin = () => Math.max(-630, CAM.z + 60 - 520);
+  // 天色变暗的进度
+  const dusk = (u, d) => ease(clamp(u / d));
+  const lampOn = (u, i) => { const p = (u - (i > 1 ? 1.85 - (i - 2) * .3 : 3.5 + (1 - i) * .3)) / .2; return p <= 0 ? 0 : p < .45 ? p * 1.6 : clamp(.5 + (p - .45) * .9); };   // i：从近到远第几盏；最远的先亮
+  const RGB = (a, b, k) => [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], k)));
+  const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+  // ---- 天和水：和 world.js 的 sky、wdWater 渲出来比过，留了这一版。云少、颜色更橙，太阳和光路更突出 ----
+  const SKY = [[0, [44, 34, 86], [20, 22, 56]], [.17, [72, 44, 104], [34, 30, 74]], [.45, [172, 72, 112], [96, 48, 104]], [.68, [240, 118, 74], [190, 78, 88]], [.86, [255, 176, 92], [240, 128, 78]], [1, [255, 206, 128], [250, 160, 92]]];
+  const skyAt = (v, q) => { let i = 0; while (i < SKY.length - 2 && v > SKY[i + 1][0]) i++; const a = SKY[i], b = SKY[i + 1], f = clamp((v - a[0]) / (b[0] - a[0])); return RGB(RGB(a[1], a[2], q), RGB(b[1], b[2], q), f); };
+  function dayEnd(q, sun, t) {
+    const l = g.createLinearGradient(0, 0, 0, 960); for (let i = 0; i <= 12; i++) l.addColorStop(i / 12, css(skyAt(i / 12, q))); g.fillStyle = l; g.fillRect(0, 0, W, 962);
+    glowAt([255, 190, 110], .75 - .2 * q, sun[0], sun[1], 540, 390, 1.6); 
+    for (let i = 0; i < 9; i++) { const y = 330 + i * 46 + 20 * rnd(i, 3), x = rnd(i, 1) * 1300 - 150 - t * 2, w = 260 + 330 * rnd(i, 2), th = 5 + 9 * rnd(i, 4), c = RGB([255, 170, 120], [214, 96, 104], clamp(1 - (y - 300) / 420));
+      g.fillStyle = css(RGB(c, [120, 54, 100], q * .6), .5); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * .3, y - th * 1.6, x + w * .1, y - th); g.quadraticCurveTo(x + w * .5, y - th * 1.3, x + w, y); g.quadraticCurveTo(x, y + th * .9, x - w, y); g.fill(); }
+    glowAt([255, 214, 130], 1, sun[0], sun[1], 230, 230, 1.5); fC(sun[0], sun[1], sun[2], css(RGB([255, 246, 206], [255, 222, 150], q)));
+  }
+  function ridge(q) {                                                  // 平原尽头的一线雪山，很淡：受光的雪面和背光面
+    const haze = skyAt(.9, q), far = RGB(haze, [122, 66, 118], .5), snow = RGB(haze, [255, 226, 204], .55 - .2 * q), pk = [[-70, 40], [30, 104], [96, 70], [170, 128], [236, 84], [330, 96], [420, 58], [560, 80], [700, 52], [860, 74], [1010, 48], [1160, 60]];
+    poly([[-90, 962], ...pk.map(([x, h]) => [x, 868 - h]), [1180, 962]], css(far));
+    pk.forEach(([x, h], i) => { if (i % 2 || h > 90) poly([[x, 868 - h], [x + 34, 868 - h * .5], [x + 14, 868 - h * .56], [x + 2, 868 - h * .3], [x - 16, 868 - h * .5], [x - 40, 868 - h * .36]], css(snow, .9)); });
+  }
+  // 静的水面：细的横向光带，不起伏。o.sun = [屏幕 x, 屏幕 y, 半径]：太阳在天上的位置，光路画在它正下方
+  function water(y0, y1, h, t, o = {}) {
+    const q = clamp((h - 16.3) / .7), l = g.createLinearGradient(0, y0, 0, y1);
+    [[0, .97], [.12, .8], [.35, .55], [.7, .28], [1, .1]].forEach(([p, v]) => l.addColorStop(p, css(RGB(skyAt(v, q), [40, 26, 66], .16 + .3 * p)))); g.fillStyle = l; g.fillRect(0, y0, W, y1 - y0);
+    for (let i = 0; i < 48; i++) { const v = Math.pow(rnd(i, 31), 1.5), y = y0 + 6 + v * (y1 - y0), w = 30 + 240 * v * rnd(i, 32) + 40, x = rnd(i, 33) * (W + 300) - 150 + Math.sin(t * .5 + i) * 6; fE(x, y, w, 1 + 2.2 * v, css(i % 2 ? skyAt(.8, q) : [54, 30, 78], .13 + .1 * Math.sin(t * .9 + i * 2.1))); }
+  }
+  function sunPath(y0, y1, sun, t, q, over) {                               // 光路：一截一截的横光带，离倒影越远越窄越淡
+    const my = 1920 - sun[1]; if (over) { g.globalCompositeOperation = 'lighter'; glowAt([255, 150, 70], .62, sun[0], my, 190, 330, 1.5); g.globalCompositeOperation = 'source-over'; }
+    for (let i = 0; i < 64; i++) { const y = y0 + 4 + (i + .5) / 64 * (y1 - y0), e = Math.exp(-Math.pow((y - my) / 190, 2)), w = (16 + 62 * e + 22 * (y - y0) / (y1 - y0)) * (.6 + .55 * rnd(i, 51) + .16 * Math.sin(t * 1.3 + i * 1.9)), a = (.22 + .7 * e) * (.72 + .28 * Math.sin(t * 1.1 + i * 2.7));
+      fE(sun[0] + (rnd(i, 52) - .5) * 26, y, w, 2.2 + 3.2 * (y - y0) / (y1 - y0) + 1.6 * e, css(RGB([255, 156, 84], [255, 236, 176], e), a)); }
+  }
+
+  // ---- 对岸的城市 ----
+  const CITY = Array.from({length: 46}, (_, i) => ({x: -2650 + i * 118 + 50 * rnd(i, 61), w: 74 + 90 * rnd(i, 62), h: 60 + 190 * Math.pow(rnd(i, 63), 1.7) * (.45 + .55 * Math.abs(Math.sin(i * .5))), s: i}));
+  function city(u, q) {
+    const Z = 4200, k = kZ(Z);
+    for (const L of [0, 1]) for (const b of CITY) { if (b.s % 2 !== L) continue;
+      const x = SX(b.x, Z), w = b.w * k * 2.6, h = b.h * (L ? .8 : 1.15) * 1.25; if (x > W + 50 || x + w < -50) continue;
+      const near = clamp(1 - Math.abs(x + w / 2 - 385) / 170), hh = h * (1 - .75 * near);        // 太阳前面让开一个缺口
+      fR(x, 958 - hh, w, hh + 4, css(L ? RGB([96, 52, 98], [54, 34, 82], q) : RGB([150, 76, 104], [88, 48, 98], q)));
+      if (rnd(b.s, 64) > .5) fR(x + w * .3, 958 - hh - 12, w * .25, 13, css(L ? RGB([96, 52, 98], [54, 34, 82], q) : RGB([150, 76, 104], [88, 48, 98], q)));
+      for (let r = 0; r < Math.floor(hh / 17); r++) for (let c = 0; c < 4; c++) { const n = rnd(b.s * 7 + r, c + 70); if (n > .42) continue; const on = clamp((u - n * 5) / .12); if (on) fR(x + w * (.14 + c * .21), 958 - hh + 7 + r * 17, w * .1, 6, css([255, 214, 140], .85 * on)); } }
+    fR(0, 950, W, 12, css(RGB([80, 44, 86], [46, 30, 74], q)));
+  }
+
+  // ---- 桥 ----
+  const arch = (a, b, off) => { const m = (a + b) / 2, r = (b - a) / 2 - 30, pts = [[m - r, WY]]; for (let i = 0; i <= 22; i++) { const n = Math.PI * (1 - i / 22); pts.push([m + r * Math.cos(n), WY + 78 + 224 * Math.pow(Math.sin(n), .74)]); } pts.push([m + r, WY]); return pts.map(([s, Y]) => S(s, off, Y)); };
+  const spans = () => { const r = []; for (let i = 1; i < PIER.length - 1; i++) r.push([PIER[i], PIER[i + 1], i]); return r; };      // 六个拱
+  function bridgeBody(q) {
+    const lo = sMin(), hi = 2420, stone = RGB([92, 56, 92], [54, 38, 80], q), dark = RGB([66, 38, 76], [38, 28, 64], q), rim = RGB([255, 176, 112], [214, 118, 106], q);
+    // 拱的内壁：近侧的洞减去远侧的洞
+    for (const [a, b] of spans()) { const n = arch(a, b, 0), f = arch(a, b, VAULT); g.save(); g.beginPath(); line(n); g.closePath(); g.clip();
+      const top = n[12][1], bot = n[0][1], l = g.createLinearGradient(0, top, 0, bot); l.addColorStop(0, css(dark)); l.addColorStop(1, css(RGB(dark, [226, 112, 76], mir ? .12 : .5 - .25 * q))); g.fillStyle = l;
+      g.beginPath(); g.rect(-900, -900, W + 1800, H + 3000); g.moveTo(...f[0]); for (const p of f) g.lineTo(...p); g.lineTo(...n[n.length - 1]); g.lineTo(...n[0]); g.closePath(); g.fill('evenodd'); g.restore(); }
+    // 正面，挖掉六个洞
+    const l = g.createLinearGradient(1080, 0, 0, 0); l.addColorStop(0, css(RGB(stone, [30, 22, 54], .25))); l.addColorStop(.6, css(stone)); l.addColorStop(1, css(RGB(stone, [196, 96, 92], .35)));
+    g.fillStyle = l; g.beginPath(); line([S(lo, 0, 0), S(hi, 0, 0), S(hi, 0, WY), S(lo, 0, WY)]); g.closePath(); for (const [a, b] of spans()) { line(arch(a, b, 0)); g.closePath(); } g.fill('evenodd');
+    if (!mir) {
+      // 石块：错落的几道缝和深浅不同的石头，不画满
+      for (const [a, b, i] of [[-630, -210, 0], ...spans()]) { if (i > 3) break; const m = (a + b) / 2, r = (b - a) / 2 - 34;
+        for (let row = 0; row < 11; row++) for (let c = 0; c < 9; c++) { const n = rnd(row * 13 + c, i + 80); if (n > .62) continue; const s0 = a + (c + (row % 2) * .5) * 46, Y1 = -26 - row * 34, e = (s0 + 21 - m) / r; if (s0 < lo || s0 + 42 > b) continue;
+          if (i && Math.abs(e) < 1.12 && Y1 - 32 < WY + 78 + 256 * Math.pow(Math.max(0, 1 - e * e), .4)) continue;
+          strip(s0, s0 + 42, 0, Y1 - 30, Y1, css(n < .2 ? [214, 132, 128] : [24, 16, 48], .05 + .06 * n)); }
+        if (i) { const p = arch(a, b, 0).slice(1, -1), k = kZ(520 + m); g.strokeStyle = css(RGB(stone, [226, 142, 124], .36)); g.lineWidth = 17 * k; g.lineJoin = 'round'; g.save(); g.beginPath(); g.rect(-900, -900, 2900, 3900); line(arch(a, b, 0)); g.closePath(); g.clip('evenodd'); g.beginPath(); line(p); g.stroke();
+          g.strokeStyle = css(rim, .75); g.lineWidth = 2.4 * k + 1; g.beginPath(); line(p); g.stroke(); g.restore(); } }
+      // 桥墩：略微凸出来，脚下一圈水线
+      for (const s of PIER) if (s >= lo) { strip(s - 20, s + 20, -10, WY, -20, css(RGB(stone, [20, 14, 44], .18))); strip(s + 14, s + 20, -10, WY, -20, css(rim, .4)); strip(s - 34, s + 34, -16, WY, WY + 34, css(dark)); }
+    }
+    if (mir) return strip(lo, hi, 0, -2, 72, css(stone));                   // 倒影里栏杆只留一条
+    strip(lo, hi, -14, -20, 4, css(RGB(stone, [222, 142, 124], .3)));       // 挑出来的檐线
+    strip(lo, hi, -14, -26, -20, css([26, 18, 50], .55));
+  }
+  function rail(off, q, bars) {
+    const lo = sMin(), hi = 2420, stone = RGB([112, 68, 100], [66, 46, 90], q), rim = RGB([255, 196, 142], [220, 134, 120], q);
+    strip(lo, hi, off, 0, 13, css(stone));
+    for (let s = -616; s < hi; s += 84) { if (s < lo) continue; if (bars && s < 900) for (let i = 1; i < 6; i++) strip(s + 24 + i * 10 - 1.6, s + 24 + i * 10 + 1.6, off, 12, 58, css([32, 22, 48])); strip(s, s + 24, off, 0, 60, css(stone)); if (bars) strip(s + 19, s + 24, off, 12, 58, css(rim, .45)); }
+    strip(lo, hi, off, 57, 71, css(RGB(stone, [226, 146, 128], .22)));
+    if (bars) { const top = [], b = []; for (let s = lo; s <= hi; s += s < 500 ? 34 : 110) { top.push(S(s, off, 74 + 4 * rnd(Math.round(s), 5))); b.push(S(s, off, 70)); } poly([...top, ...b.reverse()], css(RGB([255, 214, 190], [206, 158, 190], q))); }       // 栏杆顶上一层薄雪
+  }
+  // 灯柱：黑铁，下粗上细，中间一道箍，顶上一盏尖顶方灯
+  function post(s, off, on) {
+    const [X, , Z] = P(s, off, 0); if (Z - CAM.z < 90) return; const c = '#241a34';
+    stand(X, 0, Z, () => { fP([[-9, 0], [-7, -90], [7, -90], [9, 0]], c); fR(-9, -98, 18, 9, c); fP([[-5, -96], [-3.6, -316], [3.6, -316], [5, -96]], c); fR(-8, -322, 16, 7, c);
+      fP([[-8, -322], [-11, -366], [11, -366], [8, -322]], fMix('#6a4a60', '#ffd58a', on)); if (on) fP([[-3.5, -325], [-5, -362], [5, -362], [3.5, -325]], css([255, 246, 212], on)); fR(-1, -366, 2, 44, c); fP([[-14, -365], [0, -392], [14, -365]], c); fR(-1.2, -408, 2.4, 20, c); });
+    lit(X, 344, Z, 92, [255, 166, 84], .55 * on, 2);
+  }
+  // 桥墩侧面的铁灯
+  function sideLamp(s, on) {
+    const [X, , Z] = P(s, -20, 0); if (Z - CAM.z < 90) return; const c = '#241a34';
+    stand(X, 0, Z, () => { fP([[-13, 104], [0, 66], [13, 104]], c); fR(-1.5, 54, 3, 16, c); fP([[-10, 104], [-8, 158], [8, 158], [10, 104]], fMix('#6a4a60', '#ffcf80', on)); fR(-1, 104, 2, 54, c); fP([[-10, 156], [0, 174], [10, 156]], c); });
+    lit(X, -132, Z, 110, [255, 150, 70], .62 * on, 1.9);
+  }
+  function lampRefl(s, on, t) {                                        // 桥侧灯在水里：竖着的一串短光带
+    if (!on) return; const [X, , Z] = P(s, -20, 0); if (Z - CAM.z < 90) return; const x = SX(X, Z), k = kZ(Z), y = SY(2 * WY + 132, Z), top = SY(WY, Z);
+    for (let i = 0; i < 20; i++) { const yy0 = top + 6 + i * 21 * k, e = Math.exp(-Math.pow((yy0 - y) / (150 * k), 2)); fE(x + (rnd(i, s) - .5) * 8 * k, yy0, (6 + 13 * e) * k * (.8 + .3 * Math.sin(t * 1.4 + i * 2)), 2.6 * k + .6, css([255, 184, 98], on * (.12 + .66 * e))); }
+  }
+  // 公交车：在栏杆后面往远处开，车窗亮着
+  function bus(u, q) {
+    const s = 760 + 420 * u, off = 230, c = css(RGB([70, 42, 82], [40, 30, 66], q)), L = 330, a = s, b = s + L; if (a > 2300) return;
+    strip(a, b, off, 24, 262, c); const e = [S(a, off, 24), S(a, off + 100, 24), S(a, off + 100, 262), S(a, off, 262)]; poly(e, css(RGB([48, 30, 66], [32, 24, 56], q)));
+    for (let i = 0; i < 6; i++) strip(a + 14 + i * 52, a + 58 + i * 52, off, 138, 222, css([255, 218, 146], .92)); strip(a, b, off, 108, 118, css([196, 96, 90], .8));
+    poly([S(a, off + 12, 150), S(a, off + 88, 150), S(a, off + 88, 226), S(a, off + 12, 226)], css([255, 206, 132], .8)); for (const o of [12, 88]) { const [x, y] = S(a, off + o, 78); g.globalCompositeOperation = 'lighter'; glowAt([255, 70, 50], .9, x, y, 26, 26, 1.4); g.globalCompositeOperation = 'source-over'; }
+  }
+
+  // ---- 三位客人：走过来，先后站住，趴到栏杆上看。太阳碰到栏杆，三个人都不动；最近的灯亮了，直起身再往前走 ----
+  const TOUCH = 2.4, HOLD = .95, LEAVE = 3.75, STOP = 1.45;                                           // 都是进入这一镜后的秒数
+  const WHO = [['g0', 118, 0], ['g1', 40, .1], ['g2', -36, .2]];
+  const DUSK = '#2c1240';
+  function guests(u) {
+    const still = u < TOUCH ? u : Math.max(TOUCH, u - HOLD);                                            // 停住的时候呼吸、眨眼也停
+    for (const [who, s0, lag] of WHO) {
+      const a = clamp((u - lag) / STOP), b = Math.max(0, u - LEAVE - lag), gone = 150 * (b < .4 ? b * b / .8 : b - .2), went = 190 * (1 - Math.pow(1 - a, 1.7)) - 190 + gone;
+      const down = smoother((u - STOP + .15 - lag) / .6) * (1 - smoother((u - 3.45 - lag * .5) / .5)), [X, , Z] = P(s0 + went, 34, 0), pic = who === 'g1';
+      const o = {pose: pic ? 'photo' : 'stand', ph: went / 70 * Math.PI, go: Math.max(clamp((1 - a) * 2.2), clamp(b * 3)), yaw: lerp(90, pic ? 62 : 50, down), headYaw: lerp(90, 78, down), headPitch: 3 * down, lean: pic ? down * .45 : down, rail: 80, face: down > .5 ? 'smile' : 'calm', t: still + 27.1, tone: [DUSK, .28], shadow: 0};
+      if (pic) { o.k = down; o.aim = 0; if (down < .02) o.item = ''; } else o.item = 'bag';
+      stand(X, 0, Z, () => { person(who, o); if (pic) { const h = personHand(who, {...o, k: 0, lean: 0}, 'r'); bag(lerp(h[0], -16, down), lerp(h[1], -44, down)); } }, true);   // g1 要腾出手拍照，袋子放到脚边
+    }
+  }
+  function bag(x, y) { g.save(); g.translate(x, y); g.strokeStyle = '#a98a98'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, 11); g.quadraticCurveTo(0, -6, 6, 11); g.stroke(); fP([[-12, 11], [12, 11], [13, 43], [-13, 43]], '#c3a9b8'); fP([[-12.3, 20], [12.3, 20], [12.7, 30], [-12.7, 30]], '#4f8a8c'); g.restore(); }
+  // 路人很小、又大半被栏杆挡住：打开页面时把走路的 12 格画好，用的时候贴图
+  const PASS = [[1010, 24, 3], [1240, -20, 8], [1330, -20, 5]], WALK = PASS.map(([, , seed]) => Array.from({length: 12}, (_, i) => {
+    const c = document.createElement('canvas'), main = g; c.width = 100; c.height = 200; g = c.getContext('2d'); g.translate(50, 190); person('extra', {pose: 'walk', view: 's', ph: i / 12 * TAU, seed, tone: [DUSK, .6], shadow: 0}); g = main; return c; }));
+  function extras(u) { PASS.forEach(([s0, v], n) => { const [X, , Z] = P(s0 + v * u, 40, 0); stand(X, 0, Z, () => g.drawImage(WALK[n][Math.floor(Math.abs(v * u) / 140 * 12) % 12], -50, -190), v > 0); }); }
+
+  // ---- 近处：万代的街。右边一栋百货店的转角，下面是积雪的河岸 ----
+  const SHOPX = 124, SHOPZ = 130, GY = 424;                            // 平面里的地面 y（往下为正）
+  function bank(q) {
+    const c = RGB([168, 116, 156], [92, 78, 136], q), iron = '#2a2040';
+    plane(SHOPZ, (x0, x1) => {
+      g.beginPath(); g.moveTo(x0 - 5, GY - 20); for (let x = Math.floor(x0 / 110) * 110; x <= x1 + 110; x += 110) g.quadraticCurveTo(x + 55, GY - 22 - 5 * rnd(x, 3), x + 110, GY - 19 - 3 * rnd(x + 110, 4)); g.lineTo(x1 + 110, GY + 200); g.lineTo(x0 - 5, GY + 200); g.closePath(); g.fillStyle = vg(GY - 24, GY + 80, css(c), css(RGB(c, [38, 28, 78], .72))); g.fill();
+      for (let i = 0; i < 9; i++) { const x = -1000 + i * 190 + 80 * rnd(i, 7); fE(x, GY + 12 + 26 * rnd(i, 8), 60 + 50 * rnd(i, 9), 2.4, css([60, 44, 104], .16)); }
+      for (let x = Math.floor(x0 / 92) * 92 + 30; x < x1 + 92; x += 92) { if (x > SHOPX - 14) break; fR(x - 4, GY - 66, 8, 52, iron); fE(x, GY - 67, 7, 5, iron); fE(x, GY - 71, 7.5, 4, css(RGB([255, 214, 196], [190, 158, 200], q))); g.strokeStyle = iron; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, GY - 54); g.quadraticCurveTo(x + 46, GY - 30, x + 92, GY - 54); g.stroke(); fE(x, GY - 14, 14, 4, css(c)); } });
+    lit(SHOPX + 6, -GY - 14, SHOPZ, 130, [255, 150, 74], .3 + .12 * q, 1.6);
+  }
+  function shop(u, q, t) {
+    plane(SHOPZ, () => { g.translate(SHOPX, 46); const wall = css(RGB([66, 40, 78], [40, 30, 64], q));
+      fR(0, -520, 700, GY + 474, wall); fR(0, -520, 7, GY + 474, css(RGB([196, 110, 104], [110, 66, 100], q)));       // 转角上一道落日的边光
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const x = 26 + c * 78, y = -390 + r * 118; fR(x, y, 54, 78, css(RGB([255, 176, 110], [255, 196, 124], q), rnd(r, c + 90) > .3 ? .34 + .3 * q : .12)); fR(x + 26, y, 3, 78, wall); }
+      fR(-4, -46, 704, 34, css(RGB([84, 50, 86], [52, 38, 74], q)));
+      // 橱窗：暖光，里面是挂着的大衣、围巾、帽子和一摞纸袋
+      const w0 = 10, wy = 78, wh = 246; const l = vg(wy, wy + wh, css(RGB([226, 160, 104], [246, 190, 118], q)), css(RGB([186, 104, 80], [206, 122, 78], q)));
+      for (const [x, w] of [[w0, 186], [218, 186]]) { fR(x - 5, wy - 5, w + 10, wh + 10, '#2c2038'); g.fillStyle = l; g.fillRect(x, wy, w, wh); fR(x, wy + wh - 34, w, 34, css(RGB([128, 68, 66], [140, 76, 62], q))); }
+      const coat = (x, c, d) => { fR(x - 1.5, 200, 3, 90, '#6b4636'); fE(x, 291, 20, 4, '#7d5038'); fP([[x - 13, 122], [x, 116], [x + 13, 122], [x + 27, 132, x + 27, 172], [x + 18, 176], [x + 24, 236], [x - 24, 236], [x - 18, 176], [x - 27, 172], [x - 27, 132, x - 13, 122]], c); fP([[x, 118], [x + 3, 236], [x - 3, 236]], d); fE(x, 106, 8, 10, '#a8744c'); }, put = (x, k, c, d) => { g.save(); g.translate(x, 236); g.scale(k, k); g.translate(-x, -236); coat(x, c, d); g.restore(); };
+      put(w0 + 20, .72, '#a8483a', '#7c3230'); put(w0 + 78, .8, '#3f6a72', '#2d4d58'); put(218 + 60, .8, '#c79a4a', '#94703a');
+      for (const [x, y, w, h, c] of [[w0 + 3, 262, 22, 30, '#f4e6d2'], [w0 + 20, 270, 17, 22, '#4f7f88'], [w0 + 146, 250, 32, 42, '#f4e6d2'], [w0 + 160, 266, 24, 26, '#c65f4a'], [218 + 104, 244, 36, 48, '#7fa3ad'], [218 + 134, 262, 28, 30, '#f4e6d2']]) { fR(x, y, w, h, c); g.strokeStyle = '#8a5a44'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x + w * .3, y); g.quadraticCurveTo(x + w / 2, y - 16, x + w * .7, y); g.stroke(); }
+      // 雨棚和雪
+      const ST = 22; for (let i = 0; i < 20; i++) { const cc = i % 2 ? '#c9a08e' : '#8a3a40', a = -13 + i * ST, b = a + ST; fP([[a, 62], [Math.max(0, a * .97 + 2), 22], [b * .97 + 2, 22], [b, 62]], cc); g.fillStyle = cc; g.beginPath(); g.arc((a + b) / 2, 62, ST / 2, 0, Math.PI); g.fill(); }
+      fP([[-3, 26], [-2, 14, 30, 13], [200, 8, 430, 13], [430, 26]], css(RGB([240, 190, 190], [160, 134, 184], q)));
+      // 挂着的灯：一阵微风，轻轻晃
+      for (let i = 0; i < 4; i++) { g.save(); g.translate(24 + i * 88, 72); g.rotate(Math.sin(t * 1.5 + i * .8) * .035); fR(-.8, 0, 1.6, 10, '#2c2038'); fE(0, 24, 9, 12, '#ec8f4c'); fE(0, 25, 6, 8, '#ffc67c'); fR(-4, 11, 8, 3, '#2c2038'); fR(-3, 34, 6, 2.5, '#2c2038'); g.restore(); }
+      fR(0, GY - 86, 700, 26, css([44, 30, 58]));  });
+    lit(SHOPX + 24, -143, SHOPZ, 44, [255, 150, 74], .2, 1.8);
+  }
+
+  // 倒影先画到一张小画布上，再一条一条贴回来，左右错开一点
+  let buf = null;
+  function reflection(u, q, t) {
+    if (!buf) { buf = document.createElement('canvas'); buf.width = W / 3; buf.height = H / 3; } const main = g, x = buf.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, buf.width, buf.height); x.setTransform(1 / 3, 0, 0, 1 / 3, 0, 0);
+    g = x; mir = true; bridgeBody(q); mir = false; g = main;
+    for (let y = 1044; y < 1780; y += 9) { const v = (y - 1000) / 780, dx = (Math.sin(y * .21 + t * 1.2) + Math.sin(y * .083 - t * .8)) * (1 + 4.5 * v); g.globalAlpha = .78 - .3 * v; g.drawImage(buf, 0, y / 3, W / 3, 3, dx, y, W, 9); } g.globalAlpha = 1;
+  }
+
+  const SUNY = 640;                                                       // 太阳下沿正好碰到栏杆时的圆心高度
+  // 光斑图在打开页面时先算好，免得第一帧顿一下
+  [[255, 190, 110, 1.6], [255, 214, 130, 1.5], [255, 150, 70, 1.5], [255, 150, 70, 1.9], [255, 166, 84, 2], [255, 70, 50, 1.4], [255, 150, 74, 1.6], [255, 150, 74, 1.8]].forEach(([r, gg, b, f]) => radialSprite([r, gg, b], f));
   shot(4, {
-    cam: (u, d) => [0, 150, -200 + 20 * u],
-    draw: (u, d, t) => { sky(hourAt(t)); B(-3000, 0, 3000, 0, '#000'); stand(0, 0, 520, () => person('g0')); },
+    cam: (u, d) => [0, -178, -240 + 34 * smoother(u / d)],
+    draw: (u, d, t) => {
+      const h = hourAt(t), q = dusk(u, d), sun = [386, SUNY + 22 * (u - TOUCH), 60];
+      dayEnd(q, sun, t); ridge(q); city(u, q);
+      water(960, 1800, h, t); sunPath(962, 1760, sun, t, q);
+      reflection(u, q, t);
+      g.save(); g.globalAlpha = .75; sunPath(1150, 1740, sun, t, q, true); g.restore();
+      PIER.slice(1).forEach((s, i) => lampRefl(s, lampOn(u, i), t));
+      rail(DECKW, q, false); PIER.slice(1).reverse().forEach((s, i, a) => { if (s > 1050) post(s, DECKW - 60, lampOn(u, a.length - 1 - i)); });     // 太阳和客人身后的远侧灯柱不画，免得和头、太阳叠在一起
+      bus(u, q); PIER.slice(1).reverse().forEach((s, i, a) => post(s, 78, lampOn(u, a.length - 1 - i)));
+      extras(u); guests(u); bridgeBody(q); rail(0, q, true);             // 从桥面下往上看，桥沿挡住人和灯柱的脚
+      PIER.slice(1).reverse().forEach((s, i, a) => sideLamp(s, lampOn(u, a.length - 1 - i)));
+      bank(q); shop(u, q, t);
+    },
   });
 })();
