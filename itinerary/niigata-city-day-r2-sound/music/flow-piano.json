@@ -1,0 +1,48 @@
+{
+ "name": "flow-piano",
+ "title": "钢琴与尼龙弦吉他（Flow）",
+ "seconds": 45,
+ "prompt": "A short 45-second instrumental film cue for a one-day winter trip through Niigata city, Japan. Felt upright piano carries the motif, with nylon-string guitar, upright bass, light brushes and a small warm string group. 96 bpm. Intimate, close, handmade, modern acoustic; not epic, not sentimental. Follow this exact 45-second picture timeline. 0:00-0:05 only a few single notes, a small five-note motif, lots of silence, snowy dawn. 0:05-0:14 almost empty: one very quiet sustained low tone only, no melody, no plucks (a solo shamisen in G minor pentatonic is added later by someone else, so leave the space). 0:14-0:27 opens up, bright and light-footed, the motif becomes a real melody with rhythm. 0:27-0:32 sunset, wider and more spacious, long notes. 0:32-0:38 the warmest, fullest, happiest moment of the piece. 0:38-0:45 falls back to only the same few single notes as the opening, ending so that it can loop to the start. Key: B-flat major / G minor, natural scale, no key change. Strictly instrumental, no vocals, no humming, no sound effects, no ambience.",
+ "service": "Google Flow Music（flowmusic.app）",
+ "tool": "flowmusic 命令行（非官方）",
+ "model": "Lyria 4",
+ "flow_title": "Winter Dawn",
+ "id": "ead57ecf-f1b2-46a7-84b1-8867b8331987",
+ "made": "2026-12-24T02:41:59.807563Z",
+ "generations": 1,
+ "original_seconds": 44.88,
+ "measured": {
+  "key": "G 大调（机器估的，没有人核对）",
+  "bpm": 94.5
+ },
+ "edit": {
+  "map": [
+   [
+    14.2,
+    14
+   ],
+   [
+    26.9,
+    27
+   ],
+   [
+    31.98,
+    32
+   ],
+   [
+    38.33,
+    38.5
+   ]
+  ],
+  "说明": "map 每一对是［原曲第几秒，片子第几秒］，中间轻微拉伸，音高不变。原曲前 9 秒是空的，开场的几个音取自它自己的结尾（原曲 39.30–44.60 秒），所以片尾接片头是同一组音。片尾那几个音抬高一点，留得久些。",
+  "段落": [
+   "0–5 秒只留几个音",
+   "5–14 秒清空，让给三味线",
+   "14 秒低音、鼓一起进来",
+   "27–32 秒撤掉鼓、压低低音，左右撑宽",
+   "32–38.5 秒全部回来，比中段响一点",
+   "38.5 秒起只剩几个音"
+  ]
+ },
+ "local": "原曲、Flow 拆的分轨、改过的分轨和剪辑脚本 edit.py 只在主人的 Mac 上：/Volumes/T7/sound-projects/niigata-r2-flow/（原曲在 a/，改过的在 out/）"
+}

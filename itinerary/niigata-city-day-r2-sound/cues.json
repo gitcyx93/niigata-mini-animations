@@ -32,5 +32,5 @@
   {"id": "cup_down", "name": "放杯", "group": "动作", "scene": 5, "at": 3.97, "src": "406720", "cut": [2.95, 3.4], "out": 0.2, "align": true, "db": -30}
  ],
  "master": 4,
- "music": {"takes": ["stable-bgm-b", "flash-bgm-b", "stable-bgm-a", "flash-bgm-a"], "lufs": -24.5, "dips": [{"scene": 1, "from": 1.7, "to": 9.3, "db": -11, "ramp": 0.5, "why": "让给画面里的三味线"}, {"scene": 3, "from": 3.15, "to": 4.55, "db": -7, "ramp": 0.4, "why": "倒酒时收一下"}, {"scene": 5, "from": 1.5, "to": 2.7, "db": -5, "ramp": 0.35, "why": "碰杯前收一下"}]}
+ "music": {"takes": ["flow-piano", "flow-koto", "flow-cafe", "stable-bgm-b", "flash-bgm-b", "stable-bgm-a", "flash-bgm-a"], "lufs": -24.5, "dips": [{"scene": 1, "from": 1.7, "to": 9.3, "db": -11, "ramp": 0.5, "why": "让给画面里的三味线"}, {"scene": 3, "from": 3.15, "to": 4.55, "db": -7, "ramp": 0.4, "why": "倒酒时收一下"}, {"scene": 5, "from": 1.5, "to": 2.7, "db": -5, "ramp": 0.35, "why": "碰杯前收一下"}]}
 }

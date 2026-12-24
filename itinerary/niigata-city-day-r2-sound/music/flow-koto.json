@@ -1,0 +1,48 @@
+{
+ "name": "flow-koto",
+ "title": "筝与马林巴（Flow）",
+ "seconds": 45,
+ "prompt": "A short 45-second instrumental film cue for a one-day winter trip through Niigata city, Japan. Koto and marimba carry the motif, with wooden flute, pizzicato strings, upright bass and small hand percussion. 100 bpm. Playful, airy, crisp like cold clear air, contemporary Japanese animation feeling; no taiko, no cliche. Follow this exact 45-second picture timeline. 0:00-0:05 only a few single notes, a small five-note motif, lots of silence, snowy dawn. 0:05-0:14 almost empty: one very quiet sustained low tone only, no melody, no plucks (a solo shamisen in G minor pentatonic is added later by someone else, so leave the space). 0:14-0:27 opens up, bright and light-footed, the motif becomes a real melody with rhythm. 0:27-0:32 sunset, wider and more spacious, long notes. 0:32-0:38 the warmest, fullest, happiest moment of the piece. 0:38-0:45 falls back to only the same few single notes as the opening, ending so that it can loop to the start. Key: B-flat major / G minor, natural scale, no key change. Strictly instrumental, no vocals, no humming, no sound effects, no ambience.",
+ "service": "Google Flow Music（flowmusic.app）",
+ "tool": "flowmusic 命令行（非官方）",
+ "model": "Lyria 4",
+ "flow_title": "Niigata Dawn",
+ "id": "43d4d582-aefe-46c6-a48a-f310facccdba",
+ "made": "2026-12-24T02:42:37.503399Z",
+ "generations": 1,
+ "original_seconds": 45.56,
+ "measured": {
+  "key": "F 大调 / D 小调（机器估的，没有人核对）",
+  "bpm": 100
+ },
+ "edit": {
+  "map": [
+   [
+    14.28,
+    14
+   ],
+   [
+    26.88,
+    27
+   ],
+   [
+    31.68,
+    32
+   ],
+   [
+    38.28,
+    38.5
+   ]
+  ],
+  "说明": "map 每一对是［原曲第几秒，片子第几秒］，中间轻微拉伸，音高不变。原曲 8.3 秒有一声重的拨弦，会压到三味线，去掉了。日落头一秒半先轻，再抬起来。",
+  "段落": [
+   "0–5 秒只留几个音",
+   "5–14 秒清空，让给三味线",
+   "14 秒低音和合奏进来（这首没有鼓）",
+   "27–32 秒压低低音，左右撑宽",
+   "32–38.5 秒全部回来，比中段响一点",
+   "38.5 秒起只剩几个音"
+  ]
+ },
+ "local": "原曲、Flow 拆的分轨、改过的分轨和剪辑脚本 edit.py 只在主人的 Mac 上：/Volumes/T7/sound-projects/niigata-r2-flow/（原曲在 b/，改过的在 out/）"
+}

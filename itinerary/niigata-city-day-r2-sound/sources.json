@@ -190,5 +190,29 @@
   "page": "https://huggingface.co/spaces/stabilityai/stable-audio-3",
   "license": "Stability AI Community License：生成结果归使用者，年收入 100 万美元以下可商用",
   "prompt": "Shamisen single plucked notes, solo, one isolated note at a time with long silence between each note, close dry recording, traditional Japanese three-string lute with bachi plectrum attack, slow, no other instruments"
+ },
+ "music:flow-piano": {
+  "title": "钢琴与尼龙弦吉他（Flow）",
+  "author": "AI 生成",
+  "id": "flow-piano",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "A short 45-second instrumental film cue for a one-day winter trip through Niigata city, Japan. Felt upright piano carries the motif, with nylon-string guitar, upright bass, light brushes and a small warm string group. 96 bpm. Intimate, close, handmade, modern acoustic; not epic, not sentimental. Follow this exact 45-second picture timeline. 0:00-0:05 only a few single notes, a small five-note motif, lots of silence, snowy dawn. 0:05-0:14 almost empty: one very quiet sustained low tone only, no melody, no plucks (a solo shamisen in G minor pentatonic is added later by someone else, so leave the space). 0:14-0:27 opens up, bright and light-footed, the motif becomes a real melody with rhythm. 0:27-0:32 sunset, wider and more spacious, long notes. 0:32-0:38 the warmest, fullest, happiest moment of the piece. 0:38-0:45 falls back to only the same few single notes as the opening, ending so that it can loop to the start. Key: B-flat major / G minor, natural scale, no key change. Strictly instrumental, no vocals, no humming, no sound effects, no ambience."
+ },
+ "music:flow-koto": {
+  "title": "筝与马林巴（Flow）",
+  "author": "AI 生成",
+  "id": "flow-koto",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "A short 45-second instrumental film cue for a one-day winter trip through Niigata city, Japan. Koto and marimba carry the motif, with wooden flute, pizzicato strings, upright bass and small hand percussion. 100 bpm. Playful, airy, crisp like cold clear air, contemporary Japanese animation feeling; no taiko, no cliche. Follow this exact 45-second picture timeline. 0:00-0:05 only a few single notes, a small five-note motif, lots of silence, snowy dawn. 0:05-0:14 almost empty: one very quiet sustained low tone only, no melody, no plucks (a solo shamisen in G minor pentatonic is added later by someone else, so leave the space). 0:14-0:27 opens up, bright and light-footed, the motif becomes a real melody with rhythm. 0:27-0:32 sunset, wider and more spacious, long notes. 0:32-0:38 the warmest, fullest, happiest moment of the piece. 0:38-0:45 falls back to only the same few single notes as the opening, ending so that it can loop to the start. Key: B-flat major / G minor, natural scale, no key change. Strictly instrumental, no vocals, no humming, no sound effects, no ambience."
+ },
+ "music:flow-cafe": {
+  "title": "钢片琴与单簧管（Flow）",
+  "author": "AI 生成",
+  "id": "flow-cafe",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "A short 45-second instrumental film cue for a one-day winter trip through Niigata city, Japan. Celesta and clarinet carry the motif, with accordion, acoustic guitar, pizzicato double bass and brushed snare, a small cafe band that gathers one by one and is together in the tavern scene. 104 bpm swing feel, light. Cosy, witty, warm. Follow this exact 45-second picture timeline. 0:00-0:05 only a few single notes, a small five-note motif, lots of silence, snowy dawn. 0:05-0:14 almost empty: one very quiet sustained low tone only, no melody, no plucks (a solo shamisen in G minor pentatonic is added later by someone else, so leave the space). 0:14-0:27 opens up, bright and light-footed, the motif becomes a real melody with rhythm. 0:27-0:32 sunset, wider and more spacious, long notes. 0:32-0:38 the warmest, fullest, happiest moment of the piece. 0:38-0:45 falls back to only the same few single notes as the opening, ending so that it can loop to the start. Key: B-flat major / G minor, natural scale, no key change. Strictly instrumental, no vocals, no humming, no sound effects, no ambience."
  }
 }
