@@ -197,7 +197,11 @@
   function beam() { plane(ZO, (a, b) => { g.fillStyle = vg(-436, -398, '#3a261d', '#5a3b2a'); g.fillRect(a, -436, b - a, 38); B(a, 398, b, 402, '#8a5c40'); }); }
 
   // ======== 抹茶和和果子 ========（原点在碗底、盘底中央）
-  function bowl() { blob([[-9, 0], [-9.6, -9], [-9.2, -12.5], [9.2, -12.5], [9.6, -9], [9, 0], [4, .6], [-4, .6]], '#3b3a44'); blob([[-9.2, -4], [-9.4, -12], [-3.5, -12.4], [-4.5, -6], [-6, -1]], '#686876'); fE(0, -12.3, 9, 2.4, '#5a5966'); fE(0, -12, 7.8, 1.8, '#86ad45'); fE(-1.5, -12.3, 4.6, .9, '#b3cf72'); fR(-4, 0, 8, 1.6, '#2a2932'); }
+  function bowl(tilt = 0) {   // 碗斜了，碗口从侧面看就合成一条线，茶看不见；还看得见的时候茶面保持水平
+    const o = clamp(1 - Math.abs(tilt) / .3);
+    blob([[-9, 0], [-9.6, -9], [-9.2, -12.5], [9.2, -12.5], [9.6, -9], [9, 0], [4, .6], [-4, .6]], '#3b3a44'); blob([[-9.2, -4], [-9.4, -12], [-3.5, -12.4], [-4.5, -6], [-6, -1]], '#686876'); fE(0, -12.3, 9, .5 + 1.9 * o, '#5a5966');
+    if (o > .02) { g.save(); g.beginPath(); g.ellipse(0, -12.1, 7.9, 1.9 * o, 0, 0, TAU); g.clip(); g.translate(0, -12); g.rotate(-tilt); fE(0, 0, 8.4, 1.8 * o, '#86ad45'); fE(-1.5, -.3, 4.6, .9 * o, '#b3cf72'); g.restore(); }
+    fR(-4, 0, 8, 1.6, '#2a2932'); }
   function sweets() {
     fE(3, 1, 26, 4.6, 'rgba(70,34,18,.4)'); blob([[-24, -4], [-22, 0], [22, 0], [24, -4], [20, -7.4], [-20, -7.4]], '#7d2219'); fE(0, -4.6, 22, 3.6, '#a8372a');
     fE(0, -5.6, 13.5, 3, '#cfd8dc'); fE(0, -6.4, 13.5, 2.9, '#f8f6ee');                    // 小碟
@@ -207,13 +211,13 @@
   }
 
   // ======== 三位和这一镜的节拍 ========（u 是进入这一镜后的秒数）
-  // 0.8 黄衣的客人抬手指松 → 1.6 端起碗 → 2.75 碗到嘴边，停 0.85 秒，镜头也已经推完 → 3.6 长枝落雪、回弹 → 放下碗，抬头
+  // 0.6 黄衣的客人抬手指松，停一下，2.55 前放下 → 1.6 端起碗 → 2.75 碗到嘴边，停 0.85 秒，镜头也已经推完 → 3.6 长枝落雪、回弹 → 放下碗，抬头
   const REST = 2.75, DROP = 3.6, seg = (u, a, b) => smoother((u - a) / (b - a));
   const sipK = u => .12 + .88 * seg(u, 1.55, REST) - .62 * seg(u, 4.2, 5.1);
   function drinker(u, t) {
     stand(-84, FL, 122, () => fE(6, 1, 40, 6, 'rgba(70,34,18,.42)'));
     stand(-84, FL, 122, () => person('g0', {view: 's', sit: 'seiza', pose: 'sip', indoor: 1, k: dt => sipK(u + dt), headPitch: 14 * seg(u, 4.3, 5), face: u > 4.4 ? 'smile' : 'calm', blink: seg(u, 2.45, 2.75) * (1 - seg(u, 3.85, 4.05)), shadow: 0,
-      hold: i => { g.rotate(i.tilt); g.scale(.86, .86); g.translate(0, 6); bowl(); }}));
+      hold: i => { g.rotate(i.tilt); g.scale(.86, .86); g.translate(0, 6); bowl(i.tilt); }}));
     stand(-2, FL, 132, sweets);
   }
   const photographer = u => { const n = seg(u, DROP + .35, DROP + .85); person('g1', {view: 'q', pose: 'photo', aim: 30 - 22 * n, k: 1 - .35 * n, headYaw: 45 - 85 * n, headPitch: 12 * n, face: n > .5 ? 'wow' : 'calm'}); };
@@ -238,7 +242,7 @@
       side.sort((a, b) => b[0] - a[0]).forEach(s => s[1]());
       snowing(t, h, {n: 34, far: true}); g.restore();
       eaves();
-      stand(170, 0, 262, () => stone(120, 24, 3, 0)); stand(172, 22, 262, () => person('g2', {pose: 'point', view: 's', aim: 34, k: dt => seg(u + dt, .75, 1.5), headPitch: 12, face: 'smile'}), true);      // 站在缘侧外面的踏石上
+      stand(170, 0, 262, () => stone(120, 24, 3, 0)); stand(172, 22, 262, () => person('g2', {pose: 'point', view: 's', aim: 34, k: dt => seg(u + dt, .6, 1.15) * (1 - seg(u + dt, 2, 2.55)), headPitch: 12, face: 'smile'}), true);      // 站在缘侧外面的踏石上
       floor();
       for (const X of PIL_O) pillar(X, ZO, 13, 430);
       beam();
