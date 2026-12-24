@@ -17,7 +17,7 @@
 
   // -------- 两天的光 --------
   // 0 到 1 是第一天，1 到 2 是夜里，2 到 3 是第二天
-  const DARK = [2.62, 3.05, 3.48], sun3 = SLOPE.curve([[0, 0], [2.9, 1], [3.2, 2], [KEY, 2.855], [6.5, 3]]);
+  const DARK = [2.62, 3.05, 3.48], sun3 = SLOPE.curve([[0, 0], [2.9, 1], [3.2, 2], [KEY, 2.855], [6.5, 3]], true);
   const dusk = u => { const [a, m, b] = DARK; return u < m ? smoother((u - a) / (m - a)) : 1 - smoother((u - m) / (b - m)); }, cast = u => 1 - smoother((u - 2.6) / .3) + smoother((u - 3.2) / .3);
   const wear = SLOPE.curve([[0, 0], [2.6, .22], [3.4, .6], [6.5, .85]]);
   const LOOKS = [['morning', .5], ['day', 0], ['gold', .62]].map(([n, k]) => { const a = snowLook('day'), b = snowLook(n); return Object.fromEntries(Object.keys(a).map(c => [c, fMix(a[c], Array.isArray(b[c]) ? '#' + b[c].map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : b[c], k)])); }), path = {az: [-34, 116], el: [20, 34, 18]}, casters = SLOPE.casters;
@@ -27,17 +27,17 @@
   const num = c => c[0] === '#' ? hex(c) : c.match(/\d+/g).map(Number), lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2], cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const INK = [LOOKS[1], LOOKS[2]].map((L, i) => { const c = ['paper', 'half', 'sh1', 'sh2', 'sh3'].map(k => num(L[k])); return i ? c.map((v, j) => j ? [0, 1, 2].map(q => lerp(v[q], num(LOOKS[1][['paper', 'half', 'sh1', 'sh2', 'sh3'][j]])[q] * [1, .97, 1][q], j > 2 ? .4 : .22)) : v) : c; }).map(c => c.map((v, j) => j === 1 ? [v[0] + 3, v[1] - 4, v[2]] : j === 2 ? [v[0] + 6, v[1] - 4, v[2]] : v));      // 浅的两档绿压低一点：盖在暖的雪上，绿比红多就发灰绿
   function bakeRuns() {
-    const d = {sun: [-.55, .5, -.55], colors: LOOKS[1], height}, P0 = num(LOOKS[1].paper), L0 = lum(P0), step = ['paper', 'half', 'sh1', 'sh2', 'sh3'].map(k => 1 - lum(num(LOOKS[1][k])) / L0), box = cvs(W, H), x = box.getContext('2d', {willReadFrequently: true});
+    const d = {sun: [-.55, .5, -.55], colors: LOOKS[1], height}, P0 = num(LOOKS[1].paper), L0 = lum(P0), step = ['paper', 'half', 'sh1', 'sh2', 'sh3'].map(k => 1 - lum(num(LOOKS[1][k])) / L0);
     RUNS.forEach(r => {
       // 滑到第几成时在画面多高；两边各让出一点，剪到她脚下
       r.edge = Array.from({length: 401}, (_, i) => { const q = trackAt(r.pts, i / 400), m = r.width * .5 + .55, y = height(q.x, q.z), p = e => P3([q.x + q.dz * e, y, q.z - q.dx * e]); return {c: P3([q.x, y, q.z]), a: p(-m), b: p(m)}; });
       const xs = r.edge.flatMap(e => [e.a[0], e.b[0]]), L = Math.max(0, Math.floor(Math.min(...xs)) - 50), wide = Math.min(W, Math.ceil(Math.max(...xs)) + 50) - L;
-      g.save(); fR(0, 0, W, H, LOOKS[1].paper); drawTrack(r.pts, {...d, width: r.width}); x.drawImage(cv, 0, 0, W, H); g.restore(); const im = x.getImageData(L, 0, wide, H), D = im.data; let l = W, t = H, R = 0, b = 0;
+      const im = SLOPE.paint(() => { view3(V); fR(0, 0, W, H, LOOKS[1].paper); drawTrack(r.pts, {...d, width: r.width}); }, true).getContext('2d').getImageData(L, 0, wide, H), D = im.data; let l = W, t = H, R = 0, b = 0;
       const dark = new Float32Array(wide * H); for (let i = 0, j = 0; i < wide * H; i++, j += 4) { const v = 1 - (.3 * D[j] + .59 * D[j + 1] + .11 * D[j + 2]) / L0; if (v > .012) { dark[i] = v; const X = i % wide, Y = i / wide | 0; if (X < l) l = X; if (X > R) R = X; if (Y < t) t = Y; if (Y > b) b = Y; } }
       const w = R - l + 1, h = b - t + 1; r.x = l + L; r.y0 = t; r.img = INK.map(C => { const c = cvs(w, h), q = c.getContext('2d'), o = q.createImageData(w, h), A = o.data; for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const v = dark[(Y + t) * wide + X + l], k = (Y * w + X) * 4; if (!v) continue; let s = 0; while (s < 3 && v > step[s + 1]) s++; const f = clamp((v - step[s]) / (step[s + 1] - step[s])), a = C[Math.max(1, s)], e = C[s + 1]; for (let j = 0; j < 3; j++) A[k + j] = a[j] + (e[j] - a[j]) * f; A[k + 3] = 255 * (s ? 1 : f); } q.putImageData(o, 0, 0); if (r === RUNS[0]) SLOPE.dentMask(q, 'destination-out', r.x, r.y0, .8); return c; });
-      if (r.y) { const at = r.at = SLOPE.curve(r.y), E = r.edge; r.k = u => { const v = at(u); let i = 1; while (i < 400 && E[i].c[1] < v) i++; return (i - 1 + clamp((v - E[i - 1].c[1]) / (E[i].c[1] - E[i - 1].c[1] || 1))) / 400; }; r.from = r.y[0][0]; r.to = r.y[r.y.length - 1][0]; }
+      // 第一条在镜头开始前就在滑，最后一条过了结尾还在滑：站与站之间的路要接着画
+      if (r.y) { const at = r.at = SLOPE.curve(r.y, true), E = r.edge; r.k = u => { const v = at(u); let i = 1; while (i < 400 && E[i].c[1] < v) i++; return (i - 1 + clamp((v - E[i - 1].c[1]) / (E[i].c[1] - E[i - 1].c[1] || 1))) / 400; }; const n = RUNS.indexOf(r); r.t0 = r.y[0][0]; r.from = n === 1 ? -9 : r.t0; r.to = n === 4 ? 99 : r.y[r.y.length - 1][0]; }
     });
-    g.clearRect(0, 0, W, H);
   }
   // 树影里只比影子深一点：先淡淡地压一遍，再取暗的那个。只贴到画面 y1 这么高为止：坡一路朝下，线头以上的都是滑过的
   function lay(im, x, y, y1, a = 1) { const h = Math.min(im.height, Math.round(y1) - y); if (h <= 0) return; for (const [op, k] of [['multiply', .3], ['darken', 1]]) { g.globalCompositeOperation = op; g.globalAlpha = a * k; g.drawImage(im, 0, 0, im.width, h, x, y, im.width, h); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -54,8 +54,7 @@
   const SIT = [12, 14.5, 18, 22.5, 29, 38, 50, 66], WHO3 = ['skierA', 'skierB', 'friend'], seat = z => [5.2, SLOPE.bare(5.2, z) + 6.2, z], sits = {};
   function bakeSits() {
     if (sits.done) return; sits.done = 1; const sun = [-.7, .5, .2];
-    for (const who of WHO3) SIT.forEach((z, i) => { const p = P3(seat(z)), r = Math.ceil(p[3] * 1.4), c = document.createElement('canvas'); c.width = c.height = r * 4; g.save(); g.clearRect(0, 0, W, H); g.translate(W / 2 - p[0] * 2, H / 2 - p[1] * 2); g.scale(2, 2); drawPerson({who, pose: 'chairSit', at: seat(z), face: 0, sun, lod: 1}); g.restore(); c.getContext('2d').drawImage(cv, W / 2 - r * 2, H / 2 - r * 2, r * 4, r * 4, 0, 0, r * 4, r * 4); sits[who + i] = {c, r, k: p[3]}; });
-    g.clearRect(0, 0, W, H);
+    for (const who of WHO3) SIT.forEach((z, i) => { const p = P3(seat(z)), r = Math.ceil(p[3] * 1.4), c = SLOPE.paint(() => { view3(V); g.translate(W / 2 - p[0] * 2, H / 2 - p[1] * 2); g.scale(2, 2); drawPerson({who, pose: 'chairSit', at: seat(z), face: 0, sun, lod: 1}); }); sits[who + i] = {c: SLOPE.crop(c, W / 2 - r * 2, H / 2 - r * 2, r * 4, r * 4), r, k: p[3]}; });
   }
   function sitter(who, at, sun) {
     if (at[2] < 10.8) return drawPerson({who, pose: 'chairSit', at, face: 0, sun, lod: 1}); let i = 0; while (i < SIT.length - 1 && at[2] > (SIT[i] + SIT[i + 1]) / 2) i++;
@@ -64,11 +63,11 @@
   const EDGE = Array.from({length: 22}, (_, i) => { const z = 60 - i * 2.8; return [lane(0, z) - 1.9 - z * .03 + .6 * Math.sin(z / 2.4), z]; }), MID = Array.from({length: 22}, (_, i) => { const z = 60 - i * 2.8; return [lane(4, z) + 2.6 + .5 * Math.sin(z / 2.6 + 1), z]; });
   const OTHER = [['skierA', EDGE, .1, .06], ['skierB', MID, .02, .05]];
   const shade = mixc(hex(PAL.sh2), hex(PAL.dusk), .25);
-  const ride = (who, pts, k, d) => { const q = trackAt(pts, k), y = height(q.x, q.z), a = clamp(q.turn * 1.6, -1, 1), hero = who === 'hero', o = {who, lod: hero ? 1 : 2, pose: mixPose('carveL', 'carveR', .5 + .5 * a), ...SLOPE.big([q.x, y, q.z], hero ? 1.3 : 1.05, height), up: [0, .96, -.28], face: Math.atan2(q.dx, q.dz), sun: d.sun}; return {z: q.z, q, y, o, shadow: () => hero ? personShadow(o).draw(shade, cast(d.u), .02) : castShadow(q.x, q.z, {w: .85, h: 1.75, sun: d.sun, height, colors: d.colors, alpha: cast(d.u)}), draw: () => drawPerson(o)}; };
+  const ride = (who, pts, k, d) => { const q = trackAt(pts, k), y = height(q.x, q.z), a = clamp(q.turn * 1.6, -1, 1), hero = who === 'hero', o = {who, lod: hero ? 1 : 2, pose: mixPose('carveL', 'carveR', .5 + .5 * a), ...SLOPE.big([q.x, y, q.z], hero ? 1.3 : 1.05, height), up: [0, .96, -.28], face: Math.atan2(q.dx, q.dz), sun: d.sun}; return {z: q.z, q, y, o, shadow: () => hero ? personShadow(o).draw(shade, cast(d.u), .02) : castShadow(q.x, q.z, {w: .85, h: 1.75, sun: d.sun, height, colors: d.step, alpha: cast(d.u)}), draw: () => drawPerson(o)}; };
   const calm = p => pose(p, {head: [p.head[0], p.head[1] - 36, p.head[2]], mood: 'smile'});      // 抬着头往前看
   // 她：第一条还是内八字，晃来晃去；第二条半生不熟；后两条并着板压弯
   function hero(i, u, d) {
-    const r = RUNS[i], k = r.k(u), m = ride('hero', r.pts, k, d), q = m.q, late = trackAt(r.pts, Math.max(0, r.k(Math.max(r.from, u - .13)))), t = clamp(late.turn * 1.6, -1, 1), v = u - r.from, wob = Math.sin(v * 9.5), p = m.o.pose;
+    const r = RUNS[i], k = r.k(u), m = ride('hero', r.pts, k, d), q = m.q, late = trackAt(r.pts, Math.max(0, r.k(Math.max(r.t0, u - .13)))), t = clamp(late.turn * 1.6, -1, 1), v = u - r.t0, wob = Math.sin(v * 9.5), p = m.o.pose;
     if (i === 1) { const w = mixPose('wedge', 'wobble', .3 + .3 * wob); m.o.pose = pose(w, {chest: [w.chest[0], w.chest[1], w.chest[2] - 9 * wob], hand: {L: [w.hand.L[0], w.hand.L[1] + .16 * wob, w.hand.L[2]], R: [w.hand.R[0], w.hand.R[1] - .2 * wob, w.hand.R[2]]}}); }
     else m.o.pose = calm(i === 2 ? mixPose(p, 'wedge', .4 + .12 * wob) : p);
     // 辫子晚一点才跟上：弯往哪边压，它就往外甩，还拖在身后
@@ -82,8 +81,9 @@
     moments: () => [...[1, 2, 3, 4].map(i => ['s4_run' + i, `滑第 ${i} 条`, Math.max(0, RUNS[i].y[0][0]), RUNS[i].y[RUNS[i].y.length - 1][0], {who: 'hero'}]), ['s4_night', '天黑一次又亮', DARK[0], DARK[2]], ['s4_key', '稳稳压住一个弯', KEY, undefined, {who: 'hero'}]],
     draw(u) {
     view3(V); bakeSits(); if (!RUNS[0].img) bakeRuns();
-    const K = sun3(u), k = K <= 2 ? K : K - 2, two = K >= 2, dk = dusk(u), t0 = K <= 1 ? 0 : K >= 2 ? 1 : K - 1;
-    const d = drawDay('s4', k, {view: V, height, casters, path, n: 5, table: [-45, 30, 2, 130, .3], colors: LOOKS, cast: cast(u), patch: {...PATCH, k: wear(u)}}), C = {...snowLook('day'), ...d.colors}; d.u = u; view3(V);
+    const K0 = sun3(u), K = clamp(K0, 0, 3), k = K <= 2 ? K : K - 2, two = K >= 2, dk = dusk(u), t0 = K <= 1 ? 0 : K >= 2 ? 1 : K - 1;
+    const d = drawDay('s4', k, {view: V, height, casters, path, n: 5, spill: K0 - K, table: [-45, 30, 2, 130, .3], colors: LOOKS, cast: cast(u), patch: {...PATCH, k: wear(u)}}), C = {...snowLook('day'), ...d.colors}; d.u = u; view3(V);
+    d.step = Object.fromEntries(Object.entries(C).map(([n, c]) => [n, (Array.isArray(c) ? c : num(c)).slice(0, 3).map(v => Math.round(v / 8) * 8)]));      // 路人影子的颜色分成大格：贴图按颜色存，不分格就每帧新做一张
     drawRuns(u, k <= 1 ? smoother(k * 2 - 1) : 1 - (k - 1));
     const men = OTHER.map(([w, p, a, v]) => ride(w, p, (a + v * u) % 1, d));
     RUNS.forEach((r, i) => { if (r.y && u >= r.from && u < r.to) men.push(hero(i, u, d)); });

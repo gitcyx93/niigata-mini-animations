@@ -235,7 +235,9 @@ const {
   const lampPool = (x, z, color = PAL.lampO, {height, up = 7, y, power = 1, reach = 22} = {}) => ({x, z, color, up, power, reach, y: y !== undefined ? y : height ? ground(height, x, z) + up : undefined});
 
   // ======== 每帧画雪用的颜料：带颗粒的颜色，填在线条和影子里，才和烘焙的雪是一种东西 ========
-  const ink = (c, a = 1, rough = .5) => keep(`ink|${rgb(c).map(v => v | 0)}|${a}|${rough}`, () => { const n = 256, k = canvas(n, n), x = k.getContext('2d'), im = x.createImageData(n, n), q = rgb(c); for (let i = 0; i < n * n; i++) { im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = 255 * clamp(a * (1 + GR[i] * rough * 2)); } x.putImageData(im, 0, 0); return x.createPattern(k, 'repeat'); });
+  // 存起来的小图，钥匙里的颜色和画上去的颜色要是同一个整数，不然谁先画到就留下谁的
+  const whole = c => rgb(c).map(Math.round);
+  const ink = (c, a = 1, rough = .5) => keep(`ink|${whole(c)}|${a}|${rough}`, () => { const n = 256, k = canvas(n, n), x = k.getContext('2d'), im = x.createImageData(n, n), q = whole(c); for (let i = 0; i < n * n; i++) { im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = 255 * clamp(a * (1 + GR[i] * rough * 2)); } x.putImageData(im, 0, 0); return x.createPattern(k, 'repeat'); });
 
   // ======== 滑行轨迹 ========
   const paths = new WeakMap();
@@ -317,6 +319,7 @@ const {
   //   path    {az: [从, 到], el: [早, 午, 晚]}（度）。az 0 是太阳在我们背后（影子朝山上），90 在左边，180 在画面深处（影子朝山下、朝我们）。左边是南。side: -1 换成右边
   //   colors  [早, 午, 晚] 三套颜色　　n  烘焙几张，默认 6
   //   k 从 1 到 2 是过夜：傍晚那张慢慢换成早上那张。cast 树影多实（0 到 1），太阳落山时收掉
+  //   spill   早上之前、傍晚之后太阳再多走多少（和 k 同一把尺，给站与站之间的路用），雪面不变，影子接着转
   //   patch   {rect: [x, y, w, h], heights: [样子一, 样子二], k}：雪面上一小块（像素范围）从样子一慢慢变成样子二，不用整张重烘。mask(画布, x, y) 可以把边修软
   //   返回 {sun, colors, tree(key, x, z, h, opts)}：这一刻的太阳和颜色，给轨迹、人用；树用返回的 tree 画，树身的明暗也跟着走
   const DAYC = () => { const d = snowLook('day'), g1 = snowLook('gold'); return [{...snowLook('morning'), paper: mixA(PAL.paper, PAL.sky, .16)}, d, Object.fromEntries(Object.keys(d).map(k => [k, mixA(d[k], g1[k], .62)]))]; };
@@ -365,7 +368,7 @@ const {
   }
   function drawDay(key, k, o) {
     const n = o.n || 6, over = clamp(k - 1), f = clamp(k) * (n - 1), i = over ? n - 1 : Math.min(n - 2, f | 0), i2 = over ? 0 : i + 1, fr = over || f - i, {casters = [], path, colors, n: _, patch, cast = 1, ...rest} = o, hb = baseOf(asH(o.height));
-    const at = j => dayAt(j / (n - 1), o), now = dayAt(clamp(k), o); if (over) { const m = at(0); now.colors = Object.fromEntries(Object.keys(now.colors).map(c => [c, mixA(now.colors[c], m.colors[c], over)])); if (over > .5) now.sun = m.sun; }
+    const at = j => dayAt(j / (n - 1), o), now = dayAt(clamp(k) + (o.spill || 0), o); if (over) { const m = at(0); now.colors = Object.fromEntries(Object.keys(now.colors).map(c => [c, mixA(now.colors[c], m.colors[c], over)])); if (over > .5) now.sun = m.sun; }
     const F = keep('day|' + key, () => Array.from({length: n}, (_, j) => { const d = at(j); return bakeSnow(`${key}|d${j}`, {...rest, sun: d.sun, colors: d.colors}); }));
     const v0 = V3; view3(o.view); g.save(); g.drawImage(F[i], 0, 0, W, H); if (fr > .002) { g.globalAlpha *= fr; g.drawImage(F[i2], 0, 0, W, H); } g.restore();
     // 雪面上会慢慢变样的一小块（坑被新雪磨圆）：两种样子各烘一小张，按 patch.k 叠化
@@ -389,7 +392,7 @@ const {
 
   // ======== 雪粉 ========
   // 一团雪粉不是一团雾：实的地方有明暗，边上碎成颗粒。先算好几张，用的时候贴
-  const puffs = (C, back) => keep(`puff|${C.map(c => c.map(v => v | 0)).join()}|${back}`, () => Array.from({length: 8}, (_, m) => {
+  const puffs = (C, back) => keep(`puff|${(C = C.map(whole)).join()}|${back}`, () => Array.from({length: 8}, (_, m) => {
     const n = 192, c = canvas(n, n), x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data, F = (i, j) => { const u = (i / n - .5) * 2, v = (j / n - .5) * 2, r = Math.hypot(u, v); return 1.02 - r * 1.35 + fbm(u * 2.1 + m * 7.7, v * 2.1 + m * 3.3, 5) * 1.25; };
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const f = F(i, j), r = Math.hypot(i / n - .5, j / n - .5) * 2, gr = GR[((j * 1 + m * 37) & 255) << 8 | ((i + m * 91) & 255)], a = f * 1.5 + gr * 1.5 - .22; if (a <= 0 || r > .98) continue; const k = (j * n + i) * 4, gx = F(i + 3, j) - f, gy = F(i, j + 3) - f;
@@ -399,7 +402,7 @@ const {
     x.putImageData(im, 0, 0); return c;
   }));
   // 碎雪：不圆的小块，几十粒一撮
-  const crumbs = (c, tag) => keep(`crumb|${rgb(c).map(v => v | 0)}|${tag}`, () => Array.from({length: 6}, (_, m) => { const n = 128, k = canvas(n, n), x = k.getContext('2d'); x.fillStyle = css(c); for (let i = 0; i < 46; i++) { const a = rnd(i, m + 1) * TAU, r = Math.pow(rnd(i, m + 11), .7) * 58, s = .7 + 4.2 * Math.pow(rnd(i, m + 21), 5), X = 64 + Math.cos(a) * r, Y = 64 + Math.sin(a) * r; x.beginPath(); for (let q = 0; q < 5; q++) { const b = q / 5 * TAU + rnd(i, q + 31) * .9, e = s * (.6 + .7 * rnd(i * 5 + q, m + 41)); x.lineTo(X + Math.cos(b) * e, Y + Math.sin(b) * e); } x.fill(); } return k; }));
+  const crumbs = (c, tag) => keep(`crumb|${whole(c)}|${tag}`, () => Array.from({length: 6}, (_, m) => { const n = 128, k = canvas(n, n), x = k.getContext('2d'); x.fillStyle = css(c); for (let i = 0; i < 46; i++) { const a = rnd(i, m + 1) * TAU, r = Math.pow(rnd(i, m + 11), .7) * 58, s = .7 + 4.2 * Math.pow(rnd(i, m + 21), 5), X = 64 + Math.cos(a) * r, Y = 64 + Math.sin(a) * r; x.beginPath(); for (let q = 0; q < 5; q++) { const b = q / 5 * TAU + rnd(i, q + 31) * .9, e = s * (.6 + .7 * rnd(i * 5 + q, m + 41)); x.lineTo(X + Math.cos(b) * e, Y + Math.sin(b) * e); } x.fill(); } return k; }));
   const stamp = (c, x, y, w, h, r) => { const a = Math.cos(r), b = Math.sin(r); g.transform(a, b, -b, a, x, y); g.drawImage(c, -w / 2, -h / 2, w, h); g.transform(a, -b, b, a, -(x * a + y * b), x * b - y * a); };
   // 一粒雪飞到哪：drag 大的是粉，飘；小的是块，走抛物线
   const fly = (p, v, t, drag) => { const e = (1 - Math.exp(-drag * t)) / drag; return [p[0] + v[0] * e, p[1] + v[1] * e - 9.8 * (t - e) / drag, p[2] + v[2] * e]; };
@@ -552,7 +555,7 @@ const {
   const paperGrain = (a = 1) => { const c = keep('paper', () => { const k = canvas(W, H), x = k.getContext('2d'), im = x.createImageData(W, H), d = im.data; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const n = (j * W + i) * 4, v = GR[(j & 255) << 8 | (i & 255)] * .55 + ns(i / 2.1, j / 7) * .22 + ns(i / 9 + 40, j / 2.3) * .22 + ns(i / 70, j / 70) * .16, q = v > 0 ? 255 : 58; d[n] = q; d[n + 1] = v > 0 ? 252 : 62; d[n + 2] = v > 0 ? 244 : 84; d[n + 3] = Math.min(30, Math.abs(v) * 26); } x.putImageData(im, 0, 0); return k; }); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.drawImage(c, 0, 0); g.restore(); };
 
   // ======== 飘雪 ========
-  const flakes = (c, soft) => keep(`flake|${rgb(c).map(v => v | 0)}|${soft}`, () => Array.from({length: 6}, (_, m) => { const n = 64, k = canvas(n, n), x = k.getContext('2d'), im = x.createImageData(n, n), q = rgb(c); for (let i = 0; i < n * n; i++) { const u = (i % n + .5) / 32 - 1, v = ((i / n | 0) + .5) / 32 - 1, r = Math.hypot(u, v), an = Math.atan2(v, u), e = .66 + .15 * ns(Math.cos(an) * .9 + m * 9.3, Math.sin(an) * .9 + m * 5.7); im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = 255 * sst(e + soft, e - soft, r) * sst(1, .85, r) * (1 - soft * .5); } x.putImageData(im, 0, 0); return k; }));
+  const flakes = (c, soft) => keep(`flake|${whole(c)}|${soft}`, () => Array.from({length: 6}, (_, m) => { const n = 64, k = canvas(n, n), x = k.getContext('2d'), im = x.createImageData(n, n), q = rgb(c); for (let i = 0; i < n * n; i++) { const u = (i % n + .5) / 32 - 1, v = ((i / n | 0) + .5) / 32 - 1, r = Math.hypot(u, v), an = Math.atan2(v, u), e = .66 + .15 * ns(Math.cos(an) * .9 + m * 9.3, Math.sin(an) * .9 + m * 5.7); im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = 255 * sst(e + soft, e - soft, r) * sst(1, .85, r) * (1 - soft * .5); } x.putImageData(im, 0, 0); return k; }));
   function snowfall(t, {seed = 1, density = 1, wind = .3, loop = T, color = '#FFFFFF', size = 1, near = 1, alpha = 1} = {}) {
     const n = Math.round(230 * density), a = flakes(color, .16), b = flakes(color, .42), HH = H + 160, WW = W + 160; g.save(); const A0 = g.globalAlpha * alpha;
     for (let i = 0; i < n; i++) {

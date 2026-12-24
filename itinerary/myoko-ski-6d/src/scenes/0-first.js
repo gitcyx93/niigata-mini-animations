@@ -6,7 +6,7 @@
   // 摔倒以后雪里多一个坐出来的坑，一圈挤起来的边
   const height = pillow(base, [{x: P0.x, z: P0.z - .1, rx: 1.4, rz: 1.05, h: .14}, {x: P0.x, z: P0.z - .1, rx: .85, rz: .6, h: -.42}]);
   // 滑到整条线的几成：越来越快，到 1.6 秒刹不住，最后一段是横着蹭过去的
-  const go = SLOPE.curve([[0, .03], [.35, .11], [.7, .28], [1.05, .53], [1.4, .8], [1.6, .885], [1.95, .955], [HIT, 1]]);
+  const go = SLOPE.curve([[0, .03], [.35, .11], [.7, .28], [1.05, .53], [1.4, .8], [1.6, .885], [1.95, .955], [HIT, 1]], true);
 
   // -------- 姿势 --------
   // 坐在雪里四脚朝天：身子往后仰，两腿叉开举着，板子一高一低，左手撑雪，右手扬着、杖飞了
@@ -35,21 +35,20 @@
       p = pose(p, {hip: [p.hip[0], p.hip[1] + .012 * ha, p.hip[2]], chest: [p.chest[0], p.chest[1] + br - 7 * ha, p.chest[2]], head: [p.head[0], p.head[1] + 6 * ha, p.head[2] + 3 * Math.sin((u - 4.42) * 5.2) * j], mood: {...p.mood, eye: p.mood.eye * lid, open: p.mood.open * (1 - .3 * ha)}}); }
     return p;
   }
-  const at = u => { const q = trackAt(run, go(u)), e = smoother((u - 2.15) / (HIT - 2.15)); return {q, e, x: lerp(q.x, P0.x, e), z: lerp(q.z, P0.z, e)}; };
+  const at = u => { const k = go(u), q = trackAt(run, k), e = smoother((u - 2.15) / (HIT - 2.15)); if (k < 0) { const a = trackAt(run, .02), l = Math.hypot(a.x - q.x, a.z - q.z) / .02 * k; q.x += q.dx * l; q.z += q.dz * l; } return {q, e, x: lerp(q.x, P0.x, e), z: lerp(q.z, P0.z, e)}; };
   // 朝向：先跟着路走，刹不住以后整个人转过来，正对着我们坐下
   const man = u => { const {q, e, x, z} = at(u), hit = u - HIT, y = base(x, z) - .1 * e * clamp(hit * 8 + 1), t0 = Math.atan2(q.dx, q.dz); return {pose: body(u), ...SLOPE.big([x, y, z], 1.3, base), up: [0, .96, -.28], face: lerp(lerp(t0 < 0 ? t0 + TAU : t0, 3.3, smoother((u - 1.85) / (HIT - 1.85))), P0.face, smoother((u - 4.4) / .5)), sun, noPoles: u >= LET, braidFront: 1, look: [0, u < KEY ? -.2 : 0]}; };
   // 镜头从 3 秒起慢慢推近：整张画一起放大，往右下角收，她落到画面中间。4 秒前两个字还完整
-  const push = SLOPE.curve([[KEY, 1], [4, 1.075], [5.2, 1.21], [6, 1.25]]);
+  const zoom = SLOPE.curve([[KEY, 1], [4, 1.075], [5.2, 1.21], [6, 1.25]], true), push = u => u < KEY ? 1 : zoom(u);
   let whip = null, away = null, bob = null;
-  function setup() { whip = SLOPE.sway(u => solvePerson(man(u)).head, 6, {gain: .55, most: 1.5}); bob = SLOPE.sway(u => solvePerson(man(u)).head, 6, {gain: .5, most: 1.6, w: 17, z: .2}); const J = solvePerson({...man(LET), noPoles: false}); away = ['R', 'L'].map(s => { const {grip, pole: d} = J.side[s]; return {at: v3.add(grip, v3.mul(d, .55)), a: Math.atan2(d[1], d[0])}; }); }
+  function setup() { whip = SLOPE.sway(u => solvePerson(man(u)).head, 6.5, {gain: .55, most: 1.5}); bob = SLOPE.sway(u => solvePerson(man(u)).head, 6.5, {gain: .5, most: 1.6, w: 17, z: .2}); const J = solvePerson({...man(LET), noPoles: false}); away = ['R', 'L'].map(s => { const {grip, pole: d} = J.side[s]; return {at: v3.add(grip, v3.mul(d, .55)), a: Math.atan2(d[1], d[0])}; }); }
 
   // -------- 雪地 --------
   const CAST = [...SLOPE.casters, ...SLOPE.wordCasters], snow = () => g.drawImage(bakeSnow('s1', {view: V, height: base, sun, casters: CAST}), 0, 0, W, H);
   let whole = null, lain = null;                      // 摔倒以后的雪地：坑、整条轨迹，存成一张，每帧只贴图；lain 是她躺下以后那一小块，和第 4 镜开头的坑是同一个
-  const cut = (x, y, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(cv, x, y, w, h, 0, 0, w, h); return c; };
   const bakeRun = () => {
-    const R = SLOPE.dentRect(), spot = (key, h) => { g.clearRect(0, 0, W, H); g.drawImage(bakeSnow(key, {view: V, height: h, sun, casters: CAST, rect: R, like: 's1'}), 0, 0, W, H); const c = cut(...R); SLOPE.dentMask(c.getContext('2d'), 'destination-in', R[0], R[1]); return {c, x: R[0], y: R[1]}; };
-    snow(); drawTrack(run, {width: P0.width, sun, height: base}); whole = cut(0, 0, W, H); const sat = spot('s1p', height); whole.getContext('2d').drawImage(sat.c, sat.x, sat.y); lain = spot('s1q', SLOPE.dent(base, 0));
+    const R = SLOPE.dentRect(), spot = (key, h) => { const c = SLOPE.crop(SLOPE.paint(() => g.drawImage(bakeSnow(key, {view: V, height: h, sun, casters: CAST, rect: R, like: 's1'}), 0, 0, W, H)), ...R); SLOPE.dentMask(c.getContext('2d'), 'destination-in', R[0], R[1]); return {c, x: R[0], y: R[1]}; };
+    whole = SLOPE.paint(() => { view3(V); snow(); drawTrack(run, {width: P0.width, sun, height: base}); const sat = spot('s1p', height); g.drawImage(sat.c, sat.x, sat.y); }); lain = spot('s1q', SLOPE.dent(base, 0));
   };
   // 脱手的两根雪杖：抛物线，边飞边转；右手那根尖朝下扎进雪里，颤两下；左手那根掉在脚边躺平
   const STICKS = [{to: [P0.x + 1.55, P0.z + .75], up: 1.9, T: .9, a1: -Math.PI / 2 - .2, turns: 1, stick: 1}, {to: [P0.x - 1.9, P0.z - .35], up: .7, T: .5, a1: Math.PI + .06, turns: 0}];

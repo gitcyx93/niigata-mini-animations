@@ -92,9 +92,10 @@ const SLOPE = (() => {
   const sunAt = h => { const a = (h < 14 ? lerp(-38, 74, (h - 9) / 5) : lerp(74, 122, (h - 14) / 1.5)) * Math.PI / 180, el = (h < 12 ? lerp(18, 34, (h - 9) / 3) : lerp(34, 14, (h - 12) / 3.5)) * Math.PI / 180; return [-Math.sin(a) * Math.cos(el), Math.sin(el), -Math.cos(a) * Math.cos(el)]; };
   const TREES = [['t0', 1.1, .7, 8.7], ['t1', -8.4, 18.5, 6.4], ['t2', -12, 24.5, 7.6], ['t3', -11, 29, 5.6], ['t9', -21, 40, 8]];
   // 快慢：keys 是 [[秒, 值], …]，中间顺着走，不会冲过头。返回 u → 值
-  function curve(K) {
+  //   open：两头之外照原来的速度接着走（给站与站之间的路用），不写就停在头尾的值
+  function curve(K, open) {
     const n = K.length, d = K.slice(1).map((k, i) => (k[1] - K[i][1]) / (k[0] - K[i][0])), m = K.map((_, i) => i && i < n - 1 ? d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]) : i ? d[n - 2] : d[0]);
-    return u => { if (u <= K[0][0]) return K[0][1]; if (u >= K[n - 1][0]) return K[n - 1][1]; let i = 0; while (u >= K[i + 1][0]) i++; const h = K[i + 1][0] - K[i][0], t = (u - K[i][0]) / h, q = t * t, c = q * t; return (2 * c - 3 * q + 1) * K[i][1] + (c - 2 * q + t) * h * m[i] + (3 * q - 2 * c) * K[i + 1][1] + (c - q) * h * m[i + 1]; };
+    return u => { if (u <= K[0][0]) return K[0][1] + (open ? m[0] * (u - K[0][0]) : 0); if (u >= K[n - 1][0]) return K[n - 1][1] + (open ? m[n - 1] * (u - K[n - 1][0]) : 0); let i = 0; while (u >= K[i + 1][0]) i++; const h = K[i + 1][0] - K[i][0], t = (u - K[i][0]) / h, q = t * t, c = q * t; return (2 * c - 3 * q + 1) * K[i][1] + (c - 2 * q + t) * h * m[i] + (3 * q - 2 * c) * K[i + 1][1] + (c - q) * h * m[i + 1]; };
   }
   // 辫子的惯性：at(u) 是头在世界里的位置，从头算一遍存成表，再按 u 查，所以倒着拖也一样。返回 u → swing（drawPerson 用）
   //   gain 多敏感，most 最多甩多大，w 荡得多快，z 停得多快
@@ -133,7 +134,10 @@ const SLOPE = (() => {
   const dentMask = (x, op, dx = 0, dy = 0, k = 1) => { const v = V3; view3(V); const p = P3([FALL.x - .1, bare(FALL.x, FALL.z + .15), FALL.z + .15]); V3 = v; x.save(); x.globalCompositeOperation = op; x.translate(p[0] - dx, p[1] - dy); x.scale(1.95 * k * p[3], 1.75 * k * p[3]); const q = x.createRadialGradient(0, 0, .62, 0, 0, 1); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(-50, -50, 100, 100); x.restore(); };
   // 绒球：世界里甩的方向 h 换成头上的格子。离帽顶不超过一小截，不然会飞离帽子
   const pom = (h, k) => { const x = k * v3.dot(h, V3.r), y = -k * v3.dot(h, V3.u); return [26 * Math.tanh(x / 26), y < 0 ? 5 * Math.tanh(y / 5) : 20 * Math.tanh(y / 20)]; };
-  return {V, pom, height, bare, sunAt, curve, sway, TREES, WORDS, FALL, dent, dentRect, dentMask,
+  // 存图：在自己的一张干净画布上画，画完把 g 换回来。直接抄画面上的那张画布会出错：正常打开时预热是在另一张画布上做的。要一个个像素读回来的才写 read，平常贴图写了反而慢
+  const paint = (f, read) => { const k = g, v = V3, c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d', {willReadFrequently: !!read}); try { f(); } finally { g = k; V3 = v; } return c; };
+  const crop = (c, x, y, w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return q; };
+  return {V, paint, crop, pom, height, bare, sunAt, curve, sway, TREES, WORDS, FALL, dent, dentRect, dentMask,
     casters: TREES.map(([k, x, z, h]) => ({tree: k, x, z, h})),
     wordCasters: Object.entries(WORDS).map(([c, o]) => ({mask: flat(c), key: 'w' + c, x: o.x, z: o.z, y: o.y, w: o.s, h: o.s, ang: o.ang, deep: o.deep})),
     word(c, sun, colors, key = '') { const s = keep('w' + c + key, () => bakeWord(c, sun, colors, height)); g.drawImage(s.c, s.x, s.y); },
