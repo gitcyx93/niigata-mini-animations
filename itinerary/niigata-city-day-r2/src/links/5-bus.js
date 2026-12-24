@@ -4,7 +4,7 @@
 // 往后退只有一次，从头退到尾，先快后慢；横着走全程跟车，不自己甩。车速最高约每小时 50 公里，所以这条路画得短。
 // 坐标用第 0、6 镜的世界。居酒屋的门面立在 (D, 0, F)，用第 4 段的那一面。
 (() => {
-  const LEN = 5.6, TRIM = .6, F = 1330, D = -3750, GO = 1.2, STOP = 5.05;      // TRIM：车票一收镜头就动，第 5 镜尾巴上不动的那段剪掉；门面多深；窗的正中；车几秒起步、几秒停稳
+  const LEN = 5.1, TRIM = .6, F = 1330, D = -3400, GO = .95, STOP = 4.55;      // TRIM：车票一收镜头就动，第 5 镜尾巴上不动的那段剪掉；门面多深；窗的正中；车几秒起步、几秒停稳
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
   // 离门面多远：从 70（第 5 镜的机位）退到 1816（第 6 镜的机位）。按倍数退：门面在画面里缩小的快慢，就是看的人觉得的快慢。
   // 缩小的快慢从 0 升起来，匀一小段，再一直慢下来，到头正好是 0
@@ -13,8 +13,8 @@
   const RUN = (() => { const n = 560, v = s => mv(s, GO, GO + 1.4) * (1 - mv(s, STOP - 1.5, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
   const NOSE0 = D - 118, busX = s => lerp(NOSE0, S0().BUS.X, RUN(s));
   const eye = s => ({
-    x: busX(s) + lerp(D - NOSE0, -120, mv(s, 1.55, 3.3)) + (120 - S0().BUS.X) * mv(s, 3.3, STOP + .5),      // 车先动，镜头再跟，整辆车都在画面里；车刹住的时候镜头慢慢赶上来
-    y: 226 + 134 * mv(s, .9, 4.9),
+    x: busX(s) + lerp(D - NOSE0, -120, mv(s, 1.3, 3)) + (120 - S0().BUS.X) * mv(s, 3, STOP + .5),      // 车先动，镜头再跟，整辆车都在画面里；车刹住的时候镜头慢慢赶上来
+    y: 226 + 134 * mv(s, .9, 4.5),
     z: F - back(s)});
 
   // ---- 夜里的老街。白天的画法压成夜色，再把亮着的窗、门、灯笼点上 ----
@@ -51,7 +51,7 @@
     const b = S0().baked, see = (a, z, Z) => SX(z, Z) > -80 && SX(a, Z) < W + 80;
     // 街后面更高的屋顶，田那头的杉和农家的灯
     if (see(D - 500, END, 2300)) plane(2300, () => { for (let i = 0; i < 3; i++) { g.save(); g.translate(D - 560 + i * 560, 0); b('nback' + i % 3, -40, 560, -900, 0, .5, () => { const h = 560 + 110 * (i % 3); fR(0, -h, 500, h, '#a9b3c4'); dusk(.72); for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) fR(34 + q * 76, -h + 50 + r * 84, 44, 46, rnd(i * 7 + q, r + 3) < .3 ? '#d9a462' : '#1a2246'); snowK(-8, 508, -h, 24, i % 3); }); g.restore(); } });
-    for (const [x, sd, Z] of [[END + 20, 1, 2500], [END + 500, 4, 2700]]) if (see(x - 60, x + 560, Z)) { plane(Z, () => { g.translate(x, 0); b('nfarm' + sd, -60, 560, -430, 24, .7, () => farm(sd)); }); lit(x + 230, 90, Z, 260, [255, 178, 92], .3); }
+    for (const [x, sd, Z] of [[END + 20, 1, 2500]]) if (see(x - 60, x + 560, Z)) { plane(Z, () => { g.translate(x, 0); b('nfarm' + sd, -60, 560, -430, 24, .7, () => farm(sd)); }); lit(x + 230, 90, Z, 260, [255, 178, 92], .3); }
     // 街上的房子
     if (see(D - 330, D + 480, F)) izakaya();
     for (const [x, w, h, sd] of ROW) if (see(x - 60, x + w + 60, F)) { plane(F, () => { g.translate(x, 0); b('nhouse' + sd + w, -40, w + 40, -h - 170, 24, 1.1, () => house(w, h, sd)); });
@@ -65,17 +65,17 @@
   const walled = () => { const r = W / 2 / kZ(F); return CAM.x - r > D - 160 && CAM.x + r < D + 320 && CAM.y + (H / 2 + 200) / kZ(F) < 590; };
 
   link(5, {
-    len: LEN, trim: TRIM, place: 3.3, quiet: [.45, 1.9],                        // 出窗时布帘上有字，地名先收起来
+    len: LEN, trim: TRIM, place: 3, quiet: [.45, 1.9],                        // 出窗时布帘上有字，地名先收起来
     cam: s => { if (s <= 0) { const c = SCN[5].cam(DUR[5], DUR[5]); return [D + c[0], c[1] + LNK[4].at.LIFT, F - LNK[4].at.ZI + c[2]]; } if (s >= LEN) return SCN[6].cam(0, DUR[6]); const e = eye(s); return [e.x, e.y, e.z]; },
     draw(s, t) {
       now = s; clock = t; g.save(); LNK[4].lens(1 - mv(s, .1, 2.3));
       if (F - CAM.z < 200) izakaya();
       else {
         const u = s - LEN, off = i => mv(s, STOP - .62 + i * .07, STOP - .2 + i * .07);      // 车快停稳时三位一起起身
-        S0().stage({h: hourAt(t), t: t - T, busX: busX(s), people: s > STOP - 1.2 ? SCN[6].people(u, DUR[6], S0().BUS.X - busX(s)) : [], road, wall: walled(), plain: clamp(-CAM.x / 900), seats: 1, up: s > STOP - .62 ? off : null, spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * (1 - mv(s, 2.6, 4.2))});
+        S0().stage({h: hourAt(t), t: t - T, busX: busX(s), people: s > STOP - 1.2 ? SCN[6].people(u, DUR[6], S0().BUS.X - busX(s)) : [], road, wall: walled(), plain: clamp(-CAM.x / 900), seats: 1, up: s > STOP - .62 ? off : null, spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * (1 - mv(s, 2.4, 3.8))});
       }
       g.restore();
-      const a = mv(s, 2, 4.2); if (a > 0) snowing(t - T, hourAt(t), {n: 80, a, lights: [[770, 1100, 330]]});
+      const a = mv(s, 1.9, 3.9); if (a > 0) snowing(t - T, hourAt(t), {n: 80, a, lights: [[770, 1100, 330]]});
       SCN[5].shade(1 - smoother(s / 1.1));
     },
     busX, eye, RUN,
