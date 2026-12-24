@@ -5,7 +5,7 @@
   const G = -424, ZW = 130, SHOP = 325;                         // 街的地面、门面所在的深度（都和第 4 镜那间店一样）；那间店画到哪里为止
   const X5 = 500, XW = 670, LIFT = 60, ZI = 328;                // 居酒屋从哪里开始；窗的正中；屋里的地比街高多少；这面墙在第 5 镜坐标里的深度
   const WIN = {w: 90, y0: 104, y1: 290};                        // 窗：半宽，下沿、上沿离街面多高
-  const LEN = 3, WALK = 2.35, IN = 1.25, TRIM = .45;         // TRIM：车票一收镜头就动，第 4 镜尾巴上不动的那段剪掉；一共多久；横着走到什么时候；从什么时候开始往窗里去
+  const LEN = 3, WALK = 2.6, IN = 1.1, TRIM = .45;         // TRIM：车票一收镜头就动，第 4 镜尾巴上不动的那段剪掉；一共多久；横着走到什么时候；从什么时候开始往窗里去
   const RGB = (a, b, k) => `rgb(${[0, 1, 2].map(i => Math.round(lerp(a[i], b[i], k))).join(',')})`;
   const lin = (x0, y0, x1, y1, ...s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach((c, i) => q.addColorStop(i / (s.length - 1), c)); return q; };
   const box = (x, y, w, h, r, c) => { roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
@@ -117,7 +117,7 @@
 
   // ---- 镜头：往右走，走得匀；快到窗前慢下来，同时往窗里去，地平线抬到第 5 镜的高度 ----
   // 起步 A 秒、停下 B 秒，中间匀速
-  const A = .85, B2 = 1.0, soft = (x, w) => { const p = clamp(x / w); return w * (p * p * p - p * p * p * p / 2) + Math.max(0, x - w); };      // 速度按 smoothstep 从 0 升到 1 之后走过的路
+  const A = .8, B2 = 1.3, soft = (x, w) => { const p = clamp(x / w); return w * (p * p * p - p * p * p * p / 2) + Math.max(0, x - w); };      // 速度按 smoothstep 从 0 升到 1 之后走过的路
   const along = s => (soft(s, A) - soft(s - (WALK - B2), B2)) / (WALK - B2 / 2 - A / 2);
   const inP = s => clamp((s - IN) / (LEN - IN)), lensP = s => smoother((s - IN - .1) / (LEN - IN - .1));
   function cam(s) {
@@ -137,19 +137,19 @@
     plane(ZW, () => g.drawImage(shopPic, c[0] - W / 2 / k, -c[1] - (H / 2 + M) / k, W / k, (H + 2 * M) / k));
   }
   function draw(s, t) {
-    const n = smoother(s / 1.9), half = W / 2 / kZ(ZW), left = CAM.x - half, right = CAM.x + half;
+    const n = smoother(s / 2), half = W / 2 / kZ(ZW), left = CAM.x - half, right = CAM.x + half;
     g.save(); lens(lensP(s));
     if (left < SHOP) { shop4(s, t); 
       // 天黑下来：外面暗，橱窗里的灯不暗，反而显得更亮
       g.save(); g.beginPath(); g.rect(-W, -H, 3 * W, 3 * H); { const k = kZ(ZW); g.rect(SX(124, ZW), SY(-124, ZW), 202 * k, 246 * k); } g.clip('evenodd'); fR(-W, -H, 3 * W, 3 * H, `rgba(12,10,40,${.42 * n})`); g.restore(); lit(217, -240, ZW, 170, [255, 176, 96], .3 * n, 1.6); pool(217, G, ZW - 24, 110, 55, [255, 160, 92], .3 * n); }
     if (right > SHOP) {
       ground(n);
-      if (left < X5) fishShop(n, onAt(s, .55), t);
-      if (right > X5) { front({u: s - LEN, t, n, on: onAt(s, 1), away: 1 - smoother((s - LEN + .5) / .45), inside: right > XW - WIN.w}); }
+      if (left < X5) fishShop(n, onAt(s, .6), t);
+      if (right > X5) { front({u: s - LEN, t, n, on: onAt(s, 1.1), away: 1 - smoother((s - LEN + .5) / .45), inside: right > XW - WIN.w}); }
       feet(n);
     }
     g.restore(); SCN[5].shade(smoother((s - LEN + .75) / .75));
   }
-  link(4, {len: LEN, trim: TRIM, place: 1.5, quiet: [.45, 2.5],      // 一路上招牌、布帘上都有字，地名先收起来，进了窗再出
+  link(4, {len: LEN, trim: TRIM, place: 1.5, quiet: [.5, 2.5],      // 一路上招牌、布帘上都有字，地名先收起来，进了窗再出
      cam, draw, front, win: WIN, at: {X: XW, G, Z: ZW, LIFT, ZI}, lens});
 })();
