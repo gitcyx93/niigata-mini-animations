@@ -22,22 +22,24 @@
   // 一簇松针：从一点往外散开的细线
   function tuft(x, y, r, a, c, s) { g.strokeStyle = c; g.lineWidth = 1.15; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 9; i++) { const q = a + (i / 8 - .5) * 2.3, l = r * (.75 + .35 * rnd(s, i)); g.moveTo(x, y); g.lineTo(x + Math.sin(q) * l, y - Math.cos(q) * l); } g.stroke(); }
   // 一层松枝：下面平、上面拱，雪压在上半边，枝头露出松针
-  function pad(cx, cy, r, s, back) {      // back：树冠背后的一层，暗、雪少；'bare'：雪刚掉光的
+  function pad(cx, cy, r, s, back) {      // back：树冠背后的一层，暗、雪少；'bare'：没有雪的；'cap'：只画雪帽
     const h = r * .43, dome = u => Math.sqrt(Math.max(0, 1 - u * u)) * h, pts = [];
     for (let i = 0; i <= 10; i++) { const u = i / 5 - 1; pts.push([cx + u * r * .9, cy - dome(u) * (.7 + .3 * rnd(s, i))]); }
     for (let i = 9; i > 0; i--) { const u = i / 5 - 1; pts.push([cx + u * r * .85, cy + h * (.16 + .2 * rnd(s + 3, i))]); }
+    if (back !== 'cap') {
     blob(pts, '#17362f');
     const n = Math.round(r * 1.5);
     for (let i = 0; i < n; i++) { const u = rnd(s, i + 20) * 2 - 1; tuft(cx + u * r * .92, cy + h * (.3 * rnd(s, i + 90) - .02), 9, u * 1.5 + (rnd(s, i) - .5), i % 3 ? '#1d443a' : '#17362f', s + i); }
     for (let i = 0; i < n; i++) { const u = rnd(s + 1, i + 20) * 2 - 1, v = rnd(s + 1, i + 90); tuft(cx + u * r * .95, cy - dome(u) * v * .8, 8.5, u * 1.2, v > .5 ? '#3d7358' : '#2b5a48', s + i); }
     if (back === 'bare') { for (let i = 0; i < n; i++) { const u = rnd(s + 6, i) * 1.8 - .9; tuft(cx + u * r, cy - dome(u) * (.5 + .45 * rnd(s + 6, i + 40)), 9, u * 1.1, i % 3 ? '#3d7358' : '#6d9a6c', s + i); } for (const [u, w] of [[-.7, 8], [-.12, 5], [.5, 10]]) fE(cx + u * r, cy - dome(u) * .6, w, 2.4, '#dfe9f6', u * .4); return; }
+    }
     // 雪：两三个大小不一的鼓包连在一起，下沿不齐
     const m = r > 48 ? 3 : 2, lumps = []; for (let i = 0; i < m; i++) lumps.push([(i + .5) / m * 2 - 1 + (rnd(s, i + 5) - .5) * .25, .75 + .5 * rnd(s, i + 8)]);
     const top = u => cy - dome(u * .98) * .82 - Math.max(...lumps.map(([c, k]) => Math.sqrt(Math.max(0, 1 - ((u - c) / (1.5 / m)) ** 2)) * k)) * r * .17, up = [], lo = [], M = 18;
     for (let i = 0; i <= M; i++) { const u = (i / M * 2 - 1) * .9; up.push([cx + u * r, top(u) + (Math.abs(u) > .88 ? 2 : 0)]); lo.unshift([cx + u * r * .97, cy - dome(u) * (.34 + .34 * rnd(s + 9, i)) + 1]); }
-    const q = g.createLinearGradient(cx - r * .25, cy - h * 1.45, cx + r * .1, cy); q.addColorStop(0, back ? '#cbd9ec' : '#ffffff'); q.addColorStop(.5, back ? '#b4c7e0' : '#f1f5fb'); q.addColorStop(1, back ? '#7f9cc2' : '#a9c0de');
+    const q = g.createLinearGradient(cx - r * .25, cy - h * 1.45, cx + r * .1, cy); q.addColorStop(0, back === true ? '#cbd9ec' : '#ffffff'); q.addColorStop(.5, back === true ? '#b4c7e0' : '#f1f5fb'); q.addColorStop(1, back === true ? '#7f9cc2' : '#a9c0de');
     blob(up.concat(lo), q);
-    for (let i = 0; i < r * .34; i++) { const u = rnd(s + 2, i) * 1.8 - .9; tuft(cx + u * r, cy - dome(u) * (.1 + .3 * rnd(s + 2, i + 40)), 7.5, u * 1.3, rnd(s, i + 60) > .6 ? '#6d9a6c' : '#3d7358', s + i); }
+    if (back !== 'cap') for (let i = 0; i < r * .34; i++) { const u = rnd(s + 2, i) * 1.8 - .9; tuft(cx + u * r, cy - dome(u) * (.1 + .3 * rnd(s + 2, i + 40)), 7.5, u * 1.3, rnd(s, i + 60) > .6 ? '#6d9a6c' : '#3d7358', s + i); }
   }
   // 由粗到细的枝干：沿曲线摆一串四边形，左上受光
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
@@ -66,9 +68,9 @@
     for (const [x, y, r, , s] of PADS) pad(x, -y, r, s * 13);
   }
   // 长枝单独一张：第二步里落雪以后只有它弹
-  function pineLong(bare) {
+  function pineLong() {
     limb([[-14, -128], [-80, -186], [-150, -222], [-222, -218], [-292, -208]], 24, 6, true);
-    LONG.forEach(([x, y, r, s], i) => pad(x, -y, r, s * 13, bare && i === 0 && 'bare'));
+    LONG.forEach(([x, y, r, s], i) => pad(x, -y, r, s * 13, i === 0 && 'bare'));
   }
   function pineFront() {
     g.lineWidth = 1.4; for (const [x, y, r, , s] of PADS) { if (s === 4) continue; for (const u of [-.86, .12, .9]) { rope(x + u * r, y + (Math.abs(u) > .5 ? 2 : 14), GOLD); } }
@@ -77,32 +79,51 @@
     for (const y of [0, 6, 12]) fP([[-5, -TOPY + y], [6, -TOPY + y + 3, 17, -TOPY + y]], '#8d6a38', 1, 2); fE(6, -TOPY - 25, 15, 6, SNOW);
   }
   const PB = () => bake('pb', -290, 300, -20, 730, 1.35, pineBack), PF = () => bake('pf', -290, 300, -20, 730, 1.35, pineFront);
-  const PL = () => bake('pl', -380, 10, 90, 330, 1.35, () => pineLong(false)), PL2 = () => bake('pl2', -380, 10, 90, 330, 1.35, () => pineLong(true));
+  const PL = () => bake('pl', -380, 10, 90, 330, 1.35, pineLong);          // 长枝，里面那一层不带雪；雪帽单独一张，要掉的就是它
+  const CAP = () => bake('cap', -290, -122, 226, 312, 2, () => pad(LONG[0][0], -LONG[0][1], LONG[0][2], LONG[0][3] * 13, 'cap'));
   // 倒影用的一张很小的图：放大以后自然是糊的，水面看着静
-  const PR = () => bake('pr', -390, 300, -20, 730, .3, () => { g.imageSmoothingQuality = 'high'; for (let i = 0; i < 8; i++) { g.save(); g.globalAlpha = 1 / (i + 1); g.translate((i % 4 - 1.5) * 4, (i * 5 % 8 - 3.5) * 7); put(PB()); put(PL()); g.restore(); } });
-  // v：雪离开枝头以后过了几秒，负数是还没落
-  const ROOT = [-14, -128];                                                // 长枝从树干长出来的地方，回弹绕着它转
-  const bounce = v => v <= 0 ? 0 : .042 * (1 - Math.exp(-2.3 * v) * Math.cos(TAU * 1.35 * v));      // 卸了重量，弹起来，晃两下，停在比原来高一点的地方
+  const PR = () => bake('pr', -390, 300, -20, 730, .3, () => { g.imageSmoothingQuality = 'high'; for (let i = 0; i < 8; i++) { g.save(); g.globalAlpha = 1 / (i + 1); g.translate((i % 4 - 1.5) * 4, (i * 5 % 8 - 3.5) * 7); put(PB()); put(PL()); put(CAP()); g.restore(); } });
+  // v：雪帽开始滑动以后过了几秒，负数是还没动。SL 秒时整块离开枝条
+  const SL = .16, V0 = 75, G = 980, LX = LONG[0][0], LY = -LONG[0][1] - 20;
+  const ROOT = [-14, -128];                                                // 长枝从树干长出来的地方，弯和弹都绕着它转
+  // 先被压得更低，雪一离开就往上弹，过头，回来，两三下停住。停下的位置比有雪时高
+  const bounce = v => { const w = v - SL, low = -.045; return w <= 0 ? low * smoother((v + .32) / .34) : .062 + (low - .062) * Math.exp(-2.7 * w) * Math.cos(TAU * 1.45 * w); };
+  const about = a => { g.translate(ROOT[0], ROOT[1]); g.rotate(a); g.translate(-ROOT[0], -ROOT[1]); };
   function bigPine(v) {
     const a = bounce(v), c = Math.cos(a), n = Math.sin(a);
-    put(PB()); fP([[-246, 4], [-242, -210]], '#6a5136', 1, 6); fP([[-262, -211], [-224, -214]], '#6a5136', 1, 6);
-    g.save(); g.translate(ROOT[0], ROOT[1]); g.rotate(a); g.translate(-ROOT[0], -ROOT[1]); put(v > 0 ? PL2() : PL()); g.restore();
+    put(PB()); g.save(); about(a); put(PL()); g.restore();
     g.lineWidth = 1.4; g.strokeStyle = GOLD;                               // 长枝的绳：上头不动，枝抬高了就松一点
-    for (const [x, y, r] of LONG) for (const u of [-.55, .35]) { const dx = x + u * r - ROOT[0], dy = -y - 12 - ROOT[1], X = ROOT[0] + dx * c - dy * n, Y = ROOT[1] + dx * n + dy * c; g.beginPath(); g.moveTo(6, -TOPY + 8); g.quadraticCurveTo((6 + X) / 2 - a * 90, (Y - TOPY) / 2 + a * 190, X, Y); g.stroke(); }
+    for (const [x, y, r] of LONG) for (const u of [-.55, .35]) { const dx = x + u * r - ROOT[0], dy = -y - 12 - ROOT[1], X = ROOT[0] + dx * c - dy * n, Y = ROOT[1] + dx * n + dy * c; g.beginPath(); g.moveTo(6, -TOPY + 8); g.quadraticCurveTo((6 + X) / 2 - Math.max(0, a) * 90, (Y - TOPY) / 2 + Math.max(0, a) * 190, X, Y); g.stroke(); }
+    if (v <= SL) { g.save(); about(a); g.translate(-2 * ramp(v, 0, SL), V0 * SL / 2 * ramp(v, 0, SL) ** 2); put(CAP()); g.restore(); }
     put(PF()); if (v > 0) fall(v);
   }
-  // 一捧雪：大小不等的几块先后滑下来，按重力越落越快，路上散成粉，落地扬起一小片
-  const G = 980, LX = LONG[0][0], LY = -LONG[0][1] - 22;
-  function fall(v) {
-    for (let i = 0; i < 26; i++) { const f = i / 25, v1 = v - .1 - .55 * Math.sqrt(f), life = 1.5 + .7 * rnd(i, 61); if (v1 <= 0 || v1 > life) continue;      // 留在空中的雪粉，慢慢沉
-      const q = v1 / life; glowAt([250, 252, 255], .62 * (1 - q) ** 1.4 * clamp(v1 * 9), LX + (rnd(i, 62) - .5) * 70 - q * 16, LY + f * 205 + 26 * q, 13 + 30 * q, 11 + 24 * q, 1.1); }
-    for (let i = 0; i < 11; i++) { const b = i < 5, w = v - (b ? .03 * i : .06 + .16 * rnd(i, 51)), x0 = b ? (i - 2) * 19 - 6 : (rnd(i, 54) - .5) * 92 - 6, r = b ? 17 + 5 * rnd(i, 52) : 6 + 6 * rnd(i, 52), y00 = LY + Math.abs(x0) * .2, y = y00 + (w > 0 ? G / 2 * w * w : 0);
-      if (y < -4) snowball(LX + x0 * (1 + .3 * Math.max(0, w)), y, r * (1 - (b ? .62 : .3) * clamp(w / .6)), i, 1 + Math.max(0, w) * .8); }      // 整块滑下来，一路上越掉越碎
-    for (let i = 0; i < 70; i++) { const w = v - .12 - .2 * rnd(i, 71), y = LY + 10 + G / 2 * w * w * (.55 + .45 * rnd(i, 73)); if (w > 0 && y < 0) { g.globalAlpha = .5 + .5 * rnd(i, 76); fC(LX - 6 + (rnd(i, 74) - .5) * 96 * (1 + .4 * w), y, .6 + 1.5 * rnd(i, 75) ** 2, '#fbfdff'); } } g.globalAlpha = 1;
-    const v2 = v - .66; if (v2 > 0) { for (let i = 0; i < 12; i++) { const q = clamp(v2 / (.9 + .5 * rnd(i, 81))), e = 1 - (1 - q) ** 3, x = (i / 11 - .5) * 2; glowAt([250, 252, 255], .7 * (1 - q) ** 1.3, LX + x * (24 + 62 * e), -6 - (12 + 34 * rnd(i, 82)) * e * (1 - .55 * q), 14 + 24 * e, 10 + 16 * e, 1.1); }
-      const e = easeOut(v2 / .25); driftK(LX - 52 * e, LX + 46 * e, 5, 17 * e, 7); }
+  // 把雪帽沿着毛糙的边裂成大小不一的碎块。每块是雪帽图上的一片，合起来就是原来那一整块
+  const NC = 15; let BITS = null;
+  function bits() {
+    if (BITS) return BITS;
+    const B0 = CAP(), w = B0.c.width, h = B0.c.height, src = B0.c.getContext('2d').getImageData(0, 0, w, h), seeds = Array.from({length: NC}, (_, i) => [w * (.1 + .8 * (i + .5 + .7 * (rnd(i, 91) - .5)) / NC), h * (.28 + .5 * rnd(i, 92)), 26 * rnd(i, 93) ** 2]);
+    const out = seeds.map(() => new ImageData(w, h)), sum = seeds.map(() => [0, 0, 0]);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if (!src.data[k + 3]) continue; const nx = x + 40 * (wdFbm(x / 27, y / 27, 2) - .5), ny = y + 40 * (wdFbm(x / 27 + 40, y / 27 + 9, 2) - .5);
+      let b = 0, m = 1e9; for (let i = 0; i < NC; i++) { const d = Math.hypot(nx - seeds[i][0], (ny - seeds[i][1]) * .8) - seeds[i][2]; if (d < m) { m = d; b = i; } } for (let q = 0; q < 4; q++) out[b].data[k + q] = src.data[k + q]; sum[b][0] += x; sum[b][1] += y; sum[b][2]++; }
+    return BITS = out.map((d, i) => { const c = document.createElement('canvas'), n = sum[i][2] || 1; c.width = w; c.height = h; c.getContext('2d').putImageData(d, 0, 0); const u = document.createElement('canvas'), z = u.getContext('2d'); u.width = w; u.height = h; z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#8facd6'; z.fillRect(0, 0, w, h); return {c, u, x: B0.x0 + sum[i][0] / n / 2, y: -B0.y1 + sum[i][1] / n / 2, size: Math.sqrt(sum[i][2]) / 2}; });
   }
-  function snowball(x, y, r, s, st = 1) { const p = []; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, q = r * (.8 + .4 * rnd(s, i + 5)); p.push([x + Math.cos(a) * q * 1.15, y + Math.sin(a) * q * .85 * st]); } blob(p, vg(y - r, y + r, '#ffffff', '#9fb8da')); }
+  // 落雪：离开枝条后先是一整块，按重力越落越快；半空裂成三大块，再碎；小的被空气拖慢，落在后面；落地扬起一小团
+  function fall(v) {
+    const w = v - SL, B0 = CAP(), drop = q => V0 * q + G / 2 * q * q;
+    for (let i = 0; i < 30; i++) { const f = i / 29, v1 = w - .06 - .56 * Math.sqrt(f), life = 1.1 + .7 * rnd(i, 61); if (v1 <= 0 || v1 > life) continue;      // 一路上留在空中的雪粉
+      const q = v1 / life; glowAt([250, 252, 255], .5 * (1 - q) ** 1.4 * clamp(v1 * 9), LX + (rnd(i, 62) - .5) * (60 + 40 * f) - q * 16, LY + 20 + f * 215 + 24 * q, 14 + 28 * q, 12 + 22 * q, 1.1); }
+    if (w > 0 && w <= .15) { g.save(); g.translate(-2, V0 * SL / 2 + drop(w)); about(bounce(SL)); put(B0); g.restore(); }      // 还是一整块
+    if (w > .15) bits().forEach((b, i) => {
+      const grp = i < 5 ? 0 : i < 10 ? 1 : 2, g1 = Math.max(0, w - .15), g2 = Math.max(0, w - .25 - .08 * rnd(i, 95)), drag = clamp((22 - b.size) / 22);
+      const dx = -2 + (grp - 1) * 34 * g1 + (rnd(i, 96) - .5) * 90 * g2, dy = V0 * SL / 2 + drop(w) - g1 * g1 * [150, 0, 260][grp] - g2 * g2 * 420 * drag * rnd(i, 97), rot = (grp - 1.2) * .5 * g1 + (rnd(i, 98) - .5) * 5 * g2, k = 1 - .32 * clamp(g2 / .4);
+      if (b.y + dy > -14) return; g.save(); g.translate(dx, dy); about(bounce(SL)); g.translate(b.x, b.y); g.rotate(rot); g.scale(k, k); const th = 4.5 * clamp(g1 / .1); g.drawImage(b.u, B0.x0 - b.x + th * Math.sin(rot) + th * .3, -B0.y1 - b.y + th * Math.cos(rot), B0.w, B0.h); g.drawImage(b.c, B0.x0 - b.x, -B0.y1 - b.y, B0.w, B0.h); g.restore(); });
+    for (let i = 0; i < 90; i++) { const born = .1 + .3 * rnd(i, 71), q = w - born; if (q <= 0) continue; const y = LY + 16 + drop(born) + (V0 + G * born) * .8 * q + G * .32 * q * q; if (y > -3) continue;      // 细碎的雪粒，从整块上掉下来
+      g.globalAlpha = .45 + .5 * rnd(i, 76); fE(LX - 4 + (rnd(i, 74) - .5) * 104 * (1 + 1.1 * q), y, .7 + 1.9 * rnd(i, 75) ** 3, .6 + 1.3 * rnd(i, 75) ** 3, '#fbfdff', i); } g.globalAlpha = 1;
+    for (let i = 0; i < 16; i++) { const q = w - .1 * rnd(i, 101); if (q > 0 && q < .7) { g.globalAlpha = .8 * (1 - q / .7); fC(LONG[1][0] + (rnd(i, 102) - .5) * 100, -LONG[1][1] - 20 - 60 * q * rnd(i, 103) + G * .3 * q * q, .8 + rnd(i, 104), '#fbfdff'); } } g.globalAlpha = 1;      // 枝头那一层被弹起来的一点粉
+    const z = w - .55; if (z > 0) {
+      for (const [rgb, al, oy] of [[[132, 164, 210], .42, 8], [[253, 254, 255], .95, 0]]) for (let i = 0; i < 13; i++) { const q = clamp(z / (.8 + .5 * rnd(i, 81))), e = 1 - (1 - q) ** 3, x = i / 6 - 1; glowAt(rgb, al * (1 - q) ** 1.2 * clamp(z * 14), LX + x * (30 + 56 * e), -8 + oy - (16 + 92 * rnd(i, 82) * (1 - .6 * x * x)) * e * (1 - .5 * q), 14 + 24 * e, 12 + 20 * e, 1); }
+      const e = easeOut(z / .3); driftK(LX - 58 * e, LX + 50 * e, 5, 20 * e, 7); }
+  }
 
   // ======== 庭园里的小件 ========
   function stone(w, h, s, cap = 1) {
@@ -222,7 +243,7 @@
   }
   const photographer = u => { const n = seg(u, DROP + .35, DROP + .85); person('g1', {view: 'q', pose: 'photo', aim: 30 - 22 * n, k: 1 - .35 * n, headYaw: 45 - 85 * n, headPitch: 12 * n, face: n > .5 ? 'wow' : 'calm'}); };
 
-  PF(); PL2(); PR(); slopeB(); skyB(); const MOUND = bake('mound', -1200, 1060, -12, 290, 1, mound);         // 先烤好，免得第一帧卡一下
+  PF(); bits(); PR(); slopeB(); skyB(); const MOUND = bake('mound', -1200, 1060, -12, 290, 1, mound);         // 先烤好，免得第一帧卡一下
 
   shot(2, {
     cam: (u, d) => [0, 170, -200 + 24 * smoother((u - .5) / (REST - .5))],

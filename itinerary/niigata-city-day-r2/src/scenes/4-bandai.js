@@ -152,7 +152,7 @@
   function extras(u) { PASS.forEach(([s0, v], n) => { const [X, , Z] = P(s0 + v * u, 40, 0); stand(X, 0, Z, () => g.drawImage(WALK[n][Math.floor(Math.abs(v * u) / 140 * 12) % 12], -50, -190), v > 0); }); }
 
   // ---- 近处：万代的街。右边一栋百货店的转角，下面是积雪的河岸 ----
-  const SHOPX = 124, SHOPZ = 130, GY = 424;                            // 平面里的地面 y（往下为正）
+  const SHOPX = 114, SHOPZ = 130, GY = 424;                            // 平面里的地面 y（往下为正）
   function bank(q) {
     const c = RGB([168, 116, 156], [92, 78, 136], q), iron = '#2a2040';
     plane(SHOPZ, (x0, x1) => {
@@ -170,10 +170,12 @@
       const w0 = 10, wy = 78, wh = 246; const l = vg(wy, wy + wh, css(RGB([226, 160, 104], [246, 190, 118], q)), css(RGB([186, 104, 80], [206, 122, 78], q)));
       for (const [x, w] of [[w0, 186], [218, 186]]) { fR(x - 5, wy - 5, w + 10, wh + 10, '#2c2038'); g.fillStyle = l; g.fillRect(x, wy, w, wh); fR(x, wy + wh - 34, w, 34, css(RGB([128, 68, 66], [140, 76, 62], q))); }
       const coat = (x, c, d) => { fR(x - 1.5, 200, 3, 90, '#6b4636'); fE(x, 291, 20, 4, '#7d5038'); fP([[x - 13, 122], [x, 116], [x + 13, 122], [x + 27, 132, x + 27, 172], [x + 18, 176], [x + 24, 236], [x - 24, 236], [x - 18, 176], [x - 27, 172], [x - 27, 132, x - 13, 122]], c); fP([[x, 118], [x + 3, 236], [x - 3, 236]], d); fE(x, 106, 8, 10, '#a8744c'); }, put = (x, k, c, d) => { g.save(); g.translate(x, 236); g.scale(k, k); g.translate(-x, -236); coat(x, c, d); g.restore(); };
+      for (const [x, c] of [[w0 + 3, '#8c3f3c'], [w0 + 27, '#35606a'], [w0 + 120, '#8c3f3c'], [w0 + 146, '#6b4636']]) { fP([[x, 135], [x + 3, 121], [x + 16, 121], [x + 19, 135]], c); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 9.5, 121, 5, Math.PI, 0); g.stroke(); }
+      fR(w0, 135, 48, 2.6, '#7d4a3a'); fR(w0 + 114, 135, 60, 2.6, '#7d4a3a');
       put(w0 + 20, .72, '#a8483a', '#7c3230'); put(w0 + 78, .8, '#3f6a72', '#2d4d58'); put(218 + 60, .8, '#c79a4a', '#94703a');
       for (const [x, y, w, h, c] of [[w0 + 3, 262, 22, 30, '#f4e6d2'], [w0 + 20, 270, 17, 22, '#4f7f88'], [w0 + 146, 250, 32, 42, '#f4e6d2'], [w0 + 160, 266, 24, 26, '#c65f4a'], [218 + 104, 244, 36, 48, '#7fa3ad'], [218 + 134, 262, 28, 30, '#f4e6d2']]) { fR(x, y, w, h, c); g.strokeStyle = '#8a5a44'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x + w * .3, y); g.quadraticCurveTo(x + w / 2, y - 16, x + w * .7, y); g.stroke(); }
       // 雨棚和雪
-      const ST = 22; for (let i = 0; i < 20; i++) { const cc = i % 2 ? '#c9a08e' : '#8a3a40', a = -13 + i * ST, b = a + ST; fP([[a, 62], [Math.max(0, a * .97 + 2), 22], [b * .97 + 2, 22], [b, 62]], cc); g.fillStyle = cc; g.beginPath(); g.arc((a + b) / 2, 62, ST / 2, 0, Math.PI); g.fill(); }
+      const ST = 22; for (let i = 0; i < 20; i++) { const a = -13 + i * ST, b = a + ST; g.fillStyle = i % 2 ? '#c9a08e' : '#8a3a40'; g.beginPath(); g.moveTo(Math.max(0, a * .97 + 2), 22); g.lineTo(b * .97 + 2, 22); g.lineTo(b, 62); g.arc((a + b) / 2, 62, ST / 2, 0, Math.PI); g.closePath(); g.fill(); }      // 直条和半圆是一个形状，中间没有接缝
       fP([[-3, 26], [-2, 14, 30, 13], [200, 8, 430, 13], [430, 26]], css(RGB([240, 190, 190], [160, 134, 184], q)));
       // 挂着的灯：一阵微风，轻轻晃
       for (let i = 0; i < 4; i++) { g.save(); g.translate(24 + i * 88, 72); g.rotate(Math.sin(t * 1.5 + i * .8) * .035); fR(-.8, 0, 1.6, 10, '#2c2038'); fE(0, 24, 9, 12, '#ec8f4c'); fE(0, 25, 6, 8, '#ffc67c'); fR(-4, 11, 8, 3, '#2c2038'); fR(-3, 34, 6, 2.5, '#2c2038'); g.restore(); }

@@ -3,10 +3,13 @@
 // 做法：镜头仍然是平视的投影，画之前把整幅画面往上移 SHIFT，地平线就到了画面上方，等于移轴镜头：桌面摊开，竖的东西不歪。
 (() => {
   const SHIFT = -600, CY = 166, TH = 36;                       // 画面上移多少像素；机位高；桌面高
+  const ZOOM = 1.22, EYE = [740, 750];                         // 整幅再放大多少；原来画面上 y = EYE[0] 的地方放到 y = EYE[1]
   const Z0 = 258;                                              // 推近以后镜头停在这里
   const ZB = 800, ZC = 662, ZM = 726;                          // 后墙、吧台、老板
   // 这一镜的节拍（进入这一镜后的秒数）。先有导游举杯，别人跟上；碰一次，停住，再喝
-  const BEAT = {lead: .75, follow: [1.1, 1.0, 1.22], hit: 2.05, hold: 2.85};
+  const BEAT = {lead: .7, follow: [1.02, .94, 1.12], hit: 1.95, hold: 2.72};
+  // 黄开衫喝完，把杯子放下，拿筷子去夹一片刺身：放杯、手收到桌下、伸出去、夹住、提起来
+  const PICK = {cup: 3.95, hide: 4.12, out: 4.9, grip: 5.08, up: 5.75};
   const WARM = [255, 206, 134], STEAM = [255, 238, 214];
 
   // 四个人：x、y、z 是座面，yaw 朝中间转多少，in 是碰杯时往中间探多少，meet 是碰杯时杯子中心在世界里的位置（都换算到 ZT 这个深度），rest 是平时端着杯子的位置（局部厘米）
@@ -14,10 +17,10 @@
   const ZT = 540;
   // seed 只管自己眨眼的时刻，挑过的：碰杯那两秒谁都不眨
   const SEAT = [
-    {who: 'g0', seed: 7, x: -67, in: 17.5, y: -3, z: 534, yaw: 64, meet: [-10.2, 66], rest: [17, -47], sip: [3.0, 4.35]},
-    {who: 'g1', seed: 5, x: -33, y: 7, z: 556, yaw: 24, meet: [-5.4, 77], rest: [9, -44], sip: [3.3, 4.75]},
-    {who: 'g2', seed: 17, x: 32, y: 11, z: 556, yaw: 24, flip: 1, meet: [5.4, 77], rest: [9, -44], sip: [3.12, 4.5]},
-    {who: 'guide', seed: 22, x: 67, in: 14.5, y: -5, z: 534, yaw: 64, flip: 1, meet: [9.6, 66], rest: [17, -47], sip: [3.45, 4.95]},
+    {who: 'g0', seed: 7, x: -67, in: 17.5, y: -3, z: 534, yaw: 64, meet: [-10.2, 66], rest: [17, -47], sip: [3.2, 4.0]},
+    {who: 'g1', seed: 5, x: -33, y: 7, z: 556, yaw: 24, meet: [-5.4, 77], rest: [9, -44], sip: [3.62, 4.4]},
+    {who: 'g2', seed: 17, x: 32, y: 11, z: 556, yaw: 24, flip: 1, meet: [5.4, 77], rest: [9, -44], sip: [2.84, 3.42]},
+    {who: 'guide', seed: 22, x: 67, in: 14.5, y: -5, z: 534, yaw: 64, flip: 1, meet: [9.6, 66], rest: [17, -47], sip: [4.04, 4.8]},
   ];
 
   // ---- 小工具 ----
@@ -39,7 +42,7 @@
   const put = (X, Z, fn, h = TH) => stand(X, h, Z, () => fn((CAM.y - h) / (Z - CAM.z)));
   // 不动的菜：按镜头停稳时的角度烘焙成一张图，推近时只缩放
   let dishN = 0;
-  function dish(X, Z, w, up, dn, fn) { const key = 'dish' + dishN++, r = (CY - TH) / (Z - Z0); stand(X, TH, Z, () => bake(key, -w, -up, w, dn, 8, () => fn(r))); }
+  function dish(X, Z, w, up, dn, fn) { const key = 'dish' + dishN++ + (fn.v || ''), r = (CY - TH) / (Z - Z0); stand(X, TH, Z, () => bake(key, -w, -up, w, dn, 8, () => fn(r))); }
   const shade = (rx, r, a = .42) => { glowAt([38, 14, 5], Math.min(1, a * 2.1), 0, 1.2, rx * 1.42, rx * r * 1.46, .85); };
   // 热气：一团团往上走，越高越散，左右慢慢飘
   function steam(t, x, y, h, w, n, a, seed = 0, drift = 0) {
@@ -99,7 +102,7 @@
 
   // ---- 吧台：老板在后面烤串 ----
   // 火苗：平时低低的，偶尔窜一下（油滴到炭上）
-  const flare = u => [.5, 5.5].reduce((s, a) => s + smoother(ramp(u, a, a + .12)) * Math.exp(-Math.max(0, u - a - .12) * 3.2), 0);
+  const flare = u => smoother(ramp(u, .3, .75)) * (1 - smoother(ramp(u, .85, 1.6)));
   function counter(t, u) {
     const f = flare(u);
     // 翻串的手一下一下，不是一直晃；听见碰杯，抬头笑
@@ -133,8 +136,8 @@
   let still = null;
   function table() {
     if (Math.abs(CAM.x) > .001 || Math.abs(CAM.z - Z0) > .001) return tableLive();
-    if (!still) { still = canvas(W, 900); const keep = g; g = still.getContext('2d'); g.translate(0, SHIFT - 880); tableLive(); g = keep; }
-    g.drawImage(still, 0, 880 - SHIFT);
+    if (!still) { still = canvas(W * ZOOM, 900 * ZOOM); const keep = g; g = still.getContext('2d'); g.scale(ZOOM, ZOOM); g.translate(0, SHIFT - 880); tableLive(); g = keep; }
+    g.drawImage(still, 0, 880 - SHIFT, W, 900);
   }
   function tableLive() {
     const X = 132, n = 44, up = [], lo = [];
@@ -173,19 +176,20 @@
     g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); fP([[-5.4, 1.2], [-4, -3.8, 1, -3.4], [5, -3, 6, 1.4], [4.4, 1.2], [3, -.4, .6, -.2], [-2.4, 0, -3.2, 2.2]], '#f0907c'); fP([[-4.4, .2], [-3, -3.1, 1, -2.8], [4, -2.4, 5, .6]], '#ffc9b6', 1, 1.1);
     for (const k of [-2.4, -.2, 2]) fP([[k, -3.2], [k + .7, -1.6, k + .3, -.4]], 'rgba(214,84,66,.65)', 1, .4); fP([[-5.2, 1], [-8.8, -.6], [-8, 1.8], [-8.6, 4], [-4.6, 2.6]], '#d8452f'); g.restore();
   }
-  function sashimi() {
-    dish(29, 428, 46, 44, 44, r => {
+  function sashimi(taken) {
+    const art = r => {
       g.scale(1.04, 1.04); plate(27.5, r, '#2d4a68', '#3f6486'); g.strokeStyle = 'rgba(214,228,236,.5)'; g.lineWidth = .5; g.beginPath(); g.ellipse(0, -2.2, 25, 25 * r, 0, 0, TAU); g.stroke();
       daikon(-10, -9, 14, 6, 71); daikon(11, -8, 12, 5.4, 75); leaf(-17, -5, 1.25, -.75); leaf(-7, -12, 1.2, -.15, '#5a8a3c'); leaf(18, -8, 1.2, .7); leaf(6, -13, 1.1, .2, '#47732f');
-      for (let i = 0; i < 5; i++) slice(-20 + i * 4.7, -7.6 - i * .5, 5.6, 11.5, .32, fMix('#c22a30', '#d8434a', i / 4), '#7e141e', 'rgba(255,170,160,.4)');              // 金枪鱼
+      for (let i = 0; i < (taken ? 4 : 5); i++) slice(-20 + i * 4.7, -7.6 - i * .5, 5.6, 11.5, .32, fMix('#c22a30', '#d8434a', i / 4), '#7e141e', 'rgba(255,170,160,.4)');              // 金枪鱼
       for (let i = 0; i < 5; i++) slice(5 + i * 4.8, -9.4 + i * .5, 5.7, 11.5, .3, fMix('#f08a4c', '#f7a066', i / 4), '#c25a26', 'rgba(255,236,214,.85)');                   // 三文鱼
       for (let i = 0; i < 5; i++) slice(-14.4 + i * 4.8, 5.2 + i * .1, 5.8, 11, .34, fMix('#f6dcd0', '#fbeee4', i / 4), '#d09a88', 'rgba(224,120,110,.42)');                       // 寒鰤
       shrimp(15.6, 2.4, .1, 1.16); shrimp(17.4, 6.9, .05, 1.2); shrimp(13.4, 11, 0, 1.16);
       lemon(-20.4, 2.4, 1.15, -.35); fE(2.6, 13, 2.7, 2.1, '#7fa63c'); fE(2.1, 12.2, 1.6, 1.1, '#a6c862');
-    });
+    }; art.v = taken ? 'b' : ''; dish(22, 466, 46, 44, 44, art);
   }
   function fish() {
-    dish(-42, 420, 42, 30, 30, r => {
+    dish(-34, 432, 42, 30, 30, r => {
+      g.scale(.9, .9);
       // 长方的皿，按透视画
       const w = 27, d = 9.4; fP([[-w - 1, d * r + 2.6], [w + 1, d * r + 2.6], [w - 1, -d * r + 1], [-w + 1, -d * r + 1]], 'rgba(46,18,6,.45)');
       fP([[-w, d * r + .6], [w, d * r + .6], [w, d * r - 1.6], [-w, d * r - 1.6]], '#3a4a48'); fP([[-w, d * r - 1.6], [w, d * r - 1.6], [w - 1.6, -d * r - 1.6], [-w + 1.6, -d * r - 1.6]], '#6f8a80'); fP([[-w + 1.6, d * r - 2.6], [w - 1.6, d * r - 2.6], [w - 3, -d * r - .8], [-w + 3, -d * r - .8]], '#8aa598');
@@ -203,7 +207,7 @@
     });
   }
   function nabe(t) {
-    put(-30, 466, r => {
+    put(-50, 484, r => {
       const R = 20.5; shade(R + 2, r, .5);
       // 卡式炉
       fP([[-21, -5], [21, -5], [24, 5], [-24, 5]], '#34251d'); rr(-24, 4.4, 48, 6.6, 1.4, '#20140f'); fR(-24, 4.4, 48, .9, '#5c4333'); fC(17, 7.8, 1.9, '#4a372c'); fR(16.7, 6, .6, 2.2, '#c9a878'); for (let i = 0; i < 11; i++) { const x = -12 + i * 2.4, h = 2.8 + Math.sin(t * 11 + i * 1.9) * .5; fP([[x - 1.1, 3.4], [x, 3.4 - h * 1.7, x + 1.1, 3.4]], 'rgba(255,150,60,.9)'); }
@@ -239,16 +243,16 @@
   }
   function smalls() {
     // 毛豆
-    dish(80, 456, 18, 20, 18, r => { plate(10.5, r, '#d8cdb8', '#efe6d2', 3); for (let i = 0; i < 15; i++) { g.save(); g.translate((rnd(i, 111) - .5) * 13, -3 - rnd(i, 112) * 4.6 + (rnd(i, 113) - .5) * 5); g.rotate((rnd(i, 114) - .5) * 2.4); fE(0, .5, 4, 1.5, '#4e7424'); fE(0, 0, 4, 1.4, i % 2 ? '#7da63c' : '#93bb4a'); for (const k of [-2, 0, 2]) fC(k, -.2, .9, 'rgba(206,228,130,.6)'); g.restore(); } });
+    dish(76, 458, 18, 20, 18, r => { plate(10.5, r, '#d8cdb8', '#efe6d2', 3); for (let i = 0; i < 15; i++) { g.save(); g.translate((rnd(i, 111) - .5) * 13, -3 - rnd(i, 112) * 4.6 + (rnd(i, 113) - .5) * 5); g.rotate((rnd(i, 114) - .5) * 2.4); fE(0, .5, 4, 1.5, '#4e7424'); fE(0, 0, 4, 1.4, i % 2 ? '#7da63c' : '#93bb4a'); for (const k of [-2, 0, 2]) fC(k, -.2, .9, 'rgba(206,228,130,.6)'); g.restore(); } });
     // 炸豆皮（栃尾揚げ）：厚，切开，上面葱花
     dish(-83, 452, 20, 20, 18, r => { plate(12, r, '#5b6f3e', '#738a4e', 2.6); for (let i = 0; i < 4; i++) { g.save(); g.translate(-6 + i * 4.2, -4 + i * .4); g.rotate(.22); rr(-2.5, -4.4, 5, 10.4, .8, '#f0dfb4'); rr(-2.5, -5.4, 5, 8.6, .9, i % 2 ? '#c5792c' : '#d48a38'); g.restore(); } for (let i = 0; i < 16; i++) fE(-6 + rnd(i, 121) * 13, -7.4 + rnd(i, 122) * 6, .75, .5, i % 3 ? '#6fa03a' : '#e6efc0'); });
     // 分菜的小碟
-    dish(-36, 394, 15, 16, 16, r => { plate(8.4, r, '#cdbb9c', '#e4d6ba', 1.6); g.translate(0, -1.4); plate(8.4, r, '#d8c8aa', '#efe3ca', 1.6); });
+    dish(-22, 396, 15, 16, 16, r => { plate(8.4, r, '#cdbb9c', '#e4d6ba', 1.6); g.translate(0, -1.4); plate(8.4, r, '#d8c8aa', '#efe3ca', 1.6); });
     // 清酒壶
-    dish(12, 478, 12, 26, 12, r => { shade(6, r, .5); fP([[-5.2, -.6], [-7.2, -7, -5.4, -11.4], [-4.4, -14, -2.4, -15.4], [-2.3, -18.4], [-3.4, -20.2], [3.4, -20.2], [2.3, -18.4], [2.4, -15.4], [4.4, -14, 5.4, -11.4], [7.2, -7, 5.2, -.6], [0, 2.4, -5.2, -.6]], lin(-6, 0, 6, 0, '#cdbda2', '#fff8ea', '#fbf0dc', '#bfa684')); fE(0, -20.2, 3.5, 3.5 * r * .7, '#fffaf0'); fE(0, -20.1, 2.3, 2.3 * r * .7, '#6d5238'); for (const y of [-9.8, -8.4]) fP([[-6.1, y], [0, y + 3, 6.1, y]], '#34558a', 1, .7); fP([[-3.4, -11.6], [-4.6, -8, -4, -4]], 'rgba(255,255,255,.9)', 1, .9); });
+    dish(-15, 498, 12, 26, 12, r => { shade(6, r, .5); fP([[-5.2, -.6], [-7.2, -7, -5.4, -11.4], [-4.4, -14, -2.4, -15.4], [-2.3, -18.4], [-3.4, -20.2], [3.4, -20.2], [2.3, -18.4], [2.4, -15.4], [4.4, -14, 5.4, -11.4], [7.2, -7, 5.2, -.6], [0, 2.4, -5.2, -.6]], lin(-6, 0, 6, 0, '#cdbda2', '#fff8ea', '#fbf0dc', '#bfa684')); fE(0, -20.2, 3.5, 3.5 * r * .7, '#fffaf0'); fE(0, -20.1, 2.3, 2.3 * r * .7, '#6d5238'); for (const y of [-9.8, -8.4]) fP([[-6.1, y], [0, y + 3, 6.1, y]], '#34558a', 1, .7); fP([[-3.4, -11.6], [-4.6, -8, -4, -4]], 'rgba(255,255,255,.9)', 1, .9); });
     // 每人一小碟酱油、一双筷子
-    for (const [x, z, s] of [[-50, 492, 1], [50, 492, 1], [-6, 446, 1]]) dish(x, z, 9, 9, 9, r => { g.scale(s, s); shade(4.6, r, .4); fE(0, -.6, 5, 5 * r, '#d9cfbb'); fE(0, -1, 4.8, 4.8 * r, '#f3ebda'); fE(0, -.7, 3.7, 3.7 * r, '#3b160a'); fE(-1.2, -1.2, 1.2, .6, 'rgba(255,214,160,.6)'); });
-    for (const [x, z, a] of [[-52, 448, .5], [80, 482, .1], [12, 395, .12]]) put(x, z, r => { g.rotate(a * .4); fR(-9, 1, 18, .8, 'rgba(46,18,6,.35)'); fR(-9, -.6, 18, .75, '#3a130a'); fR(-9, .7, 18, .75, '#561c0e'); rr(-8, .2, 2.4, 1.6, .6, '#efe6d2'); });
+    for (const [x, z, s] of [[54, 430, 1]]) dish(x, z, 9, 9, 9, r => { g.scale(s, s); shade(4.6, r, .4); fE(0, -.6, 5, 5 * r, '#d9cfbb'); fE(0, -1, 4.8, 4.8 * r, '#f3ebda'); fE(0, -.7, 3.7, 3.7 * r, '#3b160a'); fE(-1.2, -1.2, 1.2, .6, 'rgba(255,214,160,.6)'); });
+    for (const [x, z, a] of [[88, 486, .1], [22, 398, .12]]) put(x, z, r => { g.rotate(a * .4); fR(-9, 1, 18, .8, 'rgba(46,18,6,.35)'); fR(-9, -.6, 18, .75, '#3a130a'); fR(-9, .7, 18, .75, '#561c0e'); rr(-8, .2, 2.4, 1.6, .6, '#efe6d2'); });
   }
 
   // ---- 杯子：白瓷的，比真的大一圈，才看得清 ----
@@ -260,28 +264,50 @@
     g.restore();
   }
   // 两边的人碰杯时往中间探过去，碰完坐回来
-  const seatX = (i, u) => { const s = SEAT[i], a = i === 3 ? BEAT.lead : BEAT.follow[i]; return s.x + (s.flip ? -1 : 1) * (s.in || 0) * smoother(ramp(u, a, BEAT.hit)) * (1 - smoother(ramp(u, s.sip[0] - .1, s.sip[0] + .8))); };
+  const seatX = (i, u) => { const s = SEAT[i], a = i === 3 ? BEAT.lead : BEAT.follow[i]; return s.x + (s.flip ? -1 : 1) * (s.in || 0) * smoother(ramp(u, a, BEAT.hit)) * (1 - smoother(ramp(u, s.sip[0] - .1, s.sip[0] + .6))); };
+  // 杯子到嘴边时手在哪。按整数角度记下来，不用每帧重算骨架
+  const lips = {}, lipAt = (i, yaw) => { const y = Math.round(yaw), k = i + '|' + y; return lips[k] = lips[k] || personHand(SEAT[i].who, {sit: 'seiza', yaw: y, indoor: 1, pose: 'sip', k: 1}, 'r'); };
   // 一个人此刻的样子。手的位置全由这里给：端着 → 举到碰点前停一下 → 一起碰上 → 停住 → 嘴边 → 放低
   function pose(i, u, t) {
     const s = SEAT[i], up0 = i === 3 ? BEAT.lead : BEAT.follow[i], q = kZ(ZT) / kZ(s.z), dir = s.flip ? -1 : 1;
     const wx = CAM.x + (s.meet[0] - CAM.x) * q, wy = CAM.y + (s.meet[1] - CAM.y) * q, M = [(wx - seatX(i, u)) * dir, s.y - wy];
     const up = smoother(ramp(u, up0, up0 + .78)), go = Math.pow(ramp(u, BEAT.hit - .2, BEAT.hit), 1.8), back = Math.sin(ramp(u, BEAT.hit, BEAT.hit + .2) * Math.PI) * .03, near = lerp(.74, 1, go) - back;
-    const sip = smoother(ramp(u, s.sip[0] - .15, s.sip[0] + .5)), dn = smoother(ramp(u, s.sip[1], s.sip[1] + .7)), drink = sip * (1 - dn);
+    const sip = smoother(ramp(u, s.sip[0] - .12, s.sip[0] + .38)), dn = smoother(ramp(u, s.sip[1], s.sip[1] + .5)), drink = sip * (1 - dn);
     const inn = s.in ? Math.abs(seatX(i, u) - s.x) / s.in : 0, yaw = s.in ? lerp(44, s.yaw, inn) : s.yaw;
     const base = {sit: 'seiza', yaw, indoor: 1, t, seed: s.seed};
-    const lip = personHand(s.who, {...base, pose: 'sip', k: 1}, 'r');
+    const lip = sip > 0 && dn < 1 ? lipAt(i, yaw) : s.rest;
     let h = [0, 1].map(k => lerp(s.rest[k], M[k], up * near)); h[1] += Math.sin(t * 1.3 + i) * .3 * (1 - up);
     h = h.map((v, k) => lerp(lerp(v, lip[k], sip), s.rest[k], dn));
     const happy = smoother(ramp(u, s.sip[1] + .1, s.sip[1] + .5)), sake = u < s.sip[0] + .4 ? 1 : lerp(1, .3, ramp(u, s.sip[0] + .4, s.sip[1]));
     const lean = .1 * up * near * (1 - sip), wob = u > BEAT.hit ? Math.exp(-(u - BEAT.hit) * 3) * Math.sin((u - BEAT.hit) * 22) * .5 : 0;
+    const look = i === 2 ? 0 : smoother(ramp(u, 4.72 + [.12, 0, 0, .3][i], 5.15 + [.12, 0, 0, .3][i]));
+    if (i === 2 && u > PICK.hide) return reachOut(u, t, base);
+    if (i === 2 && u > s.sip[1] + .45) { const q = smoother(ramp(u, s.sip[1] + .5, PICK.hide)); h = h.map((v, k) => lerp(v, [16, 8][k], q)); }
     const o = {...base, pose: 'toast', k: up * (1 - sip), to: {pose: 'sip', k: 1}, mix: drink, reach: h,
       face: drink > .5 ? 'calm' : happy > 0 ? 'smile' : up > .3 && u < s.sip[0] ? (i === 1 || i === 3 ? 'laugh' : 'smile') : 'smile',
-      headYaw: lerp(s.yaw > 40 ? 32 : 16, 10, happy), headPitch: lerp(6 * up * (1 - sip), i === 0 ? 9 : 2, happy),
-      hold: f => { g.rotate(lerp(lean, f.tilt, drink)); g.translate(0, 6); cup(t + i, 0, sake, wob); }};
+      headYaw: lerp(lerp(s.yaw > 40 ? 32 : 16, 10, happy), [52, 44, 0, 50][i], look), headPitch: lerp(lerp(6 * up * (1 - sip), i === 0 ? 9 : 2, happy), -13, look),
+      hold: i === 2 && u > s.sip[1] + .45 ? () => {} : f => { g.rotate(lerp(lean, f.tilt, drink)); g.translate(0, 6); cup(t + i, 0, sake, wob); }};
     // 红毛衣那位喝完，闭上眼，停一会儿
-    const shut = i === 0 ? smoother(ramp(u, s.sip[1] - .3, s.sip[1] - .1)) * (1 - smoother(ramp(u, 6.5, 6.7))) : drink > .9 ? .8 : 0;
+    const shut = i === 0 ? smoother(ramp(u, s.sip[1] - .3, s.sip[1] - .1)) * (1 - smoother(ramp(u, 4.75, 4.95))) : drink > .9 ? .8 : 0;
     if (shut > 0) o.blink = shut;
     return o;
+  }
+  // 夹刺身，用分菜的长筷子：手从桌沿下面拿着筷子抬上来，筷子横着，再转下去到那一片上，夹住，提起来
+  const SL = [19, 467], STICK = 39;                            // 要夹的那一片在桌上的位置（世界 x、z）；手心到筷子尖多长
+  const bodyY = (i, u) => SEAT[i].y - (i === 2 ? 7 * smoother(ramp(u, PICK.hide, PICK.out)) * (1 - .4 * smoother(ramp(u, PICK.grip, PICK.up))) : 0);
+  // 手心和筷子的方向，黄开衫自己的坐标
+  function pick(u) {
+    const s = SEAT[2], k0 = kZ(s.z), wx = CAM.x + (SL[0] - CAM.x) * kZ(SL[1]) / k0, wy = CAM.y + (TH + 9 - CAM.y) * kZ(SL[1]) / k0, T = [s.x - wx, bodyY(2, u) - wy];
+    const rise = smoother(ramp(u, PICK.hide, PICK.hide + .38)), q = smoother(ramp(u, PICK.hide + .2, PICK.out)), l = smoother(ramp(u, PICK.grip, PICK.up));
+    const A = lerp(lerp(-.5, 1.26, q), .72, l), H1 = [T[0] - Math.cos(1.26) * STICK, T[1] - Math.sin(1.26) * STICK];
+    return {h: [lerp(lerp(-8, H1[0], q), H1[0] - 4, l), lerp(lerp(lerp(8, -32, rise), H1[1], q), H1[1] - 15, l)], a: A, q, l, over: u > PICK.hide + .4};
+  }
+  const reachOut = (u, t, base) => { const p = pick(u); return {...base, pose: 'toast', k: .2, reach: p.h, headYaw: lerp(16, 8, p.q), headPitch: -17 * p.q + 7 * p.l, face: 'smile', hold: () => sticks(u, p, -7)}; };
+  // 筷子和夹着的那一片，原点在手心。from 是从离手心多远的地方开始画
+  function sticks(u, p, from) {
+    g.save(); g.rotate(p.a); const open = 1.5 * (1 - smoother(ramp(u, PICK.grip - .16, PICK.grip))) + .7;
+    if (u > PICK.grip - .05) { g.save(); g.translate(STICK - 1.5, 0); g.rotate(-p.a + .2 + Math.sin(Math.max(0, u - PICK.grip) * 7) * .1 * p.l); g.scale(1.4, 1.4); slice(0, 2.4 * p.l, 5.2, 10, .2, '#d8434a', '#7e141e', 'rgba(255,170,160,.4)'); g.restore(); }
+    const at = (x, a, b) => lerp(a, b, (x + 7) / (STICK + 7)); fP([[from, at(from, -1.1, -open)], [STICK, -open]], '#7d2f26', 1, 1.25); fP([[from, at(from, 1.1, open)], [STICK, open]], '#a5493a', 1, 1.25); g.restore();
   }
   // 碰的那一下溅出来的酒：抛出去，落回桌上
   function splash(u) {
@@ -302,43 +328,32 @@
     for (let i = 0; i < 26; i++) { const z = 344 + i * 2.6; g.strokeStyle = i % 2 ? 'rgba(52,32,12,.3)' : 'rgba(255,214,140,.08)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-60, SY(0, z)); g.lineTo(W + 60, SY(0, z)); g.stroke(); }
     for (const x of [-196, 176]) quad([[x - 3, 0, 332], [x + 3, 0, 332], [x + 3, 0, ZC], [x - 3, 0, ZC]], '#3f1c10');
   }
-  // ---- 近处：别桌客人的肩，一盏灯笼。都虚 ----
-  function near(t) {
-    // 别桌的桌沿和一杯啤酒
-    stand(0, 14, 366, () => bake('nearTable', -270, -62, 270, 14, 3, () => {
-      fP([[-270, -24], [-130, -23], [-60, -26, 0, -24], [70, -22, 130, -25], [270, -23], [270, 14], [-270, 14]], lin(0, -25, 0, 6, '#a8602c', '#5a2c12', '#2a1208'));
-      const mug = (x, y, w, h, f) => { rr(x + w * .42, y - h * .78, w * .42, h * .52, w * .18, 'rgba(255,214,150,.4)'); rr(x + w * .5, y - h * .68, w * .2, h * .32, w * .08, '#3a1a0a'); rr(x - w / 2, y - h, w, h, w * .12, '#7c4a1c'); rr(x - w * .44, y - h * f, w * .88, h * f - 1, w * .08, lin(x - w / 2, 0, x + w / 2, 0, '#c87418', '#f6b43c', '#d98a20')); rr(x - w / 2, y - h * f - h * .13, w, h * .2, w * .1, '#f6e6c4'); };
-      mug(-33, -15, 13, 19, .82); fE(-12, -14, 9, 3.4, '#cbb893'); fE(-12, -15, 7.6, 2.5, '#7a4a24');
-      mug(-98, -15, 13, 19, .5); mug(96, -15, 13, 19, .7);
-      g.globalCompositeOperation = 'source-atop'; fR(-270, -62, 540, 90, 'rgba(38,14,6,.34)'); g.globalCompositeOperation = 'source-over';
-    }, 5));
-    stand(48, -20, 352, () => bake('guest', -60, -112, 60, 40, 5, () => { person('extra', {pose: 'seiza', view: 'b', seed: 5, indoor: 1, hat: false, shadow: 0}); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(50,20,10,.82)'; g.fillRect(-70, -130, 140, 180); g.globalCompositeOperation = 'source-over'; }, 16));
-    stand(48, 187, 372, () => { g.translate(0, -60); g.rotate(swing(t, 2) * .8); g.translate(0, 60); g.globalAlpha = .96; bake('nearLantern', -30, -70, 30, 32, 6, () => { lantern(20, 26); g.globalCompositeOperation = 'source-atop'; fR(-40, -90, 80, 130, 'rgba(44,14,7,.66)'); g.globalCompositeOperation = 'source-over'; }, 9); g.globalAlpha = 1; });
-
-  }
-
   function draw(u, d, t) {
     const close = smoother(ramp(u, 1.3, BEAT.hit)) * (1 - smoother(ramp(u, BEAT.hold, BEAT.hold + .6))), hit = u - BEAT.hit, glint = hit > 0 ? Math.exp(-hit * 3.2) : 0;
     const glow = () => lit(0, 80, ZT, 46 + 8 * glint, [255, 214, 140], close * .3 + .3 * glint, 1.5);
     const spark = () => lit(0, 73, ZT, 15, [255, 236, 190], .45 * glint, 1.6);
-    g.fillStyle = '#1d0e07'; g.fillRect(0, 0, W, H); g.translate(0, SHIFT);
+    g.fillStyle = '#1d0e07'; g.fillRect(0, 0, W, H); g.save();
+    // 放大以后接缝处的横移也会变快，这里减回去，和前后两镜对齐
+    g.translate(W / 2 + CAM.x * kZ(SEAM.plane) * (ZOOM - 1), EYE[1]); g.scale(ZOOM, ZOOM); g.translate(-W / 2, -EYE[0] + SHIFT);
     plane(ZB, () => bake('wall', -460, -360, 460, 10, 2.4, wallArt));
     counter(t, u);
     floor();
-    hang(t, -70, 160, 640, 27, 33, 0); hang(t, -112, 160, 640, 27, 33, 1.3); hang(t, 118, 160, 640, 27, 33, 2.6); hang(t, -196, 160, 640, 27, 33, 3.4); hang(t, 196, 160, 640, 27, 33, 4.4);
+    hang(t, -70, 149, 640, 27, 33, 0); hang(t, -112, 149, 640, 27, 33, 1.3); hang(t, 118, 149, 640, 27, 33, 2.6); hang(t, -196, 149, 640, 27, 33, 3.4); hang(t, 196, 149, 640, 27, 33, 4.4);
     lamp(t);
     glow();
-    for (const i of [1, 2, 0, 3]) { const s = SEAT[i]; stand(seatX(i, u), s.y, s.z, () => person(s.who, pose(i, u, t)), s.flip); if (i === 2) spark(); }
+    for (const i of [1, 2, 0, 3]) { const s = SEAT[i]; stand(seatX(i, u), bodyY(i, u), s.z, () => person(s.who, pose(i, u, t)), s.flip); if (i === 2) spark(); }
     table();
     // 桌上的东西由远到近
     dishN = 0;
-    smalls(); nabe(t); rice(49, 474, 1.42); fish(); sashimi();
-    plane(478, () => { g.translate(-27, -(TH + 14)); steam(t, 0, 0, 108, 17, 12, .27, 5, 58); });
-    plane(470, () => { g.translate(49, -(TH + 24)); steam(t + 2, 0, 0, 38, 7, 6, .26, 17); });
-    plane(418, () => { g.translate(-44, -(TH + 7)); steam(t + 1, 0, 0, 34, 15, 6, .15, 27); });
+    smalls(); nabe(t); rice(63, 494, 1.42); fish(); sashimi(u > PICK.grip - .05);
+    plane(496, () => { g.translate(-50, -(TH + 14)); steam(t, 0, 0, 108, 17, 12, .27, 5, 66); });
+    plane(490, () => { g.translate(63, -(TH + 24)); steam(t + 2, 0, 0, 38, 7, 6, .26, 17); });
+    plane(430, () => { g.translate(-34, -(TH + 7)); steam(t + 1, 0, 0, 34, 15, 6, .15, 27); });
+    // 黄开衫放下的杯子；她手里的筷子伸到桌子上面来，这一段在桌沿前面，再画一遍
+    if (u > SEAT[2].sip[1] + .45) { const s = SEAT[2], a = smoother(ramp(u, s.sip[1] + .45, PICK.cup)); stand(lerp(s.x - 9, 5, a), lerp(s.y + 38, TH, a), lerp(s.z, 521, a), () => cup(t, 0, .3)); }
+    if (u > PICK.hide) { const s = SEAT[2], p = pick(u); if (p.over) stand(s.x, bodyY(2, u), s.z, () => { g.translate(p.h[0], p.h[1]); sticks(u, p, 5); }, s.flip); }
     splash(u);
-    near(t);
-    g.translate(0, -SHIFT);
+    g.restore();
     // 离灯越远越暗；四周压一点暖的暗，桌子中间最亮
     g.drawImage(verticalSprite('izTop', [[0, [26, 11, 5, 190]], [1, [26, 11, 5, 0]]]), 0, 0, W, 420);
     g.drawImage(verticalSprite('izBot', [[0, [26, 11, 5, 0]], [1, [26, 11, 5, 200]]]), 0, 1240, W, 680);
