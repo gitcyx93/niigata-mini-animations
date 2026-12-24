@@ -295,14 +295,14 @@
     doll('g2' + n + b2, [-48, -190, 96, 135], 8, CX + 15, 0, ZG, () => person('g2', {pose: 'stand', view: 'f', headYaw: -20, headPitch: lerp(-20, -10, w), face: w > .5 ? 'smile' : 'calm', indoor: 1, blink: b2, tone: [DIM, .13], hold: icecream, reach: [lerp(5, -13, w), lerp(-62, -112, w)]}));
   }
   function sipper(u, t) {                           // 红毛衣的客人：先看着酒满，再弯腰去够杯沿，杯子不动
-    const s = v => smoother(ramp(v, ...SIP)), k = s(u), Z = lerp(ZG - 2, ZC + 24, k), X = lerp(CX - 20, CX - 40, k);
-    if (k <= 0) { const b = wink(t, 3); return doll('g0' + b, [-48, -190, 96, 135], 8, X, 0, Z, () => person('g0', {pose: 'stand', view: 'q', headYaw: 34, headPitch: -20, indoor: 1, hat: false, blink: b, tone: [DIM, .1]})); }
-    const [, ry] = onto(u, CX, TOP + CUP.h, Z), sip = {pose: 'sip', view: 'q', counter: ry - 4, headYaw: 40, indoor: 1, hat: false, item: '', tone: [DIM, .1]};
-    const from = {pose: 'stand', view: 'q', headYaw: 34, headPitch: lerp(-20, -8, k)};
-    const h = ['r', 'l'].map(f => personHand('g0', {...sip, k}, f).map((v, j) => lerp(personHand('g0', from, f)[j], v, smoother(ramp(k, .1, .9)))));
+    const s = v => smoother(ramp(v, ...SIP)), k = s(u), Z = lerp(ZG - 2, ZC + 24, k);
+    if (k <= 0) { const b = wink(t, 5); return doll('g0' + b, [-48, -190, 96, 135], 8, CX - 20, 0, Z, () => person('g0', {pose: 'stand', view: 'q', headYaw: 34, headPitch: -20, indoor: 1, hat: false, blink: b, tone: [DIM, .1]})); }
+    // 弯到底时，嘴正好落在杯沿左边：先问好那时嘴在哪，再倒推人该站在哪
+    const at = v => { const z = lerp(ZG - 2, ZC + 24, v), [rx, ry] = onto(u, CX - 8.2, TOP + CUP.h + 2.6, z); return [rx, {pose: 'sip', yaw: lerp(34, 56, v), headYaw: lerp(34, 52, v), counter: ry - 8, cup: 8, indoor: 1, hat: false, tone: [DIM, .1]}]; };
+    const [rx, end] = at(1), X = lerp(CX - 20, rx - personHand('g0', {...end, bend: 1}, 'mouth')[0], k), sip = {...at(k)[1], bend: k, headPitch: lerp(-20, 4, k)};
     // 腰和腿在柜台后面；只有探过来的头和胸口越过台面里沿
-    g.save(); g.beginPath(); const yE = SY(TOP, ZF), [hx, hy] = personHand('g0', {...sip, k}, 'head'), kz = kZ(Z); g.rect(-10, -800, W + 20, yE + 800); if (k > .15) { g.moveTo(SX(X + hx, Z) + 27 * kz, yE); g.ellipse(SX(X + hx, Z) + 2 * kz, yE, 27 * kz, Math.max(1, (SY(-hy, Z) + 12 * kz - yE)), 0, 0, Math.PI); } g.clip();
-    stand(X, 0, Z, () => person('g0', {...sip, k, headPitch: from.headPitch, reach: h[0], reachL: h[1]})); g.restore();
+    g.save(); g.beginPath(); const yE = SY(TOP, ZF), [hx, hy] = personHand('g0', sip, 'head'), kz = kZ(Z); g.rect(-10, -800, W + 20, yE + 800); if (k > .15) { g.moveTo(SX(X + hx, Z) + 27 * kz, yE); g.ellipse(SX(X + hx, Z) + 2 * kz, yE, 27 * kz, Math.max(1, (SY(-hy, Z) + 17 * kz - yE)), 0, 0, Math.PI); } g.clip();
+    stand(X, 0, Z, () => person('g0', sip)); g.restore();
   }
   function pourer(u, t) {                           // 藏元：站在柜台里面，右手握着瓶身，瓶子画在他手里
     const m = mouth(u), [px, py, q] = onto(u, m.P[0], m.P[1], ZK), X = CX + 49, yE = SY(TOP, ZF), b = wink(t, 4);
