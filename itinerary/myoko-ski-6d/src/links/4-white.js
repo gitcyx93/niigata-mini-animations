@@ -115,7 +115,8 @@
     }
     flat();
     // 她：眼睛退过她身边以后，从左边画外进来
-    if (HERO - e > .25) { const k = kz(HERO); put(leg, k, VP, box[2]); put(wet, k, VP, box[1]); put(her, k, VP, box[0]); }
+    if (HERO - e > .25) { const q = (kz(HERO) - 1) / .9, z = 1 + .16 * Math.min(1, q * q), X = -900 * Math.pow(q, 1.15);      // 眼睛从她右手边退过去：她差不多原来大小，从左边滑进来，脸不进特写
+      if (q < 1.2) { g.setTransform(z, 0, 0, z, 640 * (1 - z) + X, 1150 * (1 - z)); for (const [c, b] of [[leg, box[2]], [wet, box[1]], [her, box[0]]]) g.drawImage(c, ...b, ...b); flat(); } }
     paperGrain(clamp(s / .15));
   }
   // 洞外的雪：第 6 镜那一套，时间接着它的往前倒，所以落进它第一格时位置和速度都对得上

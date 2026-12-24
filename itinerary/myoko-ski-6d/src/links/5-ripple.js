@@ -59,7 +59,7 @@
     const t = store.thread = new Float32Array(BW * BH); for (let j = 0; j < BH; j++) { const row = n1((j + 40) * .16 * (1 + .6 * (1 - j / BH)) + 11) * .62 + n1(j * .5 + 90) * .38; for (let i = 0; i < BW; i++) t[j * BW + i] = row + .3 * (n1(i * .012 + j * .37 + 700) - .5); }
     return store.area = m; };
   function melt(src, p, s) {      // p：0 原样，1 全白
-    const live = src === store.tmp, key = live ? 'px0' : 'px1', px = !live && store[key] || src.getContext('2d').getImageData(BX, BY, BW, BH).data; if (!live) store[key] = px;
+    const live = src === store.tback, key = live ? 'px0' : 'px1', px = !live && store[key] || src.getContext('2d').getImageData(BX, BY, BW, BH).data; if (!live) store[key] = px;
     const o = store.melt || (store.melt = document.createElement('canvas')); if (!store.mi) { o.width = BW; o.height = BH; store.mi = o.getContext('2d').createImageData(BW, BH); }
     const d = store.mi.data, m = area(), th = store.thread, pull = 1 / (1 + 3.2 * p), cx = 735 - BX;
     for (let j = 0, n = 0; j < BH; j++) {
@@ -73,13 +73,22 @@
     o.getContext('2d').putImageData(store.mi, 0, 0); return o;
   }
 
+  // 人单独走一层：同一格画两遍，有她、没有她，两张不一样的地方就是她和她的倒影
+  function herLayer(full, back, key) {
+    const c = store[key] || (store[key] = canvas()), x = c.getContext('2d'), a = full.getContext('2d').getImageData(0, 0, W, H), p = new Uint32Array(a.data.buffer), q = new Uint32Array(back.getContext('2d').getImageData(0, 0, W, H).data.buffer);
+    for (let n = 0; n < p.length; n++) if (p[n] === q[n]) p[n] = 0; x.putImageData(a, 0, 0); return c;
+  }
+  // 镜头从她右手边、贴着水面过去：她差不多还是原来大小，往左滑出画，脸不进特写。GONE 秒以后画里没有她
+  const GONE = .27, aside = s => { const q = s / GONE, z = 1 + .16 * q * q; return [z, 0, 0, z, 640 * (1 - z) - 860 * Math.pow(q, 2.3), 1150 * (1 - z)]; };
+
   function draw(s) {
     const d = dur();
     if (s <= 0) return SCN[K].draw(d, d, CUT[K] + d);
     if (s >= LEN) return SCN[K + 1].draw(0, dur7(), CUT[K + 1]);
-    const m5 = down(s), m7 = up(s), wet = s < FULL, inside = wet ? pool(m5) : sheet(m7);
+    const m5 = down(s), m7 = up(s), wet = s < FULL; let her = null; const inside = wet ? pool(m5) : sheet(m7);
     if (wet) {      // 第 6 镜接着往下演 0.1 秒，推快了就用最后那一格往前推。刚起步只放大一点点，不做平滑，钢板的颗粒才不会一下子变软
-      const t = s < HOLD ? bare(store.tmp || (store.tmp = canvas()), () => { g.clearRect(0, 0, W, H); SCN[K].draw(d + s, d, CUT[K] + d); }) : shotOf('last', () => SCN[K].draw(d + HOLD, d, CUT[K] + d));
+      const at = Math.min(s, HOLD), live = s < HOLD, one = (key, empty) => { const f = () => { g.clearRect(0, 0, W, H); SCN[K].draw(d + at, d, CUT[K] + d, empty); }; return live ? bare(store['t' + key] || (store['t' + key] = canvas()), f) : shotOf(key, f); };
+      const t = one('back', 1); if (s < GONE) { const f = one('full'); her = live ? herLayer(f, t, 'herT') : store.her || herLayer(f, t, 'her'); }
       const p = sst(.03, .4, s); g.save(); g.setTransform(...m5); g.imageSmoothingEnabled = s > .12; g.drawImage(t, 0, 0); g.imageSmoothingEnabled = true; if (p > 0) g.drawImage(melt(t, p, s), BX, BY); g.restore();
     } else { g.fillStyle = PAL.eve2; g.fillRect(0, 0, W, H); }
     // 水已经全白了，换成绸：先是一匹空的，线到了位，花的线稿才显出来
@@ -105,7 +114,7 @@
       const w0 = lerp(Math.min(24, 7 * z5) * lerp(.55, 1.35, i / 5), 2.5 * z, e), A1 = [], B1 = []; for (let j = 0; j <= N; j++) { const a = p[Math.max(0, j - 1)], b = p[Math.min(N, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = w0 / 2 * lerp(1.5, .45, j / N) * (.72 + .56 * n1(j * .17 + i * 37)), nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w; A1.push([p[j][0] + nx, p[j][1] + ny]); B1.push([p[j][0] - nx, p[j][1] - ny]); }
       const side = S => { g.lineTo(S[0][0], S[0][1]); for (let j = 1; j < N; j++) g.quadraticCurveTo(S[j][0], S[j][1], (S[j][0] + S[j + 1][0]) / 2, (S[j][1] + S[j + 1][1]) / 2); g.lineTo(S[N][0], S[N][1]); }; g.beginPath(); side(A1); side(B1.reverse()); g.fill(); });
     if (on7 > 0) { g.globalAlpha = on7; g.setTransform(...m7); g.drawImage(store.fore, 340, 600, 420, 360, 340, 600, 420, 360); }
-    g.restore(); paperGrain();
+    g.restore(); if (her) { g.save(); g.setTransform(...aside(s)); g.drawImage(her, 0, 0); g.restore(); } paperGrain();
   }
   link(K, {len: LEN, cam: s => { const a = SCN[K].cam(dur(), dur()), b = SCN[K + 1].cam(0, dur7()), k = smoother(s / LEN); return a.map((v, i) => lerp(v, b[i], k)); }, draw,
     moments: () => [['l5_dive', '镜头往水面压下去', 0, .5], ['l5_turn', '水面变成白绸', .3], ['l5_rise', '镜头抬到绸的角度，匠人进画', .5, LEN]]});

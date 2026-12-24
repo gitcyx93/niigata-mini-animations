@@ -110,7 +110,7 @@
 
   // ---- 水：每个像素离指尖多远、水面斜一点倒影往哪挪 ----
   const RN = 4096, RM = 9;
-  const slope = new Float32Array(RN), mirror = () => keep('mirror', () => { const S = canvas(QW, QH, 1), C = canvas(QW, QH, 1); S.x.imageSmoothingQuality = 'high'; S.x.drawImage(world().S, 0, 0, QW, QH); const old = g, fl = q => [q[0], -q[1], q[2]]; g = S.x; g.setTransform(Q, 0, 0, -Q, 0, QH); view3({...VIEW, eye: fl(VIEW.eye), at: fl(VIEW.at)}); farLeg(1); g = old; view3(VIEW); return {S, C}; });
+  const slope = new Float32Array(RN), mirror = () => keep('mirror', () => { const S = canvas(QW, QH, 1), C = canvas(QW, QH, 1); S.x.imageSmoothingQuality = 'high'; S.x.drawImage(world().S, 0, 0, QW, QH); const S0 = canvas(QW, QH, 1); S0.x.drawImage(S, 0, 0); const old = g, fl = q => [q[0], -q[1], q[2]]; g = S.x; g.setTransform(Q, 0, 0, -Q, 0, QH); view3({...VIEW, eye: fl(VIEW.eye), at: fl(VIEW.at)}); farLeg(1); g = old; view3(VIEW); return {S, C, S0}; });
   // 一块水：画面上从 (x0, y0) 起，w × h 个像素，每个像素占 1/q。整片水用 q = Q，指尖那一圈再用原尺寸补一块，水纹的边才不起锯齿
   const NEAR = [180, 1210, 740, 250], patch = (key, x0, y0, w, h, q) => keep(key, () => {
     view3(VIEW); const n = w * h, idx = new Uint16Array(n), tz = new Uint8Array(n), jx = new Float32Array(n), jy = new Float32Array(n), re = new Float32Array(n), O = canvas(w, h, 0, 1), on = [];
@@ -174,11 +174,12 @@
   // 绒球：头一走它先留在后面，0.12 秒追上，再甩过头一点，停住。横竖两个数是头自己的格子，绒球半径 47
   const UP = u => key([[0, 0], [2.72, 0], [2.86, -.1], [3.42, 1.06], [3.7, 1], [4.5, 1]], u), whip = (f, u) => { let s = 0; for (let i = 0; i < 30; i++) { const a = (i + .5) * .02; s -= (f(Math.max(0, u - a + .01)) - f(Math.max(0, u - a - .01))) * Math.exp(-a * 6) * Math.cos(a * 13); } return s; };
   const POMX = u => 38 * lean(u) - 95 * UP(u), POMY = u => 10 * lean(u) - 30 * UP(u);
+  const turned = (c, n) => { const nd = v3.norm(v3.cross(TD0, HD0)), t0 = v3.cross(HD0, nd), hd = v3.add(v3.mul(HD0, c), v3.mul(t0, n)), td = v3.sub(v3.mul(t0, c), v3.mul(HD0, n)); return {hd, td, nd}; };
   function act(u) {
     const l = lean(u), up = UP(u), nod = key([[0, 0], [1.04, 0], [1.26, -2.5], [1.56, 3], [2.0, 1.5], [2.5, 0]], u), b = -.55 * lag(u), eyes = key([[0, 0], [2.74, 0], [3.12, .72], [3.3, .72], [3.55, 1]], u);
     const mood = u < 2.6 ? mixPose(FACES.hold, FACES.wow, key([[0, 0], [T0 + .02, 0], [T0 + .2, 1], [2.1, .7], [2.6, .45]], u)) : mixPose(mixPose(FACES.hold, FACES.wow, .45), FACES.grin, key([[2.62, 0], [2.98, 1]], u));
     const a = key(BEND, u), c = Math.cos(a), n = Math.sin(a);
-    return {pom: [whip(POMX, u), whip(POMY, u)], tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2] + key(TIPZ, u)], hd: v3.add(v3.mul(HD0, c), v3.mul(TD0, n)), td: v3.sub(v3.mul(TD0, c), v3.mul(HD0, n)), mood, look: [lerp(.2, -1, eyes), lerp(-.9, .25, eyes)],
+    return {pom: [whip(POMX, u), whip(POMY, u)], tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2] + key(TIPZ, u)], ...turned(c, n), hand: shapeAt(u), mood, look: [lerp(.2, -1, eyes), lerp(-.9, .25, eyes)],
       swing: {R: [-.8 + b, 0, -.4], L: [-.75 + b * .9, .1, .1]},
       pose: pose(CROUCH, {chest: [-6, 32 + 6.5 * l, 6], head: [55 + HA * up, -50 - 3 * l + nod + HB * up, 22 + HC * up]})};
   }
@@ -192,32 +193,57 @@
   }
   const drops = u => { for (const [p, rad, l] of beads(u)) { const a = P3(p), k = a[3] * rad, d = V3.eye[1] < 0 ? -1 : 1; g.fillStyle = PAL.steel2; g.beginPath(); g.ellipse(a[0], a[1], k, k * (1 + l * .5), 0, 0, TAU); g.moveTo(a[0] - k * .8, a[1]); g.lineTo(a[0], a[1] - d * k * (1 + l * 1.6)); g.lineTo(a[0] + k * .8, a[1]); g.fill(); fE(a[0] + k * .12, a[1], k * .72, k * .8, PAL.valley); fE(a[0] + k * .3, a[1] - k * .3, k * .3, k * .34, PAL.paper); } };
 
-  // 手。平面坐标（米）：a 从手腕往指尖，b 往拇指那边；手背朝着镜头，食指伸直，别的手指松松地蜷着
-  const HD0 = v3.norm([.5, -.86, .02]), TD0 = v3.norm([.86, .5, .1]), HS = 1.12, TIP = [.186, .017];
-  const palm = A => v3.sub(v3.sub(A.tip, v3.mul(A.hd, TIP[0] * HS)), v3.mul(A.td, TIP[1] * HS));
-  const man = A => { const w = palm(A), o = {who: 'hero', pose: A.pose, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: A.look, mood: A.mood, folds: .35, swing: A.swing, pom: A.pom, skinUp: .4}; return o; };
-  const FINGERS = [      // [a, b, 粗细]：拇指、小指、无名指、中指、食指，先画离镜头远的
-    [[.018, .012, .015], [.05, .038, .0125], [.078, .05, .0105], [.1, .05, .0085]],
-    [[.068, -.027, .0095], [.093, -.034, .0085], [.108, -.034, .0078], [.117, -.028, .007]],
-    [[.075, -.013, .0105], [.109, -.018, .0093], [.128, -.017, .0086], [.139, -.01, .0076]],
-    [[.08, .003, .011], [.12, .003, .0097], [.143, .002, .0088], [.156, .006, .0076]],
-    [[.08, .021, .0112], [.118, .025, .0097], [.15, .0235, .0086], [.18, .018, .0068]]];
-  const BACK = [[-.022, .017], [-.008, .018], [.018, .022], [.045, .031], [.075, .033], [.09, .027], [.093, .01], [.089, -.008], [.08, -.024], [.066, -.036], [.045, -.034], [.018, -.024], [-.008, -.018], [-.022, -.017]];
+  // 手：一副真的骨架。局部坐标 [a 从手腕往指尖, b 往拇指那边, n 往手背外]，长度按整只手长 = 1，HS 是手长（米），约等于她下巴到发际
+  // 四指从掌边各自的指根长出来，长短不一，三个关节往掌心弯；拇指从掌根侧面斜着出来
+  const HS = .225, HD0 = v3.norm([.62, -.78, .06]), TD0 = v3.norm([.78, .62, .2]);
+  const FING = [      // 指根, 往拇指那边撇几度, 三节长, 四处粗细：食指、中指、无名指、小指
+    {at: [.385, .12, 0], r: 4, l: [.28, .175, .13], w: [.062, .053, .046, .036]},
+    {at: [.405, .035, .012], r: -2, l: [.31, .2, .135], w: [.064, .054, .047, .038]},
+    {at: [.38, -.05, .004], r: -9, l: [.285, .185, .13], w: [.06, .051, .045, .036]},
+    {at: [.325, -.12, -.014], r: -18, l: [.225, .145, .11], w: [.053, .045, .04, .032]}];
+  // 手形：每根手指三个关节各弯几度（食指到小指），拇指 [张开, 往掌心压, 末节弯]，手腕外翻多少度
+  const HANDS = {
+    ease:  {f: [[16, 20, 10], [24, 30, 15], [31, 38, 20], [36, 42, 22]], t: [36, 14, 14], s: 1},      // 松着，刚伸过来
+    point: {f: [[2, 7, 4], [38, 50, 26], [52, 62, 32], [60, 66, 34]], t: [46, 10, 8], s: 1},           // 食指伸出去点水，其余三根依次往回收
+    press: {f: [[-9, 14, 9], [34, 46, 24], [48, 59, 30], [57, 64, 32]], t: [50, 8, 6], s: 1.15},        // 碰到水：食指微微往后弓
+    lift:  {f: [[10, 26, 16], [26, 36, 20], [36, 46, 24], [43, 50, 26]], t: [40, 14, 14], s: .9},        // 提起来，指尖拖在后面
+    rest:  {f: [[24, 30, 16], [30, 38, 20], [35, 44, 23], [38, 46, 24]], t: [30, 18, 18], s: .7}};      // 收回膝上，松松地拢着
+  const mixH = (a, b, k) => ({f: a.f.map((q, i) => q.map((v, j) => lerp(v, b.f[i][j], k))), t: a.t.map((v, i) => lerp(v, b.t[i], k)), s: lerp(a.s, b.s, k)});
+  const HKEY = [[0, 'ease'], [1.0, 'ease'], [1.27, 'lift'], [T0 - .02, 'point'], [T0 + .16, 'press'], [T1 - .05, 'press'], [2.36, 'lift'], [2.7, 'lift'], [3.3, 'rest'], [4.5, 'rest']];
+  const shapeAt = u => { let i = 0; while (i < HKEY.length - 2 && u >= HKEY[i + 1][0]) i++; const [a, A] = HKEY[i], [b, B] = HKEY[i + 1]; return mixH(HANDS[A], HANDS[B], ease(clamp((u - a) / (b - a)))); };
+  const D2 = Math.PI / 180;
+  // 一根手指的四个关节点。每往外一节晚弯一点，指尖才有拖尾
+  const chain = (F, q, sp) => { const o = [[...F.at, F.w[0]]]; let t = 0, [a, b, n] = F.at; const y = F.r * sp * D2, ca = Math.cos(y), sb = Math.sin(y); for (let i = 0; i < 3; i++) { t += q[i] * D2; const l = F.l[i]; a += l * Math.cos(t) * ca; b += l * Math.cos(t) * sb; n -= l * Math.sin(t); o.push([a, b, n, F.w[i + 1]]); } return o; };
+  const thumb = ([op, cu, tip]) => { const y = op * D2, c = cu * D2, o = [[.1, .06, -.035, .078], [.2, .125, -.05, .076]], P = [.2, .125, -.05], y1 = y, y2 = y - tip * D2, y3 = y - tip * 2 * D2; for (const [l, v, w] of [[.13, y1, .064], [.145, y2, .054], [.105, y3, .041]]) { P[0] += l * Math.cos(v); P[1] += l * Math.sin(v); P[2] -= l * Math.sin(c) * .7; o.push([...P, w]); } return o; };
+  const bones = h => ({fing: FING.map((F, i) => chain(F, h.f[i], h.s)), th: thumb(h.t)});
+  const inWorld = (A, w, p) => v3.add(w, v3.add(v3.mul(A.hd, p[0] * HS), v3.add(v3.mul(A.td, p[1] * HS), v3.mul(A.nd, p[2] * HS))));
+  // 手腕在哪：食指尖落在 A.tip，往回推
+  const palm = A => { const c = chain(FING[0], A.hand.f[0], A.hand.s)[3], o = inWorld(A, [0, 0, 0], [c[0] + c[3] * .8, c[1], c[2] - c[3] * .35]); return v3.sub(A.tip, o); };
+  const man = A => { const w = palm(A), o = {who: 'hero', pose: A.pose, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.05, .044, 0])}, look: A.look, mood: A.mood, folds: .35, swing: A.swing, pom: A.pom, skinUp: .4}; return o; };
   function hand(A0, J) {
-    const w = palm(A0), HD = A0.hd, TD = A0.td, at = (a, b) => P3(v3.add(w, v3.add(v3.mul(HD, a * HS), v3.mul(TD, b * HS)))), k = P3(w)[3] * HS, C = cast.sk, o = at(0, 0), e = at(.02, .1), l = Math.hypot(e[0] - o[0], e[1] - o[1]), lx = (e[0] - o[0]) / l, ly = (e[1] - o[1]) / l;      // l：受光那一侧
+    const w = palm(A0), B = bones(A0.hand), k = P3(w)[3] * HS, C = cast.sk, to = p => { const q = P3(inWorld(A0, w, p)); return [q[0], q[1], (p[3] || 0) * HS * q[3], q[2]]; };
+    const lx = .53, ly = V3.eye[1] < 0 ? .85 : -.85;      // 受光那一侧：右上（倒影里上下翻过来）
     // 一层：先铺暗面，再把同一形状往光那边挪，露出来的就是明暗交界
-    const layer = (path, rad) => { g.save(); g.clip(path); g.fillStyle = C[3]; g.fill(path); g.translate(lx * rad * .32, ly * rad * .32); g.fillStyle = C[2]; g.fill(path); g.translate(lx * rad * .5, ly * rad * .5); g.fillStyle = C[1]; g.fill(path); g.translate(lx * rad * .8, ly * rad * .8); g.fillStyle = C[0]; g.fill(path); g.restore(); };
-    const tube = pts => { const n = 26, L = [], Rr = [], q = pts.map(p => [...at(p[0], p[1]).slice(0, 2), p[2] * k]), path = new Path2D(), cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-      const mid = t => { const v = t * (q.length - 1), i = Math.min(q.length - 2, v | 0), f = v - i, Qa = q[Math.max(0, i - 1)], Qd = q[Math.min(q.length - 1, i + 2)]; return [0, 1, 2].map(j => cr(Qa[j], q[i][j], q[i + 1][j], Qd[j], f)); };
-      for (let i = 0; i <= n; i++) { const p = mid(i / n), a = mid(Math.max(0, i / n - .02)), b = mid(Math.min(1, i / n + .02)), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d; L.push([p[0] + nx * p[2], p[1] + ny * p[2]]); Rr.push([p[0] - nx * p[2], p[1] - ny * p[2]]); if (i === n) { const A = Math.atan2(ny, nx); for (let v = 1; v < 9; v++) L.push([p[0] + Math.cos(A - v / 9 * Math.PI) * p[2], p[1] + Math.sin(A - v / 9 * Math.PI) * p[2] * 1]); } }
-      L.concat(Rr.reverse()).forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])); path.closePath(); return path; };
-    FINGERS.forEach((f, i) => layer(tube(f), f[1][2] * k * 1.1));
-    const b = BACK.map(p => at(...p)), path = new Path2D(); b.forEach((p, i) => { const q = b[(i + 1) % b.length], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; i ? path.quadraticCurveTo(p[0], p[1], mx, my) : path.moveTo(mx, my); }); path.quadraticCurveTo(b[0][0], b[0][1], (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2); path.closePath(); layer(path, .02 * k);
-    // 袖口：一圈收紧的罗纹，压住袖子和手腕接上的地方
-    const q = J.side.R, fr = v3.norm(v3.sub(w, q.elb)), c0 = P3(v3.add(w, v3.mul(fr, -.05))), c1 = P3(v3.add(w, v3.mul(fr, -.004))), dx = c1[0] - c0[0], dy = c1[1] - c0[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, r0 = .043 * k, r1 = .034 * k, jk = cast.n.jacket, A = Math.atan2(uy, ux);
-    const cuff = new Path2D(); cuff.moveTo(c0[0] - uy * r0, c0[1] + ux * r0); cuff.lineTo(c1[0] - uy * r1, c1[1] + ux * r1); cuff.ellipse(c1[0], c1[1], r1 * .3, r1, A, Math.PI / 2, -Math.PI / 2, true); cuff.lineTo(c0[0] + uy * r0, c0[1] - ux * r0); cuff.ellipse(c0[0], c0[1], r0 * .3, r0, A, -Math.PI / 2, Math.PI / 2, true); cuff.closePath();
-    g.save(); g.clip(cuff); g.fillStyle = jk[3]; g.fill(cuff); const sg = -uy * lx + ux * ly > 0 ? 1 : -1; g.translate(-uy * sg * r0 * .6, ux * sg * r0 * .6); g.fillStyle = jk[2]; g.fill(cuff); g.translate(-uy * sg * r0 * .75, ux * sg * r0 * .75); g.fillStyle = jk[1]; g.fill(cuff); g.restore();
-    g.strokeStyle = jk[3]; g.globalAlpha = .5; g.lineWidth = .005 * k; for (let i = -1; i <= 1; i++) { const v = i / 2; g.beginPath(); g.moveTo(c0[0] - uy * r0 * v + ux * r0 * .1, c0[1] + ux * r0 * v + uy * r0 * .1); g.lineTo(c1[0] - uy * r1 * v, c1[1] + ux * r1 * v); g.stroke(); } g.globalAlpha = 1;
+    const layer = (path, rad, edge = 1) => { g.fillStyle = C[1]; g.fill(path); g.save(); g.clip(path); g.fillStyle = C[3]; g.fill(path); g.translate(lx * rad * .22 * edge, ly * rad * .22 * edge); g.fillStyle = C[2]; g.fill(path); g.translate(lx * rad * .42, ly * rad * .42); g.fillStyle = C[1]; g.fill(path); g.restore(); };
+    const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+    // 一根：几个粗细不同的圆串成一条，两侧各走一条顺的边，指尖收圆
+    const tube = q => { const n = 30, L = [], R = [], path = new Path2D(), mid = t => { const v = t * (q.length - 1), i = Math.min(q.length - 2, v | 0), f = v - i, a = q[Math.max(0, i - 1)], d = q[Math.min(q.length - 1, i + 2)]; return [0, 1, 2].map(j => cr(a[j], q[i][j], q[i + 1][j], d[j], f)); };
+      for (let i = 0; i <= n; i++) { const p = mid(i / n), a = mid(Math.max(0, i / n - .03)), b = mid(Math.min(1, i / n + .03)), t = Math.atan2(b[1] - a[1], b[0] - a[0]); const nx = -Math.sin(t), ny = Math.cos(t); L.push([p[0] + nx * p[2], p[1] + ny * p[2]]); R.push([p[0] - nx * p[2], p[1] - ny * p[2]]); if (i === n) for (let v = 1; v < 10; v++) { const e = t + Math.PI / 2 - v / 10 * Math.PI; L.push([p[0] + Math.cos(e) * p[2], p[1] + Math.sin(e) * p[2]]); } }
+      L.concat(R.reverse()).forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])); path.closePath(); for (const p of q) { path.moveTo(p[0] + p[2], p[1]); path.arc(p[0], p[1], p[2], 0, TAU, true); } return path; };
+    // 掌：手腕和四个指根撑起来的一块，外面绷一圈
+    const PALM = [[-.02, .045, 0, .062], [-.02, -.045, 0, .06], [.12, .06, -.02, .075], [.14, -.07, -.02, .072], [.23, -.105, -.02, .06], ...FING.map(F => [...F.at, F.w[0] * 1.06])].map(to);
+    const pts = PALM.flatMap(p => Array.from({length: 18}, (_, i) => [p[0] + Math.cos(i / 18 * TAU) * p[2], p[1] + Math.sin(i / 18 * TAU) * p[2]])).sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = l => { const o = []; for (const p of l) { while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (p[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (p[0] - o.at(-2)[0]) <= 0) o.pop(); o.push(p); } return o.slice(0, -1); }, hull = half(pts).concat(half([...pts].reverse())), body = new Path2D(); hull.reverse().forEach((p, i) => i ? body.lineTo(...p) : body.moveTo(...p)); body.closePath();      // 和 tube 同一个绕向，才能拼成一块
+    // 小臂露出来的一小截：从袖口里出来，到手腕最细，再接上掌
+    const el = J.side.R.elb, back = v3.norm(v3.sub(el, w)), arm = tube([[...P3(v3.add(w, v3.mul(back, .05))).slice(0, 2), .125 * k], [...P3(v3.add(w, v3.mul(back, .025))).slice(0, 2), .115 * k], to([.03, 0, 0, .112]), to([.13, 0, -.01, .12])]);
+    const parts = [...B.fing.map(f => ({q: f.map(to), r: f[1][3] * k, f: 1})), {q: B.th.map(to), r: .06 * k}].map(p => ({...p, z: p.q.slice(1).reduce((a, v) => a + v[3], 0) / (p.q.length - 1)})), zp = PALM.reduce((a, v) => a + v[3], 0) / PALM.length;
+    body.addPath(arm); parts.sort((a, b) => b.z - a.z);
+    // 拇指在掌那边，先画；掌和小臂是一块；四指从掌上接着长出去，指根那一小弧暗面就是指节
+    for (const p of parts) if (!p.f && p.z > zp) layer(tube(p.q), p.r); layer(body, .1 * k, .7); for (const p of parts) if (p.f || p.z <= zp) layer(tube(p.q), p.r);
+    // 袖口：一圈收紧的罗纹，袖子的鼓包收进来，手腕从里面出来。口上看得见一线暗的里子
+    const c0 = P3(v3.add(w, v3.mul(back, .1))), c1 = P3(v3.add(w, v3.mul(back, .042))), t = Math.atan2(c1[1] - c0[1], c1[0] - c0[0]), ux = Math.cos(t), uy = Math.sin(t), r0 = .215 * k, r1 = .185 * k, jk = cast.n.jacket, up = (-uy * lx + ux * ly) > 0 ? 1 : -1, P = (c, r, v, e = 0) => [c[0] - uy * up * r * v + ux * r * e, c[1] + ux * up * r * v + uy * r * e];
+    const ribs = new Path2D(); ribs.moveTo(...P(c0, r0, 1)); ribs.quadraticCurveTo(...P(c0, r0, 1.08, .25), ...P(c1, r1, 1)); ribs.quadraticCurveTo(...P(c1, r1, .6, .34), ...P(c1, r1, 0, .34)); ribs.quadraticCurveTo(...P(c1, r1, -.6, .34), ...P(c1, r1, -1)); ribs.quadraticCurveTo(...P(c0, r0, -1.08, .25), ...P(c0, r0, -1)); ribs.quadraticCurveTo(...P(c0, r0, 0, -.5), ...P(c0, r0, 1)); ribs.closePath();
+    g.save(); g.clip(ribs); g.fillStyle = jk[2]; g.fill(ribs); g.fillStyle = jk[1]; g.beginPath(); for (const q of [P(c0, r0, 1.3, -1), P(c0, r0, .02, -1), P(c1, r1, .5, .6), P(c1, r1, 1.3, .6)]) g.lineTo(...q); g.fill();
+    g.strokeStyle = jk[3]; g.lineWidth = .02 * k; g.lineCap = 'round'; g.globalAlpha = .55; for (const v of [-.6, -.2, .2]) { g.beginPath(); g.moveTo(...P(c0, r0, v, .12)); g.lineTo(...P(c1, r1, v, .3 * Math.sqrt(1 - v * v) - .1)); g.stroke(); } g.restore();
   }
   // 人分四层：远处那条腿 → 躯干和左胳膊 → 近处这条腿 → 右胳膊和头。蹲着的时候腿和胯不动，只烘焙一次，远的那条直接印进石台和倒影的底图。layerOf 只画名字对得上的那几层，head 为 0 就不画头
   const layerOf = (A, only, head, lod) => { const w = cast.w, face = w.face; if (!head) w.face = 0; try { return drawPerson({...man(A), hide: new RegExp(`^(?!${only})`), ...(lod === undefined ? {} : {lod})}); } finally { w.face = face; } };
@@ -235,7 +261,8 @@
   function flakes(u) { for (let i = 0; i < 90; i++) { const z = ZM + .4 + 3.5 * rnd(i, 1), y = 4.4 * (1 - fract(rnd(i, 2) + u * (.13 + .06 * rnd(i, 3)))), x = -2.6 + 5.2 * rnd(i, 4) + .18 * Math.sin(u * 1.3 + i); const h = (ZM - V3.eye[2]) / (z - V3.eye[2]), X = V3.eye[0] + (x - V3.eye[0]) * h, Y = V3.eye[1] + (y - V3.eye[1]) * h; if (X * X + Y * Y > (R - .06) ** 2 || Y * V3.eye[1] < .02) continue; const p = P3([x, y, z]), r = 2 + 3.2 * rnd(i, 5); fE(p[0], p[1], r, r * 1.15, PAL.paper); } }
   const waterTop = () => keep('y0', () => { view3(VIEW); return Math.floor((P3([0, 0, ZM])[1] - 30) * Q) / Q; });
   // 人落在石台上的影子：上身只前后挪两三厘米，影子直接印进石台那张图里
-  const shaded = () => keep('shaded', () => { const o = world(), old = g; g = o.D.x; view3(VIEW); g.save(); g.globalCompositeOperation = 'source-atop'; personShadow({...man(act(T0)), height: () => LY}).draw(PAL.clothSh, .5); g.restore(); farLeg(); g = old; const y0 = waterTop(), T = canvas(W, y0, 0, 1); T.x.drawImage(o.D, 0, 0); return {...o, T, y0}; });      // T：水面以上那半张，没有透明的地方，画起来快
+  const shaded = () => keep('shaded', () => { const o = world(), old = g, D0 = canvas(W, H), TB = canvas(W, waterTop(), 0, 1); D0.x.drawImage(o.D, 0, 0); TB.x.drawImage(o.D, 0, 0); g = o.D.x; view3(VIEW); g.save(); g.globalCompositeOperation = 'source-atop'; personShadow({...man(act(T0)), height: () => LY}).draw(PAL.clothSh, .5); g.restore(); farLeg(); g = old; const y0 = waterTop(), T = canvas(W, y0, 0, 1); T.x.drawImage(o.D, 0, 0); return {...o, T, y0, D0, TB}; });      // D0、TB：没有人、没有她的腿和影子的那一份，第 6 到 7 的路把人和背景拆开走时用
+       // T：水面以上那半张，没有透明的地方，画起来快
   // 越往脚下看水越透的那层暗，和 patch 里的 re 是同一条
   const veil = y0 => keep('veil', () => { const h = Math.round((H - y0) / 4), w = W / 4, c = canvas(w, h), im = c.x.createImageData(w, h); view3(VIEW); for (let y = 0, n = 0; y < h; y++) for (let x = 0; x < w; x++, n += 4) { const d = ray3((x + .5) * 4, y0 + (y + .5) * 4); for (let e = 0; e < 3; e++) im.data[n + e] = DEEP[e]; im.data[n + 3] = 255 * (1 - lerp(.95, .66, sst(.08, .5, -d[1]))); } c.x.putImageData(im, 0, 0); return c; });
   // 钢板上的反光随水晃：一层顺着弧面走的光带，跟着水圈一明一暗、来回滑。水平下来它也停
@@ -246,17 +273,17 @@
   shot(5, {
     cam: () => [EYE[0] * 100, EYE[1] * 100, 0],
     moments: () => [['s6_ready', '手先抬一点', 1.04, 1.28], ['s6_dip', '手指落下去', 1.28, T0], ['s6_touch', '指尖点到水面', T0], ['s6_ring', '水圈推出去，洞口的倒影从近到远晃散', T0, 3], ['s6_arcs', '水纹拉长，剩几道长弧', 3.2, 4.5], ['s6_lift', '手指离开水', T1, 2.34], ['s6_drop', '一滴水落回水面，第二圈小水纹', T2], ['s6_laugh', '忍不住笑，肩膀耸两下', 2.8, 3.5], ['s6_look', '抬头看向洞口，手收回膝上', 2.62, 3.42]],
-    draw(u) {
-      const {D, T, y0, cut, right} = shaded(), mir = mirror(), A = act(u), x = mir.C.x, main = g, flip = q => [q[0], -q[1], q[2]];
+    draw(u, d, t, empty) {      // empty：只画背景，不画她和她的倒影
+      const sh = shaded(), {y0, cut, right} = sh, D = empty ? sh.D0 : sh.D, T = empty ? sh.TB : sh.T, mir = mirror(), A = act(u), x = mir.C.x, main = g, flip = q => [q[0], -q[1], q[2]];
       const all = patch('all', 0, y0, QW, Math.round(QH - y0 * Q), Q), near = patch('near', ...NEAR, 1), gl = glints();      // 第一格就备好，免得点下去那一下卡住
       // 水里：隧道的倒影 + 人的倒影，再按水圈打碎
-      x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(mir.S, 0, TOP, QW, QH - TOP, 0, TOP, QW, QH - TOP); x.setTransform(Q, 0, 0, -Q, 0, QH); g = x;
-      view3({...VIEW, eye: flip(VIEW.eye), at: flip(VIEW.at)}); flakes(u); hero(A, 1); drops(u); g = main; view3(VIEW);
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(empty ? mir.S0 : mir.S, 0, TOP, QW, QH - TOP, 0, TOP, QW, QH - TOP); x.setTransform(Q, 0, 0, -Q, 0, QH); g = x;
+      view3({...VIEW, eye: flip(VIEW.eye), at: flip(VIEW.at)}); flakes(u); if (!empty) hero(A, 1); drops(u); g = main; view3(VIEW);
       if (u <= T0) { g.drawImage(mir.C, 0, y0 * Q, QW, QH - y0 * Q, 0, y0, W, H - y0); g.drawImage(veil(y0), 0, y0, W, H - y0); }      // 还没点下去：水是平的，倒影原样放上去就行
       else { slopes(slope, u); const s = new Uint32Array(x.getImageData(0, TOP, QW, QH - TOP).data.buffer); water(all, s); water(near, s); }
       g.drawImage(T, 0, 0); g.drawImage(D, 0, y0, W, cut - y0, 0, y0, W, cut - y0); g.drawImage(D, 0, cut, right, H - cut, 0, cut, right, H - cut);
       const lap = sst(T0 + .1, T0 + .8, u) * (1 - .8 * sst(2.9, 4.4, u)); if (lap > 0) { g.globalAlpha = lap * (.55 + .45 * Math.sin(u * 4.6)); g.drawImage(gl, GB[0] + 7 * Math.sin(u * 2.3), GB[1] + 5 * Math.sin(u * 3.4), GB[2], GB[3]); g.globalAlpha = 1; }
-      flakes(u); hero(A); drops(u); paperGrain();
+      flakes(u); if (!empty) hero(A); drops(u); paperGrain();
     },
   });
 })();
