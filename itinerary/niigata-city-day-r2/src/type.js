@@ -21,15 +21,16 @@ const drawType = (() => {
   }
 
   // ---- 到站说明：地名最大，卖点第二（只有该记住的词是金色、大一号） ----
-  const GOLD = '#ffd48a', SHOP = {pic: '#a6d0fb', card: '#1d5c9c'};      // 店名、酒藏名、酒店名（带「」的）单独一个颜色：画面上浅蓝，票上深蓝。金色只给卖点
+  const DOWN = 90, LOW = {2: 36, 3: 58};      // 左上角的字整体往下放多少（像素），别贴着画面顶。斋藤家檐下有一条白雪，降多了金字压在雪上看不清，单独少降；酒藏那站再低就压到木桶
+  const GOLD = '#ffd48a', SHOP = {pic: '#a6d0fb', card: '#1d5c9c'};      // 地点名（店、酒藏、酒店、景点，带「」的）单独一个颜色：画面上浅蓝，票上深蓝。金色只给卖点
   function say(t, i) {
     const q = SAY[i], a = CUT[i] + q.at[0], b = CUT[i] + q.at[1]; if (t <= a || t >= b) return;
     const out = 1 - sm(t, b - .5, b), k = d => sm(t, a + d, a + d + .5) * out;
-    let y = 150, big = 72, mid = 56;                                   // 没写地名的站，卖点自己当大字
+    const dn = LOW[i] ?? DOWN; let y = 150 + dn, big = 72, mid = 56;                                   // 没写地名的站，卖点自己当大字
     if (q.name) {
       const open = q.name[0] === '「' ? 40 : 0;                          // 开头的「左边是空的，往左挪，让字对齐
-      g.globalAlpha = k(0); g.fillStyle = open ? SHOP.pic : TYPE.text; const w = glyphs(q.name, 78 - open, 148, 78, 'name', 2) - open - (open ? 36 : 0); if (PLACES[i]) text(PLACES[i], 78 + w + 22, 148, 40, TYPE.text, 500, 'left', 2);
-      y = 230; big = 60; mid = 46;
+      g.globalAlpha = k(0); g.fillStyle = open ? SHOP.pic : TYPE.text; const w = glyphs(q.name, 78 - open, 148 + dn, 78, 'name', 2) - open - (open ? 36 : 0); if (PLACES[i]) text(PLACES[i], 78 + w + 22, 148 + dn, 40, TYPE.text, 500, 'left', 2);
+      y = 230 + dn; big = 60; mid = 46;
     }
     g.globalAlpha = k(q.name ? .2 : 0); let x = 80; q.sell.forEach(([s, hot]) => { x += text(s, x, y, hot ? big : mid, hot ? GOLD : TYPE.text, hot ? 700 : 500, 'left', 2, 'cjk') + 12; });
     g.globalAlpha = 1;
@@ -38,12 +39,12 @@ const drawType = (() => {
   // ---- 片名 ----
   // 字是一块毛玻璃：取字后面的画面，缩小再放大弄糊，染上颜色，用字形裁出来。夜里进站时慢慢起雾显出来，一直留到片尾；
   // 天亮时颜色跟着天色从夜里的换成早上的，和片头第一帧是同一个样子，循环接得上；早上车开走时散掉
-  const BOX = {x: 40, y: 60, w: 1030, h: 480}, IN = 1.2, OUT = 1.4;
+  const BOX = {x: 40, y: 60 + DOWN, w: 1030, h: 480}, IN = 1.2, OUT = 1.4;
   const layers = {}; let s1, s2, work;
   const layer = part => { const key = [part, TITLE_STYLE.font].join(); return layers[key] = layers[key] || on(canvas(BOX.w, BOX.h), x => {
-    x.translate(-BOX.x, -BOX.y); x.fillStyle = '#fff'; const [m, n] = TITLE_TEXT;
+    x.translate(-BOX.x, DOWN - BOX.y); x.fillStyle = '#fff'; const [m, n] = TITLE_TEXT;
     if (part === 'big') { glyphs(m, 76, 316, 172, 'big', 6); glyphs(n, 82, 416, 80, 'small', 14); }
-    else { text(TITLE_CITY, 84, 138, 42, '#fff', 500, 'left', 12); let q = 84; const y = 486; SUBTITLE.forEach((s, k) => { if (k) q += text('·', q + 12, y, 38, '#fff', 500) + 24; q += text(s, q, y, 38, '#fff', 500, 'left', 4) + 2; }); }
+    else { /* 副标题接在「一日游」右边：放下面会压到雪山尖 */ text(TITLE_CITY, 84, 138, 42, '#fff', 500, 'left', 12); let q = 392; const y = 412; SUBTITLE.forEach((s, k) => { if (k) q += text('·', q + 12, y, 38, '#fff', 500) + 24; q += text(s, q, y, 38, '#fff', 500, 'left', 4) + 2; }); }
   }); };
   function title(t) {
     const n = TITLE.findIndex(([a, b]) => t >= a && t <= b); if (n < 0) return;
