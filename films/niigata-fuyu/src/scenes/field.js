@@ -121,6 +121,21 @@ function drifts() {
   const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const keep = g;
   for (const [y0, y1, s, a] of [[1240, 1700, .9, .11], [960, 1330, .65, .07]]) { g = c2.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.beginPath(); g.rect(0, y0, W, H - y0); MAT.fill('snow', {a, s}); g.globalCompositeOperation = 'destination-in'; const m = g.createLinearGradient(0, y0, 0, y1); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); g.fillStyle = m; g.fillRect(0, 0, W, H); g = keep; g.drawImage(c2, 0, 0); }
 }
+// 远处的雪杉。(x, y) 树脚，h 高，far 越大越淡越蓝；一层层往下垂的枝，枝上压着雪，光从左上来
+function cedar(L, x, y, h, far, sd) {
+  const R = i => rnd(i, sd), haze = c => mix3(c, L.mid, far), wd = h * (.17 + .05 * R(1)), n = Math.round(8 + h / 22), lean = h * .03 * (R(2) - .5);
+  const dark = haze([34, 48, 74]), lit = haze([66, 88, 112]), sun = haze([250, 249, 248]), cool = haze([176, 194, 226]);
+  glowAt([84, 106, 156], .5 * (1 - far), x + wd * .7, y + 1, wd * 1.7, h * .045, 1.2);
+  g.fillStyle = css(mix3(dark, haze([80, 62, 58]), .5)); g.fillRect(x - h * .013, y - h * .12, h * .026, h * .12);
+  g.fillStyle = css(dark); g.beginPath(); g.moveTo(x + lean, y - h); g.lineTo(x + wd * .55, y - h * .1); g.lineTo(x - wd * .55, y - h * .1); g.fill();      // 树心，枝间透出来的暗
+  for (let j = 0; j < n; j++) { const q = j / (n - 1), top = y - h * (.12 + .85 * Math.pow(q, .92)), cx = x + lean * q, w0 = wd * (1 - q * .93) ** .85;
+    for (const sg of (j % 2 ? [-1, 1] : [1, -1])) { const o = j * 7 + (sg > 0 ? 3 : 0) + 10, w = w0 * (.74 + .42 * R(o)), dr = h * (.05 + .035 * R(o + 1)) * (1.1 - .5 * q), th = h * .042 * (1.1 - .55 * q), tx = cx + sg * w, ty = top + dr, m = 5;
+      g.fillStyle = css(sg < 0 ? mix3(dark, lit, .75) : mix3(dark, lit, .12)); g.beginPath(); g.moveTo(cx - sg * w * .15, top - th * .6); g.quadraticCurveTo(cx + sg * w * .55, top, tx, ty);      // 枝：下沿是垂着的叶梢
+      for (let i = 1; i <= m; i++) { const u = 1 - i / m, bx = cx + sg * w * u, by = lerp(top, ty, u * u) + th * (.55 + .5 * (1 - u)); g.lineTo(bx + sg * w * .12, by + th * (.5 + .7 * R(o + i * 11))); g.lineTo(bx, by); } g.closePath(); g.fill();
+      if (R(o + 2) < .1) continue; const a = .05 + .3 * R(o + 3), b = .78 + .2 * R(o + 4), sn = th * (.45 + .75 * R(o + 5));                                                                  // 雪：厚薄不一，有的枝已经抖掉了
+      const at = u => [cx + sg * w * u, top - th * .5 * (1 - u) + (dr + th * .3) * u * u]; g.fillStyle = css(sg < 0 ? sun : cool); g.beginPath(); for (let i = 0; i <= 6; i++) { const u = lerp(a - .12, b, i / 6), p = at(u); g.lineTo(p[0], p[1] - sn * Math.sin(Math.PI * (i + .6) / 7) * (.55 + .5 * R(o + i * 5 + 60))); } for (let i = 6; i >= 0; i--) { const p = at(lerp(a - .12, b, i / 6)); g.lineTo(p[0], p[1] + sn * .5 * R(o + i * 3 + 90)); } g.closePath(); g.fill(); } }
+  g.fillStyle = css(sun); g.beginPath(); g.ellipse(x + lean, y - h * .97, h * .007, h * .017, 0, 0, TAU); g.fill();
+}
 // 一束割断的稻秆。x y 根部，s 大小；光从左上来
 function stub(x, y, s, sd) {
   const R = i => rnd(i, sd), n = 9 + Math.floor(6 * R(1)), tall = 34 + 26 * R(2), lean = 16 * (R(3) - .5), ST = [];
@@ -155,10 +170,10 @@ function ground(L) {
   drawRange(Object.assign({}, L, {snow: mix3(L.snow, L.mid, .55), low: mix3(L.low, L.mid, .4)}), HF, false, -210);     // 山压暗一点，飞过的白鸟才看得见
   BASE = mk();
   const near = mix3(L.snow, L.shade, .26), dark = mix3(L.dark, L.mid, .12);
+  const FEET = [];
   const farm = (x, y, k, n) => {                             // 农家：积雪的大屋顶，西北边一片挡风的杉
-    for (let i = 0; i < n; i++) { const tx = x + (i - n * .62) * 23 * k + 9 * rnd(i, x), th = (78 + 48 * rnd(i, x + 1)) * k;
-      g.fillStyle = css(mix3(dark, L.mid, .22 * rnd(i, x + 2))); g.beginPath(); g.moveTo(tx, y - th); g.quadraticCurveTo(tx + 9 * k, y - th * .45, tx + 19 * k, y); g.lineTo(tx - 19 * k, y); g.quadraticCurveTo(tx - 9 * k, y - th * .45, tx, y - th); g.fill();
-      g.strokeStyle = css(L.snow, .75); g.lineWidth = 2.6 * k; for (let j = 0; j < 4; j++) { const yy = y - th * (.86 - j * .19), w = (4 + j * 3.4) * k; g.beginPath(); g.moveTo(tx - w, yy + 5 * k); g.quadraticCurveTo(tx - w * .3, yy - 2 * k, tx + w * .5, yy + 3 * k); g.stroke(); } }
+    const TR = []; for (let i = 0; i < n * 2 - 3; i++) { const back = i < n - 2, q = back ? i / (n - 3) : (i - n + 2) / (n - 1), R = m => rnd(i, x + m); TR.push([x + (-n * .64 + n * .98 * q) * 23 * k + 22 * k * (R(0) - .5), y - (back ? 5 : 1) * k + 3 * k * R(1), (back ? 66 + 40 * R(2) : 62 + 74 * R(2) ** 1.3) * k, back ? .5 + .12 * R(3) : .16 + .16 * R(3), Math.round(x + i * 17)]); }
+    TR.forEach(a => { cedar(L, ...a); FEET.push(a); });
     const wall = () => { g.beginPath(); g.rect(x - 10 * k, y - 34 * k, 104 * k, 36 * k); };
     g.fillStyle = css(mix3([92, 84, 84], L.dark, .35)); wall(); g.fill(); MAT.fill('wood', {a: .28, s: .5, rot: Math.PI / 2});
     for (let i = 0; i < 4; i++) { const wx = x + (2 + i * 23) * k; g.fillStyle = css(mix3([60, 58, 70], L.dark, .3)); g.fillRect(wx - 1.5, y - 22 * k - 1.5, 13 * k + 3, 13 * k + 3); g.fillStyle = css(mix3(L.snow, L.shade, .45)); g.fillRect(wx, y - 22 * k, 13 * k, 13 * k); g.fillStyle = css(mix3([60, 58, 70], L.dark, .3)); g.fillRect(wx + 6 * k, y - 22 * k, 1.4, 13 * k); }
@@ -173,6 +188,10 @@ function ground(L) {
   // 雪面：远处蓝，近处略暗的白
   const sg = g.createLinearGradient(0, HF, 0, H); sg.addColorStop(0, css(mix3(L.snow, L.shade, .62))); sg.addColorStop(.12, css(mix3(L.snow, L.shade, .4))); sg.addColorStop(.45, css(near)); sg.addColorStop(1, css(mix3(L.snow, L.shade, .5)));
   g.fillStyle = sg; g.beginPath(); g.moveTo(0, HF + 4); for (let x = 0; x <= W; x += 20) g.lineTo(x, HF + 2 + 4 * vnoise(x * .02, 71)); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  // 树脚：雪面画完再堆，树才像埋在雪里；影子落在右边
+  FEET.forEach(([x, y, h, far, sd]) => { const w = h * (.2 + .1 * rnd(sd, 5)), up = h * (.05 + .06 * rnd(sd, 6)), y0 = HF + 5; if (far < .45) glowAt([96, 120, 172], .3, x + w * .9, y0 + 7, w * 1.8, 7, 1.3);
+    const b = g.createLinearGradient(0, y0 - up, 0, y0 + 5); b.addColorStop(0, css(mix3(L.snow, WHITE3, .5))); b.addColorStop(.6, css(mix3(L.snow, L.shade, .38), .9)); b.addColorStop(1, css(mix3(L.snow, L.shade, .6), 0)); g.fillStyle = b;
+    g.beginPath(); g.moveTo(x - w * 1.3, y0 + 4); g.bezierCurveTo(x - w * .7, y0 + 1, x - w * .5, y0 - up, x - w * .05, y0 - up); g.bezierCurveTo(x + w * .5, y0 - up * .9, x + w * .7, y0 + 1, x + w * 1.4, y0 + 4); g.fill(); });
   g.save(); g.beginPath(); g.rect(0, HF + 4, W, H); g.clip();
   // 冷暖和起伏：大片的，越近越大
   for (let i = 0; i < 46; i++) { const k = Math.pow(rnd(i, 72), 1.4), y = HF + 20 + 990 * k, rx = 90 + 420 * k, warm = i % 2;
