@@ -1,7 +1,7 @@
 // 第 7 镜：和服工坊，染振袖。静帧：u = 2.6
 // 唯一的事：刷子落下，颜色沿着弯线漫开。
-// 节拍：.2 蘸好颜料的刷子从画外左下提进来；.8 到 1.0 手再抬高一点（预备）；1.2 刷子落在近处的弯线上，绸往下一沉；1.3 到 3.75 沿着弯往前推，先快后慢；
-//       花从 1.5 起一朵朵从花心漫开，先近后远；3.8 提刷，绸弹一下（关键姿势），手停在半空慢慢收
+// 节拍（共 5 秒）：开场时弯线最近处一小段已经染好。.2 蘸好颜料的刷子从画外左下提进来；.8 到 1.0 手再抬高一点（预备）；1.2 刷子落在染好那段的头上，绸往下一沉；
+//       1.3 到 3.85 从那里接着沿弯往前推，先快后慢，红色只出现在刷过的地方；花从 1.5 起一朵朵从花心漫开，先近后远，最远的两朵留着没染完；3.85 提刷，绸弹一下（关键姿势），手停在半空慢慢收，到最后一格还在收
 //       主角：眼睛跟着颜色，2.9 凑近、睁大眼、笑；3.4 辫子要碰到绸边，伸手拢住，3.6 到 4.1 收到胸前
 // 一匹白绸撑在半空，从近处斜着铺向远处。绸面是一个高度函数，花样先在平铺的绸上画好（一米 1800 像素），再逐像素照镜头铺上去、按光算明暗，烘焙一次。
 // 正在染的只有一格：两条白线之间那一道（活格）。每个像素存好「颜色几秒漫到这里」，每帧只重算这一小块，所以颜色真的是从刷子尖漫出去的。
@@ -110,13 +110,13 @@
     NEAR.forEach((_, i) => { const p = run(i, A, Z), f = Math.min(LANE[i] ? LANE[i][1] : 9, LANE[i - 1] ? LANE[i - 1][1] : 9) - (blank ? 9 : .03); paste(p.filter(v => v[1] <= f), true, 1.15, i); paste(p.filter(v => v[1] >= f - .013), false, l => 1.3 + 3.1 * sst(1.2, 4, l), i);
       if (i === LIVE || i === LIVE + 1) { q.strokeStyle = '#000'; q.lineWidth = LW * 1.15; trace(q, p, false); q.stroke(); } });
     // 花。顺着弯，长在弯的外侧；近处染好了，远处还是白线
-    const deepV = mx(V, C3(PAL.eve2), .12), pink = mx(V, ROSE, .55), LV = [
+    const deepV = mx(V, C3(PAL.eve2), .12), pink = mx(V, ROSE, .55), half = (j, i, t) => j < 2 && Math.sin(t) < .1 && rnd(i, j + 5) > .15, LV = [
       () => leaf(.17, 1.09, .1, 1.95, LE, 8, true), () => leaf(.3, 1.13, .09, 1.0, mx(LE, WI, .25), 12, true), () => leaf(.05, .9, .1, 2.6, LE, 9, true), () => leaf(.29, .78, .1, .3, LE, 10, true), () => leaf(.02, .72, .09, 3.0, mx(LE, WI, .2), 13, true),
       () => leaf(-.12, .72, .1, .3, LE, 3, true), () => leaf(-.27, 1.0, .1, 1.5, LE, 5, true), () => leaf(-.17, .97, .09, .7, LE, 6, true), () => leaf(-.3, .74, .09, 2.8, LE, 7, true), () => leaf(.1, .56, .09, -1, LE, 15, true),
       () => kiku(.255, 1.075, .078, OR, V, 3, true, {rot: .4, sq: .85}), () => peony(.3, .845, .088, WI, 17, true, {rot: -.3, col2: mx(WI, DK, .2)}), () => peony(.155, .95, .118, V, 4, true, {rot: .3, col2: deepV}), () => kiku(.13, .72, .08, mx(WI, ROSE, .5), WI, 9, true, {rot: .1}), () => peony(.27, .63, .1, pink, 14, true, {col2: V}),
       () => peony(-.215, .84, .1, WI, 7, true, {rot: -.4, sq: .84, col2: mx(WI, DK, .25)}), () => kiku(-.24, .62, .085, OR, V, 5, true, {rot: .5, sq: .85}), () => plum(-.2, 1.115, .025, OR, 2, true), () => plum(-.265, 1.16, .02, pink, 5, true), () => plum(.045, 1.055, .024, pink, 6, true), () => plum(.06, .83, .022, OR, 8, true), () => plum(.1, 1.2, .023, V, 4, true), () => plum(-.105, .6, .024, pink, 3, true),
-      () => leaf(-.1, 1.47, .1, 2.2, LE, 21, true), () => leaf(-.27, 1.6, .09, 1.2, LE, 22, true), () => leaf(-.12, 1.37, .08, .2, LE, 24, true), () => peony(-.21, 1.42, .1, pink, 24, true, {rot: .2, sq: .86, col2: V}),
-      () => leaf(.1, 1.74, .08, 2.8, LE, 31, false), () => kiku(.235, 1.6, .075, OR, V, 11, true, {sq: .86}), () => leaf(.09, 2.02, .1, 2.0, LE, 23, false), () => peony(.18, 2.13, .11, V, 25, false, {rot: 1}), () => kiku(-.2, 2.68, .09, V, V, 26, false), () => leaf(-.09, 2.8, .09, .4, LE, 27, false), () => peony(.19, 3.42, .11, V, 28, false), () => kiku(-.2, 4.15, .09, V, V, 29, false),
+      () => leaf(-.1, 1.47, .1, 2.2, LE, 21, false), () => leaf(-.27, 1.6, .09, 1.2, LE, 22, false), () => leaf(-.12, 1.37, .08, .2, LE, 24, true), () => peony(-.21, 1.42, .1, pink, 24, half, {rot: .2, sq: .86, col2: V}),
+      () => leaf(.1, 1.74, .08, 2.8, LE, 31, false), () => kiku(.235, 1.6, .075, V, V, 11, false, {sq: .86}), () => leaf(.09, 2.02, .1, 2.0, LE, 23, false), () => peony(.18, 2.13, .11, V, 25, false, {rot: 1}), () => kiku(-.2, 2.68, .09, V, V, 26, false), () => leaf(-.09, 2.8, .09, .4, LE, 27, false), () => peony(.19, 3.42, .11, V, 28, false), () => kiku(-.2, 4.15, .09, V, V, 29, false),
     ];
     LV.forEach(f => f());
     return {S, l0, l1, k, m};
@@ -129,18 +129,18 @@
   }
 
   // ---- 刷子怎么走 ----  推的速度先加起来，再一路慢下去，转弯的地方缓一缓；LT 是每 1/200 秒推到哪
-  const FALL = 1.2, PUSH = 1.3, OFF = 3.75, L_A = .88, L_B = 1.53, UP = (a, b, u) => { const x = clamp((u - a) / (b - a)); return x * x * x * (x * (6 * x - 15) + 10); };
-  const LT = (() => { const o = [0]; let q = 0; for (let i = 1; i <= 1100; i++) { const u = i / 200, x = clamp((u - PUSH) / (OFF - PUSH)); q += UP(PUSH - .02, PUSH + .3, u) * (1.1 - .85 * x) * (1 - UP(OFF - .3, OFF + .05, u)) * (1 - .3 * Math.exp(-(((u - 2.05) / .16) ** 2))); o.push(q); } return o.map(v => L_A + (L_B - L_A) * v / q); })();
+  const FALL = 1.2, PUSH = 1.3, OFF = 3.85, L_A = .775, L_B = 1.53, UP = (a, b, u) => { const x = clamp((u - a) / (b - a)); return x * x * x * (x * (6 * x - 15) + 10); };
+  const LT = (() => { const o = [0]; let q = 0; for (let i = 1; i <= 1100; i++) { const u = i / 200, x = clamp((u - PUSH) / (OFF - PUSH)); q += UP(PUSH - .02, PUSH + .3, u) * (1.1 - .85 * x) * (1 - UP(OFF - .3, OFF + .05, u)) * (1 - .3 * Math.exp(-(((u - 1.9) / .16) ** 2))); o.push(q); } return o.map(v => L_A + (L_B - L_A) * v / q); })();
   const brushL = u => { const f = clamp(u * 200, 0, 1099.99), i = f | 0; return lerp(LT[i], LT[i + 1], f - i); }, brushF = u => .5 + .16 * Math.sin((u - PUSH) * 2.7) * UP(PUSH, PUSH + .5, u);
-  const brushA = u => { const l = brushL(u) + .035 * UP(OFF, 4.5, u); return [lerp(line(LIVE, l), line(LIVE + 1, l), brushF(u)), l]; };
+  const brushA = u => { const l = brushL(u) + .045 * UP(OFF, 5.5, u); return [lerp(line(LIVE, l), line(LIVE + 1, l), brushF(u)), l]; };
   const bob = (u, t, f, d) => u > t ? Math.exp(-(u - t) * d) * Math.sin((u - t) * f) : 0;
-  const liftB = u => u < FALL ? .1 * UP(.2, .7, u) + .055 * UP(.72, .98, u) - .155 * Math.pow(clamp((u - 1.01) / (FALL - 1.01)), 2.2) : .135 * UP(OFF, OFF + .32, u) - .02 * UP(OFF + .3, OFF + 1.1, u) - .02 * UP(4.7, 5.5, u);      // 刷子尖离绸多高（米）
-  const DIP = [-.27, .86];                                                                      // 画外左下，蘸颜料的地方
+  const liftB = u => u < FALL ? .1 * UP(.2, .7, u) + .055 * UP(.72, .98, u) - .155 * Math.pow(clamp((u - 1.01) / (FALL - 1.01)), 2.2) : .135 * UP(OFF, OFF + .32, u) - .05 * UP(OFF + .2, 5.6, u);      // 刷子尖离绸多高（米）
+  const DIP = [-.27, .82];                                                                      // 画外左下，蘸颜料的地方
   const tipAt = u => { const [a, l] = brushA(u), k = UP(.12, .82, u), h = Math.max(0, liftB(u)); return k < 1 ? at(lerp(DIP[0], a, k), lerp(DIP[1], l, k), h + .05 * Math.sin(Math.PI * k)) : at(a, l, h + .002); };
   const press = u => UP(FALL - .03, FALL + .07, u) * (1 - UP(OFF, OFF + .07, u)), dent = u => 5 * press(u) + 4 * bob(u, FALL, 26, 7) - 8 * bob(u, OFF + .03, 24, 4.2);      // 绸在刷子底下沉多少像素：落刷一沉，提刷弹回来
   const when = l => { if (l <= L_A) return PUSH; let a = 0, b = 1100; while (b - a > 1) { const m = (a + b) >> 1; if (LT[m] >= l) b = m; else a = m; } return b >= 1100 ? 99 : b / 200; }, TW = Array.from({length: 1200}, (_, i) => when(i / 600)), arrive = l => l > 1.99 ? 99 : TW[Math.max(0, l * 600 | 0)];
   // 花几秒开：近的先开；刷子推过去以后才轮到它
-  const bloom = ([a, l, , lf], i) => (l < .9 ? 1.45 + (l - .5) * .85 : Math.min(3.75, when(l) + .12)) + .34 * rnd(i, 61) + (lf ? .22 : 0), LANE_T = (i, l) => 1.5 + .13 * i + (l - .4) * 1.55;
+  const bloom = ([a, l, , lf], i) => (l < .9 ? 1.45 + (l - .5) * .85 : Math.min(OFF, when(l) + .12)) + .34 * rnd(i, 61) + (lf ? .22 : 0), LANE_T = (i, l) => 1.5 + .13 * i + (l - .4) * 1.55;
 
   let baked = null;
   function bake() {
@@ -167,7 +167,7 @@
           const e = lay(o2), wt = 1 - clamp(o[3]); dyeN.push(n); dyeC.push(T1, e[0] - base[0], e[1] - base[1], e[2] - base[2], base[0], base[1], base[2], 255 * cov * wt); } }
       if (o[3] > .02 && l < 1.95) {                                                             // 活格：记下颜色几秒漫到，和染满以后是什么颜色
         const x0 = line(LIVE, l), x1 = line(LIVE + 1, l), fr = clamp((a - x0) / (x1 - x0)), cr = Math.abs(fr * 2 - 1), rim = Math.pow(cr, 6), fin = .045 * ns(a * 34 + 5, l * 7) + .02 * ns(a * 95, l * 26) + .0018 * NT[(i * 13 + j * 911) & 65535];
-        const T0 = Math.max(arrive(clamp(l - .042 * (1 - .8 * Math.pow(cr, 2.4)) - fin * .55, 0, 1.99)), FALL + .02 + Math.max(0, Math.hypot(l - L_A, (fr - .5) * .06) - .02 + fin * .6) / (l < L_A ? .3 : .5)) + .2 * Math.pow(cr, 4), dep = .86 + .16 * ns(l * 6, fr * 1.3) + .14 * rim, wash = mx(mx(V, OR, .2 * clamp(ns(l * 4 + 2, fr * 2) + .3)), mx(V, DK, .28), clamp(.32 * rim + .18 * ns(l * 7, fr * 2 + 5)));
+        const T0 = l - fin * .22 < L_A - .02 * cr * cr ? -9 : Math.max(arrive(clamp(l - .042 * (1 - .8 * Math.pow(cr, 2.4)) - fin * .55, 0, 1.99)), FALL + .02 + Math.max(0, Math.hypot(l - L_A, (fr - .5) * .06) - .02 + fin * .3) / .5) + .2 * Math.pow(cr, 4), dep = .86 + .16 * ns(l * 6, fr * 1.3) + .14 * rim, wash = mx(mx(V, OR, .2 * clamp(ns(l * 4 + 2, fr * 2) + .3)), mx(V, DK, .28), clamp(.32 * rim + .18 * ns(l * 7, fr * 2 + 5)));
         live.push([i, j, T0, dep, lay(wash), base, o[3], cr, l, cov, sheen]);
       }
     } }
@@ -340,7 +340,7 @@
   const seg = (s, A0, B0, A, B, k) => { g.save(); g.translate(A[0], A[1]); g.rotate(Math.atan2(B[1] - A[1], B[0] - A[0])); g.scale(Math.hypot(B[0] - A[0], B[1] - A[1]) / Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), k); g.rotate(-Math.atan2(B0[1] - A0[1], B0[0] - A0[0])); g.translate(-A0[0], -A0[1]); put(s); g.restore(); };
   let K0 = 0; function arm(u, sag) {                                                            // 刷子尖在画面哪里 → 手、腕、肘。肩先动，肘跟着，腕和手最后
     if (!K0) { const [a, l] = [lerp(line(LIVE, 1.35), line(LIVE + 1, 1.35), .5), 1.35]; K0 = P3(at(a, l, .002)); } const hold = v => { const t = P3(tipAt(v)); return [t, t[3] / K0[3]]; }, [t0, k] = hold(u), t = [t0[0], t0[1] + sag], [tb] = hold(u - .09), [ta, ka] = hold(u + .07), vx = t0[0] - tb[0], vy = t0[1] - tb[1];
-    const pose7 = (t, k, rot) => { const c = Math.cos(rot) * k, s = Math.sin(rot) * k; return p => { const x = p[0] - T0[0], y = p[1] - T0[1]; return [t[0] + x * c - y * s, t[1] + x * s + y * c]; }; }, lean = t => clamp(-(t[0] - K0[0]) / 1500, -.1, .22), rot = lean(t) + clamp(vx * .0022 - vy * .0006, -.1, .12) - .1 * UP(OFF, OFF + .3, u) + .05 * UP(OFF + .3, 4.9, u), H7 = pose7(t, k, rot);
+    const pose7 = (t, k, rot) => { const c = Math.cos(rot) * k, s = Math.sin(rot) * k; return p => { const x = p[0] - T0[0], y = p[1] - T0[1]; return [t[0] + x * c - y * s, t[1] + x * s + y * c]; }; }, lean = t => clamp(-(t[0] - K0[0]) / 1500, -.1, .22), rot = lean(t) + clamp(vx * .0022 - vy * .0006, -.1, .12) - .1 * UP(OFF, OFF + .3, u) + .05 * UP(OFF + .25, 5.5, u), H7 = pose7(t, k, rot);
     const wr = H7(W0), w2 = pose7(ta, ka, lean(ta))(W0), e = [w2[0] - W0[0], w2[1] - W0[1]]; return {t, k, rot, H7, wr, lag: clamp(vx * .5, -9, 12), up: Math.max(0, liftB(u)) * K0[3], el: [E0[0] + e[0] * .72, E0[1] + e[1] * .5]};
   }
   // 手臂落在绸上的影子：顺着手臂一条，离绸越远越软；刷子的影子收到笔尖
@@ -352,7 +352,7 @@
   // 主角：在绸那头弯腰看。眼睛跟着颜色；凑近、睁大眼、笑；辫子要碰到绸，伸手拢到胸前
   const CALM = MOODS.calm, JOY = MOODS.joy;
   function heroOf(u) {
-    const see = UP(1.3, 1.9, u), back = UP(2.62, 2.86, u) * (1 - UP(2.86, 3.05, u)), near = UP(2.86, 3.3, u) + .12 * bob(u, 3.3, 9, 4), ease7 = UP(4.2, 5.2, u), joy = UP(2.9, 3.15, u), grab = UP(3.25, 3.58, u), pull = UP(3.62, 4.05, u), md = {}; for (const k in CALM) md[k] = lerp(CALM[k], JOY[k], k === 'eye' ? joy * (1 - .35 * ease7) : k === 'open' ? .75 * joy * (1 - .5 * ease7) : Math.max(.35 * see, joy)); md.looky = -.7 + .3 * see; md.lookx = .1;
+    const see = UP(1.3, 1.9, u), back = UP(2.62, 2.86, u) * (1 - UP(2.86, 3.05, u)), near = UP(2.86, 3.3, u) + .12 * bob(u, 3.3, 9, 4), ease7 = UP(4.2, 5.6, u), joy = UP(2.9, 3.15, u), grab = UP(3.25, 3.58, u), pull = UP(3.62, 4.05, u), md = {}; for (const k in CALM) md[k] = lerp(CALM[k], JOY[k], k === 'eye' ? joy * (1 - .35 * ease7) : k === 'open' ? .75 * joy * (1 - .5 * ease7) : Math.max(.35 * see, joy)); md.looky = -.7 + .3 * see; md.lookx = .1;
     const lean = near - .3 * back - .15 * ease7, p = pose('stand', {hip: [0, .9, -.12 + .03 * lean], hipR: [0, 21 + 5 * lean + .8 * Math.sin(u * 1.5), 0], chest: [0, 18 + 4 * lean, 0], head: [7 - 9 * see, -7 - 7 * see - 6 * lean, -3 + 5 * near], hand: {L: [-.17, .56, .16], R: [.17, .56, .16]}, foot: {L: [-.13, .12, 0], R: [.13, .12, .03]}});
     const o = {who: 'hero', lod: 2, noSkis: 1, noPoles: 1, goggles: 'none', at: [.62, 0, 8.3], face: 2.3, sun: SUN, folds: .3, mood: md, pose: p, tone: {lit: PAL.sh1, k: .06, shade: PAL.eve2, s: .03}};
     // 身子往前，辫子晚一点荡过去，快碰到绸边时被手拢住
@@ -366,15 +366,15 @@
     for (let i = 0; i < 4; i++) { const y = (i - 1.5) * r * 1.5, x0 = .044 * k, x1 = x0 - (.082 - .008 * Math.abs(i - 1)) * k * c; for (const [col, w, d] of [[B, 2.1, .25], [A, 1.6, 0]]) { g.strokeStyle = col; g.lineWidth = r * w; g.beginPath(); g.moveTo(x0, y + d * r); g.lineTo(x1, y + d * r); g.stroke(); } } g.restore();
   }
   function draw(u) {
-    const b = bake(); view3(VIEW); const T7 = P3(tipAt(u)), sag = dent(u) * press(u), push = 1 + .018 * UP(0, 5.5, u); const main = g; g = b.sx;      // 先照原大画在另一张上，最后一起推近：镜头很慢地往前推一点
+    const b = bake(); view3(VIEW); const T7 = P3(tipAt(u)), sag = dent(u) * press(u), push = 1 + .0034 * u; const main = g; g = b.sx;      // 先照原大画在另一张上，最后一起推近：镜头很慢地往前推一点
     // 染匠：站在绸的左边。上身随着往前推慢慢送出去，头跟着笔尖抬起来
-    const m = MAN(), q = arm(u, sag), go = clamp((P3(tipAt(u + .12))[0] - 250) / 430, -.6, 1.1), body7 = fn => { g.save(); g.translate(-40, 1350); g.rotate(.016 * go); g.translate(40, -1350); fn(); g.restore(); };
+    const m = MAN(), q = arm(u, sag), go = clamp((P3(tipAt(u + .12))[0] - 250) / 430, -.6, 1.1), low = clamp((T7[1] - 1400) / 280), body7 = fn => { g.save(); g.translate(-40, 1350 + 12 * low); g.rotate(.016 * go + .022 * low); g.translate(40, -1350); fn(); g.restore(); };
     cloth(b, u, P3(at(...brushA(u)))[1], () => { body7(() => put(m.to)); const h = heroOf(u); drawPerson(h); view3(VIEW); fist(h, u); }, [[0, 590, 540, 860], [560, 150, 330, 470]]);
     g.save(); g.clip(b.path); armShadow(q); g.restore(); put(m.lh);
     body7(() => { const look = P3(tipAt(u - .06)), hr = clamp(.045 - (look[0] - 270) / 430 * .085 - (1500 - look[1]) / 4000, -.1, .07); g.save(); g.translate(150, 720); g.rotate(hr); g.translate(-150, -720); put(m.hd); g.restore(); put(m.co); });
     seg(m.fa, E0, W0, q.el, q.wr, q.k); body7(() => seg(m.sl, [40, 780], E0, [40, 780], [q.el[0] < 130 ? 130 + (q.el[0] - 130) * .22 : q.el[0], q.el[1]], 1)); g.save(); g.translate(q.t[0], q.t[1]); g.rotate(q.rot); g.scale(q.k, q.k); g.translate(-T0[0], -T0[1]); bristle(q.lag, press(u)); put(m.ha); g.restore();
     g = main; g.save(); g.translate(620, 1050); g.scale(push, push); g.translate(-620, -1050); g.drawImage(b.stage, 0, 0); g.restore(); paperGrain();
   }
-  const moments = () => [['s7_ready', '蘸好颜料的刷子提进来，手抬一下', .2, 1.0, {who: 'dyer'}], ['s7_touch', '刷子落在绸上', FALL, undefined, {who: 'dyer'}], ['s7_stroke', '沿着弯往前推', PUSH, OFF, {who: 'dyer'}], ['s7_bloom', '花一朵朵开出颜色', 1.45, 4.6], ['s7_lift', '提刷，绸弹一下', OFF, OFF + .35, {who: 'dyer'}], ['s7_lean', '主角凑近，睁大眼笑', 2.86, 3.3, {who: 'hero'}], ['s7_braid', '主角把辫子拢到胸前', 3.25, 4.05, {who: 'hero'}]];
+  const moments = () => [['s7_ready', '蘸好颜料的刷子提进来，手抬一下', .2, 1.0, {who: 'dyer'}], ['s7_touch', '刷子落在绸上', FALL, undefined, {who: 'dyer'}], ['s7_stroke', '沿着弯往前推', PUSH, OFF, {who: 'dyer'}], ['s7_bloom', '花一朵朵开出颜色', 1.45, 4.5], ['s7_lift', '提刷，绸弹一下', OFF, OFF + .35, {who: 'dyer'}], ['s7_lean', '主角凑近，睁大眼笑', 2.86, 3.3, {who: 'hero'}], ['s7_braid', '主角把辫子拢到胸前', 3.25, 4.05, {who: 'hero'}]];
   shot(6, {cam: () => [4, 150, 0], moments, draw});
 })();
