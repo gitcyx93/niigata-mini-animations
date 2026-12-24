@@ -128,7 +128,7 @@
     shape(); g.fillStyle = vg(-h * 1.25, deep * .8, top, low); g.fill(); g.save(); shape(); g.clip();
     // 面上只有软的起伏：背光处暗一点，朝光的一侧亮一点，越往下越平
     const rgb = c => rgba(c).slice(0, 3).map(Math.round), al = c => rgba(c)[3], n = Math.round((x1 - x0) / h * .8);
-    for (let row = 0; row < 1 + deep / h; row++) for (let i = 0; i < n; i++) { const r = rnd(i + row * 31, seed), q = rnd(i, seed + row + 9), x = lerp(x0, x1, (i + r) / n), yy = y(x) * .6 + h * (.3 + row * .62 + .4 * q), rx = h * (.7 + .8 * q); softE(x + rx * .3, yy, rx, h * (.3 + .2 * r), rgb(lo), al(lo) * .8, .16); softE(x - rx * .4, yy - h * .3, rx * .8, h * .26, rgb(hi), al(hi), -.12); }
+    for (let i = 0; i < n * (1 + deep / h); i++) { const row = (deep / h + .6) * rnd(i, seed + 40), r = rnd(i, seed), q = rnd(i, seed + 9), x = lerp(x0, x1, rnd(i, seed + 41)), yy = y(x) * .6 + h * (.3 + row * .62 + .4 * q), rx = h * (.7 + .8 * q); softE(x + rx * .3, yy, rx, h * (.3 + .2 * r), rgb(lo), al(lo) * .8, .16); softE(x - rx * .4, yy - h * .3, rx * .8, h * .26, rgb(hi), al(hi), -.12); }
     g.restore(); g.beginPath(); g.moveTo(...pts[0]); smooth(pts); g.strokeStyle = rim; g.globalAlpha = .4; g.lineWidth = h * .03; g.stroke(); g.globalAlpha = 1;
   }
   // ---- 压着雪的杉枝：从左往右伸，枝头被雪压得往下垂 ----
@@ -180,7 +180,7 @@
     if (!o.wall) { sky(o.h, {hz: 1400, t: o.t}); if (o.road && o.plain !== 0) { g.globalAlpha = o.plain === undefined ? 1 : o.plain; mountains('plain', o.h, far + 14, {par: 0, far: .2, s: 1.35}); g.globalAlpha = 1; } if (CAM.x < 3600) { const cut = CAM.x < -660 || CAM.x > 60; if (cut) shoulder(far); mountains('naeba', o.h, far + BASE - 1071, {t: o.t, dx: -CAM.x * .36}); if (cut) g.restore(); } }                 // wall：一面墙把天和山全挡住了
     ground(far - 1);
     plane(3300, () => baked('woods', -3000, 3400, -760, 30, .34, () => { for (let i = 0; i < 44; i++) { const x = -2900 + i * 142 + rnd(i, 2) * 80; if (x > 640 && x < 1300) continue; cedarK(x, 0, 330 + 300 * rnd(i, 3) * (x > 1300 || x < -900 ? 1.2 : .7), i, C('#4d628f', '#141f2c')); } }));
-    plane(3000, () => baked('tower', 440, 1450, -1640, 10, .42, tower, [[0, 0], [.42, 0], [.82, .4], [.84, 1], [1, 1]]));
+    plane(3000, () => { if (CAM.x > 400) g.translate(-.5 * (CAM.x - 400), 0); baked('tower', 440, 1450, -1640, 10, .42, tower, [[0, 0], [.42, 0], [.82, .4], [.84, 1], [1, 1]]); });      // 车开出去以后高楼走得快一点，老街进画面时已经看不见它
     plane(2300, () => baked('wing', -1060, 470, -600, 10, .5, wing, [[0, .12], [1, .5]]));
     plane(1900, () => baked('mid', -2300, 2300, -640, 30, .5, () => { for (const [x, h] of [[-1960, 420], [-1700, 520], [-1420, 380], [-1190, 300], [1020, 330], [1190, 500], [1420, 400], [1660, 560], [1930, 430], [2160, 500]]) cedarK(x, 0, h, x, C('#3d527f', '#121c2a')); }));
     plane(1600, () => baked('lobby', 90, 930, -400, 10, .62, lobby, [[0, .1], [1, .4]]));
