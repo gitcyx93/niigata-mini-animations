@@ -151,8 +151,8 @@ const WD_DAY = [
   [12,   ['#17589f', '#3383c6', '#72b3e0', '#b6dcf0', '#e2f2f6'], '#accbe6', '#ffffff', '#ffffff', '#a9c4e6', '#d3e8f3'],
   [14,   ['#1d5a9d', '#3c86c0', '#83b8da', '#cbe0e2', '#f5ecd4'], '#b5cadd', '#fffaec', '#fffaf0', '#a6bfe0', '#e4e4da'],
   [15.4, ['#27518d', '#4f7cb0', '#a2aec2', '#eacda6', '#fbd092'], '#a79fb8', '#ffe2b4', '#ffe6c0', '#93a3cc', '#efcfae'],
-  [16.3, ['#303f7c', '#66609c', '#c37c98', '#f6975f', '#ffc465'], '#85598a', '#ffb56e', '#ffc58c', '#7a7ab2', '#f2a67c'],
-  [17,   ['#20265e', '#473a7e', '#9a4a80', '#ea654c', '#ffa249'], '#53397a', '#ff8152', '#ff9f70', '#5a5a98', '#d26f6a'],
+  [16.3, ['#2c2964', '#5b4a90', '#bd7496', '#f6975f', '#ffc465'], '#85598a', '#ffb56e', '#ffc58c', '#7a7ab2', '#f2a67c'],
+  [17,   ['#201d54', '#412f78', '#97467e', '#ea654c', '#ffa249'], '#53397a', '#ff8152', '#ff9f70', '#5a5a98', '#d26f6a'],
   [17.8, ['#111a46', '#252a64', '#4f3876', '#984c70', '#dd7a58'], '#352d60', '#b95878', '#c08a9c', '#47508a', '#805078'],
   [19,   ['#081232', '#0e1c48', '#182c62', '#2a3e78', '#4a5484'], '#1a284f', '#33467c', '#a3b2d8', '#3e4f7e', '#35467a'],
   [22,   ['#050b22', '#091535', '#0f214b', '#1a3262', '#294473'], '#142342', '#263c66', '#93a6d0', '#364873', '#243963'],
@@ -211,8 +211,9 @@ function sky(h, o = {}) {
   if (st > .01) for (let i = 0; i < 130; i++) { const y = Math.pow(rnd(i, 31), 1.5) * hz * .8, b = rnd(i, 32), r = .7 + 1.5 * b ** 6; g.globalAlpha = st * (.2 + .65 * b * b) * (1 - y / hz) * (.8 + .2 * Math.sin(TAU * (t / T * (5 + i % 7) + rnd(i, 33)))); fC(rnd(i, 30) * W, y, r, i % 5 ? '#dce6ff' : '#ffe9cf'); }
   g.globalAlpha = 1;
   const low = clamp(H24 < 12 ? (9.4 - H24) / 2.4 : (H24 - 14) / 2.4);                  // 太阳有多低：0 高照，1 贴着地平线
-  if (o.sun) { const [x, y, r] = o.sun, rgb = wdLerp([255, 246, 214], H24 < 12 ? [255, 206, 158] : [255, 168, 78], low);
-    glowAt(rgb.map(v => Math.round(v / 8) * 8 - (v > 251 ? 1 : 0)), .34 + .22 * low, x, y, r * 11, r * (11 - 3 * low), 2.2); glowAt([255, 238, 196], .55, x, y, r * 3.4, r * 3.4, 2); }
+  if (o.sun) { const [x, y, r] = o.sun, ry = Math.min(r * (11 - 3 * low), Math.max(r * 6, y - 270)), rgb = wdLerp([255, 246, 214], H24 < 12 ? [255, 206, 158] : [255, 168, 78], low);
+    glowAt(rgb.map(v => Math.round(v / 8) * 8 - (v > 251 ? 1 : 0)), .34 + .22 * low, x, y, lerp(ry, r * 11, low), ry, 2.2);      // 光晕不漫进最上面 300 像素
+    glowAt([255, 238, 196], .55, x, y, r * 3.4, r * 3.4, 2); }
   if (o.moon) { const [x, y, r] = o.moon; glowAt([150, 180, 236], .34 * Math.max(.3, c.night), x, y, r * 7, r * 7, 2); }
   const disc = () => {
     if (o.sun) { const [x, y, r] = o.sun, q = g.createLinearGradient(0, y - r, 0, y + r); q.addColorStop(0, wdRgb(wdLerp([255, 253, 238], [255, 244, 190], low))); q.addColorStop(1, wdRgb(wdLerp([255, 244, 206], H24 < 12 ? [255, 214, 160] : [255, 188, 92], low))); fC(x, y, r, q); }
@@ -390,7 +391,7 @@ function snowing(t, h, o = {}) {
 
 // ======== 水 ========
 // 静的水面：屏幕 y0（对岸）到 y1（近处），映着 h 这一刻的天。只有细细的横光带，慢慢明暗，没有波浪
-// o：x0 x1 左右（默认整个画面）；lights [{x, w, rgb, a, len}] 水里竖着的光路，太阳和灯都用它（w 近处的半宽，len 伸多远 0–1）；mirror 一个函数，按平常的屏幕位置画对岸和桥，这里替它翻过来；squash 倒影压短多少（默认 1）；ma 倒影浓淡（默认 .7）；calm 光带浓淡（默认 1）
+// o：x0 x1 左右（默认整个画面）；sun [屏幕x, 屏幕y, 半径] 和给 sky 的同一个，光路画在正下方，镜像的高度最亮；lights [{x, w, rgb, a, len}] 水里竖着的光路，灯用它（w 近处的半宽，len 伸多远 0–1）；mirror 一个函数，按平常的屏幕位置画对岸和桥，这里替它翻过来；squash 倒影压短多少（默认 1）；ma 倒影浓淡（默认 .7）；calm 光带浓淡（默认 1）
 function wdWater(y0, y1, h, t, o = {}) {
   const c = wdTone(h), x0 = o.x0 === undefined ? 0 : o.x0, x1 = o.x1 === undefined ? W : o.x1, D = y1 - y0, calm = o.calm === undefined ? 1 : o.calm, al = g.globalAlpha; g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, D); g.clip();
   const q = g.createLinearGradient(0, y0, 0, y1), dk = v => v.map(x => x * .86); [[0, c.sky[4]], [.16, c.sky[3]], [.45, c.sky[2]], [.8, wdLerp(c.sky[1], c.sky[2], .25)], [1, c.sky[1]]].forEach(([p, v]) => q.addColorStop(p, wdRgb(dk(v)))); g.fillStyle = q; g.fillRect(x0, y0, x1 - x0, D);
@@ -398,6 +399,9 @@ function wdWater(y0, y1, h, t, o = {}) {
     g.save(); g.translate(0, y0 + y0 / sq); g.scale(1, -1 / sq); const st = 6; for (let y = y0; y < y1; y += st) { const s = y0 - (y - y0) * sq, d = (y - y0) / D; if (s < st * sq) break; const hh = st * sq + 1; g.globalAlpha = al * (o.ma === undefined ? .7 : o.ma) * (1 - .45 * d); g.drawImage(x.canvas, 0, (s - hh) / 2, W / 2, hh / 2, Math.sin(y * .21 + TAU * t / T * 9) * lerp(.6, 7, d) + Math.sin(y * .053 - TAU * t / T * 5) * 5 * d, s - hh, W, hh); } g.restore(); }
   const pulse = (i, s) => .5 + .5 * Math.sin(TAU * (t / T * (3 + i % 5) + rnd(i, s)));
   const n = Math.round(clamp(D / 9, 26, 90)); for (let i = 0; i < n; i++) { const d = Math.pow((i + rnd(i, 301)) / n, 1.6), y = y0 + 2 + d * D, w = lerp(50, 330, d) * (.4 + rnd(i, 302)), x = lerp(x0 - 60, x1 + 60, rnd(i, 303)) + 16 * d * Math.sin(TAU * (t / T * 2 + rnd(i, 304))), up = i % 3 !== 0; g.globalAlpha = al * calm * (up ? .3 : .24) * (.35 + .65 * pulse(i, 305)); fE(x, y, w, lerp(.7, 3.4, d) * (.6 + .6 * rnd(i, 306)), wdRgb(up ? wdLerp(c.sky[4], c.sky[3], d) : c.sky[0])); }
+  // 太阳的光路：正下方，水面上和太阳到地平线一样远的那个高度最亮
+  if (o.sun) { const [x, sy, r] = o.sun, low = clamp((wdHour(h) < 12 ? 9.4 - wdHour(h) : wdHour(h) - 14) / 2.4), rgb = wdLerp([255, 236, 190], [255, 158, 78], low), hot = clamp((y0 - sy) / D, .04, .9), m = Math.round(clamp(D / 10, 24, 80)); glowAt([255, 176, 104], .42 * al, x, y0 + hot * D, r * 4.6, Math.max(r * 2.6, D * .42), 1.8);
+    for (let i = 0; i < m; i++) { const d = (i + .5) / m, near = Math.exp(-(((d - hot) / (d < hot ? .3 : .24)) ** 2)), k = pulse(i, 320), y = y0 + 3 + d * D, ww = r * lerp(.5, 1.45, d) * (.45 + .6 * rnd(i, 321)) * (.8 + .25 * k) * (.55 + .5 * near); g.globalAlpha = al * clamp((.2 + .78 * near) * (.62 + .38 * k)); fE(x + (rnd(i, 322) - .5) * r * 1.1 * d, y, ww, lerp(1.5, 5.6, d), wdRgb(wdLerp(rgb, [255, 247, 212], near * near))); } }
   (o.lights || []).forEach(({x, w = 40, rgb = [255, 190, 110], a = 1, len = 1}, j) => { const m = Math.round(clamp(D * len / 11, 14, 70)); glowAt(rgb, .3 * a * al, x, y0, w * 2.6, D * len * .8, 1.7);
     for (let i = 0; i < m; i++) { const d = Math.pow((i + .5) / m, 1.35), s = 310 + j, k = pulse(i, s), y = y0 + 3 + d * D * len, ww = w * lerp(.5, 1.15, d) * (.35 + .75 * rnd(i, s + 1)) * (.75 + .3 * k); g.globalAlpha = al * clamp(a * lerp(.95, .22, d) * (.55 + .45 * k)); fE(x + (rnd(i, s + 2) - .5) * w * .8 * d, y, ww, lerp(1.3, 5, d), wdRgb(wdLerp([255, 246, 214], rgb, clamp(d * 1.8 + .15)))); } });
   g.restore(); g.globalAlpha = al;
@@ -446,10 +450,10 @@ const WD_WIPE = [
     g.globalAlpha = .06; g.fillStyle = '#cfe0ff'; for (let y = 0; y < H; y += 9) g.fillRect(a, y, b - a, 2); g.globalAlpha = 1; fR(a, 0, 16, H, 'rgba(150,180,236,.3)'); g.fillStyle = wdHg(b - 420, b, [[0, 'rgba(255,150,80,0)'], [1, 'rgba(255,150,80,.4)']]); g.fillRect(b - 420, 0, 420, H);
   },
   // 4 万代 → 居酒屋：桥头的石柱，一块块凿过的花岗石，左边还留着落日，右边已经是街灯
-  () => { const a = WD_IN - 10, b = WD_WW - WD_IN + 10; fR(a, 0, b - a, H, '#2c2536'); let y = -90, r = 0;
-    while (y < H) { const hh = [400, 310, 470, 350][r % 4]; let x = a - (r % 2) * 330, c = 0; while (x < b) { const w = 620 + 320 * rnd(r, 501 + c), X0 = Math.max(a, x + 5), X1 = Math.min(b, x + w - 5), s = r * 11 + c; if (X1 - X0 > 12) { const v = .84 + .3 * rnd(s, 502); g.fillStyle = `rgb(${[112, 98, 116].map(q => q * v | 0)})`; roundRect(X0, y + 5, X1 - X0, hh - 10, 9); g.fill(); g.save(); g.clip(); fR(X0, y + 5, X1 - X0, 9, 'rgba(255,214,184,.32)'); fR(X0, y + hh - 22, X1 - X0, 18, 'rgba(20,12,34,.34)'); for (let i = 0; i < 200; i++) { const px = lerp(X0, X1, rnd(s, i + 510)), py = y + rnd(s + 3, i + 510) * hh; g.globalAlpha = .2; g.fillStyle = i % 3 ? '#2a2030' : '#ecd9d6'; g.beginPath(); g.ellipse(px, py, 5 + 13 * rnd(i, 511), 3 + 4 * rnd(i, 512), .3, 0, TAU); g.fill(); } g.globalAlpha = 1; g.restore(); } x += w; c++; } y += hh; r++; }
-    g.fillStyle = vg(610, 700, '#8d7a8c', '#54475f'); g.fillRect(a - 60, 610, b - a + 120, 92); fR(a - 60, 702, b - a + 120, 26, 'rgba(16,10,30,.42)'); snowK(a - 64, b + 64, 612, 62, 41); 
-    g.globalCompositeOperation = 'source-atop'; g.fillStyle = wdHg(a - 60, b + 60, [[0, 'rgba(255,140,66,.62)'], [.14, 'rgba(255,120,70,.3)'], [.42, 'rgba(60,34,84,.24)'], [.74, 'rgba(26,18,52,.5)'], [1, 'rgba(255,168,84,.42)']]); g.fillRect(0, 0, WD_WW, H); g.globalCompositeOperation = 'source-over';
+  () => { const a = WD_IN - 10, b = WD_WW - WD_IN + 10; fR(a, 0, b - a, H, '#221a30'); let y = -90, r = 0;
+    while (y < H) { const hh = [400, 310, 470, 350][r % 4]; let x = a - (r % 2) * 330, c = 0; while (x < b) { const w = 620 + 320 * rnd(r, 501 + c), X0 = Math.max(a, x + 5), X1 = Math.min(b, x + w - 5), s = r * 11 + c; if (X1 - X0 > 12) { const v = .84 + .3 * rnd(s, 502); g.fillStyle = `rgb(${[92, 76, 112].map(q => q * v | 0)})`; roundRect(X0, y + 5, X1 - X0, hh - 10, 9); g.fill(); g.save(); g.clip(); fR(X0, y + 5, X1 - X0, 9, 'rgba(255,214,184,.32)'); fR(X0, y + hh - 22, X1 - X0, 18, 'rgba(20,12,34,.34)'); for (let i = 0; i < 200; i++) { const px = lerp(X0, X1, rnd(s, i + 510)), py = y + rnd(s + 3, i + 510) * hh; g.globalAlpha = .2; g.fillStyle = i % 3 ? '#2a2030' : '#ecd9d6'; g.beginPath(); g.ellipse(px, py, 5 + 13 * rnd(i, 511), 3 + 4 * rnd(i, 512), .3, 0, TAU); g.fill(); } g.globalAlpha = 1; g.restore(); } x += w; c++; } y += hh; r++; }
+    g.fillStyle = vg(610, 700, '#76648a', '#443654'); g.fillRect(a - 60, 610, b - a + 120, 92); fR(a - 60, 702, b - a + 120, 26, 'rgba(16,10,30,.42)'); snowK(a - 64, b + 64, 612, 62, 41); 
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = wdHg(a - 60, b + 60, [[0, 'rgba(255,140,80,.5)'], [.1, 'rgba(232,106,92,.24)'], [.36, 'rgba(66,36,100,.26)'], [.74, 'rgba(26,18,52,.5)'], [1, 'rgba(255,168,84,.34)']]); g.fillRect(0, 0, WD_WW, H); g.globalCompositeOperation = 'source-over';
   },
   // 5 居酒屋 → 苗场夜：木门板，板缝里透着灯，两只灯笼的暗影；后面接上夜里压着雪的杉
   () => { const a = WD_IN - 10; KN = 1; wdSlab(980, WD_WW - WD_IN + 10, 80, 31, '#101a28'); const p = {fol: '#1a2c36', deep: '#0c151f', tip: '#36505e'};
