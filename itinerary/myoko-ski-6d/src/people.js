@@ -341,6 +341,7 @@ function grain(col) { if (!grains[col]) { const n = 96, q = document.createEleme
 // folds  褶和起鼓的深浅，不写是 1     quilt  羽绒服一格多宽（米）
 // skinUp  脸和手的暗面往亮面提多少（逆光时别让脸发灰）
 // swing  主角的辫子往哪甩：世界方向 [x, y, z]，长 1 约等于和重力一样大，不写就垂着；两条不一样就写 {L, R}；动画里拿头的加速度取反来填
+// pom    主角的绒球晚一拍甩开多少：[横, 竖]，头自己的格子（绒球半径 47，竖着往下是正），原样交给 heroine.js
 // braidFront  写 1：头和辫子画在两条胳膊前面（手没有挡在脸前时用）
 // headScale  头的大小，不写是 1     chin  下巴加长多少（头的单位，.01 上下），年纪显得大些
 // lod   0 最细，1 去掉手指和褶，2 最简；不写就按画面大小自己挑
@@ -377,7 +378,7 @@ function drawPerson(o) {
     const ox = 60 * Math.sin(roll), oy = 60 - 60 * Math.cos(roll), k = md.curve < 0 ? 0 : clamp(md.curve * .9 + .08);
     g.save(); if (clipY !== undefined) { const y = P3([J.head[0], clipY, J.head[2]])[1]; g.beginPath(); g.rect(-4000, -4000, 8000, 4000 + y); g.clip(); }
     g.translate(q[0] - ox * s, q[1] - oy * s); g.scale(s, s);
-    const m = HEROINE.head(w.face, {yaw, pitch: Math.asin(clamp(dot(B.u, v), -1, 1)), roll, k: md.squint ? Math.max(.7, k) : k, frown: md.curve < 0 ? -md.curve : 0, eye: md.eye < .3 || md.squint ? 0 : md.eye, mouth: md.open, round: md.wide < 1 && md.open > .8, brow: md.brow * 6, look: [-md.lookx, -md.looky], flush: md.blush + .3, hat: w.hat ? 1 : 0, goggles: w.goggles && o.goggles !== 'none' ? 1 : 0, up: w.up, towel: w.towel ? 1 : 0, swing: sw, light: L, small: px < 90, far: px < 45});
+    const m = HEROINE.head(w.face, {yaw, pitch: Math.asin(clamp(dot(B.u, v), -1, 1)), roll, k: md.squint ? Math.max(.7, k) : k, frown: md.curve < 0 ? -md.curve : 0, eye: md.eye < .3 || md.squint ? 0 : md.eye, mouth: md.open, round: md.wide < 1 && md.open > .8, brow: md.brow * 6, look: [-md.lookx, -md.looky], flush: md.blush + .3, hat: w.hat ? 1 : 0, goggles: w.goggles && o.goggles !== 'none' ? 1 : 0, up: w.up, towel: w.towel ? 1 : 0, swing: sw, pom: o.pom, light: L, small: px < 90, far: px < 45});
     g.restore(); mouthAt = [q[0] + (m.mouth[0] - ox) * s, q[1] + (m.mouth[1] - oy) * s];
   }});
   const pts = {}, W2 = p => { const q = P3(p); return {x: q[0], y: q[1], z: q[2], k: q[3], w: p}; }, done = [], sc = [E.sun[0], E.sun[1]], back = E.sun[2] > .2 ? .45 : 1;
