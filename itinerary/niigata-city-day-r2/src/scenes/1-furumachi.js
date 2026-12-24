@@ -135,7 +135,7 @@
 
   // ======== 膳和菜 ========
   // 在 (X, h, Z) 放一件东西：局部厘米，原点在底面中心；r 是圆口压扁的比例（离得越近看得越俯）
-  const at = (X, h, Z, fn) => { const d = Z - CAM.z; if (d < 30) return; const k = FOC / d; g.save(); g.translate(SX(X, Z), SY(h, Z)); g.scale(k, k); fn((CAM.y - h) / d, k); g.restore(); };
+  const at = (X, h, Z, fn) => { const d = Z - CAM.z; if (d < 30) return; const k = FOC / d; g.save(); g.translate(SX(X, Z), SY(h, Z)); g.scale(k, k); fn(Math.max(.012, (CAM.y - h) / d), k); g.restore(); };
   const oval = (y, R, r, c) => fE(0, y, R, R * r, c);
   // 圆角矩形平放在高度 h 上
   function ring(X, Z, a, b, R, h) { const p = []; for (const [sx, sz, q0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 12; i++) { const q = (q0 + i / 12) * Math.PI / 2; p.push([X + sx * (a - R) + Math.cos(q) * R, h, Z + sz * (b - R) + Math.sin(q) * R]); } return p; }
