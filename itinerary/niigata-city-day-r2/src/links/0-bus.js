@@ -1,19 +1,22 @@
 // ======== 0→1 坐巴士到古町 ========
-// 一台镜头跟着巴士往右走：酒店和雪山滑出去，换成雪盖的田，再进老街；车在一家料理屋前停下，镜头从车顶上过去，进二楼的窗。
+// 一台镜头跟着巴士往右走：酒店和雪山滑出去，换成雪盖的田，再进老街；车在一家料理屋前停下，三位起身下车，镜头从车顶上过去，
+// 二楼的纸窗这时才拉开，进窗。同一批人不会车里、楼上同时看见。车速最高约每小时 75 公里，往前走全程只有一次。
 // 坐标用第 0 镜的世界。第 1 镜的座敷摆在这个世界里：(X, Y, Z) = 座敷的 (x + D, y + FL, z + F)。
 (() => {
-  const LEN = 4.8, F = 1330, FL = 330, D = 7400, TOWN = 5100;             // F：街边那排房子的门面有多深；FL：二楼的地板多高；D：窗的正中
+  const LEN = 6.1, STOP = 4.2, F = 1330, FL = 330, TOWN = 3500, D = TOWN + 1665;             // F：街边那排房子的门面有多深；FL：二楼的地板多高；D：窗的正中；STOP：车第几秒停稳
   const WIN = {x: 165, y0: 18, y1: 214};                                   // 二楼的窗，用座敷的坐标
   const rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
   // 车开了多远：慢慢起步，匀着开，慢慢停。速度积分成一张表
-  const RUN = (() => { const n = 480, v = s => mv(s, 0, 1.3) * (1 - mv(s, 2.1, 3.65)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
+  const RUN = (() => { const n = 640, v = s => mv(s, 0, 1.5) * (1 - mv(s, STOP - 1.7, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
   const busX = s => lerp(S0().BUS.X, D + 250, RUN(s));
+  // 往前走：按离屏风（窗里 7 米）还有多远、一秒缩短几成来算，看的人觉得的快慢才是匀的。坐车时只微微靠近，车快停了才往前走，到膳前正好停下
+  const GOZ = (() => { const n = 640, v = s => (.13 * mv(s, .8, 2.4) + .87 * mv(s, 2.7, 4.3)) * (1 - mv(s, 4.5, LEN)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); const R = F + 700, d0 = R + 486, d1 = R - F - 147; return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return R - d0 * Math.pow(d1 / d0, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
   const eye = s => { const x0 = S0().BUS.X; return {
-    x: busX(s) - x0 - (D + 250 - x0 - D) * mv(s, .3, 3.2),
-    y: 360 - 80 * mv(s, .6, 1.9) + (FL + 86 - 280) * mv(s, 2.35, 3.5),
-    z: -486 + 730 * mv(s, .7, 2.2) + (F + 147 - 244) * mv(s, 2.45, LEN),
-    hz: H / 2 - 300 * mv(s, 2.5, 4.3)}; };
+    x: busX(s) - x0 - (D + 250 - x0 - D) * mv(s, .5, 3.7),
+    y: lerp(360, FL + 86, mv(s, 2.8, 5.4)),
+    z: GOZ(s),
+    hz: H / 2 - 300 * mv(s, 3, 5.7)}; };
 
   // ---- 一间老街上的房子：两层，瓦顶压雪。w 宽，h 檐高，门面朝着街 ----
   const WALLS = [['#cdbb9c', '#5a4636'], ['#8c6d52', '#46342a'], ['#d9d2c4', '#4d4038'], ['#6f5745', '#3a2c25'], ['#b9a182', '#54402f']];
@@ -53,7 +56,7 @@
   // 田里的一户农家
   function farm(sd) { fR(0, -170, 420, 170, '#8f8578'); for (let i = 0; i < 5; i++) fR(24 + i * 80, -128, 52, 74, i % 2 ? '#e6cf9c' : '#55617c'); fR(0, -40, 420, 40, '#6d6258'); roofK(-14, 434, -166, 150, {seed: sd, th: 40}); cedarK(500, 6, 330, sd, '#4a6480'); driftK(-40, 460, 6, 40, sd); }
   // 街上每一间：[左边 X, 宽, 檐高, 编号]
-  const ROW = [[TOWN, 340, 380, 1], [TOWN + 372, 420, 470, 2], [TOWN + 830, 330, 400, 3], [TOWN + 1190, 400, 500, 4], [TOWN + 1610, 190, 380, 5], [D + 560, 380, 430, 6], [D + 970, 420, 500, 7], [D + 1420, 360, 420, 3]];
+  const ROW = [[TOWN, 340, 380, 1], [TOWN + 372, 420, 470, 2], [TOWN + 830, 330, 400, 3], [D + 560, 380, 430, 6], [D + 970, 420, 500, 7], [D + 1420, 360, 420, 3]];
 
   // ---- 路边的一切，从远到近 ----
   let now = 0;
@@ -61,15 +64,15 @@
     const b = S0().baked, see = (a, z, Z) => SX(z, Z) > -80 && SX(a, Z) < W + 80;
     // 田那头一排防风的杉和两户农家
     if (see(2500, 8600, 3100)) plane(3100, () => { for (let n = 0; n < 4; n++) { g.save(); g.translate(2500 + n * 1500, 0); b('grove', 0, 1500, -420, 30, .4, () => { for (let i = 0; i < 15; i++) { const h = 150 + 170 * rnd(i, 21) * (.4 + .6 * Math.abs(Math.sin(i * .7))); cedarK(30 + i * 100 + 40 * rnd(i, 22), 0, h, i % 5, '#4a6480'); } }); g.restore(); } });
-    if (see(2100, 5000, 2300)) plane(2300, () => { for (const [x, sd] of [[2450, 1], [3500, 4], [4400, 2]]) { g.save(); g.translate(x, 0); b('farm' + sd, -60, 560, -430, 24, .7, () => farm(sd)); g.restore(); } });
+    if (see(2100, 5000, 2300)) plane(2300, () => { for (const [x, sd] of [[2350, 1], [3050, 4]]) { g.save(); g.translate(x, 0); b('farm' + sd, -60, 560, -430, 24, .7, () => farm(sd)); g.restore(); } });
     // 田埂上一排老树
-    if (see(1700, 5200, 1800)) for (let i = 0; i < 9; i++) { const X = 1800 + i * 370 + 60 * rnd(i, 31); if (see(X - 200, X + 200, 1800)) plane(1800, () => { g.translate(X, 0); b('hasa' + i % 3, -190, 190, -420, 24, .9, () => bareK(0, 0, 330 + 40 * (i % 3), 5 + i % 3)); }); }
+    if (see(1700, 5200, 1800)) for (let i = 0; i < 5; i++) { const X = 1800 + i * 370 + 60 * rnd(i, 31); if (see(X - 200, X + 200, 1800)) plane(1800, () => { g.translate(X, 0); b('hasa' + i % 3, -190, 190, -420, 24, .9, () => bareK(0, 0, 330 + 40 * (i % 3), 5 + i % 3)); }); }
     // 街后面更高的屋顶
     if (see(TOWN + 200, 9900, 2300)) plane(2300, () => { for (let i = 0; i < 8; i++) { g.save(); g.translate(TOWN + 360 + i * 560, 0); b('back' + i % 3, -40, 560, -900, 0, .5, () => { const h = 560 + 110 * (i % 3); fR(0, -h, 500, h, ['#a9b3c4', '#b8b1aa', '#9aa5b6'][i % 3]); for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) fR(34 + q * 76, -h + 50 + r * 84, 44, 46, 'rgba(76,96,130,.5)'); snowK(-8, 508, -h, 24, i % 3); }); g.restore(); } });
     // 门面。座敷先画，隔着窗才看得见
     const s = now, e = eye(s);
     if (see(D - 520, D + 520, F) && F - CAM.z > 30) {
-      const k = mv(s, 2.95, 3.75), hx = [D - WIN.x, D + WIN.x, FL + WIN.y0, FL + WIN.y1, F];
+      const k = mv(s, 4.38, 5.1), hx = [D - WIN.x, D + WIN.x, FL + WIN.y0, FL + WIN.y1, F];
       if (k > .002) hole(...hx, () => room(s, e));
       hole(...hx, () => { plane(F, () => { g.translate(D, -FL); shoji(k); }); });
       plane(F, () => { g.translate(D, 0); b('inn', -530, 530, -850, 30, 1.5, inn); });
@@ -77,10 +80,10 @@
     }
     for (const [x, w, h, sd] of ROW) if (see(x - 60, x + w + 60, F)) plane(F, () => { g.translate(x, 0); b('house' + sd + w, -40, w + 40, -h - 170, 24, 1.1, () => house(w, h, sd)); });
     // 电线杆：田里到街口
-    for (let X = 1560; X < 5400; X += 760) if (see(X - 800, X + 800, 1290)) plane(1290, () => { g.translate(X, 0); b('pole', -60, 60, -470, 10, 1, () => poleK(0, 440)); g.save(); g.translate(0, -440); wiresK(0, 760, 0, 26); g.restore(); });
+    for (let X = 1560; X < TOWN; X += 760) if (see(X - 800, X + 800, 1290)) plane(1290, () => { g.translate(X, 0); b('pole', -60, 60, -470, 10, 1, () => poleK(0, 440)); g.save(); g.translate(0, -440); wiresK(0, 760, 0, 26); g.restore(); });
     // 街上走着的人
-    for (const [X, v, sd] of [[TOWN + 640, 60, 3], [TOWN + 1530, -55, 8], [D + 420, -50, 12]]) { const x = X + v * s; if (see(x - 60, x + 60, 1255)) stand(x, 0, 1255, () => person('extra', {seed: sd, pose: 'walk', ph: Math.abs(v) * s / 70 * Math.PI, yaw: v > 0 ? 80 : -80, shadow: 0})); }
-    if (see(1500, TOWN, 1240)) plane(1240, () => { for (let n = 0; n < 3; n++) { g.save(); g.translate(2050 + n * 1130, 0); b('ditch', -620, 620, -120, 34, .75, () => driftK(-600, 600, 6, 78, 9)); g.restore(); } });
+    for (const [X, v, sd] of [[TOWN + 640, 60, 3], [TOWN + 1100, -55, 8], [D + 420, -50, 12]]) { const x = X + v * s; if (see(x - 60, x + 60, 1255)) stand(x, 0, 1255, () => person('extra', {seed: sd, pose: 'walk', ph: Math.abs(v) * s / 70 * Math.PI, yaw: v > 0 ? 80 : -80, shadow: 0})); }
+    if (see(1500, TOWN, 1240)) plane(1240, () => { for (let n = 0; n < 2; n++) { g.save(); g.translate(2050 + n * 820, 0); b('ditch', -620, 620, -120, 34, .75, () => driftK(-600, 600, 6, 78, 9)); g.restore(); } });
     if (see(TOWN - 100, 9500, 1245)) plane(1245, () => { for (let n = 0; n < 6; n++) { g.save(); g.translate(TOWN + 240 + n * 700, 0); b('kerb', -260, 260, -50, 20, .8, () => driftK(-240, 240, 4, 32, 12)); g.restore(); } });
   }
   // 从街上看进二楼的座敷：画的就是第 1 镜
@@ -90,12 +93,12 @@
   }
 
   link(0, {
-    len: LEN, place: 2.45, quiet: [2.95, 3.75], hour: s => lerp(HOUR[0][1], HOUR[1][0], mv(s, .2, 3.2)),
+    len: LEN, place: 2.9, quiet: [4, 5.1], hour: s => lerp(HOUR[0][1], HOUR[1][0], mv(s, .2, 3.8)),
     cam: s => { const e = eye(s); return s >= LEN ? SCN[1].cam(0) : [e.x, e.y, e.z]; },
     draw(s, t) {
       now = s; const e = eye(s); g.translate(0, e.hz - H / 2);
       if (F - CAM.z <= 30) return room(s, e);                              // 已经进了窗
-      S0().stage({h: hourAt(t), t, busX: busX(s), people: s < 1.6 ? S0().am(DUR[0] + s).people : [], road, seats: mv(s, 0, .5), spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * mv(s, 2.4, 3.3)});
+      S0().stage({h: hourAt(t), t, busX: busX(s), people: s < 1.6 ? S0().am(DUR[0] + s).people : [], road, seats: mv(s, 0, .5), up: s > STOP - .1 ? i => mv(s, STOP - .05 + i * .13, STOP + .4 + i * .13) : null, spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * mv(s, 2.4, 3.8)});
     },
     busX, eye, D, F, FL,
     house, farm, bars, rr,                                             // 给第 5→6 段夜里用
