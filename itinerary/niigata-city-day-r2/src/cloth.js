@@ -26,6 +26,7 @@ const cloth = (() => {
   }
   return function (x, y, w, h, {t = 0, seed = 0, wind = .2, lift = 0, cols = ['#1b2b5c', '#22386f', '#33508f'], paint} = {}) {
     const m = g.getTransform(), px = Math.hypot(m.a, m.b), wide = w * px; if (wide < 1) return;
+    { const M = h * .4 * px, l = m.a * x + m.c * y + m.e, tp = m.b * x + m.d * y + m.f; if (!m.b && (l + wide < -M || l > g.canvas.width + M || tp + h * px * 1.1 < 0 || tp - M > g.canvas.height)) return; }      // 不在画面里
     const W0 = Math.sqrt(1470 / h), late = .26 / W0 * 2, q = seed * 2.399 + 1;                                          // 一块垂着的布摆一个来回：长 70 厘米约 1.4 秒
     const up = typeof lift === 'function' ? follow(lift, t, W0 * 1.25, .2) : () => lift, blow = typeof wind === 'function' ? follow(wind, t, W0, .3) : () => wind;
     const N = Math.round(clamp(wide / 14, 12, 28)), P = [];                                                              // P[列][行]：布上每个点到了哪里
@@ -35,9 +36,9 @@ const cloth = (() => {
     const deep = 1 + .5 * Math.abs(row[J].up);
     for (let i = 0; i <= N; i++) {
       const u = i / N, f = fold(u), c = [[x + u * w, y]], edge = 1 - .06 * (2 * u - 1) * (2 * u - 1); let X = 0, Y = 0, Zz = 0;
-      for (let j = 1; j <= J; j++) { const r = row[j], free = .35 + .65 * r.v, th = 1.25 * r.up * edge + .05 * Math.sin(f * .5 + W0 * (t - late * r.v)) * r.v * (1 + 2 * Math.abs(r.up)), a = (r.side + r.amp * sway(late * r.v, u)) * free * 1.4, d = h / J;
+      for (let j = 1; j <= J; j++) { const r = row[j], free = .35 + .65 * r.v, th = 1.42 * Math.tanh(r.up * 1.1) * edge + .05 * Math.sin(f * .5 + W0 * (t - late * r.v)) * r.v * (1 + 2 * Math.abs(r.up)), a = (r.side + r.amp * sway(late * r.v, u)) * free * 1.4, d = h / J;
         X += d * Math.sin(a); Y += d * Math.cos(th) * Math.cos(a); Zz += d * Math.sin(th);
-        const s = 1 / (1 + Math.max(-60, Zz) / 260), wave = r.v * r.v * deep; c.push([x + w / 2 + ((u - .5) * w * (1 - .025 * r.v) + X + .018 * w * Math.cos(f) * r.v) * s, y + Y * (.6 + .4 * s) + (.011 * h * Math.sin(f) + .006 * h * Math.sin(f * .37 + q)) * wave]); }
+        const s = 1 / (1 + Math.max(-60, Zz) / 260), wave = r.v * r.v * deep * (.3 + .7 * Math.cos(th)); c.push([x + w / 2 + ((u - .5) * w * (1 - .025 * r.v) + X + .018 * w * Math.cos(f) * r.v) * s, y + Y * (.6 + .4 * s) + (.011 * h * Math.sin(f) + .006 * h * Math.sin(f * .37 + q)) * wave]); }
       P.push(c);
     }
     const shape = () => { g.beginPath(); g.moveTo(P[0][0][0], y); g.lineTo(P[N][0][0], y); for (let j = 1; j <= J; j++) g.lineTo(P[N][j][0], P[N][j][1]); for (let i = N - 1; i > 0; i--) g.quadraticCurveTo(P[i][J][0], P[i][J][1], (P[i][J][0] + P[i - 1][J][0]) / 2, (P[i][J][1] + P[i - 1][J][1]) / 2); g.lineTo(P[0][J][0], P[0][J][1]); for (let j = J - 1; j > 0; j--) g.lineTo(P[0][j][0], P[0][j][1]); g.closePath(); };
