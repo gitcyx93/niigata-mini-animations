@@ -158,25 +158,29 @@ const {
   // haze      [颜色, 从几米, 到几米, 最多多少]　　sheen  [颜色, 多少]：逆光时朝太阳那边雪面发亮　　far  最远算到几米
   // scale     算光影的精细，默认 .5；out  成图的精细，默认 1（颗粒最细），一镜要存很多张时用 .5
   // 同一个镜头、同一个 height 函数连着烘焙几张（只换太阳）时，视线只算一次，后面的快一倍
-  let geo = null;
+  // 高度表：追起伏的影子要反复问同一片地有多高，先按格子算好再查，快好几倍。格子外照旧现算。box [x0, x1, z0, z1, 一格几米]
+  const table = (hb, [x0, x1, z0, z1, e]) => { const n = Math.ceil((x1 - x0) / e) + 2, m = Math.ceil((z1 - z0) / e) + 2, a = new Float32Array(n * m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) a[j * n + i] = hb(x0 + i * e, z0 + j * e); return (x, z) => { const u = (x - x0) / e, v = (z - z0) / e; if (u < 0 || v < 0 || u >= n - 1 || v >= m - 1) return hb(x, z); const i = u | 0, j = v | 0, p = u - i, q = v - j, k = j * n + i; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + n] * (1 - p) + a[k + n + 1] * p) * q; }; };
+  let geo = null, tabs = new WeakMap();
   const bakeSnow = (key, o) => keep('snow|' + key, () => {
     const V0 = V3, S = o.scale || .5, w = Math.round(W * S), h = Math.round(H * S), N = w * h, hf = asH(o.height), hb = baseOf(hf);
     const V = view3(o.view.f ? o.view : {...o.view}); V3 = V0;
-    const vk = [V.eye, V.f, V.r, V.F, S, o.far].join(); if (!geo || geo.k !== vk || geo.hf !== hf) geo = {k: vk, hf, ...trace(V, hf, w, h, S, o.far || 500)};
+    const rc = o.rect && [o.rect[0] * S - 3, o.rect[1] * S - 3, (o.rect[0] + o.rect[2]) * S + 3, (o.rect[1] + o.rect[3]) * S + 3], vk = [V.eye, V.f, V.r, V.F, S, o.far, o.rect].join(); if (!geo || geo.k !== vk || geo.hf !== hf) geo = {k: vk, hf, ...trace(V, hf, w, h, S, o.far || 500, rc)};
     const {D, X, Y, Z, NX, NY, NZ, CV} = geo, s = v3.norm(o.sun || [-.6, .5, .4]), C = five(o.colors), ref = [];
     for (let i = 3; i < N; i += 397) if (D[i]) ref.push(NX[i] * s[0] + NY[i] * s[1] + NZ[i] * s[2]);
-    ref.sort((a, b) => a - b); const L0 = Math.max(.06, ref[Math.floor(ref.length * .5)] || .5);
+    ref.sort((a, b) => a - b); const L0 = o.like && cache['L0|' + o.like] || Math.max(.06, ref[Math.floor(ref.length * .5)] || .5); cache['L0|' + key] = L0;
     const gain = 10 * (o.contrast === undefined ? 1 : o.contrast) / Math.pow(Math.max(.25, Math.hypot(s[0], s[2])), .5), shade = o.shade === undefined ? 1 : o.shade, pen = o.soft || .014;
     // 雪自己的起伏投的影子：隔一个点算一次
+    let ht = hb; if (o.table) { ht = tabs.get(hf); if (!ht) tabs.set(hf, ht = table(hb, o.table)); }
     const w2 = (w >> 1) + 2, h2 = (h >> 1) + 2, SH = new Float32Array(w2 * h2), nS = 15;
-    for (let j = 0; j < h2; j++) for (let i = 0; i < w2; i++) {
+    const lim = (q, m, e) => rc ? Math[e ? 'min' : 'max'](e ? m : 0, Math.round(q)) : e ? m : 0, x0 = rc ? lim(rc[0], w, 0) : 0, y0 = rc ? lim(rc[1], h, 0) : 0, x1 = rc ? lim(rc[2] + 1, w, 1) : w, y1 = rc ? lim(rc[3] + 1, h, 1) : h;      // 只算一小块时，别的地方不用走
+    for (let j = y0 >> 1; j < Math.min(h2, (y1 >> 1) + 2); j++) for (let i = x0 >> 1; i < Math.min(w2, (x1 >> 1) + 2); i++) {
       const n = Math.min(h - 1, j * 2) * w + Math.min(w - 1, i * 2), d = D[n]; if (!d) continue; let m = 0, t = .1 + d * .004; const x = X[n], z = Z[n], y = hb(x, z) + .01 + d * .0006;
-      for (let q = 0; q < nS; q++) { const e = (hb(x + s[0] * t, z + s[2] * t) - y - s[1] * t) / (t * (pen + .022) + .015); if (e > m) { m = e; if (m > 1) break; } t = t * 1.42 + .05; }
+      for (let q = 0; q < nS; q++) { const e = (ht(x + s[0] * t, z + s[2] * t) - y - s[1] * t) / (t * (pen + .022) + .015); if (e > m) { m = e; if (m > 1) break; } t = t * 1.42 + .05; }
       SH[j * w2 + i] = sst(0, 1, m);
     }
     const cs = (o.casters || []).map(c => caster(c, hb)), lamps = (o.lights || []).map(l => ({...l, y: l.y === undefined ? hb(l.x, l.z) + l.up : l.y, c: rgb(l.color)}));
     const TN = new Float32Array(N), LG = lamps.length ? lamps.map(() => new Float32Array(N)) : null, sky = v3.norm([-s[0] * .8, 1, -s[2] * .8]);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
       const n = j * w + i; if (!D[n]) continue; const nx = NX[n], ny = NY[n], nz = NZ[n], x = X[n], y = Y[n], z = Z[n];
       const l = nx * s[0] + ny * s[1] + nz * s[2], a = nx * sky[0] + ny * sky[1] + nz * sky[2]; let f = (L0 - l) * gain - .02; f = f < 0 ? 0 : f; if (f > 1.6) f = 1.6 + (f - 1.6) * .55; if (f > 3.2) f = 3.2;
       const u = i / 2, v = j / 2, p = u | 0, q = v | 0, fu = u - p, fv = v - q, m = q * w2 + p; let sd = (SH[m] * (1 - fu) + SH[m + 1] * fu) * (1 - fv) + (SH[m + w2] * (1 - fu) + SH[m + w2 + 1] * fu) * fv;
@@ -186,12 +190,13 @@ const {
       if (LG) for (let k = 0; k < lamps.length; k++) { const q3 = lamps[k], dx = q3.x - x, dy = q3.y - y, dz = q3.z - z, dd = dx * dx + dy * dy + dz * dz; if (dd > q3.reach * q3.reach) continue; const dl = Math.sqrt(dd), r = [dx / dl, dy / dl, dz / dl], c0 = nx * r[0] + ny * r[1] + nz * r[2]; if (c0 <= 0) continue; const e = 1 - dl / q3.reach, U = q3.y - hb(q3.x, q3.z); let E = q3.power * c0 * 2.2 * U * U / (dd + U * U) * e * e * (3 - 2 * e) * 1.15; if (E > .03) for (const c of cs) if ((c.x - x) ** 2 + (c.z - z) ** 2 < dd * 1.3 + c.w * c.w) E *= 1 - .85 * blocked(c, x, y, z, r, .06, dl); LG[k][n] = E; }
     }
     // 收档：回到成图的尺寸再压颗粒，边是利的，颗粒是细的
-    const O = o.out || 1, ow = Math.round(W * O), oh = Math.round(H * O), c = canvas(ow, oh), x = c.getContext('2d'), im = x.createImageData(ow, oh), d = im.data, R = w / ow, hz = o.haze && {c: rgb(o.haze[0]), a: o.haze[1], b: o.haze[2], m: o.haze[3] || .7}, sn = o.sheen && {c: rgb(o.sheen[0]), k: o.sheen[1]};
-    for (let j = 0; j < oh; j++) {
+    const O = o.out || 1, ow = Math.round(W * O), oh = Math.round(H * O), c = canvas(ow, oh), x = c.getContext('2d'), im = x.createImageData(ow, oh), d = im.data, R = w / ow, hz = o.haze && {c: rgb(o.haze[0]), a: o.haze[1], b: o.haze[2], m: o.haze[3] || .7}, sn = o.sheen && {c: rgb(o.sheen[0]), k: o.sheen[1]}, plain = !LG && !hz && !sn;
+    const [ox0, oy0, ox1, oy1] = rc ? [Math.floor(x0 / R), Math.floor(y0 / R), Math.min(ow, Math.ceil(x1 / R)), Math.min(oh, Math.ceil(y1 / R))] : [0, 0, ow, oh];
+    for (let j = oy0; j < oy1; j++) {
       let v = (j + .5) * R - .5; v = v < 0 ? 0 : v; let q = v | 0; if (q > h - 2) q = h - 2; const fv = v - q;
-      for (let i = 0; i < ow; i++) {
+      for (let i = ox0; i < ox1; i++) {
         let u = (i + .5) * R - .5; u = u < 0 ? 0 : u; let p = u | 0; if (p > w - 2) p = w - 2; const fu = u - p, n = q * w + p, a = D[n] ? (1 - fu) * (1 - fv) : 0, b = D[n + 1] ? fu * (1 - fv) : 0, e = D[n + w] ? (1 - fu) * fv : 0, f = D[n + w + 1] ? fu * fv : 0, A = a + b + e + f; if (A < .2) continue;
-        const k = (j * ow + i) * 4, gr = GR[(j & 255) << 8 | (i & 255)], mx = F => (F[n] * a + F[n + 1] * b + F[n + w] * e + F[n + w + 1] * f) / A;
+        const k = (j * ow + i) * 4, gr = GR[(j & 255) << 8 | (i & 255)]; if (plain) { press((TN[n] * a + TN[n + 1] * b + TN[n + w] * e + TN[n + w + 1] * f) / A, gr, C, d, k); d[k + 3] = 255 * clamp((CV[n] * a + CV[n + 1] * b + CV[n + w] * e + CV[n + w + 1] * f - .12) / .76); continue; } const mx = F => (F[n] * a + F[n + 1] * b + F[n + w] * e + F[n + w + 1] * f) / A;
         press(mx(TN), gr, C, d, k); let r0 = d[k], g0 = d[k + 1], b0 = d[k + 2];
         if (LG) for (let m = 0; m < LG.length; m++) { let E = mx(LG[m]); if (E < .015) continue; const L = lamps[m].c; E = E * 4; let z = E | 0, fr = E - z; fr = clamp((fr - .5) / .42 + .5 + gr * .9); E = (z + fr * .85 + (E - z) * .15) / 4; const y = Math.min(.92, E), hi = clamp(E - .72) * .55, dk = 1 - .16 * (4 - y * 4) * (y < 1 ? .5 : 0); r0 += (L[0] * dk + (255 - L[0]) * hi - r0) * y; g0 += (L[1] * dk + (246 - L[1]) * hi - g0) * y; b0 += (L[2] * dk + (234 - L[2]) * hi - b0) * y; }
         if (sn) { const nn = fu > .5 ? n + 1 : n, ax = X[nn] - V.eye[0], ay = Y[nn] - V.eye[1], az = Z[nn] - V.eye[2], al = Math.hypot(ax, ay, az) || 1, nd = (ax * NX[nn] + ay * NY[nn] + az * NZ[nn]) / al, z = Math.max(0, (ax / al - 2 * nd * NX[nn]) * s[0] + (ay / al - 2 * nd * NY[nn]) * s[1] + (az / al - 2 * nd * NZ[nn]) * s[2]); let y = sn.k * Math.pow(z, 14) * clamp(1.3 - mx(TN) * .5); y = clamp(y + gr * y * .8); r0 += (sn.c[0] - r0) * y; g0 += (sn.c[1] - g0) * y; b0 += (sn.c[2] - b0) * y; }
@@ -199,18 +204,19 @@ const {
         d[k] = r0; d[k + 1] = g0; d[k + 2] = b0; d[k + 3] = 255 * clamp((CV[n] * a + CV[n + 1] * b + CV[n + w] * e + CV[n + w + 1] * f - .12) / .76);
       }
     }
-    x.putImageData(im, 0, 0);
+    x.putImageData(im, 0, 0, ox0, oy0, ox1 - ox0, oy1 - oy0);
     if (o.tracks) { const g0 = g, v0 = V3; g = x; V3 = V; try { x.setTransform(O, 0, 0, O, 0, 0); for (const t of o.tracks) drawTrack(t.points, {sun: o.sun, height: hf, colors: o.colors, lights: o.lights, ...t}); x.setTransform(1, 0, 0, 1, 0, 0); } finally { g = g0; V3 = v0; } }
     return c;
   });
   // 逐像素求视线和雪面的交点。先隔 8 点老老实实地走一遍，再从附近的距离起步，两三步就到
-  function trace(V, hf, w, h, S, far) {
+  function trace(V, hf, w, h, S, far, rc) {          // rc 只算这一块 [左, 上, 右, 下]
     const N = w * h, D = new Float32Array(N), X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), NX = new Float32Array(N), NY = new Float32Array(N), NZ = new Float32Array(N), CV = new Float32Array(N), hb = baseOf(hf), [ex, ey, ez] = V.eye, px = 1 / (V.F * S), d = [0, 0, 0];
     const dir = (i, j) => { const a = ((i + .5) / S - W / 2) / V.F, b = (H / 2 - (j + .5) / S) / V.F; const x = V.f[0] + V.r[0] * a + V.u[0] * b, y = V.f[1] + V.r[1] * a + V.u[1] * b, z = V.f[2] + V.r[2] * a + V.u[2] * b, l = Math.sqrt(x * x + y * y + z * z); d[0] = x / l; d[1] = y / l; d[2] = z / l; };
     const walk = (t, f, max = 900) => { for (let k = 0; k < 8 && ey + d[1] * t < f(ex + d[0] * t, ez + d[2] * t, t * px); k++) t *= .8; const c = Math.sqrt(d[0] * d[0] + d[2] * d[2]) * 1.35 - d[1]; for (let k = 0; k < max && t < far; k++) { const q = ey + d[1] * t - f(ex + d[0] * t, ez + d[2] * t, t * px); if (q < t * 4e-4 + .0005) return t; t += Math.max(q / Math.max(.25, c), t * .0015); } return 0; };
     const cw = Math.ceil(w / 8) + 1, ch = Math.ceil(h / 8) + 1, G = new Float32Array(cw * ch);
     for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { dir(i * 8, j * 8); G[j * cw + i] = walk(.1, hb); }
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      if (rc && (i < rc[0] || j < rc[1] || i > rc[2] || j > rc[3])) continue;
       const a = i >> 3, b = j >> 3; let lo = 1e9, hi = 0, miss = 0;
       for (let q = -1; q < 3; q++) for (let p = -1; p < 3; p++) { const A = a + p, B = b + q; if (A < 0 || B < 0 || A >= cw || B >= ch) continue; const v = G[B * cw + A]; if (!v) { miss++; continue; } if (v < lo) lo = v; if (v > hi) hi = v; }
       if (!hi) continue; dir(i, j); let t;
@@ -223,7 +229,7 @@ const {
       D[n] = t; X[n] = x; Y[n] = y; Z[n] = z; NX[n] = nx / l; NY[n] = e / l; NZ[n] = nz / l;
     }
     for (let n = 0; n < N; n++) if (D[n]) CV[n] = 1;          // 天际线：露出半个像素的地方算出露了几成，边就不是台阶
-    for (let j = 0; j < h - 1; j++) for (let i = 0; i < w; i++) { const n = j * w + i, m = n + w; if (D[n] || !D[m]) continue; let c = 0; for (let q = 0; q < 4; q++) { dir(i, j + 1 - (q + .5) / 4); if (walk(D[m] * .85, hf)) c++; else break; } CV[n] = c / 4; if (c) { D[n] = D[m]; X[n] = X[m]; Y[n] = Y[m]; Z[n] = Z[m]; NX[n] = NX[m]; NY[n] = NY[m]; NZ[n] = NZ[m]; } }
+    if (!rc) for (let j = 0; j < h - 1; j++) for (let i = 0; i < w; i++) { const n = j * w + i, m = n + w; if (D[n] || !D[m]) continue; let c = 0; for (let q = 0; q < 4; q++) { dir(i, j + 1 - (q + .5) / 4); if (walk(D[m] * .85, hf)) c++; else break; } CV[n] = c / 4; if (c) { D[n] = D[m]; X[n] = X[m]; Y[n] = Y[m]; Z[n] = Z[m]; NX[n] = NX[m]; NY[n] = NY[m]; NZ[n] = NZ[m]; } }
     return {D, X, Y, Z, NX, NY, NZ, CV};
   }
   const lampPool = (x, z, color = PAL.lampO, {height, up = 7, y, power = 1, reach = 22} = {}) => ({x, z, color, up, power, reach, y: y !== undefined ? y : height ? ground(height, x, z) + up : undefined});
@@ -310,6 +316,8 @@ const {
   //   casters 和 bakeSnow 一样写；会动的人不要放，用 castShadow。其余选项（tracks 除外）原样交给 bakeSnow
   //   path    {az: [从, 到], el: [早, 午, 晚]}（度）。az 0 是太阳在我们背后（影子朝山上），90 在左边，180 在画面深处（影子朝山下、朝我们）。左边是南。side: -1 换成右边
   //   colors  [早, 午, 晚] 三套颜色　　n  烘焙几张，默认 6
+  //   k 从 1 到 2 是过夜：傍晚那张慢慢换成早上那张。cast 树影多实（0 到 1），太阳落山时收掉
+  //   patch   {rect: [x, y, w, h], heights: [样子一, 样子二], k}：雪面上一小块（像素范围）从样子一慢慢变成样子二，不用整张重烘
   //   返回 {sun, colors, tree(key, x, z, h, opts)}：这一刻的太阳和颜色，给轨迹、人用；树用返回的 tree 画，树身的明暗也跟着走
   const DAYC = () => { const d = snowLook('day'), g1 = snowLook('gold'); return [{...snowLook('morning'), paper: mixA(PAL.paper, PAL.sky, .16)}, d, Object.fromEntries(Object.keys(d).map(k => [k, mixA(d[k], g1[k], .62)]))]; };
   function dayAt(k, {path = {}, colors} = {}) {
@@ -335,18 +343,36 @@ const {
   }
   // 所有影子一起画在四成大的画布上，从最宽的一圈画到最窄的一圈，一层比一层实，再整张压到雪上：互相盖住的地方不会黑两次
   let shl = null;
-  function throwShadows(cs, s, hb, C) {
-    if (!cs.length) return; const QQ = cs.flatMap(c => shadowQuads(c, s, hb)), z = .4, x = shl || (shl = canvas(W * z, H * z).getContext('2d')); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); x.setTransform(z, 0, 0, z, 0, 0);
+  function throwShadows(cs, s, hb, C, cast = 1) {
+    if (!cs.length || cast <= 0) return; const QQ = cs.flatMap(c => shadowQuads(c, s, hb)), z = .4, x = shl || (shl = canvas(W * z, H * z).getContext('2d')); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); x.setTransform(z, 0, 0, z, 0, 0);
     x.fillStyle = css(mixA(C[2], C[3], .5).map((v, i) => 255 * clamp(v / Math.max(1, C[0][i])))); const N = 6;
-    for (let k = 0; k < N; k++) { const f = 1 - 2 * k / (N - 1); x.globalAlpha = 1 / (N - k); x.beginPath(); for (const [r, a, b, d, e, w, at] of QQ) { const o = w * f + .004; if (b - a + 2 * o < 0) continue; const A = at(r, a - o), B = at(r, b + o), E = at(r + 1, Math.max(d, e) + o), D = at(r + 1, d - o), cw = (B[0] - A[0]) * (E[1] - A[1]) - (B[1] - A[1]) * (E[0] - A[0]); x.moveTo(A[0], A[1]); if (cw > 0) { x.lineTo(B[0], B[1]); x.lineTo(E[0], E[1]); x.lineTo(D[0], D[1]); } else { x.lineTo(D[0], D[1]); x.lineTo(E[0], E[1]); x.lineTo(B[0], B[1]); } } x.fill('nonzero'); }
-    g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(shl.canvas, 0, 0, W, H); g.restore();
+    // 上下相接、绕向相同的几块连成一整条再填：边少一半，画出来一样
+    const box = Array.from({length: Math.ceil(H / 80)}, () => [1e9, -1e9]), see = (X, Y0, Y1) => { for (let j = Math.max(0, Y0 / 80 | 0); j <= Math.min(box.length - 1, Y1 / 80 | 0); j++) { const q = box[j]; if (X < q[0]) q[0] = X; if (X > q[1]) q[1] = X; } };
+    for (let k = 0; k < N; k++) {
+      const f = 1 - 2 * k / (N - 1); x.globalAlpha = 1 / (N - k); x.beginPath(); const open = new Map(); let lastAt = null;
+      const shut = c => { c.L.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); for (let i = c.R.length - 1; i >= 0; i--) x.lineTo(c.R[i][0], c.R[i][1]); x.closePath(); };
+      const flip = c => { if (c.cw) { const t = c.L; c.L = c.R; c.R = t; } shut(c); };
+      for (const [r, a, b, d, e, w, at] of QQ) {
+        if (at !== lastAt) { open.forEach(flip); open.clear(); lastAt = at; }
+        const o = w * f + .004; if (b - a + 2 * o < 0) continue; const D = at(r + 1, d - o), E = at(r + 1, Math.max(d, e) + o), id = r + '|' + a + '|' + b, prev = open.get(id), A = prev ? prev.L[prev.L.length - 1] : at(r, a - o), B = prev ? prev.R[prev.R.length - 1] : at(r, b + o), cw = (B[0] - A[0]) * (E[1] - A[1]) - (B[1] - A[1]) * (E[0] - A[0]) > 0;
+        if (!k) { const X0 = Math.min(A[0], B[0], D[0], E[0]), X1 = Math.max(A[0], B[0], D[0], E[0]), Y0 = Math.min(A[1], B[1], D[1], E[1]) - 6, Y1 = Math.max(A[1], B[1], D[1], E[1]) + 6; if (Y1 > 0 && Y0 < H) { see(X0, Y0, Y1); see(X1, Y0, Y1); } }
+        let c = prev; if (prev && prev.cw === cw) { open.delete(id); c.L.push(D); c.R.push(E); } else { if (prev) { open.delete(id); flip(prev); } c = {cw, L: [A, D], R: [B, E]}; }
+        const nid = (r + 1) + '|' + d + '|' + e; if (open.has(nid)) flip(open.get(nid)); open.set(nid, c);
+      }
+      open.forEach(flip); x.fill('nonzero');
+    }
+    g.globalCompositeOperation = 'multiply'; g.globalAlpha = cast; box.forEach(([a, b], j) => { a = Math.max(0, Math.floor(a) - 8); b = Math.min(W, Math.ceil(b) + 8); if (b <= a) return; g.save(); g.beginPath(); g.rect(a, j * 80, b - a, 80); g.clip(); g.drawImage(shl.canvas, 0, 0, W, H); g.restore(); }); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
   function drawDay(key, k, o) {
-    const n = o.n || 6, f = clamp(k) * (n - 1), i = Math.min(n - 2, f | 0), now = dayAt(clamp(k), o), {casters = [], path, colors, n: _, ...rest} = o, hb = baseOf(asH(o.height));
-    const F = keep('day|' + key, () => Array.from({length: n}, (_, j) => { const d = dayAt(j / (n - 1), o); return bakeSnow(`${key}|d${j}`, {...rest, sun: d.sun, colors: d.colors}); }));
-    const v0 = V3; view3(o.view); g.save(); g.drawImage(F[i], 0, 0, W, H); if (f - i > .002) { g.globalAlpha *= f - i; g.drawImage(F[i + 1], 0, 0, W, H); } g.restore();
-    const cs = keep('dayc|' + key, () => casters.map(c => caster(c, hb))), C = five(now.colors); throwShadows(cs, now.sun, hb, C); V3 = v0;
-    return {...now, tree(tk, x, z, h, q = {}) { const one = (j, a) => { const d = dayAt(j / (n - 1), o); g.save(); g.globalAlpha *= a; snowTree(`${key}|${tk}|${j}`, x, z, h, {px: 420, height: o.height, ...q, shape: tk, sun: d.sun, colors: d.colors}); g.restore(); }; one(i, 1); if (f - i > .002) one(i + 1, f - i); }};
+    const n = o.n || 6, over = clamp(k - 1), f = clamp(k) * (n - 1), i = over ? n - 1 : Math.min(n - 2, f | 0), i2 = over ? 0 : i + 1, fr = over || f - i, {casters = [], path, colors, n: _, patch, cast = 1, ...rest} = o, hb = baseOf(asH(o.height));
+    const at = j => dayAt(j / (n - 1), o), now = dayAt(clamp(k), o); if (over) { const m = at(0); now.colors = Object.fromEntries(Object.keys(now.colors).map(c => [c, mixA(now.colors[c], m.colors[c], over)])); if (over > .5) now.sun = m.sun; }
+    const F = keep('day|' + key, () => Array.from({length: n}, (_, j) => { const d = at(j); return bakeSnow(`${key}|d${j}`, {...rest, sun: d.sun, colors: d.colors}); }));
+    const v0 = V3; view3(o.view); g.save(); g.drawImage(F[i], 0, 0, W, H); if (fr > .002) { g.globalAlpha *= fr; g.drawImage(F[i2], 0, 0, W, H); } g.restore();
+    // 雪面上会慢慢变样的一小块（坑被新雪磨圆）：两种样子各烘一小张，按 patch.k 叠化
+    if (patch) { const [X, Y, w, h] = patch.rect, Q = keep('dayp|' + key, () => patch.heights.map((hf, m) => Array.from({length: n}, (_, j) => { const d = at(j), c = bakeSnow(`${key}|p${m}|${j}`, {...rest, height: hf, table: patch.table, scale: patch.scale || rest.scale, rect: patch.rect, like: `${key}|d${j}`, sun: d.sun, colors: d.colors}), q = canvas(w, h); q.getContext('2d').drawImage(c, -X, -Y); delete cache[`snow|${key}|p${m}|${j}`]; return q; })));
+      let sum = 0; g.save(); const a0 = g.globalAlpha; for (const [m, j, v] of [[0, i, (1 - patch.k) * (1 - fr)], [1, i, patch.k * (1 - fr)], [0, i2, (1 - patch.k) * fr], [1, i2, patch.k * fr]]) { if (v < .002) continue; sum += v; g.globalAlpha = a0 * v / sum; g.drawImage(Q[m][j], X, Y); } g.restore(); }
+    const cs = keep('dayc|' + key, () => casters.map(c => caster(c, hb))), C = five(now.colors); throwShadows(cs, now.sun, hb, C, cast); V3 = v0;
+    return {...now, tree(tk, x, z, h, q = {}) { const one = (j, a) => { const d = at(j); g.save(); g.globalAlpha *= a; snowTree(`${key}|${tk}|${j}`, x, z, h, {px: 420, height: o.height, ...q, shape: tk, sun: d.sun, colors: d.colors}); g.restore(); }; one(i, 1); if (fr > .002) one(i2, fr); }};
   }
 
   // ======== 会动的人的影子 ========
