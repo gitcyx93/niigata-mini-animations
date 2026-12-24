@@ -149,7 +149,7 @@
   const dressed = f => {
     const w = cast.w || (cast.w = solvePerson({pose: CROUCH}).who), skin = cast.s || (cast.s = solvePerson({pose: CROUCH, who: 'heroIndoor'}).who.glove), old = {...w}, sk = [...skin];
     const N = cast.n || (cast.n = {quilt: .16, glove: [clr, clr, clr, clr], bare: 1, ...Object.fromEntries(['jacket', 'pants', 'hatC', 'hair', 'boot'].map(k => [k, cool(w[k])]))}), SK = cast.sk || (cast.sk = cool(skin));
-    Object.assign(w, N); SK.forEach((c, i) => skin[i] = c); try { return f(); } finally { Object.assign(w, old); sk.forEach((c, i) => skin[i] = c); }
+    Object.assign(w, N); SK.forEach((c, i) => skin[i] = c); try { return f(); } finally { for (const k in N) if (!(k in old)) delete w[k]; Object.assign(w, old); sk.forEach((c, i) => skin[i] = c); }
   };
   // 手。平面坐标（米）：a 从手腕往指尖，b 往拇指那边；手背朝着镜头，食指伸直，别的手指松松地蜷着
   const HD = v3.norm([.5, -.86, .02]), TD = v3.norm([.86, .5, .1]), HS = 1.12, TIP = [.186, .017];
