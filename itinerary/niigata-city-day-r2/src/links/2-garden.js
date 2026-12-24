@@ -18,7 +18,7 @@
   const when = z => { let a = 0, b = LEN; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; zOf(m) < z ? a = m : b = m; } return a; };
   const tWall = when(ZW), tDoor = when(ZF);
   // 高低：平着走过庭园（微微抬 8 厘米，让开墙头的雪），到门口低一次头，进门以后慢慢抬起来看高桶
-  const cam = s => { const z = zOf(s); return [xAt(z), 170 + 8 * seg(z, 100, 1000) - 38 * seg(s, tWall - .35, tDoor + .02) + 140 * ease(s, tDoor - .1, LEN), z]; };
+  const walk = s => { const z = zOf(s); return [xAt(z), 170 + 8 * seg(z, 100, 1000) - 38 * seg(s, tWall - .35, tDoor + .02) + 140 * ease(s, tDoor - .1, LEN), z]; };
   const drop = s => 60 * seg(s, tDoor - .3, LEN);                          // 第 3 镜开头整幅画往下移 60，路上慢慢移过去
   const at = (dx, dz, fn) => { const k = [CAM.x, CAM.z]; CAM.x -= dx; CAM.z -= dz; try { fn(); } finally { [CAM.x, CAM.z] = k; } };
 
@@ -62,15 +62,14 @@
   function canopy() {
     plane(ZH, () => { g.translate(DX, 0); const box = [-240, -370, 480, 110], fn = () => { roofK(-205, 205, -298, 26, {th: 24, seed: 9, eave: 9}); }, a = hz(ZF, .72); bake('canopy', box, 3, fn); if (a > .01) { g.globalAlpha = a; bake('canopyh', box, 1.5, fn, HAZE); g.globalAlpha = 1; } });
   }
-  // 布帘：四幅，风从左边来，先鼓起来，中间两幅掀得高
-  function noren(t, lift) {
-    const Z = ZF - 5; plane(Z, () => { g.translate(DX, 0); const w = 60, top = 218, L = 70;
+  // 布帘：四幅。镜头从中间两幅之间钻过去：人快到了才往里推开，中间两幅掀到头顶上、往两边让，外面两幅只带起一点。布比推它的人晚半拍
+  const pushed = i => t => { const s = t - CUT[3] + LEN, a = tDoor - .78 + [.1, 0, .04, .12][i]; return [.3, .9, .85, .26][i] * smoother((s - a) / .34) * (1 - (i % 3 ? 0 : .8) * smoother((s - a - .42) / .3)); };
+  const parted = i => t => .22 + [-.3, -1.1, .8, .3][i] * smoother((t - CUT[3] + LEN - tDoor + .7) / .4);
+  const stripes = (w, h) => { fR(0, h * .56, w, 5, 'rgba(236,240,246,.86)'); fR(0, h * .69, w, 1.8, 'rgba(236,240,246,.8)'); };
+  function noren(t) {
+    plane(ZF - 5, () => { g.translate(DX, 0); const top = 218;
       fR(-DW - 6, -top - 3, DW * 2 + 12, 4, '#8a6144');
-      for (let i = 0; i < 4; i++) { const x = -121 + i * 61, k = lift * [.55, 1, .92, .5][i], sw = 2.4 * Math.sin(t * 2.1 + i * 1.3) + 22 * k + 4 * k * Math.sin(t * 7 + i), len = L * (1 - .36 * k) - 1.5 * Math.sin(t * 1.7 + i), wv = 5 * k * Math.sin(t * 6 + i * 2);
-        const P = [[x, -top], [x + w, -top], [x + w + sw * .3, -top + len * .5, x + w + sw, -top + len * (1 - .1 * k)], [x + w * .5 + sw, -top + len + 3 + wv, x + sw, -top + len + 2 * k], [x + sw * .3, -top + len * .5, x, -top]];
-        fP(P, rg(x, x + w + sw, [[0, '#1b2b5c'], [.18, '#2f4a8c'], [.45, '#22386f'], [.7, '#33508f'], [1, '#182650']]));
-        g.save(); g.clip(); fR(x - 10, -top + len * .56, w + 60, 5, 'rgba(236,240,246,.86)'); fR(x - 10, -top + len * .69, w + 60, 1.8, 'rgba(236,240,246,.8)'); g.restore();
-        fP([[x + 10, -top - 4], [x + 18, -top - 4], [x + 18, -top + 1], [x + 10, -top + 1]], '#22386f'); fP([[x + 42, -top - 4], [x + 50, -top - 4], [x + 50, -top + 1], [x + 42, -top + 1]], '#22386f'); }
+      for (const i of [0, 3, 1, 2]) { const x = -121 + i * 61; cloth(x, -top, 60, 70, {t, seed: 20 + i, wind: parted(i), lift: pushed(i), paint: stripes}); for (const a of [10, 42]) fR(x + a, -top - 4, 8, 5, '#22386f'); }
     });
   }
   const rg = (x0, x1, st) => { const q = g.createLinearGradient(x0, 0, x1, 0); st.forEach(([p, c]) => q.addColorStop(p, c)); return q; };
@@ -91,7 +90,7 @@
   let ready = false;
   function prepare() {                              // 近看的图也先烤好，走到跟前不顿
     ready = true; const o = g, c = document.createElement('canvas'), k = [CAM.x, CAM.y, CAM.z]; c.width = c.height = 8; g = c.getContext('2d');
-    for (const z of [-176, 300, 1150]) { CAM.x = DX; CAM.y = 170; CAM.z = z; beyond(0); } g = o; [CAM.x, CAM.y, CAM.z] = k;
+    for (const z of [-176, 300, 1150, 1235]) { CAM.x = DX; CAM.y = 170; CAM.z = z; beyond(0); } g = o; [CAM.x, CAM.y, CAM.z] = k;
   }
   function beyond(t, o = {}) {
     if (!ready) prepare();
@@ -101,7 +100,7 @@
     if (ZF - CAM.z >= 30) {
       far('roof', ZF + 6, DX, [-840, -RG - 60, 1480, RG - EV + 100], 1, roof, .8);
       if (ZF - CAM.z > 330) far('front', ZF, DX, [-760, -EV, 1320, EV + 6], 1.2, () => front(false), .8); else far('front+', ZF, DX, [-330, -EV, 660, EV + 6], 3.6, () => front(true), 0);
-      under(); if (ZH - CAM.z < 1500 && SCN[3].ball) { g.save(); g.beginPath(); g.rect(-10, SY(294, ZH), W + 20, 2 * H); g.clip(); at(DX, 0, () => SCN[3].ball(0, 258, ZH + 14, 21)); g.restore(); } noren(t, o.lift || 0); const a = hz(ZF, .76); if (a > .01) plane(ZF - 5, () => { const [r, q, b] = hex(HAZE), c = `rgba(${r},${q},${b},${a})`; fR(DX - DW, -DH, DW * 2, DH, c); g.globalAlpha = .75; fC(DX, -257, 23, c); g.globalAlpha = 1; }); canopy();
+      under(); if (ZH - CAM.z < 1500 && SCN[3].ball) { g.save(); g.beginPath(); g.rect(-10, SY(294, ZH), W + 20, 2 * H); g.clip(); at(DX, 0, () => SCN[3].ball(26 * hang(t, 3, 40, .03), 258, ZH + 14, 21)); g.restore(); } noren(t); const a = hz(ZF, .76); if (a > .01) plane(ZF - 5, () => { const [r, q, b] = hex(HAZE), c = `rgba(${r},${q},${b},${a})`; fR(DX - DW, -DH, DW * 2, DH, c); g.globalAlpha = .75; fC(DX, -257, 23, c); g.globalAlpha = 1; }); canopy();
     }
     if (CAM.z < ZW) far('wall', ZW, 0, [-1500, -160, 3000, 166], 1.2, wall, .42);
     if (CAM.z < ZT) far('trees', ZT, 0, [-1330, -560, 2660, 570], 1, trees, .6);
@@ -113,10 +112,11 @@
     d < 60 ? draw() : hole(DX - DW, DX + DW, 0, DH, ZF, draw);
   }
 
+  let pin = null; const cam = s => (pin = pin || pinned(2, walk, [0, 0, 0], [DX, 0, DZ]))(s);
   link(2, {
     len: LEN, trim: TRIM, cam, beyond, prints, place: tDoor, quiet: [.6, tDoor + .15],
     draw: (s, t) => {
-      g.translate(0, drop(s)); const o = {s, lift: seg(s, tWall - .45, tDoor - .12)};
+      g.translate(0, drop(s)); const o = {s};
       if (CAM.z < ZW - 30) return SCN[2].world(t - CUT[2], t, {snow: true, people: 1, beyond: o});
       SCN[2].sky(); beyond(t, o);
       if (ZF - CAM.z > 60) { g.save(); g.beginPath(); g.rect(-10, -100, W + 20, H + 200); g.rect(SX(DX - DW, ZF), SY(DH, ZF), DW * 2 * kZ(ZF), DH * kZ(ZF)); g.clip('evenodd'); g.restore(); }
