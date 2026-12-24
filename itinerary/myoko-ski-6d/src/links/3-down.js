@@ -10,7 +10,7 @@
   const sst = (a, b, x) => smoother((x - a) / (b - a));
   // 第 4 镜正好到头的那一刻她已经不画了，所以取早一丝的那一格
   // 第 4 镜最后一条轨迹的中线，和 3-days.js 里第 5 条是同一个式子
-  const laneA = z => lerp(5.8, -.4, (z - 3) / 49) + (1 + (z - 8) * .01) * .9 * Math.sin(z / 15 * TAU + 3.3);
+  const laneA = z => lerp(5.8, -.4, (z - 3) / 49) + (1 + (z - 8) * .01) * .9 * Math.sin(z / 15 * TAU + 3.3) + .35 * Math.exp(-(((z - 10) / 5.5) ** 2));
 
   let P = null;
   function parts() {
@@ -60,7 +60,7 @@
     hitZ.fill(0); let pm = -1e9, pz = ez + .3, best = 0; for (let i = 0; i <= NZ; i++) { const z = ez + .3 + 520 * (i / NZ) ** 3, m = (hill(z) - ey) / (z - ez); if (m > pm) { const a = Math.max(0, Math.ceil((pm - M0) / (M1 - M0) * NM)), b = Math.min(NM - 1, Math.floor((m - M0) / (M1 - M0) * NM)); for (let j = a; j <= b; j++) hitZ[j] = lerp(pz, z, clamp(((j / NM) * (M1 - M0) + M0 - pm) / (m - pm))); pm = m; } pz = z; } best = pm;
     // 两张底图最下边一行落在坡上多远。比这更近的没有烘焙到，就沿着坡把那一行拉长
     const vA = proj(A), vB = proj(K.VIEW), {sh, ya, yb, za, zb} = T, bx = new Float32Array(NM), low = (v, h) => { V3 = v; let o = 0; for (const x of [2, W - 3]) { const d = ray3(x, H - 5); let a = 0, b = 60; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; v.eye[1] + d[1] * m > h(v.eye[2] + d[2] * m) ? a = m : b = m; } o = Math.max(o, v.eye[2] + d[2] * a); } return o; }, lowA = low(vA, z => Math.tan(17 * DEG) * z), lowB = low(vB, K.prof);
-    for (let j = 0; j < NM; j++) { const z = hitZ[j]; if (!z) continue; const zf = Math.max(z, 30), a = laneA(zf - SHIFT), b = laneB(zf), x = lerp(a, b, q); sh[j] = x - a; bx[j] = x - b; za[j] = Math.max(z - SHIFT, lowA); ya[j] = Math.tan(17 * DEG) * za[j]; zb[j] = Math.max(z, lowB); yb[j] = K.prof(zb[j]); }
+    for (let j = 0; j < NM; j++) { const z = hitZ[j]; if (!z) continue; const zf = Math.max(z, 30), a = laneA(zf - SHIFT), b = laneB(zf), x = lerp(a, b, q); sh[j] = x - a; bx[j] = x - b; za[j] = Math.max(z - SHIFT, lowA - 3 * (1 - sst(0, .1, L.t))); ya[j] = Math.tan(17 * DEG) * za[j]; zb[j] = Math.max(z, lowB); yb[j] = K.prof(zb[j]); }
     const w = sst(.12, .62, t), w1 = Math.round(w * 256), w0 = 256 - w1, rush = Math.sin(Math.PI * clamp((t - .06) / .94)) ** 1.2, {f, r, u, F} = cam, kM = NM / (M1 - M0), iF = 1 / F;
     const [arx, , arz] = vA.r, [afx, afy, afz] = vA.f, [aux, auy, auz] = vA.u, aF = vA.F, [aex, aey, aez] = vA.eye, [, bfy, bfz] = vB.f, [, buy, buz] = vB.u, bF = vB.F, [bex, bey, bez] = vB.eye, G = 46 * rush, LOW = H / 2 - 4, edge = F * Q * .7;
     for (let j = 0, n = 0; j < QH; j++) { const sy = (H / 2 - (j + .5) / Q) * iF, ax = f[0] + u[0] * sy, ay = f[1] + u[1] * sy, az = f[2] + u[2] * sy;
