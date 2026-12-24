@@ -175,7 +175,7 @@
       const pw = 61;
       for (let i = 0; i < 12; i++) { const x = XP + 10 + i * pw; if (SX(x + pw, ZN) < -20 || SX(x, ZN) > W + 20) continue; const x1 = x + pw - 1.6;
         fR(x - 2, -top, 6, top, '#2b2430'); fR(x1 - 3, -top, 6, top, '#2b2430');
-        cloth(x, -top, pw - 1.6, top - 12, {t, seed: 31 + i, wind: sway(u, t, i), cols: ['#16244e', '#1f3268', '#2c4585']}); }
+        cloth(x, -top, pw - 1.6, top - 12, {t, seed: 31 + i, wind: T => sway(T - CUT[3], T, i), cols: ['#16244e', '#1f3268', '#2c4585']}); }
       for (let i = 0; i < 25; i++) fR(XP + 14 + i * 30.5, -top - 3, 7, 7, '#22366f');
       g.fillStyle = vg(-top - 17, -top - 2, '#7a543b', '#3b2829'); g.fillRect(XP - 6, -top - 17, 800, 15); fR(XP - 6, -top - 17, 800, 1.4, '#b98a5c');
     });
@@ -199,8 +199,8 @@
     const k = kZ(ZT); g.globalCompositeOperation = 'lighter'; glowAt([255, 236, 204], .26, SX(CX, ZT), SY(TOP, ZT + 14), 40 * k, 20 * k, 1.7); g.globalCompositeOperation = 'source-over'; g.restore();
     plane(ZB, () => { g.fillStyle = vg(-TOP, -TOP + 5.5, '#b07c4d', '#6d4731'); g.fillRect(XE, -TOP, 800, 5.5); fR(XE, -TOP, 800, .5, '#f0c890');
       fR(XE, -TOP + 5.5, 800, 90, '#141d40');
-      const wave = () => { g.strokeStyle = 'rgba(226,232,240,.34)'; g.lineWidth = .55; g.beginPath(); for (let j = 0; j < 3; j++) for (const r of [6.4, 4.2, 2]) { g.moveTo(7 + j * 14.4 - r, 9); g.arc(7 + j * 14.4, 9, r, Math.PI, TAU); } g.stroke(); };      // 青海波
-      for (let i = 0; i < 9; i++) { const x = XE + 6 + i * 44; if (SX(x + 44, ZB) > -20 && SX(x, ZB) < W + 20) cloth(x, -TOP + 5.5, 43, 80, {t, seed: 61 + i, wind: .8 * sway(u, t, i), cols: ['#182650', '#233870', '#2f4a8c'], paint: wave}); }
+      const wave = () => { g.strokeStyle = 'rgba(226,232,240,.34)'; g.lineWidth = .55; g.beginPath(); for (let j = 0; j < 6; j++) for (const r of [6.4, 4.2, 2]) { g.moveTo(7 + j * 14.4 - r, 9); g.arc(7 + j * 14.4, 9, r, Math.PI, TAU); } g.stroke(); };      // 青海波
+      for (let i = 0; i < 4; i++) { const x = XE + 6 + i * 87; if (SX(x + 87, ZB) > -20 && SX(x, ZB) < W + 20) cloth(x, -TOP + 5.5, 86.4, 80, {t, seed: 61, wind: T => .8 * sway(T - CUT[3], T, i * 1.5), cols: ['#182650', '#233870', '#2f4a8c'], paint: wave}); }
       fR(XE - 1, -TOP + 5.5, 7, 90, '#5a3d30'); });
   }
 
@@ -294,6 +294,14 @@
   }
   // 红毛衣的客人：两手捧着杯子接酒，端到嘴边喝一口，再放低。杯子一直在手里，跟着手走
   const GRIP = [[-5.4, 0, -1.8, 2.6], [-1.8, 0, -1.7, 3.5], ...[0, 1, 2, 3].map(i => [-1.4, -2.95 + i * 2, 2.5 - Math.abs(i - 1.3) * .5, 1.15])];      // 握东西的手的轮廓，和 people.js 里画的一样：[起, 高低, 止, 半径]
+  let pad = null;
+  function once(x, y, w, h, fn) {                   // 画一次、贴两次：按屏幕上的大小画到一张小画布上，返回贴回原处的函数。范围用厘米
+    const m = g.getTransform(), X0 = Math.max(0, Math.floor(m.a * x + m.e)), Y0 = Math.max(0, Math.floor(m.d * y + m.f)), X1 = Math.min(g.canvas.width, Math.ceil(m.a * (x + w) + m.e)), Y1 = Math.min(g.canvas.height, Math.ceil(m.d * (y + h) + m.f)), a = X1 - X0, b = Y1 - Y0;
+    if (a <= 0 || b <= 0) return () => {};
+    if (!pad) pad = document.createElement('canvas'); if (pad.width < a || pad.height < b) { pad.width = Math.max(pad.width, a); pad.height = Math.max(pad.height, b); }
+    const o = g; g = pad.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pad.width, pad.height); g.setTransform(m.a, m.b, m.c, m.d, m.e - X0, m.f - Y0); g.save(); try { fn(); } finally { g.restore(); g = o; }
+    return () => { g.save(); g.setTransform(1, 0, 0, 1, X0, Y0); g.drawImage(pad, 0, 0, a, b, 0, 0, a, b); g.restore(); };
+  }
   function sipper(u, t) {
     const k = sipAt(u), top = SIP[2][0], done = u > top && k < .74, X = CX - 13;
     const [cx, cy, q] = onto(u, CX, BASE + CUP.h * .5, Z0);
@@ -301,8 +309,8 @@
     const hy = -personHand('g0', o, 'item')[1], e = clamp((CAM.y - hy - 4) / (ZC - CAM.z), .05, .6), L = lvl(u) - .3 * smoother(ramp(u, SIP[1][0], SIP[3][0]));
     // 先画人，再画杯子，最后把两只手盖回杯子上：杯子在袖子前面、手指后面
     let tl = 0; o.hold = ({tilt}) => { tl = tilt; };
-    const guest = () => person('g0', o), hands = ['r', 'l'].map(f => [f, personHand('g0', o, f)]), it = personHand('g0', o, 'item');
-    stand(X, 0, Z0, () => { guest();
+    const hands = ['r', 'l'].map(f => [f, personHand('g0', o, f)]), it = personHand('g0', o, 'item');
+    stand(X, 0, Z0, () => { const guest = once(-48, -190, 96, 115, () => person('g0', o)); guest();
       g.save(); g.translate(it[0], it[1]); g.scale(q, q); g.rotate(tl); g.translate(0, CUP.h * .5); cup(u, e, L); g.restore();
       g.save(); g.translate(it[0], it[1]); g.scale(q, q); g.rotate(tl); g.beginPath(); g.moveTo(-CUP.R - .3, -CUP.h * .5 - 1); g.lineTo(CUP.R + .3, -CUP.h * .5 - 1); g.lineTo(CUP.r + 1.3, CUP.h * .5 + 1); g.lineTo(-CUP.r - 1.3, CUP.h * .5 + 1); g.closePath(); g.restore(); g.clip();
       g.beginPath(); for (const [f, [x, y]] of hands) { g.save(); g.translate(x, y); g.rotate(personHandAngle('g0', o, f)); g.scale(.8, .8); g.translate(-.5, 0); for (const [x0, y0, x1, r] of GRIP) { g.moveTo(x0, y0 - r); g.lineTo(x1, y0 - r); g.arc(x1, y0, r, -Math.PI / 2, Math.PI / 2); g.lineTo(x0, y0 + r); g.arc(x0, y0, r, Math.PI / 2, Math.PI * 1.5); g.closePath(); } g.restore(); }
@@ -337,7 +345,8 @@
       back();
       if (CAM.x < 40) return;
       if (low) steam(t, 470, 300, 470, 260, 380, 6, .10, 60);
-      partition(u, t); sugidama(CX + 40, 196, ZN - 16, 10);
+      g.save(); if (SX(XE, ZB) < 0) { g.beginPath(); g.rect(-10, -400, W + 20, SY(TOP, ZF) + 402); g.clip(); } partition(u, t); g.restore();      // 柜台挡住的下半截不画
+      sugidama(CX + 40, 196, ZN - 16, 10);
       guests(u, t); sipper(u, t); stream(u); pourer(u, t);
       counter(u, t); smallCup(CX + 29, ZT + 15, .8); smallCup(CX - 24, ZT + 12, .8);
     },
