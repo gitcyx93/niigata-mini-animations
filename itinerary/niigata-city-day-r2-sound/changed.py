@@ -9,7 +9,7 @@ def times(r):                                     # 每镜多长、每段路多�
     if not m: T=re.search(r'const T = ([\d.]+)',s)[1]; c=[float(T if v.strip()=='T' else v) for v in re.search(r'const CUT\s*=\s*\[([^\]]+)\]',s)[1].split(',')]; return [round(y-x,3) for x,y in zip(c,c[1:])],[0.]*(len(c)-1)
     D=[float(v) for v in m[1].split(',')]; G=[0.]*len(D)
     for f in git('ls-tree','--name-only',r,F+'/src/links/').split():
-        t=git('show',f'{r}:{f}'); G[int(re.search(r'\blink\((\d+),',t)[1])]=float(re.search(r'\bLEN = ([\d.]+)',t)[1])
+        t=git('show',f'{r}:{f}'); q=re.search(r'\bTRIM = ([\d.]+)',t); G[int(re.search(r'\blink\((\d+),',t)[1])]=round(float(re.search(r'\bLEN = ([\d.]+)',t)[1])-(float(q[1]) if q else 0),3)      # 路比前一镜早搭上的那点扣掉
     return D,G
 files=[f[len(F)+5:] for f in git('diff','--name-only',a,b,'--',F+'/src').split()]; hit={int(m[1]) for f in files if (m:=re.match(r'scenes/(\d)-',f))}
 if 0 in hit: hit.add(6)                                              # 早晚两镜共用一份布景

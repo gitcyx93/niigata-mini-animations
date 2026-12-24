@@ -10,11 +10,11 @@ from fractions import Fraction
 R=48000; here=Path(__file__).parent; film,video,out=map(Path,sys.argv[1:4]); C=json.load(open(here/'cues.json')); (out/'stems').mkdir(parents=True,exist_ok=True)
 shutil.copyfile(video,out/video.name) if (out/video.name).resolve()!=video.resolve() else None
 # 时间表：每一镜多长在 plan.js，每段路多长在 links/<编号>-*.js；和片子里算 CUT 的办法一样
-plan=(film/'src/plan.js').read_text(); DUR=[float(v) for v in re.search(r'const DUR\s*=\s*\[([^\]]+)\]',plan)[1].split(',')]; GAP=[0.]*len(DUR)
+plan=(film/'src/plan.js').read_text(); DUR=[float(v) for v in re.search(r'const DUR\s*=\s*\[([^\]]+)\]',plan)[1].split(',')]; GAP=[0.]*len(DUR); TRIM=[0.]*len(DUR)      # trim：前一镜尾巴上剪掉多少，路提前搭上
 for f in sorted((film/'src/links').glob('*.js')):
-    t=f.read_text(); k=int(re.search(r'\blink\((\d+),',t)[1]); GAP[k]=float(re.search(r'\bLEN = ([\d.]+)',t)[1]); assert not re.search(r'\btrim:',t),f'{f.name} 用了 trim，这里还不会算'
+    t=f.read_text(); k=int(re.search(r'\blink\((\d+),',t)[1]); GAP[k]=float(re.search(r'\bLEN = ([\d.]+)',t)[1]); m=re.search(r'\bTRIM = ([\d.]+)',t); assert bool(m)==bool(re.search(r'\btrim:',t)),f'{f.name} 的 trim 认不出来'; TRIM[k]=float(m[1]) if m else 0.
 CUT=[0.]
-for d,g in zip(DUR,GAP): CUT.append(round(CUT[-1]+d+g,3))
+for d,g,q in zip(DUR,GAP,TRIM): CUT.append(round(CUT[-1]+d-q+g,3))
 T=CUT[-1]; vlen=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(video)],capture_output=True,text=True,check=True).stdout); assert abs(vlen-T)<.05,f'画面 {vlen} 秒，时间表算出来 {T} 秒，对不上'
 def at(s):                                        # s3+1.2 第 3 镜后 1.2 秒；l2+1.8 第 2 段路后 1.8 秒
     if s=='end': return T
