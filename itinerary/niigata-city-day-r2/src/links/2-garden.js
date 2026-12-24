@@ -2,15 +2,17 @@
 // 从缘侧走进庭园，从大松左边过去，越过矮矮的土墙；墙外一条街，对面就是酒藏，低头从布帘底下进去，里面是第 3 镜开头的高木桶。
 // 全程一台镜头、一套坐标（斋藤家的）。酒藏的 (X, Y, Z) 就是斋藤家的 (X + DX, Y, Z + DZ)
 (() => {
-  const LEN = 2.8;
+  const LEN = 4.2, TRIM = .35;                                            // TRIM：车票一收镜头就动，第 2 镜尾巴上不动的那段剪掉
   const DX = -340, ZT = 1175, ZW = 1200, ZF = 1430, DZ = ZF + 260;      // 酒藏的位置；墙里一排松、土墙、酒藏门面的深度
   const DW = 128, DH = 226, ZH = ZF - 84;                                  // 门的半宽、高；门口小披檐伸出来的边
   const seg = (s, a, b) => smoother((s - a) / (b - a));
   // ---- 走法 ----
-  const go = (() => { const N = 600, c = [0]; for (let i = 0; i < N; i++) { const q = (i + .5) / N; c.push(c[i] + Math.pow(Math.sin(Math.PI * Math.pow(q, .92)), 1.35)); } return s => { const q = clamp(s / LEN) * N, i = Math.min(N - 1, Math.floor(q)); return lerp(c[i], c[i + 1], q - i) / c[N]; }; })();
+  // 往前：一次起步、一次停下，中间匀着走；左右只看走到了哪里，跟着往前的快慢走，不自己甩
+  const go = (() => { const N = 840, v = s => seg(s, 0, 1.3) * (1 - seg(s, 2.1, LEN)), c = [0]; for (let i = 0; i < N; i++) c.push(c[i] + v((i + .5) / N * LEN)); return s => { const q = clamp(s / LEN) * N, i = Math.min(N - 1, Math.floor(q)); return lerp(c[i], c[i + 1], q - i) / c[N]; }; })();
   const zOf = s => lerp(-176, DZ - 55, go(s)), when = z => { let a = 0, b = LEN; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; zOf(m) < z ? a = m : b = m; } return a; };
-  const tWall = when(ZW), tDoor = when(ZF), tOut = when(120);
-  const cam = s => [DX * seg(s, tOut - .25, when(900)), 170 + 16 * seg(s, tOut, tWall - .15) - 50 * seg(s, tWall - .12, tDoor - .02) + 144 * seg(s, tDoor - .02, LEN), zOf(s)];
+  const tWall = when(ZW), tDoor = when(ZF);
+  // 高低：平着走过庭园（微微抬 8 厘米，让开墙头的雪），到门口低一次头，进门以后慢慢抬起来看高桶
+  const cam = s => { const z = zOf(s); return [DX * seg(z, -60, 900), 170 + 8 * seg(z, 100, 1000) - 38 * seg(s, tWall - .35, tDoor + .02) + 140 * seg(s, tDoor - .02, LEN), z]; };
   const drop = s => 60 * seg(s, tDoor - .3, LEN);                          // 第 3 镜开头整幅画往下移 60，路上慢慢移过去
   const at = (dx, dz, fn) => { const k = [CAM.x, CAM.z]; CAM.x -= dx; CAM.z -= dz; try { fn(); } finally { [CAM.x, CAM.z] = k; } };
 
@@ -106,9 +108,9 @@
   }
 
   link(2, {
-    len: LEN, cam, beyond, prints, place: 1.9, quiet: [.45, 2.05],
+    len: LEN, trim: TRIM, cam, beyond, prints, place: tDoor, quiet: [.6, tDoor + .15],
     draw: (s, t) => {
-      g.translate(0, drop(s)); const o = {s, lift: seg(s, tWall - .35, tDoor - .1)};
+      g.translate(0, drop(s)); const o = {s, lift: seg(s, tWall - .45, tDoor - .12)};
       if (CAM.z < ZW - 30) return SCN[2].world(t - CUT[2], t, {snow: true, people: 1, beyond: o});
       SCN[2].sky(); beyond(t, o);
       if (ZF - CAM.z > 60) { g.save(); g.beginPath(); g.rect(-10, -100, W + 20, H + 200); g.rect(SX(DX - DW, ZF), SY(DH, ZF), DW * 2 * kZ(ZF), DH * kZ(ZF)); g.clip('evenodd'); snowing(t, hourAt(t), {n: 34, far: true}); g.restore(); }
