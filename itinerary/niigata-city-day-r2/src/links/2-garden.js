@@ -62,7 +62,7 @@
   function canopy() {
     plane(ZH, () => { g.translate(DX, 0); const box = [-240, -370, 480, 110], fn = () => { roofK(-205, 205, -298, 26, {th: 24, seed: 9, eave: 9}); }, a = hz(ZF, .72); bake('canopy', box, 3, fn); if (a > .01) { g.globalAlpha = a; bake('canopyh', box, 1.5, fn, HAZE); g.globalAlpha = 1; } });
   }
-  // 布帘：四幅。镜头从中间两幅之间钻过去：人快到了才往里推开，中间两幅掀到头顶上、往两边让，外面两幅只带起一点。布比推它的人晚半拍
+  // 布帘：四幅。镜头从中间两幅之间钻过去：人快到了才掀起来，中间两幅折到头顶上、往两边让，外面两幅只带起一点。布比推它的人晚半拍
   const pushed = i => t => { const s = t - CUT[3] + LEN, a = tDoor - .78 + [.1, 0, .04, .12][i]; return [.3, .9, .85, .26][i] * smoother((s - a) / .34) * (1 - (i % 3 ? 0 : .8) * smoother((s - a - .42) / .3)); };
   const parted = i => t => .22 + [-.3, -1.1, .8, .3][i] * smoother((t - CUT[3] + LEN - tDoor + .7) / .4);
   const stripes = (w, h) => { fR(0, h * .56, w, 5, 'rgba(236,240,246,.86)'); fR(0, h * .69, w, 1.8, 'rgba(236,240,246,.8)'); };
