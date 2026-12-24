@@ -38,6 +38,7 @@
     skin: [mx(K.skinSh, K.clothSh, .5), mx(mx(K.skin, K.skinSh, .8), K.clothSh, .1), mx(K.skin, K.amber, .14), mx(K.skin, K.paper, .42)],
     hair: [mx(K.clothSh, K.skinSh, .03), mx(K.clothSh, K.skinSh, .24), mx(K.clothSh, K.skinSh, .36)],
     towel: [mx(K.sh3, K.skinSh, .4), mx(K.sh1, K.skin, .35), mx(K.paper, K.skin, .14)],
+    dusk: [mx(K.night, K.eve2, .35), mx(K.night, K.eve2, .85), mx(K.eve2, K.eve, .3), mx(K.eve2, K.eve, .62), mx(K.eve, K.sh3, .2)],
     snow: [K.eve2, K.eve, K.sh3, K.sh2, K.half],
   };
   // 收成几档：每一档是平的，交界处散成颗粒
@@ -58,7 +59,7 @@
         if (fr) col = step(.3 + .2 * ss(.05, .1, wy) + .1 * ns(wx * 3, wy * 60) - .12 * wx, T5.wood, gr);
         else {                                                                    // 从池子上头往下看：窗台外一溜积雪，斜着往下，越远越暗；看不到天
           const q = (.35 + e[1]) / -d[1], gx = e[0] + d[0] * q, gz = e[2] + d[2] * q, far = gz - WALL, lip = .055 + .03 * fbm(wx * 4, 2) + .012 * ns(wx * 13, 5), k = wy - .1 - lip;
-          col = k < 0 ? step(.98 + k * 4 + .1 * fbm(wx * 9, wy * 9), T5.snow, gr) : step(.7 - 1.5 * ss(0, .55, far) * .45 + .34 * fbm(gx * 2.2 + gz * 1.6, gz * 6 - gx * 1.8 + 3) - .22 * ss(.05, 0, k), T5.snow, gr);
+          col = k < 0 ? step(.8 + k * 5 + .1 * fbm(wx * 9, wy * 9), T5.snow, gr) : step(.62 - 1.5 * ss(0, .55, far) * .45 + .95 * fbm(gx * 1.5 + gz * 1.2, gz * 5 - gx * 2.6 + 3) - .22 * ss(.05, 0, k), T5.dusk, gr);
         }
       } else if (hit) {
         woods(X, Y, Z); const id = mat, E = .0022; ID[j * w + i] = id + 2; const N = id === 0 && Y > RIM - .0015 && Z > .02 ? [0, 1, 0] : norm([woods(X + E, Y, Z) - woods(X - E, Y, Z), woods(X, Y + E, Z) - woods(X, Y - E, Z), woods(X, Y, Z + E) - woods(X, Y, Z - E)]), {l, nl, sh, ao, fall} = lightAt(X, Y, Z, N, woods, 6); let I = (.1 + .9 * sh * Math.max(0, nl) * fall) * (.35 + .65 * ao);
@@ -104,7 +105,7 @@
     }
     o.im = o.c.getContext('2d').createImageData(WW, WH); return wat = o;
   }
-  const T1 = new Float32Array(ND), T2 = new Float32Array(ND), EXPT = Float32Array.from({length: 1025}, (_, i) => i < 1024 ? Math.exp(-i / 128) : 0), MIST = new Float32Array(MW * MH); let mm = null;
+  const FAR = Float32Array.from({length: ND}, (_, i) => 1 - .55 * ss(.2, .36, i / ND * DMAX)), T1 = new Float32Array(ND), T2 = new Float32Array(ND), EXPT = Float32Array.from({length: 1025}, (_, i) => i < 1024 ? Math.exp(-i / 128) : 0), MIST = new Float32Array(MW * MH); let mm = null;
   function mist(u) {
     if (!mm) { mm = {x: new Float32Array(MW * MH), z: new Float32Array(MW * MH)}; for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) { const n = j * MW + i, d = ray3(i * MS, j * MS), t = -V3.eye[1] / d[1], x = V3.eye[0] + d[0] * t, z = V3.eye[2] + d[2] * t, D = Math.max(.0, Math.min(body(x, z), tipD(x, z))), e = .01, D0 = body(x, z), gx = (body(x + e, z) - D0) / e, gz = (body(x, z + e) - D0) / e, p = .1 * Math.exp(-D / .16); mm.x[n] = x - gx * p; mm.z[n] = z - gz * p; } }
     for (let n = 0; n < MIST.length; n++) { const x = mm.x[n] - u * .035, z = mm.z[n], w = .16 * fbm(x * 2.2 + 3, z * 2.2 + u * .06, 2), a = fbm(x * 1.25 + w * 2 + 20.4, (z + w * .6) * 5.2 + 1.7, 3), b = fbm(x * 3.4 + w * 6 + 5, (z + w * .6) * 15 - u * .1, 2); MIST[n] = ss(-.02, .5, a + .3 * b) * (.75 + .6 * b); }
@@ -116,7 +117,7 @@
     for (let i = 0; i < ND; i++) { const d = i / ND * DMAX; T1[i] = wave(d, .1, 1.1, .1, .15, .9); T2[i] = wave(d, .085, 1.1, .46, .25, 2.2); }
     const c1 = Math.cos(u * .9) * .06, c2 = Math.sin(u * .9) * .06, c3 = Math.cos(u * .7 + 2) * .06, c4 = Math.sin(u * .7 + 2) * .06, [ar, ag, ab] = mx(K.amber, K.paper, .12), [hr, hg, hb] = K.sh3, [fr, fg, fb] = mx(K.half, K.skin, .3);
     for (let k = 0; k < M; k++) {
-      const bk = mb[k], s1 = T1[d1[k]] * (1 + 1.4 * m2[k]) * bk, s2 = T2[d2[k]] * (1 + 1.4 * m1[k]) * bk, wx = .25 * (s1 * nx[k] + s2 * kx[k]), wz = .25 * (s1 * nz[k] + s2 * kz[k]), sx = m1[k] * c1 + m2[k] * c2 - wx, sz = m2[k] * c3 + m1[k] * c4 - wz, x = sx - qx[k], z = sz - qz[k], a = x * x + z * z, x2 = sx - cx[k], z2 = sz - cz[k], b = x2 * x2 + z2 * z2, a1 = s1 * .5 - .012, a2 = s2 * .42 - .02, tl = (a1 > 0 ? a1 : 0) + (a2 > 0 ? a2 : 0);
+      const bk = mb[k], s1 = T1[d1[k]] * (1 + 1.4 * m2[k]) * bk, s2 = T2[d2[k]] * (1 + 1.4 * m1[k]) * bk, wx = .25 * (s1 * nx[k] + s2 * kx[k]), wz = .25 * (s1 * nz[k] + s2 * kz[k]), sx = m1[k] * c1 + m2[k] * c2 - wx, sz = m2[k] * c3 + m1[k] * c4 - wz, x = sx - qx[k], z = sz - qz[k], a = x * x + z * z, x2 = sx - cx[k], z2 = sz - cz[k], b = x2 * x2 + z2 * z2, a1 = s1 * .5 - .012, a2 = Math.min(.05, s2 * .42 - .02) * FAR[d2[k]], tl = (a1 > 0 ? a1 : 0) + (a2 > 0 ? a2 : 0);
       const i1 = a * 28444, i2 = a * 3765, i3 = b * 4267; let w = (EXPT[i1 < 1024 ? i1 | 0 : 1024] * .7 + EXPT[i2 < 1024 ? i2 | 0 : 1024] * .15) * fw[k] + (tl < .05 ? tl * 15 : .75) * .95; if (w > .9) w = .9; const c = EXPT[i3 < 1024 ? i3 | 0 : 1024] * .26 * fc[k];
       let r = br[k] + (ar - br[k]) * w + hr * c, q = bg[k] + (ag - bg[k]) * w + hg * c, l = bb[k] + (ab - bb[k]) * w + hb * c, f = MIST[mi[k]] * mk[k]; f = f > .03 ? f - .01 + mg[k] * (f < .2 ? f * 5 : 1) : 0;
       const w2 = gl[k] * (.75 + .35 * Math.sin(u * .9 + gp[k])); r += (hr * .55 + ar * .45 - r) * w2 * .34; q += (hg * .55 + ag * .45 - q) * w2 * .34; l += (hb * .7 + ab * .3 - l) * w2 * .34;
@@ -223,8 +224,8 @@
   function bather(u) { const out = ss(1.4, 2.3, u) * ss(4.4, 3.3, u); g.save(); put(shade()); put(torso()); put(arm()); touch(u); put(hand()); put(head(Math.round(out * 4))); wet(LINE, u, .4, [[1, 5], [4, 8], [8, 12]]); g.restore(); }
   function warm() { shade(); torso(); arm(); hand(); for (let i = 0; i < 5; i++) head(i); }
   function snowing(u) {                                                        // 窗外飘着的雪，只在玻璃里看得见
-    g.save(); g.beginPath(); for (const x of [-.8, -.3, .2]) [[x + .016, .1], [x + .484, .1], [x + .484, .9], [x + .016, .9]].forEach(([a, b], i) => { const q = P3([a, b, WALL]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.clip(); g.fillStyle = PAL.paper;
-    for (let i = 0; i < 60; i++) { const q = P3([-.7 + 1.4 * rnd(i, 1) + .015 * Math.sin(u * 1.4 + i), .12 + .5 * fract(rnd(i, 2) - u * (.12 + .06 * rnd(i, 3))), WALL + .02 + .1 * rnd(i, 4)]); g.globalAlpha = .45 + .5 * rnd(i, 5); g.beginPath(); g.ellipse(q[0], q[1], 2.4 + 5 * rnd(i, 6) ** 2, 2.2 + 4.4 * rnd(i, 6) ** 2, i, 0, TAU); g.fill(); } g.restore();
+    g.save(); g.beginPath(); for (const x of [-.8, -.3, .2]) [[x + .016, .1], [x + .484, .1], [x + .484, .9], [x + .016, .9]].forEach(([a, b], i) => { const q = P3([a, b, WALL]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.clip(); g.fillStyle = PAL.sh2;
+    for (let i = 0; i < 60; i++) { const q = P3([-.7 + 1.4 * rnd(i, 1) + .015 * Math.sin(u * 1.4 + i), .12 + .5 * fract(rnd(i, 2) - u * (.12 + .06 * rnd(i, 3))), WALL + .02 + .1 * rnd(i, 4)]); g.globalAlpha = .3 + .35 * rnd(i, 5); g.beginPath(); g.ellipse(q[0], q[1], 3.5 + 5 * rnd(i, 6), 3 + 4 * rnd(i, 6), i, 0, TAU); g.fill(); } g.restore();
   }
   shot(2, {
     cam: () => VIEW.eye.map(v => v * 100),
