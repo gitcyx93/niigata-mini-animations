@@ -3,23 +3,28 @@
 (() => {
   const V = SLOPE.V;
   // 五条轨迹从左到右：第一天歪、宽、断断续续，越往后越细越匀。lane(第几条, z) 是中线，顺着视线散开，画面上才分得匀
-  const lane = (i, z) => lerp([-1.1, .1, 1.6, 3.5, 5.2][i], [-13.8, -11, -6.1, -7.3, -.6][i], (z - 3) / 49);
+  const lane = (i, z) => lerp([.1, 2, 3, 4.4, 5.5][i], [-13.8, -9.8, -4.8, -6.4, -.4][i], (z - 3) / 49);
   const run = (i, bad, A, L, ph, z0, z1) => { const p = [], n = Math.ceil((z0 - z1) / 2.6); for (let j = 0; j <= n; j++) { const z = lerp(z0, z1, j / n), e = 1 + (z - 8) * .01, w = bad * Math.sin(z * 1.31 + ph * 7); p.push([lane(i, z) + e * (A * Math.sin(z / L * TAU + ph + w * .7) + .4 * w), z, clamp(bad * (.8 + .5 * Math.sin(z * .9 + ph)))]); } return p; };
-  // 每条分几截（中间断开的地方是摔了、停了）；[从哪秒, 到哪秒, 几截, 雪痕宽]
-  const DIP = {x: lane(0, 13) + .55, z: 13.3};
-  const RUNS = [[0, .9, [run(0, 1, .55, 12, 1, 56, 39), run(0, 1, .6, 11, 2.4, 36.5, 15.8), run(0, .9, .6, 12, .4, 10.4, -6)], .95], [.8, 1.8, [run(1, .75, .5, 13, 4, 57, 30), run(1, .65, .5, 13, 4.6, 27.6, -6)], .8],
-    [1.7, 2.8, [run(2, .3, .6, 13.5, 2.9, 58, -6)], .55], [3, 4.1, [run(3, .06, .7, 15.5, 3.9, 58, -6)], .42], [4, 6.5, [run(4, 0, .95, 15, 3.3, 54, -6)], .46]];
-  // 第一条中间一个坐出来的人形坑
-  const body = [[0, .1, .72, .7, -.46], [.05, 1.25, .36, .36, -.3], [-.85, .45, .7, .26, -.17, .45], [.85, .45, .7, .26, -.17, -.45], [-.45, -1.05, .27, .85, -.2, -.3], [.5, -1.05, .27, .85, -.2, .35]].map(([a, b, rx, rz, h, turn]) => ({x: DIP.x + a * 1.15, z: DIP.z + b * 1.15, rx: rx * 1.15, rz: rz * 1.15, h, turn}));
+  // 每条都从坡顶外面下来。[从哪秒, 到哪秒, 线, 雪痕宽, 深浅]：越旧越淡。第一条停在摔出来的坑里
+  const DIP = {x: lane(0, 13) - .5, z: 12.4}, FAR = 150;
+  const RUNS = [[0, .9, [...run(0, 1, .55, 12, 1, FAR, 18), [DIP.x + .1, DIP.z + 1.9, 1]], .95, .5], [.8, 1.8, run(1, .7, .5, 13, 4, FAR, -8), .8, .56],
+    [1.7, 2.8, run(2, .3, .6, 13.5, 2.9, FAR, -8), .55, .64], [3, 4.1, run(3, .06, .7, 15.5, 3.9, FAR, -8), .42, .74], [4, 6.5, run(4, 0, .9, 15, 3.3, FAR, -8), .5, 1]];
+  // 远处那一段（画面最上面，很淡）一下就到，人从看得清的地方开始滑
+  const along = s => .57 * smoother(s / .1) + .43 * s;
+  // 人形坑：头朝坡上，两臂摊开，两腿叉着，脚下两道板印。先堆一圈挤出来的雪边，再压下去
+  const limbs = [[0, .1, .52, .8, -.6], [.05, 1.55, .38, .38, -.6], [-1.05, .7, .75, .21, -.5, .3], [1.05, .7, .75, .21, -.5, -.3], [-.55, -1.15, .24, .85, -.55, -.35], [.55, -1.15, .24, .85, -.55, .35], [-1.3, -2.15, .8, .2, -.3, .6], [1.3, -2.15, .8, .2, -.3, -.6]];
+  const put = ([a, b, rx, rz, h, turn = 0], grow, hh) => ({x: DIP.x + a, z: DIP.z + b, rx: rx + grow, rz: rz + grow, h: hh === undefined ? h : hh, turn});
+  const body = [...limbs.slice(0, 6).map(l => put(l, .26, .13)), ...limbs.map(l => put(l, 0))];
   const height = pillow(SLOPE.bare, body);
   const DAY = 3, day = u => clamp(u < DAY ? u / DAY : (u - DAY) / 3.1), LAST = RUNS.length - 1;
   const LOOKS = [['morning', .5], ['day', 0], ['gold', .62]].map(([n, k]) => { const a = snowLook('day'), b = snowLook(n); return Object.fromEntries(Object.keys(a).map(c => [c, fMix(a[c], Array.isArray(b[c]) ? '#' + b[c].map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : b[c], k)])); }), path = {az: [-34, 116], el: [20, 34, 18]}, casters = SLOPE.casters;
-  // 一条滑到 k（0~1）：前面几截画完，正在滑的那截画一半。返回正在滑的那截和它的进度
-  function pass([, , parts, width], k, d) { let f = k * parts.length, at = null; for (const p of parts) { if (f <= 0) break; at = [p, Math.min(1, f)]; drawTrack(p, {...d, height, width, upto: at[1]}); f--; } return at; }
+  // 旧的淡：不是变透明（透出暖的雪会发绿），是颜色往雪的浅影里退
+  const num = c => c[0] === '#' ? hex(c) : c.match(/\d+/g).map(Number), faded = (C, k) => k >= 1 ? C : {...C, ...Object.fromEntries(['half', 'sh1', 'sh2', 'sh3'].map(n => [n, mixc([232, 226, 232], num(C[n]), k)]))};
+  const pass = ([, , pts, width, fade], k, d) => { drawTrack(pts, {...d, colors: k < 1 ? d.colors : faded(d.colors, fade), height, width, upto: k}); return [pts, k]; };
   // 槽里的颜色：gold 的影子偏粉紫，轨迹用它会像贴了胶条。还是雪的蓝，只暖一点
   const TR = LOOKS.map((L, i) => ({...L, half: mixc(hex(PAL.sh1), [250, 232, 226], .36), sh1: fMix(PAL.sh1, PAL.dusk, i === 2 ? .1 : 0), sh2: fMix(PAL.sh2, PAL.dusk, i === 2 ? .15 : 0), sh3: fMix(PAL.sh3, PAL.sh2, .35)}));
   // 滑完的轨迹一层层存起来：第 n 层是前 n 条都在的样子，每帧只贴一张。画在纸上，没轨迹的地方换成白，贴的时候取暗的那个（树影里只略深一点，不黑两次）
-  const layers = {}, TOP = 240, WIDE = 760;          // 只留有轨迹的那块，叠得快（前四条都在里面）
+  const layers = {}, TOP = 0, WIDE = 900;          // 只留有轨迹的那块，叠得快（前四条都在里面）
   function layer(n, warm) {
     const id = n + (warm ? 'w' : ''); if (!n) return null; if (layers[id]) return layers[id];
     const d = {sun: warm ? [-.93, .36, .25] : [-.35, .55, -.7], colors: TR[warm ? 2 : 1]}, paper = d.colors.paper, rgb = paper.match(/\d+/g).map(Number), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H;
@@ -47,7 +52,7 @@
     const d = drawDay('s4', clamp(day(u)), {view: V, height, casters, path, colors: LOOKS}), C = {...snowLook('day'), ...d.colors}; view3(V);
     if (tracks) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = .3; g.drawImage(tracks, 0, TOP); g.globalAlpha = 1; g.globalCompositeOperation = 'darken'; g.drawImage(tracks, 0, TOP); g.globalCompositeOperation = 'source-over'; }
     const men = OTHER.map(([w, p, a, v]) => ride(w, p, (a + v * u) % 1, d));
-    RUNS.forEach((r, i) => { const [a, b] = r; if (u < a || u >= b) return; const at = pass(r, .02 + .98 * (u - a) / (b - a), {...d, colors: {...TR[warm ? 2 : 1], paper: d.colors.paper}}), m = ride('hero', at[0], at[1], d); m.hero = i === LAST; m.o.pose = i < 2 ? mixPose('wedge', 'wobble', .3 + .3 * Math.sin(u * 9)) : calm(m.o.pose); men.push(m); });
+    RUNS.forEach((r, i) => { const [a, b] = r; if (u < a || u >= b) return; const at = pass(r, along((u - a) / (b - a)), {...d, colors: {...TR[warm ? 2 : 1], paper: d.colors.paper}}), m = ride('hero', at[0], at[1], d); m.hero = i === LAST; m.o.pose = i < 2 ? mixPose('wedge', 'wobble', .3 + .3 * Math.sin(u * 9)) : calm(m.o.pose); men.push(m); });
     men.forEach(m => m.shadow());
     const all = [...men.map(m => [m.z, () => { m.draw(); if (m.hero) { const s = Math.sign(m.q.turn) || 1; drawSpray([m.q.x, m.y + .05, m.q.z], [-m.q.dz * s * .8 - m.q.dx * .5, .5, m.q.dx * s * .8 - m.q.dz * .5], .35, {speed: 4.4, dur: .5, amount: .8, size: .36, sun: d.sun, height, colors: d.colors}); } }]), ...SLOPE.TREES.map(([k, x, z, h]) => [z, () => k === 't0' ? snowTree('t0' + (warm ? 'w' : ''), x, z, h, {shape: 't0', sun: [-.8, .5, -.2], colors: LOOKS[warm ? 2 : 1], height, px: 1000}) : d.tree(k, x, z, h, {px: 420})])];
     all.sort((a, b) => b[0] - a[0]).forEach(q => q[1]());
