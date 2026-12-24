@@ -142,8 +142,8 @@
     let ps = k >= 0 ? mixPose('tuck', HARD, .2 + .8 * k) : mixPose('tuck', SOFT, .2 - .8 * k); ps = mixPose(mixPose(ps, LOW, A), HARD, C * .86);
     const mood = mixPose(mixPose(MOOD.go, MOOD.grin, smoother((u - 3.3) / .35)), MOOD.joy, smoother((u - 3.7) / .4)), wind = lerp(.75, .35, smoother((u - 3.3) / .6));
     const o = {pose: ps, at: [r.x, r.y, r.z], up: [nx, 2 * e, nz], face: hd, sun: SUN, look: [lerp(-.6 * k, .5, C), -.1], swing: [bk[0] * wind + Math.cos(hd) * out, .3 * Math.min(1, Math.abs(out) + wind * .5), bk[2] * wind - Math.sin(hd) * out], pom: [pm * 34, Math.abs(pm) * 9], skinUp: .72, braidFront: 1, mood, height: height.base, tone: {lit: PAL.gold, k: .16, shade: PAL.rose, s: .1}, lod: 0};
-    return {shade() {        // 先画在四分之一大的画布上再放大：边是软的，一块块多边形之间也不露缝
-      const c = layer('p'), q = personShadow({...o, lod: 2}).path; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 280, 490); c.setTransform(.25, 0, 0, .25, 0, 0); c.fillStyle = LOOK.sh2; c.fill(q); g.globalAlpha = .85; const p = P3([r.x, r.y, r.z]), R = p[3] * 4 + 20, x0 = Math.max(0, (p[0] - p[3] * 1.4) / 4 | 0), y0 = Math.max(0, (p[1] - p[3] * .5) / 4 | 0), w = Math.min(W / 4, (p[0] + R) / 4 | 0) - x0, h = Math.min(H / 4, (p[1] + R) / 4 | 0) - y0; if (w > 0 && h > 0) g.drawImage(c.canvas, x0, y0, w, h, x0 * 4, y0 * 4, w * 4, h * 4); g.globalAlpha = 1;
+    return {shade(a = 1) {        // 先画在四分之一大的画布上再放大：边是软的，一块块多边形之间也不露缝
+      const c = layer('p'), q = personShadow({...o, lod: 2}).path; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 280, 490); c.setTransform(.25, 0, 0, .25, 0, 0); c.fillStyle = LOOK.sh2; c.fill(q); g.globalAlpha = .85 * a; const p = P3([r.x, r.y, r.z]), R = p[3] * 4 + 20, x0 = Math.max(0, (p[0] - p[3] * 1.4) / 4 | 0), y0 = Math.max(0, (p[1] - p[3] * .5) / 4 | 0), w = Math.min(W / 4, (p[0] + R) / 4 | 0) - x0, h = Math.min(H / 4, (p[1] + R) / 4 | 0) - y0; if (w > 0 && h > 0) g.drawImage(c.canvas, x0, y0, w, h, x0 * 4, y0 * 4, w * 4, h * 4); g.globalAlpha = 1;
     }, draw() {
       const g0 = g, a = full(0), b = layer('rim'); p = P3([r.x, r.y + .8, r.z]), J = solvePerson(o); let X0 = 1e4, Y0 = 1e4, X1 = -1e4, Y1 = -1e4;      // 只处理人占到的那一块：头、手、杖尖、板头板尾都算进去
       const at = (q, m) => { const c = P3(q); if (c[2] < .3) { X0 = Y0 = -1e4; X1 = Y1 = 1e4; return; } const e = m * c[3] + 14; X0 = Math.min(X0, c[0] - e); X1 = Math.max(X1, c[0] + e); Y0 = Math.min(Y0, c[1] - e); Y1 = Math.max(Y1, c[1] + e); };
@@ -182,8 +182,8 @@
     x.clearRect(0, 0, vw, vh); x.putImageData(im, 0, ja); g.drawImage(x.canvas, 0, 0, vw, vh, -3, -3, W + 6, H + 6);
   }
   // 远处那一小道被太阳照亮的雪烟：跟在她身后，让眼睛一上来就落在她身上
-  function plume(c, u) {
-    const fade = 1 - smoother((u - 1.7) / .8); if (fade <= 0) return; const L = road().len, s0 = whereAt(c) * L, st = .16, n0 = Math.floor(s0 / st);
+  function plume(c, u, k = 1) {
+    const fade = k * (1 - smoother((u - 1.7) / .8)); if (fade <= 0) return; const L = road().len, s0 = whereAt(c) * L, st = .16, n0 = Math.floor(s0 / st);
     for (const layer_ of [0, 1]) { g.fillStyle = layer_ ? 'rgb(255,252,242)' : mixc(hex(PAL.gold), [255, 255, 255], .3); for (let i = 1; i < 62; i++) {
       const id = n0 - i, a = (s0 - id * st) / 10; if (id < 0) break; const q = trackAt(PATH, id * st / L), z = clamp(a * 5) * clamp((1 - a) * 1.4); if (z <= 0) continue;
       for (let m = 0; m < 3; m++) { const e = id * 7 + m, up = (.15 + 1.5 * a * (.4 + .6 * rnd(e, 501))) * (.4 + .6 * rnd(e, 505)), sd = (rnd(e, 502) - .5) * (.3 + 1.5 * a), p = P3([q.x + q.dz * sd, height.base(q.x, q.z) + up, q.z - q.dx * sd]), R = (.1 + .26 * a * rnd(e, 503)) * p[3] * (layer_ ? .55 : 1); g.globalAlpha = fade * z * (layer_ ? .8 : .42); g.beginPath(); for (let k = 0; k < 6; k++) { const t = k / 6 * TAU + rnd(e, 504) * 6, rr = R * (.75 + .5 * rnd(e + k, 506)); g[k ? 'lineTo' : 'moveTo'](p[0] + Math.cos(t) * rr, p[1] + Math.sin(t) * rr); } g.fill(); } } }
@@ -198,15 +198,18 @@
 
   // 不动的东西只画一次，存成一张
   const still = (k, fn, parts = [[0, 0, W, H]]) => { if (!CO[k]) { const g0 = g; g = full(k); try { fn(); } finally { g = g0; } } for (const q of parts) g.drawImage(CO[k].canvas, ...q, ...q); };
-  function backdrop(s) {
+  function backdrop(s) { air(s); g.drawImage(ground(), 0, 0, W, H); }
+  const ground = () => bakeSnow('s5snow', {view: VIEW, height, sun: SUN, colors: LOOK, sheen: [PAL.gold, .5], casters: TREES.map(q => ({tree: q.key, x: q.x, z: q.z, h: q.h * (q.x < 0 ? 1.5 : 1), slim: q.x < 0 ? 2.3 : 1})).concat({x: -5.4, z: 21, w: 3, h: 7.6})});
+  function air(s) {
     g.drawImage(verticalSprite('s5sky', [[0, mixc(hex(PAL.skyHi), hex(PAL.dusk), .45)], [.45, mixc(hex(PAL.sky), hex(PAL.rose), .45)], [1, mixc(hex(PAL.gold), hex(PAL.paper), .35)]].map(([a, c]) => [a, [...c.match(/\d+/g).map(Number), 255]])), 0, 0, W, 900);
     glowAt(hex(PAL.gold), .95, s[0], s[1], 760, 760, 2.2); glowAt([255, 250, 232], 1, s[0], s[1], 210, 210, 1.5);
     g.drawImage(bakeMountain('s5m', {sun: [-.45, .16, .95], colors: LOOK, w: 1560, h: 500, contrast: 1.9}), -290, 235);
     glowAt([255, 244, 214], .85, s[0], s[1], 330, 330, 2); glowAt([255, 253, 244], 1, s[0], s[1], 105, 105, .9);
-    g.drawImage(bakeSnow('s5snow', {view: VIEW, height, sun: SUN, colors: LOOK, sheen: [PAL.gold, .5], casters: TREES.map(q => ({tree: q.key, x: q.x, z: q.z, h: q.h * (q.x < 0 ? 1.5 : 1), slim: q.x < 0 ? 2.3 : 1})).concat({x: -5.4, z: 21, w: 3, h: 7.6})}), 0, 0, W, H);
   }
 
   shot(4, {
+    // 给前一段路（links/3-down.js）用的零件：同一片坡、同一条弯、同一个她
+    kit: {VIEW, PATH, TREES, SUN, LOOK, prof, height, ground, at: u => riderAt(clock(u)), air: () => { view3(VIEW); air(P3(v3.mul(SUN, 900))); }, rider: q => rider(q, 0), plume: k => plume(clock(0), 0, k)},
     cam: () => [VIEW.eye[0] * 100, VIEW.eye[1] * 100, VIEW.eye[2] * 100],
     draw(u, d, t) {
       if (u >= FULL) { veil(u); return; }
