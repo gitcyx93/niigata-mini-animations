@@ -223,14 +223,14 @@ function head(J, o, put, near) {
   if (w.bob) put('nape', w.hair, [seg(h(-.05, -.05, -.05), h(.05, -.05, -.05), .068 * k, .068 * k), seg(h(-.08, -.03, -.01), h(-.076, -.085, .0), .034 * k, .026 * k), seg(h(.08, -.03, -.01), h(.076, -.085, .0), .034 * k, .026 * k)], {k: .02, part: 'head'});
   if (w.tail) put('tail', w.hair, [seg(h(0, -.05, -.1), h(.01, -.12, -.15), .032 * k, .036 * k), seg(h(.01, -.12, -.15), h(.0, -.22, -.14), .036 * k, .012 * k)], {k: .02, part: 'head'});
   if (w.braids) for (const e of [-1, 1]) {                // 辫子：从耳后出来，五节胖鼓鼓的，往下垂；swing 是往哪甩（世界方向，1 约等于和重力一样大）
-    const n = 5, sw = o.swing || [0, 0, 0]; let c = h(e * .108, -.035, .0), pr = []; const dn = i => norm(add([sw[0] * (i + 1) / n * 1.4, -1 + sw[1] * (i + 1) / n * 1.4, sw[2] * (i + 1) / n * 1.4], mul(add(mul(B.r, e * .3), mul(B.f, .42 * Math.max(0, B.u[1]) ** 2)), 1 - i / n)));
-    for (let i = 0; i < n; i++) { const d = dn(i), z = ma(c, B.r, (i % 2 ? .009 : -.009) * k); pr.push(seg(z, ma(z, d, .006 * k), (.045 - .0025 * i) * k, (.044 - .0025 * i) * k)); c = ma(c, d, .059 * k); }
+    const n = 5, s0 = o.swing || [0, 0, 0], sw = s0.L ? s0[e < 0 ? 'L' : 'R'] : s0, fat = i => (.0465 - .0028 * i - (i ? 0 : .007)) * k; let c = h(e * .104, -.05, -.016), pr = []; const dn = i => norm(add([sw[0] * (i + 1) / n * 1.4, -1 + sw[1] * (i + 1) / n * 1.4, sw[2] * (i + 1) / n * 1.4], mul(add(mul(B.r, e * .3), mul(B.f, .42 * Math.max(0, B.u[1]) ** 2)), 1 - i / n)));
+    for (let i = 0; i < n; i++) { const d = dn(i), z = ma(c, B.r, (i % 2 ? .009 : -.009) * k); pr.push(seg(z, ma(z, d, .006 * k), fat(i), fat(i))); c = ma(c, d, .059 * k); }
     const s = e < 0 ? 'L' : 'R', d = dn(n - 1), t = ma(c, d, .03 * k); put('braid' + s, w.hair, pr, {part: 'head', k: .0012, kz: .004, fine: 1, e});
-    put('tuft' + s, w.hair, [seg(ma(c, d, -.01 * k), t, .017 * k, .029 * k), seg(t, ma(t, d, .035 * k), .027 * k, .006 * k)], {part: 'head', k: .008, fine: 1, e}); put('tie' + s, two(cM(P.verm, P.rose, .3), cM(P.verm, P.clothSh, .25)), [seg(ma(c, d, -.008 * k), ma(c, d, .002 * k), .02 * k, .02 * k)], {part: 'head', k: .004, fine: 1, e});
+    put('tuft' + s, w.hair, [seg(ma(c, d, -.01 * k), t, .012 * k, .027 * k), seg(t, ma(t, d, .035 * k), .027 * k, .006 * k)], {part: 'head', k: .008, fine: 1, e}); put('tie' + s, two(cM(P.verm, P.rose, .3), cM(P.verm, P.clothSh, .25)), [seg(ma(c, d, -.004 * k), ma(c, d, 0), .015 * k, .015 * k)], {part: 'head', k: .004, fine: 1, e});
   }
   const fringe = w.braids ? x => .078 - .62 * Math.abs(x) - 3 * x * x : w.crop ? x => .066 - 5 * x * x : w.up ? x => .07 - 3 * x * x : x => .052 + .1 * Math.abs(x - .025) - 5 * x * x;
   put('hair', w.hair, [seg(h(0, .004, -.004), h(0, .012, -.012), .112 * k, .112 * k), ...(w.up ? [seg(h(0, .1, -.05), h(0, .1, -.05), .04 * k, .04 * k)] : [])], {part: 'head', k: .012, fine: 1, cut: X => {
-    const [x, y, z] = loc(X), back = Math.max(z - .012 + (y < 0 ? -y * .3 : 0), -.085 - y), top = fringe(x) - y, lock = w.crop || w.up ? 1 : Math.max(.078 - Math.abs(x), -.07 - y, z - .062); return Math.min(back, top, lock) * k; }});
+    const [x, y, z] = loc(X), back = Math.max(z - .012 + (y < 0 ? -y * .3 : 0), -.085 - y), top = fringe(x) - y, lock = w.crop || w.up ? 1 : w.toon ? Math.max(.09 - Math.abs(x), -.07 - y, z - .045) : Math.max(.078 - Math.abs(x), -.07 - y, z - .062); return Math.min(back, top, lock) * k; }});
   if (w.band) put('band', w.band, [seg(h(0, .004, 0), h(0, .004, 0), .119 * k, .119 * k)], {part: 'head', fine: 1, cut: X => { const [, y, z] = loc(X); return (Math.abs(y - .052 - .12 * z) - .017) * k; }});
   if (w.towel) put('towel', w.towel, [seg(h(-.052, .122, -.012), h(.052, .122, -.012), .034 * k, .034 * k), seg(h(-.052, .122, .034), h(.052, .122, .034), .03 * k, .03 * k), seg(h(-.052, .122, -.05), h(.052, .122, -.05), .03 * k, .03 * k)], {part: 'head', k: .012, fine: 1});
   const brim = (x, z) => w.hat === 'helmet' ? .042 + .1 * z - (z < .05 ? clamp((.05 - z) / .05) * .062 : 0) : .036 + .27 * z;
@@ -339,7 +339,8 @@ function grain(col) { if (!grains[col]) { const n = 96, q = document.createEleme
 // fire  {at, r, gain, fade: [y0, y1], dim} 近处的一团火：每一点按到火的方向和远近受光，y0 往上渐暗。写了它，明暗就不再看 sun（sun 只管投影往哪偏）
 // rim   {dir, color, w, on} 从 dir 那边来的一条冷边，on 是正则，只给名字对上的几层     paint  (四档颜色) => 四档颜色，整个人换色     hide  正则，不画名字对上的那几层
 // folds  褶和起鼓的深浅，不写是 1     quilt  羽绒服一格多宽（米）
-// swing  主角的辫子往哪甩：世界方向 [x, y, z]，长 1 约等于和重力一样大，不写就垂着；动画里拿头的加速度取反来填
+// skinUp  脸和手的暗面往亮面提多少（逆光时别让脸发灰）
+// swing  主角的辫子往哪甩：世界方向 [x, y, z]，长 1 约等于和重力一样大，不写就垂着；两条不一样就写 {L, R}；动画里拿头的加速度取反来填
 // headScale  头的大小，不写是 1     chin  下巴加长多少（头的单位，.01 上下），年纪显得大些
 // lod   0 最细，1 去掉手指和褶，2 最简；不写就按画面大小自己挑
 function drawPerson(o) {
@@ -363,7 +364,7 @@ function drawPerson(o) {
   }
   const pts = {}, W2 = p => { const q = P3(p); return {x: q[0], y: q[1], z: q[2], k: q[3], w: p}; }, done = [], sc = [E.sun[0], E.sun[1]], back = E.sun[2] > .2 ? .45 : 1;
   function paint(L) {
-    const F = field(L, E, clipY); if (!F) return; const m = tint(L.mat), sil = trace(F.D, 1, 0, F), kS = E.k0, big = E.px > 420;
+    const F = field(L, E, clipY); if (!F) return; const m = tint(L.mat); if (o.skinUp && (L.name === 'skin')) m[2] = m[3] = cM(m[2], tint([0, L.mat[1]])[1], o.skinUp); const sil = trace(F.D, 1, 0, F), kS = E.k0, big = E.px > 420;
     // 前面的东西投在后面那层上的影子
     if (lod < 2 && done.length) { const off = (L.part === 'head' ? .02 : /hand|fing|thumb/.test(L.name) ? .012 : .032) * kS; g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = back;
       for (const d of done) { if (d.x1 < F.x0 || d.x0 > F.x0 + F.w * F.c || d.y1 < F.y0 || d.y0 > F.y0 + F.h * F.c) continue; const same = L.side && d.L.side === L.side || L.part && d.L.part === L.part, hp = L.part === 'head';
@@ -377,7 +378,7 @@ function drawPerson(o) {
     tone(lit, w.toon ? 0 : .13, m[2]); if (!w.toon || L.shine) tone(dp, .12, m[3]);
     if (lod < 2 && F.hi > .84 && (!w.toon || L.shine)) { g.fillStyle = m[0]; g.fill(shade(F, -1, L.shine ? .82 : .84)); }
     if (o.rim && (o.rim.on || /./).test(L.name)) { const b = new Path2D(), k = (o.rim.w || .008) * kS, v = E.vw(norm(o.rim.dir)), n = Math.hypot(v[0], v[1]) || 1; b.rect(F.x0 - 50, F.y0 - 50, F.w * F.c + 100, F.h * F.c + 100); b.addPath(sil, new DOMMatrix([1, 0, 0, 1, -v[0] / n * k, -v[1] / n * k])); g.save(); g.clip(sil); g.fillStyle = o.rim.color; g.fill(b, 'evenodd'); g.restore(); }
-    if (L.name[0] === 'b' && L.e && E.px > 150) { g.fillStyle = tint([0, cM(P.cloth2, P.skinSh, .25)])[1]; for (const p of L.prims) { const c = P3(p.a), r = p.ra * c[3]; g.beginPath(); g.ellipse(c[0] + sc[0] * r * .32, c[1] + sc[1] * r * .32, r * .34, r * .17, Math.atan2(sc[1], sc[0]) + 1.4, 0, TAU); g.fill(); } }
+    if (L.name[0] === 'b' && L.e && E.px > 150) { g.fillStyle = tint([0, cM(cM(P.cloth2, P.skinSh, .25), P.clothSh, .4)])[1]; const A = Math.atan2(sc[1], sc[0]); for (const p of L.prims) { const c = P3(p.a), r = p.ra * c[3]; g.beginPath(); g.arc(c[0], c[1], r * .8, A - .75, A + .75); g.arc(c[0] + sc[0] * r * -.16, c[1] + sc[1] * r * -.16, r * .8, A + .72, A - .72, true); g.fill(); } }
     if (near && (L.gaps || L.shine || L.name === 'hair' && !w.hat && !w.toon || L.name === 'torso' && !w.bath && !w.knit)) { g.save(); g.clip(sil); detail(L, m, kS); g.restore(); }
     done.push({L, sil, mul: mulOf(m[1], m[3]), x0: F.x0, y0: F.y0, x1: F.x0 + F.w * F.c, y1: F.y0 + F.h * F.c}); if (L.name === 'skin') face();
   }
