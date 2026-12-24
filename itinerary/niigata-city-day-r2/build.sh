@@ -1,9 +1,9 @@
 #!/bin/bash
-# 拼出单个 html。用法：bash build.sh          正式版，嵌字体，写到本文件夹
+# 拼出单个 html。用法：bash build.sh          正式版，嵌字体，写到本文件夹；顺手重出 moments.json
 #                     bash build.sh dev 路径  预览版，不嵌字体，写到指定路径（分镜 agent 用这个）
 set -e; [ "$1" = clip ] && CLIP="$(realpath -m "$3")"
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; cd "$HERE/src"
-FILES="core.js world.js cloth.js people.js $(ls links/*.js 2>/dev/null) plan.js link.js trip.js type.js $(ls scenes/*.js) main.js"
+FILES="core.js world.js cloth.js people.js $(ls links/*.js 2>/dev/null) plan.js link.js trip.js type.js $(ls scenes/*.js) moments.js main.js"
 for f in $FILES; do node --check "$f"; done
 OUT="$HERE/niigata-city-day-r2.html"; if [ "$1" = dev ]; then OUT="$2"; elif [ "$1" = clip ]; then OUT="$CLIP"; fi
 { cat head.html; for f in $FILES; do echo "<script>"; cat "$f"; echo "</script>"; done; echo "</body>"; echo "</html>"; } > "$OUT.tmp"
@@ -16,3 +16,5 @@ else mv "$OUT.tmp" "$OUT"; cd "$ROOT" && python3 viz/tools/embed-font.py "$(real
 # bash build.sh clip 止 路径 或 clip 起-止 路径    只放这几秒的一份，放完暗一下从头来。直接写到那个路径，不动正式版
 if [ "$1" = clip ]; then A=0; Z="$2"; case "$2" in *-*) A="${2%-*}"; Z="${2#*-}";; esac
   sed -i "0,/<script>/s//<script>window.CLIP = $Z - $A;<\/script>\n<script>/; s/^boot(render);\$/{ const whole = frame; frame = t => whole(t + $A); }      \/\/ 片段：从第 $A 秒放起\nboot(render);/" "$OUT"; fi
+# 正式版出完，动作时刻表跟着重出
+if [ -z "$1" ]; then node "$HERE/tools/moments.cjs" "$OUT"; fi

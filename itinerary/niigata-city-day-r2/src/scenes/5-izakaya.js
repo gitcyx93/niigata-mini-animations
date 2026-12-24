@@ -116,7 +116,8 @@
 
   // ---- 吧台：老板在后面烤串 ----
   // 火苗：平时低低的，偶尔窜一下（油滴到炭上）
-  const flare = u => smoother(ramp(u, .3, .75)) * (1 - smoother(ramp(u, .85, 1.6)));
+  const FLARE = [.3, .75, .85, 1.6];                           // 窜起、最高、开始落、落回去
+  const flare = u => smoother(ramp(u, FLARE[0], FLARE[1])) * (1 - smoother(ramp(u, FLARE[2], FLARE[3])));
   const grill = t => { const c = fract(t / 1.7), k = smoother(ramp(c, 0, .22)) * (1 - smoother(ramp(c, .26, .62))), s = Math.sin(t * 1.1); return [-15 + k * 3 + s, -108 - k * 6]; };
   function counter(t, u) {
     const f = flare(u);
@@ -405,5 +406,7 @@
   const area = x => x * x * x * x * (2.5 + x * (x - 3));
   const drift = d => (Z0 - START - V0 * SETTLE / 3 + OUT * TURN / 2) / (d - TURN / 2 - SETTLE / 3);
   const track = (u, d) => { d = Math.max(d, SETTLE + TURN); u = clamp(u, 0, d); const D = drift(d), a = Math.min(u, SETTLE) / SETTLE, b = clamp((u - d + TURN) / TURN); return START + D * u + (V0 - D) * SETTLE / 3 * (1 - Math.pow(1 - a, 3)) - (D + OUT) * TURN * area(b); };
-  shot(5, {cam: (u, d) => [0, CY, track(u, d)], vout: [0, 0, -OUT], draw, world, shade: shade5, lens: {zoom: ZOOM, hz: EYE[1] + ZOOM * (H / 2 - EYE[0] + SHIFT)}, speed: V0});
+  // 四只杯子是同一下到位的。后面两位的真的碰上，前面两位的伸到最近，中间还隔着几厘米
+  const moments = () => [['coal_flare', '炭火窜起，到落回去', FLARE[0], FLARE[3]], ['clink_back', '后面两位碰杯', BEAT.hit, undefined, {who: ['g1', 'g2']}], ['clink_front', '前面两位的杯子到位', BEAT.hit, undefined, {who: ['g0', 'guide']}], ['cup_down', '杯子放到桌上', PICK.cup, undefined, {who: 'g2'}], ['chopsticks_grip', '筷子夹住刺身', PICK.grip, undefined, {who: 'g2'}]];
+  shot(5, {moments, cam: (u, d) => [0, CY, track(u, d)], vout: [0, 0, -OUT], draw, world, shade: shade5, lens: {zoom: ZOOM, hz: EYE[1] + ZOOM * (H / 2 - EYE[0] + SHIFT)}, speed: V0});
 })();

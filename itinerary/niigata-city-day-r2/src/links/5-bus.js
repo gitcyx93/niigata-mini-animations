@@ -6,11 +6,12 @@
 (() => {
   const LEN = 3.6, TRIM = .6, F = 1330, D = -2250, GO = .75, STOP = 3.05;      // TRIM：车票一收镜头就动，第 5 镜尾巴上不动的那段剪掉；门面多深；窗的正中；车几秒起步、几秒停稳
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
+  const PULL = [GO, GO + 1], BRAKE = [STOP - 1.4, STOP], SHUT = [.45, 1.1];     // 车起步、刹车；格子窗拉上
   // 离门面多远：从 70（第 5 镜的机位）退到 1816（第 6 镜的机位）。按倍数退：门面在画面里缩小的快慢，就是看的人觉得的快慢。
   // 缩小的快慢从 0 升起来，匀一小段，再一直慢下来，到头正好是 0
   const back = (() => { const n = 560, v = s => smoother(s / .5) * Math.pow(1 - clamp((s - .9) / (LEN - .9)), 1.6), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return 70 * Math.pow(1816 / 70, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
   // 车开了多远：慢慢起步，匀着开，慢慢停。速度积分成一张表
-  const RUN = (() => { const n = 560, v = s => mv(s, GO, GO + 1) * (1 - mv(s, STOP - 1.4, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
+  const RUN = (() => { const n = 560, v = s => mv(s, ...PULL) * (1 - mv(s, ...BRAKE)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
   // 镜头自己横着走的快慢：也只有一次起、一次落，比车晚动、晚停
   const PAN = (() => { const n = 560, v = s => mv(s, .75, 1.7) * (1 - mv(s, 1.8, LEN)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
   const NOSE0 = D + 700, busX = s => lerp(NOSE0, S0().BUS.X, RUN(s));
@@ -36,7 +37,7 @@
   const LAMPS = [D + 345, D + 745];
 
   let now = 0, clock = 0;
-  const close = s => mv(s, .45, 1.1);                                      // 格子窗拉上了几成
+  const close = s => mv(s, ...SHUT);                                      // 格子窗拉上了几成
   function izakaya() {
     const s = now, L = LNK[4], w = L.win, k = close(s);
     g.save(); if (F - CAM.z > 120) { g.beginPath(); g.rect(-W, SY(606, F), 3 * W, 4 * H); g.clip(); }
@@ -68,6 +69,7 @@
   let pin = null;
   link(5, {
     len: LEN, trim: TRIM, place: 1.9, quiet: [.3, 1.4],                        // 出窗时布帘上有字，地名先收起来
+    moments: () => [['lattice_close', '格子窗开始关，到关严', ...SHUT], ['bus_pm_go', '巴士起步，到跑匀', ...PULL], ['bus_pm_stop', '巴士刹车，到停稳', ...BRAKE]],
     cam: s => (pin = pin || pinned(5, s => { const e = eye(s); return [e.x, e.y, e.z]; }, [D, LNK[4].at.LIFT, F - LNK[4].at.ZI]))(s),
     draw(s, t) {
       now = s; clock = t; g.save(); LNK[4].lens(1 - mv(s, .1, 1.7));

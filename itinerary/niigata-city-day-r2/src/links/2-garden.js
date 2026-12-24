@@ -16,6 +16,7 @@
     return s => { const q = clamp(s / LEN) * N, i = Math.min(N - 1, Math.floor(q)); return lerp(tab[i], tab[i + 1], q - i); };
   })();
   const when = z => { let a = 0, b = LEN; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; zOf(m) < z ? a = m : b = m; } return a; };
+  const NOREN = ZF - 5, OPEN = .78;                                        // 布帘挂在哪；人到门口之前多少秒，布帘开始掀
   const tWall = when(ZW), tDoor = when(ZF);
   // 高低：平着走过庭园（微微抬 8 厘米，让开墙头的雪），到门口低一次头，进门以后慢慢抬起来看高桶
   const walk = s => { const z = zOf(s); return [xAt(z), 170 + 8 * seg(z, 100, 1000) - 38 * seg(s, tWall - .35, tDoor + .02) + 140 * ease(s, tDoor - .1, LEN), z]; };
@@ -63,11 +64,11 @@
     plane(ZH, () => { g.translate(DX, 0); const box = [-240, -370, 480, 110], fn = () => { roofK(-205, 205, -298, 26, {th: 24, seed: 9, eave: 9}); }, a = hz(ZF, .72); bake('canopy', box, 3, fn); if (a > .01) { g.globalAlpha = a; bake('canopyh', box, 1.5, fn, HAZE); g.globalAlpha = 1; } });
   }
   // 布帘：四幅。镜头从中间两幅之间钻过去：人快到了才掀起来，中间两幅折到头顶上、往两边让，外面两幅只带起一点。布比推它的人晚半拍
-  const pushed = i => t => { const s = t - CUT[3] + LEN, a = tDoor - .78 + [.1, 0, .04, .12][i]; return [.3, .9, .85, .26][i] * smoother((s - a) / .34) * (1 - (i % 3 ? 0 : .8) * smoother((s - a - .42) / .3)); };
+  const pushed = i => t => { const s = t - CUT[3] + LEN, a = tDoor - OPEN + [.1, 0, .04, .12][i]; return [.3, .9, .85, .26][i] * smoother((s - a) / .34) * (1 - (i % 3 ? 0 : .8) * smoother((s - a - .42) / .3)); };
   const parted = i => t => .22 + [-.3, -1.1, .8, .3][i] * smoother((t - CUT[3] + LEN - tDoor + .7) / .4);
   const stripes = (w, h) => { fR(0, h * .56, w, 5, 'rgba(236,240,246,.86)'); fR(0, h * .69, w, 1.8, 'rgba(236,240,246,.8)'); };
   function noren(t) {
-    plane(ZF - 5, () => { g.translate(DX, 0); const top = 218;
+    plane(NOREN, () => { g.translate(DX, 0); const top = 218;
       fR(-DW - 6, -top - 3, DW * 2 + 12, 4, '#8a6144');
       for (const i of [0, 3, 1, 2]) { const x = -121 + i * 61; cloth(x, -top, 60, 70, {t, seed: 20 + i, wind: parted(i), lift: pushed(i), paint: stripes}); for (const a of [10, 42]) fR(x + a, -top - 4, 8, 5, '#22386f'); }
     });
@@ -114,6 +115,7 @@
 
   let pin = null; const cam = s => (pin = pin || pinned(2, walk, [0, 0, 0], [DX, 0, DZ]))(s);
   link(2, {
+    moments: () => [['noren_pass', '布帘掀起，到镜头穿过去', tDoor - OPEN, when(NOREN)]],
     len: LEN, trim: TRIM, cam, beyond, prints, place: tDoor, quiet: [.6, tDoor + .15],
     draw: (s, t) => {
       g.translate(0, drop(s)); const o = {s};

@@ -283,6 +283,7 @@
     // 镜头是从古町那间屋走过来的。还没收住就搭上一段很慢的漂移，一直往庭园里走，带着这个速度交给出门的路，中间没有一刻是停的
     cam: u => { const c = SCN[1].path(CUT[2] + u), p = DOOR.to([c.x, c.y, c.z]); p[2] += drift(u); return p; },
     vout: [0, 0, SLOW], endZ: END_Z,
+    moments: d => { const on = firstAt(sipK, LIP, 0, d); return [['tea_sip', '抹茶碗碰到嘴边，到离开', on, firstAt(u => -sipK(u), -LIP, on + .01, d)], ['snow_slide', '枝头的雪开始滑', DROP], ['snow_leave', '雪离开枝头', DROP + SL], ['snow_land', '雪落地', DROP + SL + LAND]]; },
     draw: (u, d, t) => { g.translate(0, SCN[1].path(t).hz - H / 2); world(u, t, {snow: true, people: 1}); },
     world, sky: () => skyD(),
   });
