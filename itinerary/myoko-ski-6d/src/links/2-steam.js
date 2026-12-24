@@ -1,7 +1,7 @@
 // 第 3 镜 → 第 4 镜：热气漫上来，停下来就是雪坡
 // 0 到 0.12 秒：贴着水面的薄雾沿水面横着变厚；0.12 到 0.45：三层雾墙一层接一层往右上推，每层是连着的一整片，只有上沿看得见云头，最后合上右上角的木桶
 // 0.32 到 0.45：雾墙交给五层圆朵的热气，厚成一片；
-// 0.5 起热气从左下开始沉下去，起伏停住的地方就是雪面，树、轨迹、人从里面露出来；夜的蓝灰同时亮成早上的淡青白
+// 0.5 起热气从左下开始沉下去，起伏停住的地方就是雪面，树、轨迹、人从里面露出来；灯照的暖白同时凉成早上的淡青白
 // 做法：每个地方有一个「轮到它的先后」p，左下是 0，右上是 1。漫的前沿、散的前沿是同一个 p 上一前一后的两条线，所以永远有方向，不会整屏一起变白。
 // 热气在 12 像素一格的粗网格上算，上色时每个像素去旁边随机一点的地方取，边就散成颗粒，和第 3 镜的热气是同一种
 (() => {
@@ -13,12 +13,15 @@
   // 一朵一朵的：圆鼓鼓的，朵和朵之间是深的缝。每一层转个角度、扭一下，不会看出横平竖直
   const puffs = (x, y) => { const w = ns(x * .7 + 11, y * .7) * .4, X = x * .83 + y * .56 + w, Y = y * .83 - x * .56 + w * .6; return 1.5 * Math.abs(ns(X, Y)) + .75 * Math.abs(ns(X * 1.5 - Y * 1.3 + 7, Y * 1.5 + X * 1.3)) + .34 * Math.abs(ns(X * 4.1 + 1, Y * 4.1 + X)); };
 
-  // -------- 两头的画 -------- 都现调前后两镜。第 4 镜的头一格存一张；第 3 镜接着往下演的 KEYS 三格各存一张，中间匀着过渡，省下时间画热气
+  // -------- 两头的画 -------- 都现调前后两镜。第 4 镜的头一格存一张，只用来取雪的颜色；第 3 镜接着往下演的 KEYS 三格各存一张，中间匀着过渡，省下时间画热气
   const D = k => CUT[k + 1] - CUT[k] - (GAP[k] || 0), shots = {};
   const scene = (k, u, t) => { SCN[k].draw(u, D(k), t); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
   // 就在正片的画布上画一遍、抄下来、擦掉：第 4 镜烘焙时要拿正片的画布当草稿，换一张画布给它会出错。只在第一次要用时做
   function still(key, k, u, t) { if (shots[key]) return shots[key]; const c = canvas(W, H), cam = {...CAM}, p = SCN[k].cam(u, D(k)); CAM.x = p[0]; CAM.y = p[1]; CAM.z = p[2]; g.save(); g.clearRect(0, 0, W, H); g.save(); scene(k, u, t); g.restore(); c.getContext('2d').drawImage(g.canvas, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.restore(); Object.assign(CAM, cam); return shots[key] = c; }
   const bath = (t0, h) => still('bath' + h, 2, D(2) + h, t0 + h), snow = t0 => still('snow', 3, 0, t0 + LEN);
+
+  // 末段的雪坡每格现画：她、影子、缆椅在交接之前就在动，走到第 4 镜的 0 秒正好接上。第 4 镜最早从 -0.3 秒画起，再早就停在那一格，那时还埋在热气里
+  function live(s, t) { const u = Math.max(-.3, Math.min(0, s - LEN)); delete shots.live; const c = still('live', 3, u, t - s + LEN + u); return c; }
 
   // -------- 热气 --------
   const LAYERS = [0, 1, 2, 3, 4].map(i => ({late: i * .085, size: 1 / (300 + i * 40), up: 520 + i * 130, side: 150 + i * 40, seed: i * 17.3 + 4, shade: i / 4}));      // 0 最远、最先到、最暗；4 最近、最后到、最亮
@@ -31,7 +34,7 @@
     const c = canvas(GW, GH), x = c.getContext('2d', {willReadFrequently: true}); x.imageSmoothingQuality = 'high'; const h = canvas(W / 40, H / 40), y = h.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(snow(t0), 0, 0, h.width, h.height); x.drawImage(h, 0, 0, GW, GH); const d = x.getImageData(0, 0, GW, GH).data; for (let n = 0; n < N; n++) for (let k = 0; k < 3; k++) SN[n * 3 + k] = d[n * 4 + k];
     return art;
   }
-  const NIGHT = [mx(C(PAL.cloth), C(PAL.eve), .3), mx(mx(C(PAL.sh1), C(PAL.steel), .5), C(PAL.skin), .1)], DAWN = [mx(C(PAL.sh2), C(PAL.dusk), .2), mx(C(PAL.sh1), C(PAL.half), .3)], WARM = mx(C(PAL.amber), C(PAL.skin), .7);
+  const NIGHT = [mx(C(PAL.cloth), C(PAL.eve), .3), mx(mx(C(PAL.sh1), C(PAL.steel), .5), C(PAL.skin), .1)], LAMP = [mx(C(PAL.sh1), C(PAL.skin), .5).map(v => v * .9), mx(C(PAL.paper), C(PAL.skin), .16)], DAWN = [mx(C(PAL.sh2), C(PAL.dusk), .2), mx(C(PAL.sh1), C(PAL.half), .3)], WARM = mx(C(PAL.amber), C(PAL.skin), .7);
   const front = s => -.19 + 1.95 * Math.pow(s / .68, 1.12), clear = s => { const x = clamp((s - .41) / (LEN - .41)); return -.3 + 1.95 * x * (.6 + .4 * x); };       // 漫到哪、散到哪。一头一尾正好都在画外
   // 雾墙，从远到近三层：[什么时候推到哪, 小起伏多高, 多宽, 边上半透明那一圈宽, 自己的明暗, 云头：沿着上沿的位置、探出多少、半径]。远的小而清楚、先到；近的大而软、慢
   const WALLS = [{k: [[.05, -.25], [.12, .1], [.2, .43], [.28, .58], [.36, .74], [.45, 1.25]], amp: 150, wide: 270, rim: 60, lit: .3, seed: 3.7, tops: [[60, 0, 130], [270, 30, 210], [455, 120, 70], [690, -20, 120], [900, 70, 270], [1150, 10, 65], [1235, -10, 95], [1500, 90, 300], [1745, 60, 80], [1890, 10, 190]]}, {k: [[.09, -.3], [.15, .02], [.21, .4], [.27, .7], [.35, .87], [.45, 1.35]], amp: 240, wide: 400, rim: 95, lit: .5, seed: 41.3, tops: [[150, 50, 350], [480, 170, 115], [610, 20, 160], [930, 120, 330], [1200, -10, 95], [1390, 30, 200], [1700, 80, 400]]}, {k: [[.14, -.4], [.22, .02], [.3, .5], [.36, .7], [.42, 1.0], [.47, 1.35]], amp: 340, wide: 600, rim: 170, lit: .76, seed: 88.9, tops: [[70, -20, 280], [430, 130, 500], [840, 60, 150], [1020, 40, 250], [1450, 150, 580], [1900, 0, 260]]}];
@@ -46,10 +49,11 @@
   }
   const WA = new Float32Array(N), WC = new Float32Array(N * 3);       // 雾墙叠好以后：盖住多少、什么颜色
   function walls(s) {
-    const F = WALLS.map(L => at(L.k, s)), ember = (1 - ss(.18, .3, s)) * .6, mist = .62 * ss(0, .15, s), left = [0, 0, 0];
+    const glow = 1 - .2 * ss(.33, .5, s), F = WALLS.map(L => at(L.k, s)), ember = (1 - ss(.18, .3, s)) * .6, mist = .62 * ss(0, .15, s), left = [0, 0, 0];
     for (let j = 0; j < GH; j += 2) { left.fill(-1e4); for (let i = 0; i < GW; i += 2) {      // 雾很软，隔一格算一格，中间的补
       const n = j * GW + i, x = i * MS, y = j * MS; let a = 0, r = 0, q = 0, b = 0;
-      const add = (d, k, wm) => { const f = (1 - a) * d; for (let e = 0; e < 3; e++) { let m = NIGHT[0][e] + (NIGHT[1][e] - NIGHT[0][e]) * k; m += (WARM[e] - m) * wm; if (e === 0) r += m * f; else if (e === 1) q += m * f; else b += m * f; } a += f; };
+      const near = Math.exp(-((x - 620) ** 2 + (y - 420) ** 2) / 800000), lamp = (.72 + .26 * near) * glow;       // 浴池的灯照着：离她和木桶越近越暖
+      const add = (d, k, wm) => { const f = (1 - a) * d; for (let e = 0; e < 3; e++) { let m = NIGHT[0][e] + (NIGHT[1][e] - NIGHT[0][e]) * k; m += (LAMP[0][e] + (LAMP[1][e] - LAMP[0][e]) * k - m) * lamp; m += (WARM[e] - m) * wm; if (e === 0) r += m * f; else if (e === 1) q += m * f; else b += m * f; } a += f; };
       for (let z = 2; z >= 0; z--) {
         if (F[z] < -.24) continue; const L = WALLS[z], f = wall(L, F[z], x, y, s), v = lobes[0], up = lobes[1], side = left[z] < -9e3 ? 0 : (lobes[2] - left[z]) / MS / 2; left[z] = lobes[2]; if (f <= 0 || a > .995) continue;
         const d = .42 * ss(0, L.rim * .7, f) + .58 * ss(L.rim * .35, L.rim * 1.7, f), deep = ss(0, L.wide * 1.5, f), k = clamp(L.lit + .5 * (v - .3) + (.34 - .06 * z) * up * (1 - .5 * deep) + .06 - .14 * deep);
@@ -73,7 +77,7 @@
         const v = puffs((x - L.side * go) * L.size + L.seed, (y + L.up * go) * L.size * 1.25 + L.seed), w = room + .24 * (v - .7), d = ss(0, .1, w) * (.4 + .6 * ss(.02, .3, w)), lit = ss(.24, 0, w) * .25;
         if (d <= 0) continue;
         const f = (1 - a) * d, k = clamp(.75 * (v - .15) + .3 * L.shade), warm = (1 - day) * lit * .8; let c0 = 0;
-        for (let e = 0; e < 3; e++) { const nt = NIGHT[0][e] + (NIGHT[1][e] - NIGHT[0][e]) * k, dn = DAWN[0][e] + (DAWN[1][e] - DAWN[0][e]) * k; let m = nt + (dn - nt) * day; m += (SN[n * 3 + e] - m) * calm * (.55 + .45 * k); m += (WARM[e] - m) * warm; if (e === 0) r += m * f; else if (e === 1) q += m * f; else b += m * f; }
+        for (let e = 0; e < 3; e++) { const n0 = NIGHT[0][e] + (NIGHT[1][e] - NIGHT[0][e]) * k, nt = n0 + (LAMP[0][e] + (LAMP[1][e] - LAMP[0][e]) * k - n0) * .74, dn = DAWN[0][e] + (DAWN[1][e] - DAWN[0][e]) * k; let m = nt + (dn - nt) * day; m += (SN[n * 3 + e] - m) * calm * (.55 + .45 * k); m += (WARM[e] - m) * warm; if (e === 0) r += m * f; else if (e === 1) q += m * f; else b += m * f; }
         a += f;
       }
       if (early) { const w = WA[n], o = give * a, h = w + (1 - w) * o, u = a > 0 ? 1 / a : 0; if (h > 0) { const m = a > .01 ? give * Math.min(1, a) : 0, g0 = w > 0 ? 1 / w : 0, mix = (c, e) => { const near = w > 0 ? WC[n * 3 + e] * g0 : c * u; return (near + ((a > 0 ? c * u : near) - near) * (w > 0 ? m : 1)) * h; }; r = mix(r, 0); q = mix(q, 1); b = mix(b, 2); } a = h; }
@@ -91,12 +95,12 @@
     cam: s => { const a = SCN[2].cam(D(2) + Math.min(s, KEYS[2]), D(2)), b = SCN[3].cam(0, D(3)), k = mvS(s, .45, LEN); return a.map((v, i) => lerp(v, b[i], k)); },
     moments: () => [['l3_rise', '热气涌上来', 0, .6], ['l3_white', '热气厚成一片，开始露出雪坡', .55], ['l3_snow', '热气停住，就是雪坡', .55, LEN]],
     draw(s, t) {
-      const t0 = t - s; if (s >= LEN - 1e-4) return void g.drawImage(snow(t0), 0, 0); setup(t0); steam(s); const Q = clear(s);
+      const t0 = t - s; setup(t0); const slope = s > .41 ? live(s, t) : null; if (s >= LEN - 1e-4) return void g.drawImage(slope, 0, 0); steam(s); const Q = clear(s);
       // 底下：还没散到的地方是温泉，散过的地方是雪坡。两边的交界总在最厚的热气后面
       if (Q < .8) { const i = s < KEYS[1] ? 0 : 1, k = clamp((s - KEYS[i]) / (KEYS[i + 1] - KEYS[i])); g.drawImage(bath(t0, KEYS[i]), 0, 0); if (k > 0) { g.globalAlpha = k; g.drawImage(bath(t0, KEYS[i + 1]), 0, 0); g.globalAlpha = 1; } }
       if (s > .41) {
         // p 小于 Q + .24 的那一半：一条斜线切开
-        const y = x => H * (1 - (Q + .24 - .26 * x / W) / .74), k = 1 - ss(.5, .97, s); g.save(); g.beginPath(); g.moveTo(0, y(0)); g.lineTo(W, y(W)); g.lineTo(W, H + 9); g.lineTo(0, H + 9); g.clip(); g.drawImage(snow(t0), 0, 0);
+        const y = x => H * (1 - (Q + .24 - .26 * x / W) / .74), k = 1 - ss(.5, .97, s); g.save(); g.beginPath(); g.moveTo(0, y(0)); g.lineTo(W, y(W)); g.lineTo(W, H + 9); g.lineTo(0, H + 9); g.clip(); g.drawImage(slope, 0, 0);
         if (k > 0) { g.fillStyle = css(C(PAL.eve), .5 * k); g.fillRect(0, 0, W, H); } g.restore();
       }
       g.imageSmoothingEnabled = true; g.drawImage(art.c, 0, 0, W, H);
