@@ -57,7 +57,7 @@
     if (see(D - 330, D + 480, F)) izakaya();
     for (const [x, w, h, sd] of ROW) if (see(x - 60, x + w + 60, F)) { plane(F, () => { g.translate(x, 0); b('nhouse' + sd + w, -40, w + 40, -h - 170, 24, 1.1, () => house(w, h, sd)); LNK[0].soft(w, h, sd, clock, 1, .2); });
       lit(x + lampX(w, sd), h * .5 - 72, F, 120, [255, 180, 96], .5); gGlow(x + w * (sd % 2 ? .73 : .27), F - 60, 170, 70, [255, 170, 92], .4); }
-    if (see(D - 700, END + 60, 1295)) plane(1295, () => { for (let n = 0; n < 3; n++) { g.save(); g.translate(D - 340 + n * 560, 0); b('nkerb', -290, 290, -60, 24, .8, () => LNK[0].feather(() => driftK(-270, 270, 4, 36, 12), -270, 270, -12)); g.restore(); } });
+    if (see(D - 700, END + 60, 1295)) plane(1295, () => { for (let n = 0; n < 3; n++) { g.save(); g.translate(D - 340 + n * 560, 0); b('nkerb', -290, 290, -60, 24, .8, () => driftK(-270, 270, 4, 36, 12)); g.restore(); } });
     // 路灯，过了街口还有一盏；再往后只有电线杆
     for (const X of LAMPS) if (see(X - 420, X + 420, 1290)) { plane(1290, () => { g.translate(X, 0); b('nlamp', -20, 80, -370, 10, 1.4, lampPost); }); lit(X + 40, 332, 1290, 190, [255, 214, 150], .62); gGlow(X + 40, 1230, 330, 130, [255, 200, 136], .42); }
     for (let X = -1620; X < -900; X += 700) if (see(X - 80, X + 780, 1290)) plane(1290, () => { g.translate(X, 0); b('pole', -60, 60, -470, 10, 1, () => poleK(0, 440)); g.translate(0, -440); if (X < -1000) wiresK(0, 700, 0, 26); });      // 到第 6 镜的画面左边为止，不伸进去

@@ -6,8 +6,6 @@
   const LEN = 4.8, STOP = 3.4, F = 1330, FL = 330, TOWN = 2560, D = TOWN + 1665;             // F：街边那排房子的门面有多深；FL：二楼的地板多高；D：窗的正中；STOP：车第几秒停稳
   const WIN = {x: 165, y0: 18, y1: 214};                                   // 二楼的窗，用座敷的坐标
   const rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-  // 雪堆的底边化进地里，不留一条平直的线。y 往下到底，慢慢没有
-  const feather = (fn, x0, x1, y) => { fn(); const q = g.createLinearGradient(0, y, 0, 6); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.85, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(x0 - 40, y, x1 - x0 + 80, 60); g.globalCompositeOperation = 'source-over'; };
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
   // 车开了多远：慢慢起步，匀着开，慢慢停。速度积分成一张表
   const RUN = (() => { const n = 640, v = s => mv(s, 0, 1) * (1 - mv(s, STOP - 1.5, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
@@ -94,8 +92,8 @@
     for (let X = 1560; X < TOWN; X += 760) if (see(X - 800, X + 800, 1290)) plane(1290, () => { g.translate(X, 0); b('pole', -60, 60, -470, 10, 1, () => poleK(0, 440)); g.save(); g.translate(0, -440); wiresK(0, 760, 0, 26); g.restore(); });
     // 街上走着的人
     for (const [X, v, sd] of [[TOWN + 640, 60, 3], [TOWN + 1100, -55, 8], [D + 420, -50, 12]]) { const x = X + v * s; if (see(x - 60, x + 60, 1255)) stand(x, 0, 1255, () => person('extra', {seed: sd, pose: 'walk', ph: Math.abs(v) * s / 70 * Math.PI, yaw: v > 0 ? 80 : -80, shadow: 0})); }
-    if (see(1500, TOWN, 1240)) plane(1240, () => { { g.save(); g.translate(1920, 0); b('ditch', -620, 620, -120, 34, .75, () => feather(() => driftK(-600, 600, 6, 78, 9), -600, 600, -22)); g.restore(); } });
-    if (see(TOWN - 100, 9500, 1245)) plane(1245, () => { for (let n = 0; n < 6; n++) { g.save(); g.translate(TOWN + 240 + n * 700, 0); b('kerb', -260, 260, -50, 20, .8, () => feather(() => driftK(-240, 240, 4, 32, 12), -240, 240, -11)); g.restore(); } });
+    if (see(1500, TOWN, 1240)) plane(1240, () => { { g.save(); g.translate(1920, 0); b('ditch', -620, 620, -120, 34, .75, () => driftK(-600, 600, 6, 78, 9)); g.restore(); } });
+    if (see(TOWN - 100, 9500, 1245)) plane(1245, () => { for (let n = 0; n < 6; n++) { g.save(); g.translate(TOWN + 240 + n * 700, 0); b('kerb', -260, 260, -50, 20, .8, () => driftK(-240, 240, 4, 32, 12)); g.restore(); } });
   }
   // 从街上看进二楼的座敷：画的就是第 1 镜
   function room(s, e) {
@@ -115,6 +113,6 @@
       const top = Math.ceil(e.hz - H / 2); if (top > 0) { const c = g.canvas, q = c.width / W; g.drawImage(c, 0, (top + 3) * q, c.width, 1, 0, -top, W, top + 4); }      // 仰看二楼时天空不够高，把最上面一行往上补
     },
     busX, eye, D, F, FL,
-    house, soft, feather, farm, bars, rr,                                             // 给第 5→6 段夜里用
+    house, soft, farm, bars, rr,                                             // 给第 5→6 段夜里用
   });
 })();
