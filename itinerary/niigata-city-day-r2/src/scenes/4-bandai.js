@@ -15,33 +15,33 @@
   const sMin = () => Math.max(-630, CAM.z + 60 - 520);
   // 天色变暗的进度
   const dusk = (u, d) => ease(clamp(u / d));
-  const lampOn = (u, i) => { const p = (u - (3.35 - i * .5)) / .22; return p <= 0 ? 0 : p < .45 ? p * 1.6 : clamp(.5 + (p - .45) * .9); };   // i：从近到远第几盏；最远的先亮
+  const lampOn = (u, i) => { const p = (u - (i > 1 ? 1.85 - (i - 2) * .3 : 3.5 + (1 - i) * .3)) / .2; return p <= 0 ? 0 : p < .45 ? p * 1.6 : clamp(.5 + (p - .45) * .9); };   // i：从近到远第几盏；最远的先亮
   const RGB = (a, b, k) => [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], k)));
   const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-  // ---- 临时：天、远山、水。第二步换成 world.js 的 sky、mountains、wdWater ----
+  // ---- 天和水：和 world.js 的 sky、wdWater 渲出来比过，留了这一版。云少、颜色更橙，太阳和光路更突出 ----
   const SKY = [[0, [44, 34, 86], [20, 22, 56]], [.17, [72, 44, 104], [34, 30, 74]], [.45, [172, 72, 112], [96, 48, 104]], [.68, [240, 118, 74], [190, 78, 88]], [.86, [255, 176, 92], [240, 128, 78]], [1, [255, 206, 128], [250, 160, 92]]];
   const skyAt = (v, q) => { let i = 0; while (i < SKY.length - 2 && v > SKY[i + 1][0]) i++; const a = SKY[i], b = SKY[i + 1], f = clamp((v - a[0]) / (b[0] - a[0])); return RGB(RGB(a[1], a[2], q), RGB(b[1], b[2], q), f); };
-  function tmpSky(q, sun, t) {
+  function dayEnd(q, sun, t) {
     const l = g.createLinearGradient(0, 0, 0, 960); for (let i = 0; i <= 12; i++) l.addColorStop(i / 12, css(skyAt(i / 12, q))); g.fillStyle = l; g.fillRect(0, 0, W, 962);
-    glowAt([255, 190, 110], .75 - .2 * q, sun[0], sun[1], 620, 420, 1.7); 
+    glowAt([255, 190, 110], .75 - .2 * q, sun[0], sun[1], 540, 390, 1.6); 
     for (let i = 0; i < 9; i++) { const y = 330 + i * 46 + 20 * rnd(i, 3), x = rnd(i, 1) * 1300 - 150 - t * 2, w = 260 + 330 * rnd(i, 2), th = 5 + 9 * rnd(i, 4), c = RGB([255, 170, 120], [214, 96, 104], clamp(1 - (y - 300) / 420));
       g.fillStyle = css(RGB(c, [120, 54, 100], q * .6), .5); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * .3, y - th * 1.6, x + w * .1, y - th); g.quadraticCurveTo(x + w * .5, y - th * 1.3, x + w, y); g.quadraticCurveTo(x, y + th * .9, x - w, y); g.fill(); }
     glowAt([255, 214, 130], 1, sun[0], sun[1], 230, 230, 1.5); fC(sun[0], sun[1], sun[2], css(RGB([255, 246, 206], [255, 222, 150], q)));
   }
-  function tmpMountains(q) {
-    const c = RGB([206, 130, 138], [130, 78, 124], q), top = []; for (let i = 0; i <= 26; i++) top.push([i * 46 - 60, 812 - 52 * Math.sin(i * .37 + 1) - 34 * rnd(i, 9) - (i % 3 ? 0 : 20)]);
-    poly([[-60, 962], ...top, [W + 80, 962]], css(c)); 
-    g.fillStyle = css(RGB([255, 200, 176], [190, 126, 156], q), .8); for (let i = 0; i < 26; i++) { const [x, y] = top[i], [x1, y1] = top[i + 1]; g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.quadraticCurveTo(x + 26, y + 26, x, y); g.fill(); }
+  function ridge(q) {                                                  // 平原尽头的一线雪山，很淡：受光的雪面和背光面
+    const haze = skyAt(.9, q), far = RGB(haze, [122, 66, 118], .5), snow = RGB(haze, [255, 226, 204], .55 - .2 * q), pk = [[-70, 40], [30, 104], [96, 70], [170, 128], [236, 84], [330, 96], [420, 58], [560, 80], [700, 52], [860, 74], [1010, 48], [1160, 60]];
+    poly([[-90, 962], ...pk.map(([x, h]) => [x, 868 - h]), [1180, 962]], css(far));
+    pk.forEach(([x, h], i) => { if (i % 2 || h > 90) poly([[x, 868 - h], [x + 34, 868 - h * .5], [x + 14, 868 - h * .56], [x + 2, 868 - h * .3], [x - 16, 868 - h * .5], [x - 40, 868 - h * .36]], css(snow, .9)); });
   }
   // 静的水面：细的横向光带，不起伏。o.sun = [屏幕 x, 屏幕 y, 半径]：太阳在天上的位置，光路画在它正下方
   function water(y0, y1, h, t, o = {}) {
     const q = clamp((h - 16.3) / .7), l = g.createLinearGradient(0, y0, 0, y1);
     [[0, .97], [.12, .8], [.35, .55], [.7, .28], [1, .1]].forEach(([p, v]) => l.addColorStop(p, css(RGB(skyAt(v, q), [40, 26, 66], .16 + .3 * p)))); g.fillStyle = l; g.fillRect(0, y0, W, y1 - y0);
-    for (let i = 0; i < 70; i++) { const v = Math.pow(rnd(i, 31), 1.5), y = y0 + 6 + v * (y1 - y0), w = 30 + 240 * v * rnd(i, 32) + 40, x = rnd(i, 33) * (W + 300) - 150 + Math.sin(t * .5 + i) * 6; fE(x, y, w, 1 + 2.2 * v, css(i % 2 ? skyAt(.8, q) : [54, 30, 78], .13 + .1 * Math.sin(t * .9 + i * 2.1))); }
+    for (let i = 0; i < 48; i++) { const v = Math.pow(rnd(i, 31), 1.5), y = y0 + 6 + v * (y1 - y0), w = 30 + 240 * v * rnd(i, 32) + 40, x = rnd(i, 33) * (W + 300) - 150 + Math.sin(t * .5 + i) * 6; fE(x, y, w, 1 + 2.2 * v, css(i % 2 ? skyAt(.8, q) : [54, 30, 78], .13 + .1 * Math.sin(t * .9 + i * 2.1))); }
   }
-  function sunPath(y0, y1, sun, t, q) {                               // 光路：一截一截的横光带，离倒影越远越窄越淡
-    const my = 1920 - sun[1]; g.globalCompositeOperation = 'lighter'; glowAt([255, 150, 70], .5, sun[0], my, 190, 330, 1.5); g.globalCompositeOperation = 'source-over';
+  function sunPath(y0, y1, sun, t, q, over) {                               // 光路：一截一截的横光带，离倒影越远越窄越淡
+    const my = 1920 - sun[1]; if (over) { g.globalCompositeOperation = 'lighter'; glowAt([255, 150, 70], .62, sun[0], my, 190, 330, 1.5); g.globalCompositeOperation = 'source-over'; }
     for (let i = 0; i < 64; i++) { const y = y0 + 4 + (i + .5) / 64 * (y1 - y0), e = Math.exp(-Math.pow((y - my) / 190, 2)), w = (16 + 62 * e + 22 * (y - y0) / (y1 - y0)) * (.6 + .55 * rnd(i, 51) + .16 * Math.sin(t * 1.3 + i * 1.9)), a = (.22 + .7 * e) * (.72 + .28 * Math.sin(t * 1.1 + i * 2.7));
       fE(sun[0] + (rnd(i, 52) - .5) * 26, y, w, 2.2 + 3.2 * (y - y0) / (y1 - y0) + 1.6 * e, css(RGB([255, 156, 84], [255, 236, 176], e), a)); }
   }
@@ -55,7 +55,7 @@
       const near = clamp(1 - Math.abs(x + w / 2 - 385) / 170), hh = h * (1 - .75 * near);        // 太阳前面让开一个缺口
       fR(x, 958 - hh, w, hh + 4, css(L ? RGB([96, 52, 98], [54, 34, 82], q) : RGB([150, 76, 104], [88, 48, 98], q)));
       if (rnd(b.s, 64) > .5) fR(x + w * .3, 958 - hh - 12, w * .25, 13, css(L ? RGB([96, 52, 98], [54, 34, 82], q) : RGB([150, 76, 104], [88, 48, 98], q)));
-      for (let r = 0; r < Math.floor(hh / 17); r++) for (let c = 0; c < 4; c++) { const n = rnd(b.s * 7 + r, c + 70); if (n > .42) continue; const on = clamp((u - n * 9 + .3) / .12); if (on) fR(x + w * (.14 + c * .21), 958 - hh + 7 + r * 17, w * .1, 6, css([255, 214, 140], .85 * on)); } }
+      for (let r = 0; r < Math.floor(hh / 17); r++) for (let c = 0; c < 4; c++) { const n = rnd(b.s * 7 + r, c + 70); if (n > .42) continue; const on = clamp((u - n * 5) / .12); if (on) fR(x + w * (.14 + c * .21), 958 - hh + 7 + r * 17, w * .1, 6, css([255, 214, 140], .85 * on)); } }
     fR(0, 950, W, 12, css(RGB([80, 44, 86], [46, 30, 74], q)));
   }
 
@@ -118,20 +118,25 @@
     poly([S(a, off + 12, 150), S(a, off + 88, 150), S(a, off + 88, 226), S(a, off + 12, 226)], css([255, 206, 132], .8)); for (const o of [12, 88]) { const [x, y] = S(a, off + o, 78); g.globalCompositeOperation = 'lighter'; glowAt([255, 70, 50], .9, x, y, 26, 26, 1.4); g.globalCompositeOperation = 'source-over'; }
   }
 
-  // ---- 三位客人：走过来，先后站住，趴在栏杆上看；最近的灯亮了，再往前走 ----
-  const WHO = [['g0', 132, 0], ['g1', 54, .12], ['g2', -20, .26]], STOP = 1.55, LEAVE = 4.0;
+  // ---- 三位客人：走过来，先后站住，趴到栏杆上看。太阳碰到栏杆，三个人都不动；最近的灯亮了，直起身再往前走 ----
+  const TOUCH = 2.4, HOLD = .95, LEAVE = 3.75, STOP = 1.45;                                           // 都是进入这一镜后的秒数
+  const WHO = [['g0', 118, 0], ['g1', 40, .1], ['g2', -36, .2]];
+  const DUSK = '#2c1240';
   function guests(u) {
+    const still = u < TOUCH ? u : Math.max(TOUCH, u - HOLD);                                            // 停住的时候呼吸、眨眼也停
     for (const [who, s0, lag] of WHO) {
-      const a = clamp((u - lag) / STOP), b = Math.max(0, u - LEAVE - lag * .5), walked = 190 * (1 - Math.pow(1 - a, 1.7)), on = 70 * b * Math.min(1, b / .4), s = s0 - 190 + walked + on, moving = a < .97 || b > .02;
-      const kUp = smoother((u - STOP - lag) / .4) * (1 - smoother((u - 3.55) / .35)), [X, , Z] = P(s, 34, 0);
-      const o = moving ? {pose: 'walk', view: 's', ph: (walked + on) / 70 * Math.PI, face: 'smile'} : who === 'g2' ? {pose: 'photo', view: 's', k: kUp, face: 'smile'} : {pose: 'stand', view: who === 'g0' ? 's' : 'q', face: 'smile', lean: kUp};
-      o.bag = true; stand(X, 0, Z, () => person(who, o), true);
-      stand(X, 0, Z, () => bagHand(who, moving ? Math.sin((walked + on) / 70 * Math.PI) * 5 : 0));
+      const a = clamp((u - lag) / STOP), b = Math.max(0, u - LEAVE - lag), gone = 150 * (b < .4 ? b * b / .8 : b - .2), went = 190 * (1 - Math.pow(1 - a, 1.7)) - 190 + gone;
+      const down = smoother((u - STOP + .15 - lag) / .6) * (1 - smoother((u - 3.45 - lag * .5) / .5)), [X, , Z] = P(s0 + went, 34, 0), pic = who === 'g1';
+      const o = {pose: pic ? 'photo' : 'stand', ph: went / 70 * Math.PI, go: Math.max(clamp((1 - a) * 2.2), clamp(b * 3)), yaw: lerp(90, pic ? 62 : 50, down), headYaw: lerp(90, 78, down), headPitch: 3 * down, lean: pic ? down * .45 : down, rail: 80, face: down > .5 ? 'smile' : 'calm', t: still + 27.1, tone: [DUSK, .28], shadow: 0};
+      if (pic) { o.k = down; o.aim = 0; if (down < .02) o.item = ''; } else o.item = 'bag';
+      stand(X, 0, Z, () => { person(who, o); if (pic) { const h = personHand(who, {...o, k: 0, lean: 0}, 'r'); bag(lerp(h[0], -16, down), lerp(h[1], -44, down)); } }, true);   // g1 要腾出手拍照，袋子放到脚边
     }
   }
-  // 购物袋：第一步先挂在手的大概位置，第二步用 o.hold 接到手上
-  function bagHand(who, sw) { const c = {g0: '#f1e2cf', g1: '#d9785c', g2: '#8fb3bd'}[who]; g.save(); g.translate(22, -66); g.rotate(sw * .02); g.strokeStyle = c; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-7, 12); g.quadraticCurveTo(0, -9, 7, 12); g.stroke(); fP([[-11, 11], [11, 11], [12, 42], [-12, 42]], c); fR(5, 11, 6, 31, 'rgba(60,20,50,.22)'); g.restore(); }
-  function extras(u) { for (const [s0, v, seed] of [[1010, 24, 3], [1240, -20, 8], [1290, -20, 5]]) { const s = s0 + v * u, [X, , Z] = P(s, 40, 0); stand(X, 0, Z, () => person('extra', {pose: 'walk', view: 's', ph: Math.abs(v * u) / 70 * Math.PI, seed}), v > 0); } }
+  function bag(x, y) { g.save(); g.translate(x, y); g.strokeStyle = '#a98a98'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, 11); g.quadraticCurveTo(0, -6, 6, 11); g.stroke(); fP([[-12, 11], [12, 11], [13, 43], [-13, 43]], '#c3a9b8'); fP([[-12.3, 20], [12.3, 20], [12.7, 30], [-12.7, 30]], '#4f8a8c'); g.restore(); }
+  // 路人很小、又大半被栏杆挡住：打开页面时把走路的 12 格画好，用的时候贴图
+  const PASS = [[1010, 24, 3], [1240, -20, 8], [1330, -20, 5]], WALK = PASS.map(([, , seed]) => Array.from({length: 12}, (_, i) => {
+    const c = document.createElement('canvas'), main = g; c.width = 100; c.height = 200; g = c.getContext('2d'); g.translate(50, 190); person('extra', {pose: 'walk', view: 's', ph: i / 12 * TAU, seed, tone: [DUSK, .6], shadow: 0}); g = main; return c; }));
+  function extras(u) { PASS.forEach(([s0, v], n) => { const [X, , Z] = P(s0 + v * u, 40, 0); stand(X, 0, Z, () => g.drawImage(WALK[n][Math.floor(Math.abs(v * u) / 140 * 12) % 12], -50, -190), v > 0); }); }
 
   // ---- 近处：万代的街。右边一栋百货店的转角，下面是积雪的河岸 ----
   const SHOPX = 124, SHOPZ = 130, GY = 424;                            // 平面里的地面 y（往下为正）
@@ -141,7 +146,7 @@
       g.beginPath(); g.moveTo(x0 - 5, GY - 20); for (let x = Math.floor(x0 / 110) * 110; x <= x1 + 110; x += 110) g.quadraticCurveTo(x + 55, GY - 22 - 5 * rnd(x, 3), x + 110, GY - 19 - 3 * rnd(x + 110, 4)); g.lineTo(x1 + 110, GY + 200); g.lineTo(x0 - 5, GY + 200); g.closePath(); g.fillStyle = vg(GY - 24, GY + 80, css(c), css(RGB(c, [38, 28, 78], .72))); g.fill();
       for (let i = 0; i < 9; i++) { const x = -1000 + i * 190 + 80 * rnd(i, 7); fE(x, GY + 12 + 26 * rnd(i, 8), 60 + 50 * rnd(i, 9), 2.4, css([60, 44, 104], .16)); }
       for (let x = Math.floor(x0 / 92) * 92 + 30; x < x1 + 92; x += 92) { if (x > SHOPX - 14) break; fR(x - 4, GY - 66, 8, 52, iron); fE(x, GY - 67, 7, 5, iron); fE(x, GY - 71, 7.5, 4, css(RGB([255, 214, 196], [190, 158, 200], q))); g.strokeStyle = iron; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, GY - 54); g.quadraticCurveTo(x + 46, GY - 30, x + 92, GY - 54); g.stroke(); fE(x, GY - 14, 14, 4, css(c)); } });
-    lit(SHOPX + 6, -GY - 14, SHOPZ, 190, [255, 150, 74], .3 + .12 * q, 1.6);
+    lit(SHOPX + 6, -GY - 14, SHOPZ, 130, [255, 150, 74], .3 + .12 * q, 1.6);
   }
   function shop(u, q, t) {
     plane(SHOPZ, () => { g.translate(SHOPX, 46); const wall = css(RGB([66, 40, 78], [40, 30, 64], q));
@@ -166,19 +171,22 @@
   // 倒影先画到一张小画布上，再一条一条贴回来，左右错开一点
   let buf = null;
   function reflection(u, q, t) {
-    if (!buf) { buf = document.createElement('canvas'); buf.width = W / 2; buf.height = H / 2; } const main = g, x = buf.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, buf.width, buf.height); x.setTransform(.5, 0, 0, .5, 0, 0);
+    if (!buf) { buf = document.createElement('canvas'); buf.width = W / 3; buf.height = H / 3; } const main = g, x = buf.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, buf.width, buf.height); x.setTransform(1 / 3, 0, 0, 1 / 3, 0, 0);
     g = x; mir = true; bridgeBody(q); mir = false; g = main;
-    for (let y = 1000; y < 1780; y += 8) { const v = (y - 1000) / 780, dx = (Math.sin(y * .21 + t * 1.2) + Math.sin(y * .083 - t * .8)) * (1 + 4.5 * v); g.globalAlpha = .78 - .3 * v; g.drawImage(buf, 0, y / 2, W / 2, 4, dx, y, W, 8); } g.globalAlpha = 1;
+    for (let y = 1044; y < 1780; y += 9) { const v = (y - 1000) / 780, dx = (Math.sin(y * .21 + t * 1.2) + Math.sin(y * .083 - t * .8)) * (1 + 4.5 * v); g.globalAlpha = .78 - .3 * v; g.drawImage(buf, 0, y / 3, W / 3, 3, dx, y, W, 9); } g.globalAlpha = 1;
   }
 
+  const SUNY = 640;                                                       // 太阳下沿正好碰到栏杆时的圆心高度
+  // 光斑图在打开页面时先算好，免得第一帧顿一下
+  [[255, 190, 110, 1.6], [255, 214, 130, 1.5], [255, 150, 70, 1.5], [255, 150, 70, 1.9], [255, 166, 84, 2], [255, 70, 50, 1.4], [255, 150, 74, 1.6], [255, 150, 74, 1.8]].forEach(([r, gg, b, f]) => radialSprite([r, gg, b], f));
   shot(4, {
     cam: (u, d) => [0, -178, -240 + 34 * smoother(u / d)],
     draw: (u, d, t) => {
-      const h = hourAt(t), q = dusk(u, d), sun = [386, 566 + 78 * clamp(u / 3.2) + 14 * Math.max(0, u - 3.2), 60];
-      tmpSky(q, sun, t); tmpMountains(q); city(u, q);
+      const h = hourAt(t), q = dusk(u, d), sun = [386, SUNY + 22 * (u - TOUCH), 60];
+      dayEnd(q, sun, t); ridge(q); city(u, q);
       water(960, 1800, h, t); sunPath(962, 1760, sun, t, q);
       reflection(u, q, t);
-      g.save(); g.globalAlpha = .75; sunPath(1150, 1740, sun, t, q); g.restore();
+      g.save(); g.globalAlpha = .75; sunPath(1150, 1740, sun, t, q, true); g.restore();
       PIER.slice(1).forEach((s, i) => lampRefl(s, lampOn(u, i), t));
       rail(DECKW, q, false); PIER.slice(1).reverse().forEach((s, i, a) => { if (s > 1050) post(s, DECKW - 60, lampOn(u, a.length - 1 - i)); });     // 太阳和客人身后的远侧灯柱不画，免得和头、太阳叠在一起
       bus(u, q); PIER.slice(1).reverse().forEach((s, i, a) => post(s, 78, lampOn(u, a.length - 1 - i)));
