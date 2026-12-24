@@ -1,8 +1,10 @@
 // 第 3 镜：酒店里的天然黑汤。静帧：u = 2.6 秒
+// 唯一的事：舒出一口气，整个人松下来
+// 节拍：0.15 到 1.2 秒吸气，肩抬起来，手还微微提着；1.4 秒吐气，肩沉、头往沿上靠、热气从嘴边散开；2.0 秒指尖碰到水（关键姿势），圈从那里推开；2.9 秒起嘴角弯上去，剩下的只有水
 // 接近正上方往下看：人仰靠着池沿，后脑枕在木头上，一只小臂横搭在沿上，身子往右下斜进黑水里，水看不透；手垂到水面，中指尖碰着水，水圈从那里推开。
 // 池沿、窗、桶是距离场，逐像素追光线烘焙一次。人是手画的：头用 heroine.js，身子只有亮、暗两档，不起颗粒；每一块存成小画布。
 // 水：每个像素先算好「水面要歪多少，才会把灯（或窗）照进眼睛」，水圈歪到那个角度的地方就亮。
-// 薄雾：贴着水面的几片，边缘散成颗粒；绕开人，也绕开放字的地方
+// 热气：水面上一团团生出来、往上飘、散掉，边缘散成颗粒；绕开人，也绕开放字的地方。嘴里吐出的那口单独画，在人前面
 (() => {
   const {add, sub, mul, dot, norm} = v3;
   // 世界：木沿的里边是 z = 0，水面 y = 0，水往 z 负方向伸；x 向右
@@ -76,55 +78,88 @@
     }
     soften(D, ID, w, h); x2d.putImageData(im, 0, 0); return c;
   }
-  const bakeRoom = () => room || (room = (() => { const c = canvas(W, H), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bakeWood(), 0, 0, W, H); return c; })());
+  const bakeRoom = () => room || (room = (() => { const c = canvas(W, H), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bakeWood(), 0, 0, W, H); x.globalCompositeOperation = 'source-atop'; put(shade(), x); return c; })());
 
-  // ---- 黑水和贴着水面的薄雾 ----
-  const WS = .5, WW = W * WS, WH = H * WS, ND = 2048, DMAX = 2, MS = 12, MW = W / MS + 2, MH = H / MS + 2, TEXT = [210, 1360, 820, 260]; let wat = null;
+  // ---- 这口气 ---- 全部是 u 的函数
+  const T_IN = .15, T_OUT = 1.4, T0 = 2.0, T_SINK = 1.58, T_SMILE = 2.9;
+  const settle = (x, a, w) => x <= 0 ? 0 : 1 - Math.exp(-a * x) * (Math.cos(w * x) + a / w * Math.sin(w * x));       // 从静止出发，到 1，过头一点再回来
+  const inhale = u => ss(T_IN, 1.22, u), exhale = u => settle(u - T_OUT, 3.4, 3.6);
+  const lift = u => 12 + 46 * inhale(u) - 82 * exhale(u);                     // 肩比定稿那张高多少像素。最后比它还低 24：真的没进水里
+  // 头比肩晚。吸气往后仰，吐气顺着木沿往手臂那边滑、沉下去。y 抬高多少，x 往右多少，back 仰几成，lean 滑过去几成
+  const nod = u => { const i = inhale(u - .08), e = exhale(u - .1); return {y: 5 + 25 * i - 52 * e, x: 16 * e - 4 * i, back: i * (1 - e), lean: e}; };
+  // 手指松到几成：1 是静帧的样子，刚好碰着水。late 每根指头不一样
+  const slack = (u, late = 0) => { const x = u - late, k = clamp((x - T0 + .48) / .48), d = Math.max(0, x - T0); return x < T0 ? -.16 * ss(.3, 1.2, x) * (1 - k) + k * k : 1 + .2 * Math.sin(d * 8) * Math.exp(-d * 4.5); };
+
+  // ---- 黑水和水面上的热气 ----
+  const WS = .5, WW = W * WS, WH = H * WS, ND = 2048, DMAX = 2, MS = 12, MW = W / MS + 2, MH = H / MS + 2, TEXT = [195, 1300, 850, 325]; let wat = null;
   // 水圈从哪里出来：指尖一点，肩头一组弱的绕着脖子，都从画面上的位置倒推到水面
-  const onWater = (x, y) => { const d = ray3(x, y), t = -V3.eye[1] / d[1]; return [V3.eye[0] + d[0] * t, V3.eye[2] + d[2] * t]; }; let SL, SR, SM, TIP; const place = () => { SL = onWater(300, 738); SR = onWater(610, 690); SM = onWater(452, 700); TIP = onWater(990, 668); };
-  const body = (x, z) => { const a = SR[0] - SL[0], b = SR[1] - SL[1], p = clamp(((x - SL[0]) * a + (z - SL[1]) * b) / (a * a + b * b)); return hy(x - SL[0] - a * p, z - SL[1] - b * p) - .035; };
-  const tipD = (x, z) => hy(x - TIP[0], z - TIP[1]), midD = (x, z) => hy(x - SM[0], z - SM[1]) - .2;
+  const onWater = (x, y) => { const d = ray3(x, y), t = -V3.eye[1] / d[1]; return [V3.eye[0] + d[0] * t, V3.eye[2] + d[2] * t]; }; let SL, SR, TIP; const place = () => { SL = onWater(300, 738); SR = onWater(610, 690); TIP = onWater(990, 668); };
+  const AX = () => { const a = SR[0] - SL[0], b = SR[1] - SL[1], l = hy(a, b); return [a / l, b / l]; }, body = (x, z) => { const [a, b] = AX(), p = x - (SL[0] + SR[0]) / 2, q = z - (SL[1] + SR[1]) / 2, m = p * a + q * b, n = q * a - p * b; return hy(m * .62, n) - .085; };   // 离身子多远：横着长的椭圆
+  const tipD = (x, z) => hy(x - TIP[0], z - TIP[1]);
   function bakeWater() {
-    if (wat) return wat; const N = WW * WH, idx = []; for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) { const d = ray3((i + .5) / WS, (j + .5) / WS), t = -V3.eye[1] / d[1], x = V3.eye[0] + d[0] * t, z = V3.eye[2] + d[2] * t; if (x > XL - .06 && z < .03) idx.push(j * WW + i, x, z); }
-    const M = idx.length / 3, F = () => new Float32Array(M), o = {M, at: new Int32Array(M), br: F(), bg: F(), bb: F(), sr: F(), qx: F(), qz: F(), cx: F(), cz: F(), nx: F(), nz: F(), kx: F(), kz: F(), d1: new Uint16Array(M), d2: new Uint16Array(M), m1: F(), m2: F(), mb: F(), fw: F(), fc: F(), mi: new Uint16Array(M), mg: F(), mk: F(), gl: F(), gp: F(), c: canvas(WW, WH)}, e = V3.eye;
+    if (wat) return wat; const wood = (() => { const c = canvas(WW, WH), x = c.getContext('2d'); x.drawImage(bakeRoom(), 0, 0, WW, WH); return x.getImageData(0, 0, WW, WH).data; })(), hid = (i, j) => wood[(j * WW + i) * 4 + 3] === 255;
+    // 木沿盖住的地方不用算
+    const N = WW * WH, idx = []; for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) { const d = ray3((i + .5) / WS, (j + .5) / WS), t = -V3.eye[1] / d[1], x = V3.eye[0] + d[0] * t, z = V3.eye[2] + d[2] * t; if (x > XL - .06 && z < .03 && !(i > 1 && j > 1 && i < WW - 2 && j < WH - 2 && hid(i, j) && hid(i - 2, j) && hid(i + 2, j) && hid(i, j - 2) && hid(i, j + 2))) idx.push(j * WW + i, x, z); }
+    const M = idx.length / 3, y0 = (idx[0] / WW) | 0, F = () => new Float32Array(M), o = {M, y0, at: new Int32Array(M), br: F(), bg: F(), bb: F(), sr: F(), qx: F(), qz: F(), cx: F(), cz: F(), nx: F(), nz: F(), kx: F(), kz: F(), d1: new Uint16Array(M), d2: new Uint16Array(M), m1: F(), m2: F(), mb: F(), fw: F(), fc: F(), mi: new Uint16Array(M), mg: F(), mk: F(), gl: F(), gw: F(), gp: new Uint8Array(M), gq: new Uint8Array(M), ga: F(), see: new Uint8Array(M), c: canvas(WW, WH)}, e = V3.eye;
     for (let k = 0; k < M; k++) {
       const n = idx[k * 3], x = idx[k * 3 + 1], z = idx[k * 3 + 2], i = n % WW, j = (n / WW) | 0, p = [x, 0, z], E = norm(sub(e, p)); o.at[k] = n;
       const need = L => { const v = sub(L, p), r = v3.len(v), a = add(E, mul(v, 1 / r)); return [-a[0] / a[1], -a[2] / a[1], r]; }, a = need(LAMP), b = need(WIN), lampy = 1 / (.5 + .8 * a[2] * a[2]), gr = grn(i, j);
       o.qx[k] = a[0]; o.qz[k] = a[1]; o.cx[k] = b[0]; o.cz[k] = b[1]; o.fw[k] = 1 / (.55 + .5 * a[2] * a[2]); o.fc[k] = 1 / (.6 + .4 * b[2] * b[2]);
-      const wob = .006 * fbm(x * 3, z * 3), D1 = body(x, z), D2 = tipD(x, z), sx0 = i / WS, sy0 = j / WS, G = (f, D) => { const u = (f(x + .006, z) - D) / .006, v = (f(x, z + .006) - D) / .006, r = hy(u, v) || 1; return [u / r, v / r]; }, g1 = G(midD, midD(x, z)), g2 = G(tipD, D2);
-      [o.nx[k], o.nz[k]] = g1; [o.kx[k], o.kz[k]] = g2; o.d1[k] = clamp((midD(x, z) + wob) / DMAX) * (ND - 1); o.d2[k] = clamp((D2 + wob) / DMAX) * (ND - 1); o.m1[k] = fbm(x * 2.1, z * 3.3); o.m2[k] = fbm(x * 2.1 + 40, z * 3.3 + 9); o.mb[k] = clamp(.95 + 1.5 * ns(x * 8, z * 8) + .5 * ns(x * 21, z * 21), .1, 1.5);
+      const wob = .006 * fbm(x * 3, z * 3), D1 = body(x, z), D2 = tipD(x, z), sx0 = i / WS, sy0 = j / WS, G = (f, D) => { const u = (f(x + .006, z) - D) / .006, v = (f(x, z + .006) - D) / .006, r = hy(u, v) || 1; return [u / r, v / r]; }, g1 = G(body, D1), g2 = G(tipD, D2);
+      [o.nx[k], o.nz[k]] = g1; [o.kx[k], o.kz[k]] = g2; o.d1[k] = clamp((D1 + wob) / DMAX) * (ND - 1); o.d2[k] = clamp((D2 + wob) / DMAX) * (ND - 1); o.m1[k] = fbm(x * 2.1, z * 3.3); o.m2[k] = fbm(x * 2.1 + 40, z * 3.3 + 9); o.mb[k] = clamp(.95 + 1.5 * ns(x * 8, z * 8) + .5 * ns(x * 21, z * 21), .1, 1.5);
       // 贴着池壁的浅处透出茶色，越深越快黑下去
       const ed = -Math.log(Math.exp(-30 * (x - XL)) + Math.exp(30 * z)) / 30 + .05 * fbm(x * 5, z * 5), dep = .03 + 1.7 * Math.max(0, ed) + .12 * fbm(x * 7 + 3, z * 7); let s = clamp(Math.exp(-dep * 9) * lampy * (1 + .25 * ns(x * 30, z * 30)) + .05 * (1 + fbm(x * 1.5, z * 1.5)) * lampy + gr * .012);
       const tea = mx(K.water, mx(K.skinSh, K.amber, .4), .4); let col = s < .3 ? mx(mx(K.water, K.water2, .3), tea, ss(0, .3, s)) : mx(tea, K.amber, ss(.3, 1, s) * .8);
-      // 横着的水光：很淡，一道一道拉长的亮，下半边多一点
-      { const v = sy0 - sx0 * -.06, a = fbm(sx0 * .0032 + 3, v * .021, 3), b = ns(sx0 * .008 + 9, v * .06); o.gl[k] = Math.max(0, a + .3 * b + .1 + .07 * gr) * ss(760, 1300, sy0) * ss(.02, .2, D1); o.gp[k] = 6.28 * ns(sx0 * .002, v * .011); }
+      // 灯在水面上的倒影：一道道横着的亮。靠灯的左边是琥珀色，往右淡成灰
+      { const v = sy0 - sx0 * -.06, a = fbm(sx0 * .0032 + 3, v * .021, 3), b = ns(sx0 * .008 + 9, v * .06), c = 1 - ss(260, 820, sx0 + 60 * ns(sx0 * .01, v * .03)); o.gl[k] = a + .3 * b + .1 + .07 * gr + .05 * c; o.gw[k] = ss(760, 1300, sy0) * ss(.02, .2, D1) * (.34 + .16 * c); o.ga[k] = .4 + .5 * c; o.gp[k] = (ns(sx0 * .002, v * .011) + 4) * 256; o.gq[k] = (1.43 * ns(sx0 * .004 + 5, v * .024) + 4) * 256; }
+      o.see[k] = (hy(a[0], a[1]) < .47 ? 1 : 0) | (hy(b[0], b[1]) < .47 ? 2 : 0);       // 灯、窗的倒影够不够得着这里
       o.br[k] = col[0]; o.bg[k] = col[1]; o.bb[k] = col[2];
       // 雾的格子：每个像素去旁边随机一点的地方取，边缘就散成颗粒
       const sx = i / WS, sy = j / WS, jx = sx + 20 * NT[(n * 13 + 5) & 65535], jy = sy + 12 * NT[(n * 29 + 11) & 65535]; o.mi[k] = clamp(Math.round(jy / MS), 0, MH - 1) * MW + clamp(Math.round(jx / MS), 0, MW - 1); o.mg[k] = .1 * gr;
-      const [tx, ty, tw, th] = TEXT, out = hy(Math.max(0, tx - sx, sx - tx - tw), Math.max(0, ty - sy, sy - ty - th)); o.mk[k] = ss(.03, .16, Math.min(D1, D2 + .03)) * ss(10, 400, out * (1 + 1.1 * fbm(x * 3 + 7, z * 4)));
+      const [tx, ty, tw, th] = TEXT, out = hy(Math.max(0, tx - sx, sx - tx - tw), Math.max(0, ty - sy, sy - ty - th)); o.mk[k] = ss(.03, .16, Math.min(D1, D2 + .03)) * ss(10, 400, out * (1 + 1.1 * fbm(x * 3 + 7, z * 4))) * ss(.0, .16, x - XL) * ss(.0, .1, -z);
     }
+    const B = o.B = new Float32Array(M * 8); for (let k = 0; k < M; k++) B.set([o.br[k], o.bg[k], o.bb[k], o.gl[k], o.gw[k], o.ga[k], o.mk[k], o.mg[k]], k * 8);      // 每个点都要读的排在一起，读得快
     o.im = o.c.getContext('2d').createImageData(WW, WH); return wat = o;
   }
-  const FAR = Float32Array.from({length: ND}, (_, i) => 1 - .55 * ss(.2, .36, i / ND * DMAX)), T1 = new Float32Array(ND), T2 = new Float32Array(ND), EXPT = Float32Array.from({length: 1025}, (_, i) => i < 1024 ? Math.exp(-i / 128) : 0), MIST = new Float32Array(MW * MH); let mm = null;
+  const G1 = new Float32Array(256), G2 = new Float32Array(256), T1 = new Float32Array(ND), T2 = new Float32Array(ND), EXPT = Float32Array.from({length: 1025}, (_, i) => i < 1024 ? Math.exp(-i / 128) : 0), MIST = new Float32Array(MW * MH); let mm = null;
   function mist(u) {
     if (!mm) { mm = {x: new Float32Array(MW * MH), z: new Float32Array(MW * MH)}; for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) { const n = j * MW + i, d = ray3(i * MS, j * MS), t = -V3.eye[1] / d[1], x = V3.eye[0] + d[0] * t, z = V3.eye[2] + d[2] * t, D = Math.max(.0, Math.min(body(x, z), tipD(x, z))), e = .01, D0 = body(x, z), gx = (body(x + e, z) - D0) / e, gz = (body(x, z + e) - D0) / e, p = .1 * Math.exp(-D / .16); mm.x[n] = x - gx * p; mm.z[n] = z - gz * p; } }
-    for (let n = 0; n < MIST.length; n++) { const x = mm.x[n] - u * .035, z = mm.z[n], w = .16 * fbm(x * 2.2 + 3, z * 2.2 + u * .06, 2), a = fbm(x * 1.25 + w * 2 + 20.4, (z + w * .6) * 5.2 + 1.7, 3), b = fbm(x * 3.4 + w * 6 + 5, (z + w * .6) * 15 - u * .1, 2); MIST[n] = ss(-.02, .5, a + .3 * b) * (.75 + .6 * b); }
+    for (let j = 0; j < MH; j += 2) for (let i = 0; i < MW; i += 2) { const n = j * MW + i, x = mm.x[n] - u * .035, z = mm.z[n], w = .16 * fbm(x * 2.2 + 3, z * 2.2 + u * .06, 2), a = fbm(x * 1.25 + w * 2 + 20.4, (z + w * .6) * 5.2 + 1.7, 3), b = fbm(x * 3.4 + w * 6 + 5, (z + w * .6) * 15 - u * .1, 2); MIST[n] = ss(-.02, .5, a + .3 * b) * (.75 + .6 * b) * .5; }
+    for (let j = 0; j < MH; j += 2) for (let i = 1; i < MW; i += 2) { const n = j * MW + i; MIST[n] = i + 1 < MW ? (MIST[n - 1] + MIST[n + 1]) / 2 : MIST[n - 1]; }      // 隔一格算一个，中间的取平均
+    for (let j = 1; j < MH; j += 2) for (let i = 0; i < MW; i++) { const n = j * MW + i; MIST[n] = j + 1 < MH ? (MIST[n - MW] + MIST[n + MW]) / 2 : MIST[n - MW]; }
+    // 一团团的：各在水面上一处生出来，往上飘，越飘越大越淡，散完了再在别处生一团
+    for (let i = 0; i < 18; i++) { const life = 2.6 + 1.6 * rnd(i, 31), q = u / life + rnd(i, 32), n = Math.floor(q), a = q - n, s = i + n * 40, t = a * life; puff(MIST, MW, MH, MS, 0, 0, 130 + 900 * rnd(s, 33) + 26 * Math.sin(t * 1.1 + s), 880 + 1080 * Math.pow(rnd(s, 34), 1.25) - 62 * t - 9 * t * t, (120 + 100 * rnd(s, 35)) * (.6 + .75 * a), (44 + 34 * rnd(s, 36)) * (.55 + 1.1 * a), ss(0, .35, a) * ss(1, .45, a) * .62, s, t); }
+  }
+  // 往格子里加一团：中间浓、边上被噪声啃掉。噪声跟着这一团走，自己也在翻
+  function puff(F, w, h, ms, X0, Y0, x, y, rx, ry, a, seed, t) {
+    const i0 = Math.max(0, Math.floor((x - rx * 1.7 - X0) / ms)), i1 = Math.min(w - 1, Math.ceil((x + rx * 1.7 - X0) / ms)), j0 = Math.max(0, Math.floor((y - ry * 1.7 - Y0) / ms)), j1 = Math.min(h - 1, Math.ceil((y + ry * 1.7 - Y0) / ms)), c = Math.cos(t * .5 + seed), s = Math.sin(t * .5 + seed);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const p = (X0 + i * ms - x) / rx, q = (Y0 + j * ms - y) / ry, r = p * p + q * q; if (r > 2.9) continue; const e = fbm(p * c - q * s + seed * 3.7, p * s + q * c + t * .5, 2), v = ss(.1, 1.05, 1 - r * .5 + e * 1.1 - .25) * a, n = j * w + i; F[n] += v * (1 - Math.min(1, F[n])); }
   }
   function water(u) {
-    const o = bakeWater(), D = new Uint32Array(o.im.data.buffer), {M, at, br, bg, bb, qx, qz, cx, cz, nx, nz, kx, kz, d1, d2, m1, m2, mb, fw, fc, mi, mg, mk, gl, gp} = o; mist(u);
-    // 三处各推各的圈，亮处各算各的再相加，所以两组圈会互相穿过去
-    const wave = (d, l, v, amp, dec, sh) => { const ph = d / (l + .03 * d) - u * v, pk = .65 + .35 * Math.pow(.5 + .5 * Math.cos((d - .2 * u) * TAU / .8 + sh), 1.2), s = .5 + .5 * Math.sin(ph * TAU); return amp * Math.exp(-d / dec) * ss(0, .025, d) * pk * (1.4 * Math.pow(s, 26) - .22); };
-    for (let i = 0; i < ND; i++) { const d = i / ND * DMAX; T1[i] = wave(d, .1, 1.1, .1, .15, .9); T2[i] = wave(d, .085, 1.1, .46, .25, 2.2); }
+    const o = bakeWater(), D = new Uint32Array(o.im.data.buffer), {M, at, B, qx, qz, cx, cz, nx, nz, kx, kz, d1, d2, m1, m2, mb, fw, fc, mi, gp, gq, see} = o; mist(u);
+    // 碰水以前几乎是平的。圈一道一道从指尖出来，每一道有自己的前沿；肩沉下去时，贴着肩的水线也推开一道。两组各算各的再相加，会互相穿过去
+    T1.fill(0); T2.fill(0);
+    const ring = (T, at, v, amp, dec) => { const t = u - at; if (t <= 0) return; const r = v * t / (1 + .1 * t), w = .0065 + .002 * r, A = amp * ss(0, .1, t) * Math.exp(-r / dec) * (1 - .5 * ss(.7, 1.9, t)), j0 = Math.max(0, Math.floor((r - w * 6) / DMAX * ND)), j1 = Math.min(ND - 1, Math.ceil((r + w * 6) / DMAX * ND)); for (let j = j0; j <= j1; j++) { const q = (j / ND * DMAX - r) / w; T[j] += A * (1.4 * Math.exp(-q * q) - .2 * Math.exp(-q * q / 7)); } };
+    [1, .72, .5, .34].forEach((a, i) => ring(T2, T0 + i * .27, .25, .46 * a, .22)); [1, .45].forEach((a, i) => ring(T1, T_SINK + i * .36, .2, .1 * a, .22));
     const c1 = Math.cos(u * .9) * .06, c2 = Math.sin(u * .9) * .06, c3 = Math.cos(u * .7 + 2) * .06, c4 = Math.sin(u * .7 + 2) * .06, [ar, ag, ab] = mx(K.amber, K.paper, .12), [hr, hg, hb] = K.sh3, [fr, fg, fb] = mx(K.half, K.skin, .3);
-    for (let k = 0; k < M; k++) {
-      const bk = mb[k], s1 = T1[d1[k]] * (1 + 1.4 * m2[k]) * bk, s2 = T2[d2[k]] * (1 + 1.4 * m1[k]) * bk, wx = .25 * (s1 * nx[k] + s2 * kx[k]), wz = .25 * (s1 * nz[k] + s2 * kz[k]), sx = m1[k] * c1 + m2[k] * c2 - wx, sz = m2[k] * c3 + m1[k] * c4 - wz, x = sx - qx[k], z = sz - qz[k], a = x * x + z * z, x2 = sx - cx[k], z2 = sz - cz[k], b = x2 * x2 + z2 * z2, a1 = s1 * .5 - .012, a2 = Math.min(.05, s2 * .42 - .02) * FAR[d2[k]], tl = (a1 > 0 ? a1 : 0) + (a2 > 0 ? a2 : 0);
-      const i1 = a * 28444, i2 = a * 3765, i3 = b * 4267; let w = (EXPT[i1 < 1024 ? i1 | 0 : 1024] * .7 + EXPT[i2 < 1024 ? i2 | 0 : 1024] * .15) * fw[k] + (tl < .05 ? tl * 15 : .75) * .95; if (w > .9) w = .9; const c = EXPT[i3 < 1024 ? i3 | 0 : 1024] * .26 * fc[k];
-      let r = br[k] + (ar - br[k]) * w + hr * c, q = bg[k] + (ag - bg[k]) * w + hg * c, l = bb[k] + (ab - bb[k]) * w + hb * c, f = MIST[mi[k]] * mk[k]; f = f > .03 ? f - .01 + mg[k] * (f < .2 ? f * 5 : 1) : 0;
-      const w2 = gl[k] * (.75 + .35 * Math.sin(u * .9 + gp[k])); r += (hr * .55 + ar * .45 - r) * w2 * .34; q += (hg * .55 + ag * .45 - q) * w2 * .34; l += (hb * .7 + ab * .3 - l) * w2 * .34;
-      if (f > 0) { f = f > 1 ? .52 : f * .52; r += (fr - r) * f; q += (fg - q) * f; l += (fb - l) * f; }
+    for (let i = 0; i < 256; i++) { G1[i] = .13 * Math.sin(u * 1.9 + i / 256 * TAU); G2[i] = .07 * Math.sin(u * 3.1 + i / 256 * TAU); }
+    for (let k = 0, n = 0; k < M; k++, n += 8) {
+      let r = B[n], q = B[n + 1], l = B[n + 2], w = 0, up = 0; const v1 = T1[d1[k]], v2 = T2[d2[k]], sn = see[k];
+      if (sn || v1 || v2) {
+        const bk = mb[k], s1 = v1 * (1 + 1.4 * m2[k]) * bk, s2 = v2 * (1 + 1.4 * m1[k]) * bk; up = s1 + s2;
+        if (v1 || v2) { const a1 = s1 * .24 - .006, a2 = Math.min(.05, s2 * .42 - .02), tl = (a1 > 0 ? a1 : 0) + (a2 > 0 ? a2 : 0); w = tl < .05 ? tl * 14.25 : .71; }
+        if (sn) {
+          const sx = m1[k] * c1 + m2[k] * c2 - .25 * (s1 * nx[k] + s2 * kx[k]), sz = m2[k] * c3 + m1[k] * c4 - .25 * (s1 * nz[k] + s2 * kz[k]);
+          if (sn & 1) { const x = sx - qx[k], z = sz - qz[k], a = x * x + z * z, i1 = a * 28444, i2 = a * 3765; if (i2 < 1024) w += ((i1 < 1024 ? EXPT[i1 | 0] * .7 : 0) + EXPT[i2 | 0] * .15) * fw[k]; }
+          if (w > .9) w = .9; r += (ar - r) * w; q += (ag - q) * w; l += (ab - l) * w; w = 0;
+          if (sn & 2) { const x = sx - cx[k], z = sz - cz[k], i3 = (x * x + z * z) * 4267; if (i3 < 1024) { const c = EXPT[i3 | 0] * .26 * fc[k]; r += hr * c; q += hg * c; l += hb * c; } }
+        } else if (w > 0) { r += (ar - r) * w; q += (ag - q) * w; l += (ab - l) * w; }
+      }
+      const g0 = B[n + 4]; if (g0 > .015) { let w2 = B[n + 3] + G1[gp[k]] + G2[gq[k]] + up * 1.5; if (w2 > 0) { w2 = (w2 > .8 ? .8 : w2) * g0; const e = B[n + 5], h = 1 - e; r += (hr * h + ar * e - r) * w2; q += (hg * h + ag * e - q) * w2; l += (hb * h + ab * e - l) * w2; } }
+      let f = MIST[mi[k]] * B[n + 6]; if (f > .03) { f += -.01 + B[n + 7] * (f < .2 ? f * 5 : 1); if (f > 0) { f = f > 1 ? .52 : f * .52; r += (fr - r) * f; q += (fg - q) * f; l += (fb - l) * f; } }
       D[at[k]] = 0xff000000 | (l > 255 ? 255 : l) << 16 | (q > 255 ? 255 : q) << 8 | (r > 255 ? 255 : r);
     }
-    o.c.getContext('2d').putImageData(o.im, 0, 0); g.drawImage(o.c, 0, 0, W, H);
+    o.c.getContext('2d').putImageData(o.im, 0, 0, 0, o.y0, WW, WH - o.y0); g.drawImage(o.c, 0, o.y0, WW, WH - o.y0, 0, o.y0 / WS, W, H - o.y0 / WS);
   }
 
   // ---- 人 ---- 照静帧的位置一笔一笔画好存起来（画面像素）。灯在左上：朝左上的面亮，往右下两档落进茶黑
@@ -138,7 +173,7 @@
     for (let i = 0; i <= n; i++) { const u = i / n, q = P(u), r = P(Math.min(1, u + .02)), s = P(Math.max(0, u - .02)), l = hy(r[0] - s[0], r[1] - s[1]) || 1, h = w / 2 * (.2 + .8 * Math.sin(Math.PI * Math.min(1, u * .92 + .05))); L.push([q[0] - (r[1] - s[1]) / l * h, q[1] + (r[0] - s[0]) / l * h]); R.unshift([q[0] + (r[1] - s[1]) / l * h, q[1] - (r[0] - s[0]) / l * h]); }
     g.save(); g.globalAlpha *= a; fP([...L, ...R], c); g.restore();
   }
-  const paintTo = (key, [x, y, w, h], fn) => once(key, () => { const c = canvas(w, h), old = g; g = c.getContext('2d'); g.translate(-x, -y); fn(); g = old; return {c, x, y}; }), put = s => g.drawImage(s.c, s.x, s.y);
+  const paintTo = (key, [x, y, w, h], fn) => once(key, () => { const c = canvas(w, h), old = g; g = c.getContext('2d'); g.translate(-x, -y); fn(); g = old; return {c, x, y}; }), put = (s, x = g) => x.drawImage(s.c, s.x, s.y);
   // 一根手指：几个关节点，每点多粗。左边朝灯
   function finger(p, w, dim = 0) {
     const O = [[], []], n = p.length; p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], l = hy(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; O[0].push([q[0] + nx * w[i] / 2, q[1] + ny * w[i] / 2]); O[1].push([q[0] - nx * w[i] / 2, q[1] - ny * w[i] / 2]); });
@@ -146,52 +181,91 @@
     g.strokeStyle = S[3]; g.lineWidth = 3; g.stroke(loop(out)); form(out, S[1 + dim], () => { tone(O[1].concat(p.map((q, i) => [lerp(q[0], O[1][i][0], .35), lerp(q[1], O[1][i][1], .35)]).reverse()), S[2 + dim], 5); });
   }
   const HEAD = [430, 462, .42, 1.3], inHead = fn => { g.save(); g.translate(HEAD[0], HEAD[1]); g.rotate(HEAD[2]); g.scale(-HEAD[3], HEAD[3]); fn(); g.restore(); };       // 头里的坐标照雪洞那一镜：原点两耳中间，左右翻过来，脸朝灯
-  // 头：仰着，闭眼，脸朝灯；头发挽成髻，头顶搭一块叠好的毛巾。k 是呼气的五档
-  const head = k => paintTo('hd' + k, [40, 90, 700, 620], () => { g.translate(412, 452); g.scale(1.36, 1.36); HEROINE.head('hero', {yaw: -.46, pitch: -.15, roll: .36, bun: [58, -48, -122, 64], slim: .2, k: .3, eye: 0, mouth: k / 4 * .42, brow: 2 + k * .5, up: 1, towel: 1, flush: 1.3, light: LP}); });
-  const LINE = [[186, 792], [234, 779], [272, 771], [310, 762], [344, 750], [386, 734], [432, 725], [480, 722], [530, 719], [580, 712], [628, 696], [672, 668]];               // 水面贴着皮肤的那条线
-  const above = fn => { g.save(); const q = loop(LINE, false); q.lineTo(1080, 660); q.lineTo(1080, 200); q.lineTo(0, 200); q.lineTo(0, 740); g.clip(q); fn(); g.restore(); };
+  // 头：仰着，闭眼，脸朝灯；头发挽成髻，头顶搭一块叠好的毛巾。吐气时嘴轻轻张开，后来嘴角弯上去
+  const HP = [412, 452, 1.36], LOW = (o, q) => { const c = Math.cos(o.roll), n = Math.sin(o.roll); return [q[0] * c - (q[1] - 60) * n, q[0] * n + (q[1] - 60) * c + 60]; };
+  const mouthOpen = u => ss(1.32, 1.62, u) * ss(2.95, 2.3, u), pose = u => { const n = nod(u), k = mouthOpen(u); return {yaw: -.46, pitch: -.15 - .2 * n.back + .03 * n.lean, roll: .36 - .07 * n.back + .11 * n.lean, bun: [58, -48, -122, 64], slim: .2, k: .3 - .28 * k + .1 * settle(u - T_SMILE, 4, 2.5), eye: 0, mouth: k * .6, brow: 2 + 1.4 * inhale(u) * (1 - ss(1.4, 1.9, u)) + k * .5, up: 1, flush: 1.3, light: LP}; };
+  // 毛巾单独存成一块：同一个头，搭着和不搭着各画一遍，不一样的地方就是它
+  const towel = () => once('tw', () => { const box = [140, 60, 560, 420], o = pose(2.6), one = t => { const c = canvas(box[2], box[3]), old = g; let at; g = c.getContext('2d', {willReadFrequently: true}); g.translate(HP[0] - box[0], HP[1] - box[1]); g.scale(HP[2], HP[2]); HEROINE.head('hero', {...o, towel: t}, (L, R) => { at = LOW(o, R.pr(0, R.top + 10, 2)); }); g = old; return {c, at}; }, A = one(1), B = one(0), x = A.c.getContext('2d'), a = x.getImageData(0, 0, box[2], box[3]), b = B.c.getContext('2d').getImageData(0, 0, box[2], box[3]).data; for (let i = 0; i < b.length; i += 4) if (Math.abs(a.data[i] - b[i]) + Math.abs(a.data[i + 1] - b[i + 1]) + Math.abs(a.data[i + 2] - b[i + 2]) + Math.abs(a.data[i + 3] - b[i + 3]) < 4) a.data[i + 3] = 0; x.putImageData(a, 0, 0); return {c: A.c, box, at: A.at, roll: o.roll}; });
+  function head(u) {
+    const o = pose(u), m = nod(u), y = -m.y, w = towel(); let at; g.save(); g.translate(HP[0] + m.x, HP[1] + y); g.scale(HP[2], HP[2]); const r = HEROINE.head('hero', o, (L, R) => { at = LOW(o, R.pr(0, R.top + 10, 2)); });
+    // 毛巾晚一点：头先动，它还留在 0.16 秒前的地方，过头一点再回来
+    const p = pose(u - .16), late = (nod(u).y - nod(u - .16).y) * .45, turn = o.roll - w.roll + (p.roll - o.roll) * 1.6;
+    g.translate(at[0], at[1] + Math.min(1.5, late)); g.rotate(turn); g.scale(1 / HP[2], 1 / HP[2]); g.drawImage(w.c, w.box[0] - HP[0] - w.at[0] * HP[2], w.box[1] - HP[1] - w.at[1] * HP[2]); g.restore(); return [HP[0] + m.x + r.mouth[0] * HP[2], HP[1] + y + r.mouth[1] * HP[2]];
+  }
+  // 身上的点跟着肩起落：贴着头的脖子动得少，肘搁在沿上不动
+  let LF = 0, HY = 0; const neckW = p => [p[0], p[1] - lerp(HY, LF, ss(520, 690, p[1]))], armW = p => [p[0], p[1] - LF * ss(480, 676, p[1])];
+  const LINE0 = [[186, 792], [234, 779], [272, 771], [310, 762], [344, 750], [386, 734], [432, 725], [480, 722], [530, 719], [580, 712], [628, 696], [672, 668], [716, 634]]; let LINE = LINE0;               // 水面贴着皮肤的那条线
+  // 吸气时水面在肩边升一点；沉下去把它压低，晃两下
+  const waterline = u => LINE0.map(([x, y], i) => { const d = Math.max(0, u - T_SINK); return [x, y - 4 * inhale(u) * (1 - exhale(u)) - 10 * ss(0, .5, d) + 9 * Math.sin(d * 7 - i * .5) * Math.exp(-d * 2.2) * ss(0, .25, d) * Math.sin(Math.PI * (i + .5) / 12)]; });
+  const above = fn => { g.save(); const q = loop(LINE, false); q.lineTo(1080, 560); q.lineTo(1080, 200); q.lineTo(0, 200); q.lineTo(0, 740); g.clip(q); fn(); g.restore(); };
   // 水下的皮肤：越往里越淡，边是虚的
   const under = (p, a) => { const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length; g.fillStyle = css(M(M('skinSh', 'amber', .35), 'water', .62), a); for (let i = 0; i < 14; i++) { const k = 1.18 - i * .05; g.fill(loop(p.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]))); } };
-  const torso = () => paintTo('to', [150, 470, 620, 500], () => {
+  const sunk = () => paintTo('to', [100, 560, 620, 450], () => {
     under([[262, 730], [330, 700], [640, 640], [680, 680], [640, 750], [480, 790], [320, 806], [262, 780]], .045);
     // 水下的上臂：贴着水线还看得见，茶色，往下沉进黑里
-    { const q = g.createLinearGradient(272, 772, 256, 960), c = M(M('skinSh', 'amber', .4), 'water', .3); q.addColorStop(0, css(c, .9)); q.addColorStop(.3, css(M(c, 'water', .3), .62)); q.addColorStop(.65, css(M(c, 'water', .5), .26)); q.addColorStop(1, css(K.water, 0)); g.save(); const w = loop([[120, 806], ...LINE], false); w.lineTo(672, 1000); w.lineTo(120, 1000); g.clip(w); g.fillStyle = q; for (let i = 0; i < 4; i++) { g.globalAlpha = .4; g.fill(loop([[244 - i * 2, 700], [235 - i * 2, 770], [226 - i * 3, 860], [230 - i * 3, 950], [284 + i * 3, 950], [300 + i * 3, 860], [318 + i * 3, 800], [350 + i * 3, 730]])); } g.restore(); }
-    above(() => form([[384, 572], [414, 524], [448, 512], [462, 566], [482, 612], [532, 634], [600, 610], [664, 640], [664, 780], [330, 900], [240, 900], [231, 820], [231, 764], [244, 722], [282, 692], [330, 680], [364, 654], [376, 610]], S[1], () => {
-      tone([[320, 540], [470, 500], [476, 560], [450, 590], [410, 606], [368, 596], [330, 600]], css(M(LP.skin[1], 'skinSh', .3)), 14);                        // 下巴压在脖子上的影子
-      tone([[440, 600], [500, 590], [560, 624], [680, 600], [690, 760], [560, 760], [500, 730], [462, 700]], S[2], 18); tone([[230, 730], [290, 692], [334, 680], [352, 700], [320, 738], [276, 758], [240, 770]], S[0], 14); tone([[356, 622], [378, 616], [396, 660], [406, 712], [388, 720], [366, 690]], S[0], 9);
-      ink([[452, 588], [436, 640], [420, 704]], S[2], 11, .8);                 // 脖子上斜下来的那根筋
-      tone([[560, 640], [600, 630], [624, 650], [604, 676], [570, 672]], S[1], 12);
-    }));
+    { const q = g.createLinearGradient(272, 772, 256, 960), c = M(M('skinSh', 'amber', .4), 'water', .3); q.addColorStop(0, css(c, .9)); q.addColorStop(.3, css(M(c, 'water', .3), .62)); q.addColorStop(.65, css(M(c, 'water', .5), .26)); q.addColorStop(1, css(K.water, 0)); g.save(); g.fillStyle = q; for (let i = 0; i < 4; i++) { g.globalAlpha = .4; g.fill(loop([[244 - i * 2, 700], [235 - i * 2, 770], [226 - i * 3, 860], [230 - i * 3, 950], [284 + i * 3, 950], [300 + i * 3, 860], [318 + i * 3, 800], [350 + i * 3, 730]])); } g.restore(); }
   });
-  const arm = () => paintTo('ar', [530, 360, 540, 400], () => {
-    above(() => form([[560, 640], [590, 578], [636, 510], [682, 448], [712, 408], [738, 390], [764, 394], [760, 430], [796, 486], [786, 512], [752, 552], [712, 606], [676, 664], [650, 712], [596, 720], [562, 690]], S[1], () => {
-      tone([[560, 640], [610, 540], [670, 450], [720, 396], [748, 420], [700, 480], [650, 556], [612, 630], [580, 650]], S[0], 14); tone([[800, 470], [752, 500], [702, 562], [660, 632], [626, 730], [700, 730], [820, 540]], S[2], 16); tone([[806, 500], [766, 530], [716, 592], [676, 660], [660, 720], [720, 700]], S[3], 11);
-      tone([[540, 640], [570, 636], [596, 672], [600, 730], [540, 730]], S[2], 16); ink([[628, 566], [650, 600], [652, 640]], S[2], 7, .6);
-    })); above(() => { ink([[564, 630], [557, 646], [558, 690], [590, 726]], S[2], 9); ink([[566, 634], [558, 654], [562, 694], [600, 726]], S[2], 9); });
-    form([[712, 416], [730, 390], [762, 384], [806, 394], [866, 412], [920, 432], [964, 452], [968, 504], [918, 508], [860, 508], [812, 514], [776, 508], [738, 470]], S[1], () => {
-      tone([[700, 410], [730, 376], [810, 380], [970, 440], [970, 466], [900, 448], [820, 432], [770, 424], [736, 434]], S[0], 12); tone([[752, 510], [790, 480], [850, 474], [920, 480], [980, 484], [980, 540], [760, 540]], S[2], 13); tone([[770, 520], [810, 500], [860, 492], [910, 500], [910, 526], [780, 530]], S[3], 8);
+  function torso() { above(() => form([[384, 572], [414, 524], [448, 512], [462, 566], [482, 612], [532, 634], [600, 610], [626, 640], [618, 780], [330, 900], [240, 900], [231, 820], [231, 764], [244, 722], [282, 692], [330, 680], [364, 654], [376, 610]].map(neckW), S[1], () => {
+      tone([[320, 540], [470, 500], [476, 560], [450, 590], [410, 606], [368, 596], [330, 600]].map(neckW), css(M(LP.skin[1], 'skinSh', .3)), 14);                        // 下巴压在脖子上的影子
+      tone([[440, 600], [500, 590], [560, 624], [680, 600], [690, 800], [560, 810], [490, 800], [478, 730], [462, 700]].map(neckW), S[2], 18); tone([[230, 730], [290, 692], [334, 680], [352, 700], [320, 738], [276, 758], [240, 770]].map(neckW), S[0], 14); tone([[356, 622], [378, 616], [396, 660], [406, 712], [388, 720], [366, 690]].map(neckW), S[0], 9);
+      ink([[452, 588], [436, 640], [420, 704]].map(neckW), S[2], 11, .8);                 // 脖子上斜下来的那根筋
+      tone([[560, 640], [600, 630], [624, 650], [604, 676], [570, 672]].map(neckW), S[1], 12);
+    })); }
+  function arm(r) { const W = q => [q[0], q[1] + wrist(r) * ss(800, 960, q[0])];
+    above(() => form([[560, 640], [590, 578], [636, 510], [682, 448], [712, 408], [738, 390], [764, 394], [760, 430], [796, 486], [786, 512], [752, 552], [712, 606], [676, 664], [652, 716], [636, 770], [590, 780], [562, 740]].map(armW), S[1], () => {
+      tone([[560, 640], [610, 540], [670, 450], [720, 396], [748, 420], [700, 480], [650, 556], [612, 630], [580, 650]].map(armW), S[0], 14); tone([[800, 470], [752, 500], [702, 562], [660, 632], [626, 730], [700, 730], [820, 540]].map(armW), S[2], 16); tone([[806, 500], [766, 530], [716, 592], [676, 660], [660, 720], [720, 700]].map(armW), S[3], 11);
+      tone([[540, 640], [570, 636], [596, 672], [600, 730], [604, 800], [540, 800]].map(armW), S[2], 16); ink([[628, 566], [650, 600], [652, 640]].map(armW), S[2], 7, .6);
+    })); above(() => { ink([[564, 630], [557, 646], [558, 690], [590, 726]].map(armW), S[2], 9); ink([[566, 634], [558, 654], [562, 694], [600, 726]].map(armW), S[2], 9); });
+    form([[712, 416], [730, 390], [762, 384], [806, 394], [866, 412], [920, 432], [964, 452], [968, 504], [918, 508], [860, 508], [812, 514], [776, 508], [738, 470]].map(W), S[1], () => {
+      tone([[700, 410], [730, 376], [810, 380], [970, 440], [970, 466], [900, 448], [820, 432], [770, 424], [736, 434]].map(W), S[0], 12); tone([[752, 510], [790, 480], [850, 474], [920, 480], [980, 484], [980, 540], [760, 540]].map(W), S[2], 13); tone([[770, 520], [810, 500], [860, 492], [910, 500], [910, 526], [780, 530]].map(W), S[3], 8);
     });
-  });
-  const hand = () => paintTo('hn', [890, 400, 180, 300], () => { g.translate(0, 20);
-    finger([[956, 474], [940, 504], [934, 536], [938, 560]], [26, 23, 20, 15]);
-    finger([[1022, 494], [1036, 526], [1036, 554], [1028, 576]], [21, 19, 17, 13], 1); finger([[1006, 506], [1020, 548], [1019, 584], [1010, 610]], [24, 22, 19, 14]); finger([[988, 516], [998, 562], [998, 608], [990, 640]], [25, 23, 20, 15]); finger([[968, 516], [972, 558], [970, 594], [962, 618]], [25, 23, 20, 15]);
-    form([[944, 432], [974, 430], [1006, 442], [1028, 468], [1036, 500], [1024, 516], [1002, 526], [978, 532], [958, 526], [950, 504], [944, 482]], S[1], () => { tone([[936, 424], [980, 424], [1012, 446], [1000, 470], [972, 500], [956, 520], [950, 490]], S[0], 10); tone([[1010, 450], [1050, 470], [1050, 530], [1010, 530], [1014, 490]], S[2], 9); });
-  });
+  }
+  // 手：提着的时候指头收着一点，腕子高几像素；松开以后一根根垂下去，中指先碰到水
+  const wrist = r => -13 * (1 - r), hang = (p, r) => { const o = [p[0]], k = 1 - r; for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], a = -.15 * k * i, s = 1 - .32 * k; o.push([o[i - 1][0] + (dx * Math.cos(a) - dy * Math.sin(a)) * s, o[i - 1][1] + (dx * Math.sin(a) + dy * Math.cos(a)) * s]); } return o; };
+  const MID = [[988, 516], [998, 562], [998, 608], [990, 640]], tipGap = u => { const r = slack(u); return 640 - hang(MID, r)[3][1] - wrist(r); };          // 指尖离水面多少像素
+  function hand(u) { const r = slack(u); g.save(); g.translate(0, 20 + wrist(r));
+    finger(hang([[956, 474], [940, 504], [934, 536], [938, 560]], slack(u, -.05)), [26, 23, 20, 15]);
+    finger(hang([[1022, 494], [1036, 526], [1036, 554], [1028, 576]], slack(u, .13)), [21, 19, 17, 13], 1); finger(hang([[1006, 506], [1020, 548], [1019, 584], [1010, 610]], slack(u, .06)), [24, 22, 19, 14]);
+    g.save(); if (u > T0) { g.beginPath(); g.rect(800, 400, 400, 252 - wrist(r)); g.clip(); } finger(hang(MID, r), [25, 23, 20, 15]); g.restore(); finger(hang([[968, 516], [972, 558], [970, 594], [962, 618]], slack(u, .02)), [25, 23, 20, 15]);
+    form([[944, 432], [974, 430], [1006, 442], [1028, 468], [1036, 500], [1024, 516], [1002, 526], [978, 532], [958, 526], [950, 504], [944, 482]], S[1], () => { tone([[936, 424], [980, 424], [1012, 446], [1000, 470], [972, 500], [956, 520], [950, 490]], S[0], 10); tone([[1010, 450], [1050, 470], [1050, 530], [1010, 530], [1014, 490]], S[2], 9); }); g.restore();
+  }
   // 头和胳膊落在木沿上的影子
   const shade = () => paintTo('sh', [100, 220, 980, 460], () => { g.fillStyle = css(K.water, .13); for (let i = 0; i < 7; i++) { const s = 1 + i * .016, d = 14 + i * 3; inHead(() => { g.translate(-d * .7, d * .5); g.scale(s, s); g.fill(loop([[60, -100], [20, -134], [-40, -140], [-110, -112], [-144, -56], [-140, 10], [-110, 66], [-60, 70], [0, 0]])); }); g.fill(loop([[640, 540], [720, 420], [780, 410], [960, 446], [1030, 470], [1030, 500 + d * .4], [960, 496 + d], [800, 522 + d], [740, 570 + d]].map(([x, y]) => [x + d * .8, y + d * .5]))); } });
   const wet = (P, u, s, cuts) => { const c = css(M('amber', 'paper', .5)); cuts.forEach(([a, b], i) => ink(P.slice(a, b), c, 3.6, .45 + .4 * Math.sin(u * 1.3 + i * 2.1 + s))); };       // 贴着皮肤的一圈细亮线，断续
-  // 中指尖碰着水：底下一小截倒影，一圈贴着指尖的亮
-  function touch(u) { g.save(); g.lineCap = 'round'; for (let i = 0; i < 4; i++) { g.globalAlpha = .3 - i * .07; g.strokeStyle = S[3]; g.lineWidth = 15 - i * 3; g.beginPath(); g.moveTo(989 + Math.sin(u * 3 + i) * (1 + i), 668 + i * 11); g.lineTo(988 + Math.sin(u * 3 + i + 1) * (1 + i), 676 + i * 11); g.stroke(); } const c = css(M('amber', 'paper', .5)), a = .7 + .2 * Math.sin(u * 2.4); ink([[972, 668], [978, 675], [990, 678], [1002, 674], [1007, 667]], c, 3.6, a); ink([[962, 662], [964, 674], [976, 683]], c, 2.8, a * .6); g.restore(); }
-  function bather(u) { const out = ss(1.4, 2.3, u) * ss(4.4, 3.3, u); g.save(); put(shade()); put(torso()); put(arm()); touch(u); put(hand()); put(head(Math.round(out * 4))); wet(LINE, u, .4, [[1, 5], [4, 8], [8, 12]]); g.restore(); }
-  function warm() { shade(); torso(); arm(); hand(); for (let i = 0; i < 5; i++) head(i); }
+  // 指尖底下的倒影：没碰着时隔着一段，越近越靠上来；碰着以后多一圈贴着指尖的亮
+  function touch(u) {
+    const gap = Math.max(0, tipGap(u)), on = ss(0, .12, u - T0); y = 662 + gap * .8, k = .4 + .6 * on, q = g.createLinearGradient(0, y, 0, y + 50), A = .5 * ss(16, 1, gap), L = [], P = []; q.addColorStop(0, css(LP.skin[1], A)); q.addColorStop(1, css(LP.skin[1], 0));
+    for (let i = 0; i < 6; i++) { const x = 989 + Math.sin(u * 3 + i * 1.1) * (.6 + i * .7) * k, h = 7.5 - i * 1.1; L.push([x - h, y + i * 10]); P.unshift([x + h, y + i * 10]); } g.save(); g.fillStyle = q; g.fill(loop([...L, ...P]));
+    if (on > 0) { const c = css(M('amber', 'paper', .5)), a = (.36 + .1 * Math.sin(u * 2.4)) * on; ink([[972, 668], [978, 675], [990, 678], [1002, 674], [1007, 667]], c, 3.6, a); ink([[962, 662], [964, 674], [976, 683]], c, 2.8, a * .6); } g.restore();
+  }
+  // 吐出来的那口气：从嘴边一团接一团，先往外送，慢下来，再往上飘着散开
+  const BB = [0, 60, 440, 560], BS = 8, BW = BB[2] / BS + 1, BH = Math.ceil(BB[3] / BS) + 1, BF = new Float32Array(BW * BH); let bc = null;
+  function breath(u) {
+    if (u < 1.42 || u > 4.4) return; BF.fill(0); let any = 0;
+    for (let i = 0; i < 30; i++) { const b = 1.45 + i * .03, t = u - b, life = 1.75 + .5 * rnd(i, 51); if (t <= 0 || t >= life) continue; any = 1; const a = t / life, m = MO(b), go = (430 - 6 * i) * (1 - Math.exp(-2.3 * t)), e = Math.PI + .3 + .16 * (rnd(i, 52) - .5) + .32 * (1 - Math.exp(-2 * t)); puff(BF, BW, BH, BS, BB[0], BB[1], m[0] - 54 + Math.cos(e) * go + 9 * Math.sin(t * 2.4 + i), m[1] + 6 + Math.sin(e) * go - 26 * t * t, 20 + 74 * (1 - Math.exp(-1.3 * t)), 15 + 62 * (1 - Math.exp(-1.3 * t)), ss(0, .05, t) * Math.pow(1 - a, 1.2) * .5, i + 70, t); }
+    if (!any) return; const w = BB[2] / 2, h = BB[3] / 2; if (!bc) { bc = {c: canvas(w, h), at: new Uint16Array(w * h)}; bc.im = bc.c.getContext('2d').createImageData(w, h); const [r, q, b] = M('paper', 'skin', .2); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const n = j * w + i, x = clamp(Math.round((i * 2 + 13 * NT[(n * 13 + 5) & 65535]) / BS), 0, BW - 1), y = clamp(Math.round((j * 2 + 13 * NT[(n * 29 + 11) & 65535]) / BS), 0, BH - 1); bc.at[n] = y * BW + x; bc.im.data.set([r, q, b, 0], n * 4); } }
+    const D = bc.im.data, at = bc.at; for (let n = 0; n < at.length; n++) { const v = BF[at[n]]; D[n * 4 + 3] = v > .02 ? v * 190 + 16 * NT[(n * 7) & 65535] * Math.min(1, v * 5) : 0; } bc.c.getContext('2d').putImageData(bc.im, 0, 0); g.drawImage(bc.c, BB[0], BB[1], BB[2], BB[3]);
+  }
+  // 嘴在画面上哪里（和 head 里同一套位置）
+  const MO = b => { const n = nod(b); return [HP[0] - 22 + n.x, 522 - n.y]; };
+  function bather(u) {
+    g.save(); LF = lift(u); HY = nod(u).y; LINE = waterline(u);
+    g.save(); { const w = loop([[100, LINE[0][1] + 10], ...LINE], false); w.lineTo(720, 1020); w.lineTo(100, 1020); g.clip(w); g.translate(0, -LF * .5); put(sunk()); } g.restore();
+    torso(); arm(slack(u)); touch(u); hand(u); head(u); wet([...LINE.slice(0, 11), [0, 1].map(k => LF > 0 ? lerp(LINE[11][k], LINE[10][k], clamp(LF / 44)) : lerp(LINE[11][k], LINE[12][k], clamp(-LF / 60)))], u, .4, [[1, 5], [4, 8], [8, 12]]); breath(u); g.restore();
+  }
+  function warm() { shade(); sunk(); towel(); }
+  const snowY = (i, u) => fract(rnd(i, 2) - u * (.12 + .06 * rnd(i, 3)));
   function snowing(u) {                                                        // 窗外飘着的雪，只在玻璃里看得见
     g.save(); g.beginPath(); for (const x of [-.8, -.3, .2]) [[x + .016, .1], [x + .484, .1], [x + .484, .9], [x + .016, .9]].forEach(([a, b], i) => { const q = P3([a, b, WALL]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.clip(); g.fillStyle = PAL.sh2;
-    for (let i = 0; i < 60; i++) { const q = P3([-.7 + 1.4 * rnd(i, 1) + .015 * Math.sin(u * 1.4 + i), .12 + .5 * fract(rnd(i, 2) - u * (.12 + .06 * rnd(i, 3))), WALL + .02 + .1 * rnd(i, 4)]); g.globalAlpha = .3 + .35 * rnd(i, 5); g.beginPath(); g.ellipse(q[0], q[1], 3.5 + 5 * rnd(i, 6), 3 + 4 * rnd(i, 6), i, 0, TAU); g.fill(); } g.restore();
+    for (let i = 0; i < 60; i++) { const q = P3([-.7 + 1.4 * rnd(i, 1) + .015 * Math.sin(u * 1.4 + i), .12 + .5 * snowY(i, u), WALL + .02 + .1 * rnd(i, 4)]); g.globalAlpha = (.3 + .35 * rnd(i, 5)) * ss(0, .1, snowY(i, u)) * ss(1, .9, snowY(i, u)); g.beginPath(); g.ellipse(q[0], q[1], 3.5 + 5 * rnd(i, 6), 3 + 4 * rnd(i, 6), i, 0, TAU); g.fill(); } g.restore();
   }
+  const push = u => 1 + .015 * u, PV = [720, 480];                   // 镜头很慢地往脸和手之间推，匀速，全程不停
   shot(2, {
-    cam: () => VIEW.eye.map(v => v * 100),
+    cam: u => { const k = 1 - 1 / push(u); return VIEW.eye.map((v, i) => (v + ([.15, .05, .06][i] - v) * k) * 100); },
+    moments: () => [['s3_in', '吸气，肩抬起来', T_IN, 1.22, {who: 'hero'}], ['s3_out', '舒出一口气，肩沉下去', T_OUT, 2.5, {who: 'hero'}], ['s3_touch', '指尖碰到水面', T0, undefined, {who: 'hero'}], ['s3_ring', '水圈从指尖推开', T0, 4], ['s3_smile', '嘴角弯上去', T_SMILE, T_SMILE + .7, {who: 'hero'}]],
     draw(u) {
-      view3(VIEW); if (!wat) { place(); warm(); } if (!wat) for (let i = 0; i < 7; i++) water(u + i * .1); water(u); const R = bakeRoom(); g.drawImage(R, 0, 0); snowing(u); bather(u); paperGrain(.45);
+      view3(VIEW); if (!wat) { place(); warm(); for (let i = 0; i < 7; i++) water(u + i * .1); }
+      const z = push(u); g.save(); g.translate(PV[0], PV[1]); g.scale(z, z); g.translate(-PV[0], -PV[1]); water(u); const R = bakeRoom(); g.drawImage(R, 0, 0, W, 604, 0, 0, W, 604); g.drawImage(R, 0, 602, 198, H - 602, 0, 602, 198, H - 602); snowing(u); bather(u); g.restore(); paperGrain(.45);
     },
   });
 })();

@@ -1,14 +1,15 @@
 // 第 6 镜：清津峡，光之隧道
-// 静帧：u = 2.2 秒
+// 节拍：u = 1.5 秒，指尖点到水面，整圆从那一点晃开。之前水是镜子，之后慢慢平回去
+//   0～1 屏住气，手悬着 → 1.05 手先抬一点 → 1.5 点下去 → 2.05 收回手指，带起一滴水，2.42 落回去，第二圈 → 2.8 忍不住笑，眼睛顺着水纹看向洞口 → 圆快要合上
 // 隧道、岩壁、金属板映的光、水里的倒影都是一条条视线追出来的，不是贴上去的：
 //   整条隧道当成上下对称的圆筒来追（水面以下就是倒影），烘焙一张；水面每帧按水圈的坡度去挪着取这张图。
 //   人的倒影：镜头翻到水面以下再画一遍，上下翻过来，和隧道的倒影合在一起，再一起被水圈打碎。
 (() => {
   const EYE = [.02, .66, 0], R = 2.2, ZM = 12.3, LX = -.62, LY = .075, LZ = 7.4;          // 眼睛；隧道半径、洞口多远；左边石台的边、高、到哪为止
-  const TOUCH = [-.3, 0, 2.62], T0 = 1.15, SUN = [.8, .34, .5];                            // 指尖点水的地方、那一刻；洞口的雪光照到人身上的方向
-  const VIEW = {eye: EYE, at: [-.8, .28, 9], fov: 56}, Q = .6, TOP = 420, QW = W * Q, QH = H * Q;
+  const TOUCH = [-.3, 0, 2.62], T0 = 1.5, T1 = 2.05, TF = 2.26, T2 = 2.42, SUN = [.8, .34, .5];                            // 指尖点水的地方、那一刻；T1 手指离水，TF 水滴松开，T2 水滴落回水面；洞口的雪光照到人身上的方向
+  const VIEW = {eye: EYE, at: [-.8, .28, 9], fov: 56}, Q = .5, TOP = 420, QW = W * Q, QH = H * Q;
   const cache = {}, keep = (k, f) => cache[k] || (cache[k] = f());
-  const canvas = (w, h, cpu) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.x = c.getContext('2d', {willReadFrequently: !!cpu}); return c; };
+  const canvas = (w, h, cpu, solid) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.x = c.getContext('2d', {willReadFrequently: !!cpu, alpha: !solid}); return c; };
   const rgb = c => c[0] === '#' ? hex(c).slice(0, 3) : c.match(/[\d.]+/g).map(Number), mx = (a, b, k) => rgb(fMix(a, b, k));
   const sst = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
@@ -109,34 +110,39 @@
 
   // ---- 水：每个像素离指尖多远、水面斜一点倒影往哪挪 ----
   const RN = 2048, RM = 4.2;
-  const slope = new Float32Array(RN), mirror = () => keep('mirror', () => { const S = canvas(QW, QH, 1), C = canvas(QW, QH, 1); S.x.imageSmoothingQuality = 'high'; S.x.drawImage(world().S, 0, 0, QW, QH); return {S, C}; });
+  const slope = new Float32Array(RN), mirror = () => keep('mirror', () => { const S = canvas(QW, QH, 1), C = canvas(QW, QH, 1); S.x.imageSmoothingQuality = 'high'; S.x.drawImage(world().S, 0, 0, QW, QH); const old = g, fl = q => [q[0], -q[1], q[2]]; g = S.x; g.setTransform(Q, 0, 0, -Q, 0, QH); view3({...VIEW, eye: fl(VIEW.eye), at: fl(VIEW.at)}); farLeg(1); g = old; view3(VIEW); return {S, C}; });
   // 一块水：画面上从 (x0, y0) 起，w × h 个像素，每个像素占 1/q。整片水用 q = Q，指尖那一圈再用原尺寸补一块，水纹的边才不起锯齿
   const NEAR = [180, 1210, 740, 250], patch = (key, x0, y0, w, h, q) => keep(key, () => {
-    view3(VIEW); const n = w * h, idx = new Uint16Array(n), jx = new Float32Array(n), jy = new Float32Array(n), re = new Float32Array(n), O = canvas(w, h);
+    view3(VIEW); const n = w * h, idx = new Uint16Array(n), jx = new Float32Array(n), jy = new Float32Array(n), re = new Float32Array(n), O = canvas(w, h, 0, 1), on = [];
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
       const sx = x0 + (x + .5) / q, sy = y0 + (y + .5) / q, d = ray3(sx, sy), dry = world().dry;
       if (dry(sx - 2, sy - 2) && dry(sx + 2, sy + 2) && dry(sx + 2, sy - 2) && dry(sx - 2, sy + 2) || q < 1 && sx > NEAR[0] + 3 && sx < NEAR[0] + NEAR[2] - 3 && sy > NEAR[1] + 3 && sy < NEAR[1] + NEAR[3] - 3) { re[k] = -1; continue; }      // 被石台盖住的、另有一块补的，都不算
-      if (d[1] > -.012) { idx[k] = RN - 1; re[k] = 1; continue; }
+      if (on.push(k), d[1] > -.012) { idx[k] = RN - 1; re[k] = 1; continue; }
       const t = -EYE[1] / d[1], p0 = v3.add(EYE, v3.mul(d, t)), ax = p0[0] - TOUCH[0], az = p0[2] - TOUCH[2], r = Math.hypot(ax, az) || 1e-4, rx = ax / r, rz = az / r; idx[k] = Math.min(RN - 1, r / RM * RN);
-      const L = lerp(1, 3, sst(.1, 1.6, r)), a = rx * d[0] + rz * d[2], e = .004, s = P3(v3.add(p0, v3.mul([d[0] + e * 2 * d[1] * rx, d[1] - e * 2 * a, d[2] + e * 2 * d[1] * rz], L))); jx[k] = (s[0] - sx) / e * Q; jy[k] = (s[1] - sy) / e * Q;
+      const L = lerp(1, 3, sst(.1, 1.6, r)), a = rx * d[0] + rz * d[2], e = .004, s = P3(v3.add(p0, v3.mul([d[0] + e * 2 * d[1] * rx, d[1] - e * 2 * a, d[2] + e * 2 * d[1] * rz], L))); const soft = 1 - .68 * sst(.25, .8, -az);      // 靠近镜头的那片水晃得小一些，不然她倒影里的脸会被扯没
+      jx[k] = (s[0] - sx) / e * Q * soft; jy[k] = (s[1] - sy) / e * Q * soft;
       re[k] = lerp(.95, .66, sst(.08, .5, -d[1]));               // 越往脚下看，水越透，倒影越淡
     }
-    return {x0, y0, w, h, q, idx, jx, jy, re, O, img: O.x.createImageData(w, h)};
+    const st = Q / q, at = f => Float32Array.from(on, f); return {x0, y0, w, h, q, on: Uint32Array.from(on), ix: Uint16Array.from(on, k => idx[k]), dx: at(k => jx[k]), dy: at(k => jy[k]), bx: at(k => x0 * Q + (k % w + .5) * st - .5), by: at(k => y0 * Q + ((k / w | 0) + .5) * st - .5), ea: Uint16Array.from(on, k => re[k] * 256), O, img: O.x.createImageData(w, h)};
   });
-  const DEEP = rgb(fMix(PAL.steel2, PAL.clothSh, .75));
+  const DEEP = rgb(fMix(PAL.steel2, PAL.clothSh, .75)).map(Math.round), DR = DEEP[0] | DEEP[2] << 16, DG = DEEP[1] << 8;
+  // 红蓝一起、绿一起地混，一个像素只写一次
   function water(p, s) {
-    const {idx, jx, jy, re, w, h} = p, o = p.img.data, st = Q / p.q;
-    for (let y = 0, k = 0, n = 0; y < h; y++) for (let i = 0; i < w; i++, k++, n += 4) {
-      const q = re[k]; if (q < 0) continue; const sl = slope[idx[k]]; let X = p.x0 * Q + (i + .5) * st - .5 + jx[k] * sl, Y = p.y0 * Q + (y + .5) * st - .5 + jy[k] * sl; X = X < 0 ? 0 : X > QW - 1.01 ? QW - 1.01 : X; Y = Y < TOP ? TOP : Y > QH - 1.01 ? QH - 1.01 : Y;
-      const a = X | 0, b = Y | 0, fx = X - a, fy = Y - b, m = (b - TOP) * QW + a, c0 = s[m], c1 = s[m + 1], c2 = s[m + QW], c3 = s[m + QW + 1], z = 1 - q, w0 = (1 - fx) * (1 - fy) * q, w1 = fx * (1 - fy) * q, w2 = (1 - fx) * fy * q, w3 = fx * fy * q;
-      o[n] = (c0 & 255) * w0 + (c1 & 255) * w1 + (c2 & 255) * w2 + (c3 & 255) * w3 + DEEP[0] * z; o[n + 1] = (c0 >> 8 & 255) * w0 + (c1 >> 8 & 255) * w1 + (c2 >> 8 & 255) * w2 + (c3 >> 8 & 255) * w3 + DEEP[1] * z; o[n + 2] = (c0 >> 16 & 255) * w0 + (c1 >> 16 & 255) * w1 + (c2 >> 16 & 255) * w2 + (c3 >> 16 & 255) * w3 + DEEP[2] * z; o[n + 3] = 255;
+    const {on, ix, bx, by, dx, dy, ea} = p, o = p.px || (p.px = new Uint32Array(p.img.data.buffer)), xm = QW - 1.01, ym = QH - 1.01, M = 0xff00ff, N = 0xff00, W1 = QW, top = TOP * QW, sl = slope;
+    for (let j = 0, n = on.length; j < n; j++) {
+      const v = sl[ix[j]]; let X = bx[j] + dx[j] * v, Y = by[j] + dy[j] * v; X = X < 0 ? 0 : X > xm ? xm : X; Y = Y < TOP ? TOP : Y > ym ? ym : Y;
+      const a = X | 0, b = Y | 0, fx = (X - a) * 256 | 0, fy = (Y - b) * 256 | 0, m = Math.imul(b, W1) - top + a | 0, c0 = s[m] | 0, c1 = s[m + 1] | 0, c2 = s[m + W1] | 0, c3 = s[m + W1 + 1] | 0, w3 = fx * fy >> 8, w1 = fx - w3, w2 = fy - w3, w0 = 256 - fx - w2, e = ea[j];
+      const rr = (Math.imul(c0 & M, w0) + Math.imul(c1 & M, w1) + Math.imul(c2 & M, w2) + Math.imul(c3 & M, w3)) >>> 8 & M, gg = (Math.imul(c0 & N, w0) + Math.imul(c1 & N, w1) + Math.imul(c2 & N, w2) + Math.imul(c3 & N, w3)) >>> 8 & N;
+      o[on[j]] = 0xff000000 | (Math.imul(rr, e) + Math.imul(DR, 256 - e)) >>> 8 & M | (Math.imul(gg, e) + Math.imul(DG, 256 - e)) >>> 8 & N;
     }
-    p.O.x.putImageData(p.img, 0, 0); g.drawImage(p.O, p.x0, p.y0, w / p.q, h / p.q);
+    p.O.x.putImageData(p.img, 0, 0); g.drawImage(p.O, p.x0, p.y0, p.w / p.q, p.h / p.q);
   }
-  // 水圈的坡度，只跟离指尖多远、点下去多久有关
-  function slopes(o, tau) {
-    for (let i = 0; i < RN; i++) { const r = (i + .5) / RN * RM; let s = .0011 * sst(0, .7, tau) * Math.sin(r * 21 - tau * 2) * sst(0, 1, r);
-      if (tau > 0) { const front = .1 + .92 * tau, env = sst(front, front - .3, r), k = 62 - 26 * sst(0, 1.2, r); s += env * (.12 * Math.exp(-r / .22) + .05 * Math.exp(-r / .8)) * Math.sin(k * r - tau * 17) * (.55 + .45 * Math.exp(-tau * .4)); } o[i] = s; }
+  // 水圈的坡度，只跟离指尖多远、点下去多久有关。两股：手指点的，和那滴水落回去的。手指离开以后中间先平，圆从里往外合上
+  function slopes(o, u) {
+    const tau = u - T0, t2 = u - T2, rear = .5 * Math.max(0, u - T1 - .15), fade = 1 - .93 * sst(2.5, 4.4, u), calm = sst(0, .7, tau) * (1 - .6 * sst(3, 4.4, u));
+    for (let i = 0; i < RN; i++) { const r = (i + .5) / RN * RM, k = 62 - 26 * sst(0, 1.2, r); let s = .0011 * calm * Math.sin(r * 21 - tau * 2) * sst(0, 1, r);
+      const front = .1 * sst(0, .1, tau) + .92 * tau, hush = rear ? 1 - .85 * sst(rear + .25, rear - .15, r) : 1; s += sst(front, front - .3, r) * hush * fade * (.12 * Math.exp(-r / .22) + .05 * Math.exp(-r / .8)) * Math.sin(k * r - tau * 17);
+      if (t2 > 0) { const f2 = .04 + .62 * t2; s += sst(f2, f2 - .1, r) * sst(f2 - .55, f2 - .2, r) * .075 * Math.exp(-r / .35) * Math.exp(-t2 * 1.5) * Math.sin(95 * r - t2 * 30); } o[i] = s; }
   }
 
   // ---- 人：蹲在石台边，右手伸出去，指尖点水 ----
@@ -144,27 +150,53 @@
     hip: [0, .37, -.12], hipR: [0, 44, 0], chest: [-6, 32, 6], head: [55, -50, 22], hand: {L: [-.2, .5, .28], R: [.12, .1, .7]}, elbow: {L: [-1, -.1, -.1], R: [.8, .1, -.5]},
     foot: {L: [-.2, .12, .24], R: [.14, .15, -.12]}, footR: {L: [-8, 0, 0], R: [8, -46, 0]}, knee: {L: [-.35, 1, .8], R: [.25, .12, 1]}, curl: {L: .35, R: .12}, mood: 'smile'});
   const AT = [-.8, LY, 2.72], FACE = 1.62;
-  // 这一镜里的主角：雪衣收成大块的鼓包；共用人物的手太粗，藏起来，手在下面自己画。画完全部还回去
-  const clr = 'rgba(255,255,255,0)', cool = m => m.map((c, i) => i < 2 ? fMix2(c, PAL.valley, .16 * (i ? 1 : 1.2)) : fMix2(c, PAL.steel2, .16)), fMix2 = (a, b, k) => mixc(rgb(a), rgb(b), k), cast = {};
+  // 这一镜里的主角：雪衣收成大块的鼓包；共用人物的手太粗，不画，手在下面自己画。画完全部还回去
+  const cool = m => m.map((c, i) => i < 2 ? fMix2(c, PAL.valley, .16 * (i ? 1 : 1.2)) : fMix2(c, PAL.steel2, .16)), fMix2 = (a, b, k) => mixc(rgb(a), rgb(b), k), cast = {};
   const dressed = f => {
     const w = cast.w || (cast.w = solvePerson({pose: CROUCH}).who), skin = cast.s || (cast.s = solvePerson({pose: CROUCH, who: 'heroIndoor'}).who.glove), old = {...w}, sk = [...skin];
-    const N = cast.n || (cast.n = {quilt: .16, glove: [clr, clr, clr, clr], bare: 1, ...Object.fromEntries(['jacket', 'pants', 'hatC', 'hair', 'boot'].map(k => [k, cool(w[k])]))}), SK = cast.sk || (cast.sk = cool(skin));
+    const N = cast.n || (cast.n = {quilt: .16, ...Object.fromEntries(['jacket', 'pants', 'hatC', 'hair', 'boot'].map(k => [k, cool(w[k])]))}), SK = cast.sk || (cast.sk = cool(skin));
     Object.assign(w, N); SK.forEach((c, i) => skin[i] = c); try { return f(); } finally { for (const k in N) if (!(k in old)) delete w[k]; Object.assign(w, old); sk.forEach((c, i) => skin[i] = c); }
   };
+  // ---- 动作 ----  key([[秒, 值], …], u)：两个值之间慢起慢停；第三项写 'fast' 就越走越快
+  const key = (K, u) => { let i = 0; while (i < K.length - 1 && u >= K[i + 1][0]) i++; if (i === K.length - 1 || u < K[0][0]) return K[u < K[0][0] ? 0 : i][1]; const a = K[i], b = K[i + 1], q = (u - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * (b[2] === 'fast' ? q * q * (1.6 - .6 * q) : ease(q)); };
+  // 身子往前倾多少：重心比手早动 0.1 秒左右。最后一点是忍不住笑，肩膀一耸一耸
+  const lean = u => key([[0, 0], [.9, .06], [1.18, -.55], [1.46, 1], [1.72, .82], [2.0, .86], [2.4, .1], [2.8, 0], [3.5, -.3], [4.5, -.22]], u) + .13 * Math.sin((u - 2.8) * 15) * sst(2.8, 2.92, u) * sst(3.55, 3.0, u);
+  const TIPY = [[0, .062], [.9, .058], [1.04, .058], [1.28, .118], [T0, -.002, 'fast'], [1.62, -.012], [1.9, -.006], [T1, 0, 'fast'], [2.34, .098], [2.6, .09], [3.2, .115], [4.5, .105]], TIPX = [[0, -.012], [1.04, -.012], [1.28, -.03], [T0, 0], [2.4, 0], [3.1, -.05], [4.5, -.055]];
+  const BEND = [[0, .06], [1.04, .06], [1.24, .2], [T0, -.03], [1.75, .03], [T1, 0], [2.24, -.16], [2.55, .1], [3.2, .22], [4.5, .2]];      // 手腕：往上提的时候指尖拖在后面
+  // 软的东西晚一拍：身子的速度过一遍会回弹的衰减，辫子先落后，再甩过头，再停
+  const lag = u => { let s = 0; for (let i = 0; i < 22; i++) { const a = (i + .5) * .035, v = lean(Math.max(0, u - a + .0175)) - lean(Math.max(0, u - a - .0175)); s += v * Math.exp(-a * 5.2) * Math.cos((a - .08) * 9.5); } return s; };
+  const FACES = {hold: {...MOODS.calm, eye: 1.02, open: 0, wide: .7, curve: .12, brow: .25, blush: .5}, wow: {...MOODS.calm, eye: 1.18, open: .22, wide: .8, curve: .5, brow: .9, blush: .6}, grin: {...MOODS.smile, eye: .92, open: .42, wide: 1.3, curve: 1, brow: .55, blush: 1}};
+  function act(u) {
+    const l = lean(u), up = key([[0, 0], [2.86, 0], [3.4, 1], [4.5, .92]], u), nod = key([[0, 0], [1.04, 0], [1.26, -2.5], [1.56, 3], [2.0, 1.5], [2.5, 0]], u), b = -.55 * lag(u), eyes = key([[0, 0], [2.74, 0], [3.12, .72], [3.3, .72], [3.55, 1]], u);
+    const mood = u < 2.6 ? mixPose(FACES.hold, FACES.wow, key([[0, 0], [T0 + .02, 0], [T0 + .2, 1], [2.1, .7], [2.6, .45]], u)) : mixPose(mixPose(FACES.hold, FACES.wow, .45), FACES.grin, key([[2.62, 0], [2.98, 1]], u));
+    const a = key(BEND, u), c = Math.cos(a), n = Math.sin(a);
+    return {tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2]], hd: v3.add(v3.mul(HD0, c), v3.mul(TD0, n)), td: v3.sub(v3.mul(TD0, c), v3.mul(HD0, n)), mood, look: [lerp(.2, -.75, eyes), lerp(-.9, -.1, eyes)],
+      swing: {R: [-.8 + b, 0, -.4], L: [-.75 + b * .9, .1, .1]},
+      pose: pose(CROUCH, {chest: [-6, 32 + 6.5 * l, 6], head: [55 - 3 * up, -50 - 3 * l + nod - 6 * up, 22 - 4 * up]})};
+  }
+  // 水珠：点下去溅起的几颗、挂在指尖又落回去的那一滴。[位置, 半径, 拉长多少]。只有在水面以上才画
+  function beads(u) {
+    const o = [], tau = u - T0;
+    if (tau > 0 && tau < .4) for (let i = 0; i < 6; i++) { const a = i * 1.05 + .4 + rnd(i, 71), v = .16 + .16 * rnd(i, 72), y = (.62 + .3 * rnd(i, 73)) * tau - 3.2 * tau * tau; if (y > 0) o.push([[TOUCH[0] + Math.cos(a) * v * tau, y, TOUCH[2] + Math.sin(a) * v * tau], .0026 + .0018 * rnd(i, 74), 0]); }
+    if (u > T1 + .03 && u < T2) { const tip = act(Math.min(u, TF)).tip, q = clamp((u - TF) / (T2 - TF)), h = tip[1] - .012; o.push([[tip[0], h * (1 - q * q), tip[2]], .0062 * sst(T1, T1 + .16, u), u < TF ? .5 + .5 * sst(TF - .1, TF, u) : .3]); }
+    const t2 = u - T2; if (t2 > 0 && t2 < .22) o.push([[TOUCH[0], .34 * t2 * (1 - t2 / .22), TOUCH[2]], .0042, 0]);
+    return o;
+  }
+  const drops = u => { for (const [p, rad, l] of beads(u)) { const a = P3(p), k = a[3] * rad, d = V3.eye[1] < 0 ? -1 : 1; g.fillStyle = PAL.steel2; g.beginPath(); g.ellipse(a[0], a[1], k, k * (1 + l * .5), 0, 0, TAU); g.moveTo(a[0] - k * .8, a[1]); g.lineTo(a[0], a[1] - d * k * (1 + l * 1.6)); g.lineTo(a[0] + k * .8, a[1]); g.fill(); fE(a[0] + k * .12, a[1], k * .72, k * .8, PAL.valley); fE(a[0] + k * .3, a[1] - k * .3, k * .3, k * .34, PAL.paper); } };
+
   // 手。平面坐标（米）：a 从手腕往指尖，b 往拇指那边；手背朝着镜头，食指伸直，别的手指松松地蜷着
-  const HD = v3.norm([.5, -.86, .02]), TD = v3.norm([.86, .5, .1]), HS = 1.12, TIP = [.186, .017];
-  const tipAt = u => { const k = smoother(ramp(u, .35, T0)), d = Math.max(0, u - T0); return [TOUCH[0] - .1 * (1 - k) + .006 * Math.sin(d * 3), -.004 + .2 * (1 - k), TOUCH[2] + .02 * (1 - k)]; };      // 指尖没入水面 4 毫米
-  const palm = tip => v3.sub(v3.sub(tip, v3.mul(HD, TIP[0] * HS)), v3.mul(TD, TIP[1] * HS));
-  const man = tip => { const w = palm(tip), o = {who: 'hero', pose: CROUCH, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: [.2, -.9], mood: 'smile', folds: .35, swing: {R: [-.8, 0, -.4], L: [-.75, .1, .1]}, skinUp: .4}, J = solvePerson(o), back = q => v3.sub(q.elb, q.wri); o.fingers = {L: back(J.side.L), R: back(J.side.R)}; return o; };      // 共用的那两只手往回收进袖子里
+  const HD0 = v3.norm([.5, -.86, .02]), TD0 = v3.norm([.86, .5, .1]), HS = 1.12, TIP = [.186, .017];
+  const palm = A => v3.sub(v3.sub(A.tip, v3.mul(A.hd, TIP[0] * HS)), v3.mul(A.td, TIP[1] * HS));
+  const man = A => { const w = palm(A), o = {who: 'hero', pose: A.pose, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: A.look, mood: A.mood, folds: .35, swing: A.swing, skinUp: .4}; return o; };
   const FINGERS = [      // [a, b, 粗细]：拇指、小指、无名指、中指、食指，先画离镜头远的
     [[.018, .012, .015], [.05, .038, .0125], [.078, .05, .0105], [.1, .05, .0085]],
     [[.068, -.027, .0095], [.093, -.034, .0085], [.108, -.034, .0078], [.117, -.028, .007]],
     [[.075, -.013, .0105], [.109, -.018, .0093], [.128, -.017, .0086], [.139, -.01, .0076]],
     [[.08, .003, .011], [.12, .003, .0097], [.143, .002, .0088], [.156, .006, .0076]],
     [[.08, .021, .0112], [.118, .025, .0097], [.15, .0235, .0086], [.18, .018, .0068]]];
-  const BACK = [[-.05, .02], [-.01, .0185], [.018, .022], [.045, .031], [.075, .033], [.09, .027], [.093, .01], [.089, -.008], [.08, -.024], [.066, -.036], [.045, -.034], [.018, -.024], [-.01, -.0185], [-.05, -.02]];
-  function hand(tip, J) {
-    const w = palm(tip), at = (a, b) => P3(v3.add(w, v3.add(v3.mul(HD, a * HS), v3.mul(TD, b * HS)))), k = P3(w)[3] * HS, C = cast.sk, o = at(0, 0), e = at(.02, .1), l = Math.hypot(e[0] - o[0], e[1] - o[1]), lx = (e[0] - o[0]) / l, ly = (e[1] - o[1]) / l;      // l：受光那一侧
+  const BACK = [[-.022, .017], [-.008, .018], [.018, .022], [.045, .031], [.075, .033], [.09, .027], [.093, .01], [.089, -.008], [.08, -.024], [.066, -.036], [.045, -.034], [.018, -.024], [-.008, -.018], [-.022, -.017]];
+  function hand(A0, J) {
+    const w = palm(A0), HD = A0.hd, TD = A0.td, at = (a, b) => P3(v3.add(w, v3.add(v3.mul(HD, a * HS), v3.mul(TD, b * HS)))), k = P3(w)[3] * HS, C = cast.sk, o = at(0, 0), e = at(.02, .1), l = Math.hypot(e[0] - o[0], e[1] - o[1]), lx = (e[0] - o[0]) / l, ly = (e[1] - o[1]) / l;      // l：受光那一侧
     // 一层：先铺暗面，再把同一形状往光那边挪，露出来的就是明暗交界
     const layer = (path, rad) => { g.save(); g.clip(path); g.fillStyle = C[3]; g.fill(path); g.translate(lx * rad * .32, ly * rad * .32); g.fillStyle = C[2]; g.fill(path); g.translate(lx * rad * .5, ly * rad * .5); g.fillStyle = C[1]; g.fill(path); g.translate(lx * rad * .8, ly * rad * .8); g.fillStyle = C[0]; g.fill(path); g.restore(); };
     const tube = pts => { const n = 26, L = [], Rr = [], q = pts.map(p => [...at(p[0], p[1]).slice(0, 2), p[2] * k]), path = new Path2D(), cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
@@ -179,54 +211,44 @@
     g.save(); g.clip(cuff); g.fillStyle = jk[3]; g.fill(cuff); const sg = -uy * lx + ux * ly > 0 ? 1 : -1; g.translate(-uy * sg * r0 * .6, ux * sg * r0 * .6); g.fillStyle = jk[2]; g.fill(cuff); g.translate(-uy * sg * r0 * .75, ux * sg * r0 * .75); g.fillStyle = jk[1]; g.fill(cuff); g.restore();
     g.strokeStyle = jk[3]; g.globalAlpha = .5; g.lineWidth = .005 * k; for (let i = -1; i <= 1; i++) { const v = i / 2; g.beginPath(); g.moveTo(c0[0] - uy * r0 * v + ux * r0 * .1, c0[1] + ux * r0 * v + uy * r0 * .1); g.lineTo(c1[0] - uy * r1 * v, c1[1] + ux * r1 * v); g.stroke(); } g.globalAlpha = 1;
   }
-  const hero = (tip, lod) => dressed(() => { const P = drawPerson(lod === undefined ? man(tip) : {...man(tip), lod}); hand(tip, P.J); });
+  // 人分四层：远处那条腿 → 躯干和左胳膊 → 近处这条腿 → 右胳膊和头。蹲着的时候腿和胯不动，只烘焙一次，远的那条直接印进石台和倒影的底图。layerOf 只画名字对得上的那几层，head 为 0 就不画头
+  const layerOf = (A, only, head, lod) => { const w = cast.w, face = w.face; if (!head) w.face = 0; try { return drawPerson({...man(A), hide: new RegExp(`^(?!${only})`), ...(lod === undefined ? {} : {lod})}); } finally { w.face = face; } };
+  const LEGBOX = [0, 940, 520, 400];
+  const legs = mirrored => keep(mirrored ? 'legs2' : 'legs', () => {
+    const [x, y, w, h] = LEGBOX, c = mirrored ? canvas(QW, QH, 1) : canvas(w, h), old = g; g = c.x; if (mirrored) g.setTransform(Q, 0, 0, -Q, 0, QH); else g.translate(-x, -y); layerOf(act(0), 'legR|bootR', 0, mirrored ? 1 : undefined); g = old; return c; });
+  const farLeg = lod => dressed(() => layerOf(act(0), 'legL|bootL|seat', 0, lod));
+  function hero(A, mirrored) {
+    dressed(() => { const lod = 2; layerOf(A, 'torso|collar|armL', 0, lod); const c = legs(mirrored);
+      if (mirrored) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 700, 330, QH - 700, 0, 700, 330, QH - 700); g.restore(); } else g.drawImage(c, LEGBOX[0], LEGBOX[1]);
+      const P = layerOf(A, 'armR', 1, lod); hand(A, P.J); });
+  }
 
   // 洞外飘着的雪：在洞口外面几米，真的落在那个空间里，所以水里也有一份
   function flakes(u) { for (let i = 0; i < 90; i++) { const z = ZM + .4 + 3.5 * rnd(i, 1), y = 4.4 * (1 - fract(rnd(i, 2) + u * (.13 + .06 * rnd(i, 3)))), x = -2.6 + 5.2 * rnd(i, 4) + .18 * Math.sin(u * 1.3 + i); const h = (ZM - V3.eye[2]) / (z - V3.eye[2]), X = V3.eye[0] + (x - V3.eye[0]) * h, Y = V3.eye[1] + (y - V3.eye[1]) * h; if (X * X + Y * Y > (R - .06) ** 2 || Y * V3.eye[1] < .02) continue; const p = P3([x, y, z]), r = 2 + 3.2 * rnd(i, 5); fE(p[0], p[1], r, r * 1.15, PAL.paper); } }
-  // 人落在石台上的影子：身子蹲着不动，直接印进石台那张图里
-  const shaded = () => keep('shaded', () => { const o = world(), old = g; g = o.D.x; view3(VIEW); g.save(); g.globalCompositeOperation = 'source-atop'; personShadow({...man(tipAt(9)), height: () => LY}).draw(PAL.clothSh, .5); g.restore(); g = old; return o; });
-  // 倒影里的人：指尖按 2 毫米一格取整，停住的时候就不用重画。最多留 12 张
-  const seen = new Map();
-  function reflected(w) {
-    const q = w.map(v => Math.round(v * 500) / 500), key = q.join(); if (seen.has(key)) return seen.get(key);
-    let c; if (seen.size > 11) { const k = seen.keys().next().value; c = seen.get(k); seen.delete(k); c.x.setTransform(1, 0, 0, 1, 0, 0); c.x.clearRect(0, 0, QW, QH); } else c = canvas(QW, QH, 1);
-    const old = g; g = c.x; g.setTransform(Q, 0, 0, -Q, 0, QH); hero(q, 1); g = old; seen.set(key, c); return c;
-  }
-
+  const waterTop = () => keep('y0', () => { view3(VIEW); return Math.floor((P3([0, 0, ZM])[1] - 30) * Q) / Q; });
+  // 人落在石台上的影子：上身只前后挪两三厘米，影子直接印进石台那张图里
+  const shaded = () => keep('shaded', () => { const o = world(), old = g; g = o.D.x; view3(VIEW); g.save(); g.globalCompositeOperation = 'source-atop'; personShadow({...man(act(T0)), height: () => LY}).draw(PAL.clothSh, .5); g.restore(); farLeg(); g = old; const y0 = waterTop(), T = canvas(W, y0, 0, 1); T.x.drawImage(o.D, 0, 0); return {...o, T, y0}; });      // T：水面以上那半张，没有透明的地方，画起来快
   // 越往脚下看水越透的那层暗，和 patch 里的 re 是同一条
   const veil = y0 => keep('veil', () => { const h = Math.round((H - y0) / 4), w = W / 4, c = canvas(w, h), im = c.x.createImageData(w, h); view3(VIEW); for (let y = 0, n = 0; y < h; y++) for (let x = 0; x < w; x++, n += 4) { const d = ray3((x + .5) * 4, y0 + (y + .5) * 4); for (let e = 0; e < 3; e++) im.data[n + e] = DEEP[e]; im.data[n + 3] = 255 * (1 - lerp(.95, .66, sst(.08, .5, -d[1]))); } c.x.putImageData(im, 0, 0); return c; });
-  // 手点在水里慢慢搅的时候，人几乎不动：按 1 毫米一格存成图，来回用
-  const BX = [0, 520, 760, 840], still = new Map();
-  function resting(tip) {
-    const q = tip.map(v => Math.round(v * 1000) / 1000), key = q.join(); if (still.has(key)) return still.get(key);
-    const c = canvas(BX[2], BX[3]), old = g; g = c.x; g.translate(-BX[0], -BX[1]); view3(VIEW); hero(q); g = old; if (still.size > 15) still.delete(still.keys().next().value); still.set(key, c); return c;
-  }
-
-  // 伸手下去的时候只有右胳膊在动：身子用停住时的那张图，胳膊那一框每帧重画。框是画面像素 [x, y, 宽, 高]，ARM 是人，ARM2 是水里的
-  const ARM = [70, 840, 460, 520], ARM2 = [70, 1290, 460, 550];
-  function reaching(c, img, ox, oy, k, box, paint, stamp) {      // img 画在 (ox, oy)，一个像素占 1/k
-    const [x, y, w, h] = box.map(v => v * k), iw = img.width, ih = img.height, X = x - ox, Y = y - oy, part = (a, b, p, q) => p > 0 && q > 0 && c.drawImage(img, a, b, p, q, ox + a, oy + b, p, q);
-    part(0, 0, iw, Y); part(0, Y + h, iw, ih - Y - h); part(0, Y, X, h); part(X + w, Y, iw - X - w, h);
-    const b = keep(stamp, () => canvas(w, h, k < 1)), old = g; b.x.setTransform(1, 0, 0, 1, 0, 0); b.x.globalAlpha = 1; b.x.clearRect(0, 0, w, h); g = b.x; g.translate(-x, -y); paint(); g = old; c.drawImage(b, x, y);
-  }
-  const REST = tipAt(T0);
+  // 钢板上的反光随水晃：一层顺着弧面走的光带，跟着水圈一明一暗、来回滑。水平下来它也停
+  const GL = 4, GB = [360, 480, 720, 520], glints = () => keep('glints', () => { const w = GB[2] / GL, h = GB[3] / GL, c = canvas(w, h), im = c.x.createImageData(w, h); view3(VIEW); for (let y = 0, n = 0; y < h; y++) for (let x = 0; x < w; x++, n += 4) {
+    const sx = GB[0] + (x + .5) * GL, sy = GB[1] + (y + .5) * GL, [dx, dy, dz] = ray3(sx, sy), A = dx * dx + dy * dy, B0 = EYE[0] * dx + EYE[1] * dy, t = (-B0 + Math.sqrt(B0 * B0 - A * (EYE[0] ** 2 + EYE[1] ** 2 - R * R))) / A, z = t * dz, Y = EYE[1] + t * dy; if (z > ZM - .3 || Y < .05) continue;
+    const a = Math.atan2(Y, EYE[0] + t * dx), v = Math.abs(ns(a * 2.6 + .4 * ns(a * 4, z), z * 1.15 + a * .6)), k = sst(.2, .0, v) * sst(3.5, 6.5, z) * sst(GB[1] + 10, GB[1] + 90, sy) * sst(GB[0], GB[0] + 60, sx); im.data[n] = 213; im.data[n + 1] = 226; im.data[n + 2] = 234; im.data[n + 3] = 120 * k; } c.x.putImageData(im, 0, 0); return c; });
 
   shot(5, {
     cam: () => [EYE[0] * 100, EYE[1] * 100, 0],
-    moments: () => [['s6_touch', '指尖点到水面', T0], ['s6_ring', '水圈一圈圈推出去', T0, 4.5]],
+    moments: () => [['s6_ready', '手先抬一点', 1.04, 1.28], ['s6_dip', '手指落下去', 1.28, T0], ['s6_touch', '指尖点到水面', T0], ['s6_ring', '水圈一圈圈推出去，越来越轻', T0, 4.4], ['s6_lift', '手指离开水', T1, 2.34], ['s6_drop', '一滴水落回水面，第二圈小水纹', T2], ['s6_laugh', '忍不住笑，肩膀耸两下', 2.8, 3.5], ['s6_look', '眼睛顺着水纹看向洞口', 2.74, 3.55]],
     draw(u) {
-      const {D, cut, right} = shaded(), mir = mirror(), tip = tipAt(u);
+      const {D, T, y0, cut, right} = shaded(), mir = mirror(), A = act(u), x = mir.C.x, main = g, flip = q => [q[0], -q[1], q[2]];
+      const all = patch('all', 0, y0, QW, Math.round(QH - y0 * Q), Q), near = patch('near', ...NEAR, 1), gl = glints();      // 第一格就备好，免得点下去那一下卡住
       // 水里：隧道的倒影 + 人的倒影，再按水圈打碎
-      const x = mir.C.x, main = g; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(mir.S, 0, TOP, QW, QH - TOP, 0, TOP, QW, QH - TOP); x.setTransform(Q, 0, 0, -Q, 0, QH); g = x;
-      const flip = q => [q[0], -q[1], q[2]]; view3({...VIEW, eye: flip(VIEW.eye), at: flip(VIEW.at)}); flakes(u); x.setTransform(1, 0, 0, 1, 0, 0); if (u > T0) x.drawImage(reflected(tip), 0, 660, 400, QH - 660, 0, 660, 400, QH - 660); else reaching(x, reflected(REST), 0, 0, Q, ARM2, () => { g.transform(Q, 0, 0, -Q, 0, QH); hero(tip, 1); }, 'arm2'); g = main; view3(VIEW);
-      const y0 = Math.floor((P3([0, 0, ZM])[1] - 30) * Q) / Q;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(mir.S, 0, TOP, QW, QH - TOP, 0, TOP, QW, QH - TOP); x.setTransform(Q, 0, 0, -Q, 0, QH); g = x;
+      view3({...VIEW, eye: flip(VIEW.eye), at: flip(VIEW.at)}); flakes(u); hero(A, 1); drops(u); g = main; view3(VIEW);
       if (u <= T0) { g.drawImage(mir.C, 0, y0 * Q, QW, QH - y0 * Q, 0, y0, W, H - y0); g.drawImage(veil(y0), 0, y0, W, H - y0); }      // 还没点下去：水是平的，倒影原样放上去就行
-      else { slopes(slope, u - T0); const s = new Uint32Array(x.getImageData(0, TOP, QW, QH - TOP).data.buffer);
-        const all = patch('all', 0, y0, QW, Math.round(QH - y0 * Q), Q); water(all, s); water(patch('near', ...NEAR, 1), s); }
-      g.drawImage(D, 0, 0, W, cut, 0, 0, W, cut); g.drawImage(D, 0, cut, right, H - cut, 0, cut, right, H - cut); flakes(u); 
-      if (u > T0) g.drawImage(resting(tip), BX[0], BX[1]); else reaching(g, resting(REST), BX[0], BX[1], 1, ARM, () => hero(tip), 'arm');
-      patch('near', ...NEAR, 1);      // 第一格就备好，免得点下去那一下卡住
-      paperGrain();
+      else { slopes(slope, u); const s = new Uint32Array(x.getImageData(0, TOP, QW, QH - TOP).data.buffer); water(all, s); water(near, s); }
+      g.drawImage(T, 0, 0); g.drawImage(D, 0, y0, W, cut - y0, 0, y0, W, cut - y0); g.drawImage(D, 0, cut, right, H - cut, 0, cut, right, H - cut);
+      const lap = sst(T0 + .1, T0 + .8, u) * (1 - .8 * sst(2.9, 4.4, u)); if (lap > 0) { g.globalAlpha = lap * (.55 + .45 * Math.sin(u * 4.6)); g.drawImage(gl, GB[0] + 7 * Math.sin(u * 2.3), GB[1] + 5 * Math.sin(u * 3.4), GB[2], GB[3]); g.globalAlpha = 1; }
+      flakes(u); hero(A); drops(u); paperGrain();
     },
   });
 })();
