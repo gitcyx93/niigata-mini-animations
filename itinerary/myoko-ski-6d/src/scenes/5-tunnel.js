@@ -1,6 +1,6 @@
 // 第 6 镜：清津峡，光之隧道
-// 节拍：u = 1.5 秒，指尖点到水面，整圆从那一点晃开。之前水是镜子，之后慢慢平回去
-//   0～1 屏住气，手悬着 → 1.05 手先抬一点 → 1.5 点下去 → 2.05 收回手指，带起一滴水，2.42 落回去，第二圈 → 2.8 忍不住笑，眼睛顺着水纹看向洞口 → 圆快要合上
+// 节拍：u = 1.5 秒，指尖点到水面，整圆从那一点晃开。之前水是镜子，之后整个倒影从近到远一层层晃散
+//   0～1 屏住气，手悬着 → 1.05 手先抬一点 → 1.5 点下去 → 2.05 收回手指，带起一滴水，2.42 落回去，第二圈 → 1.9～3.0 水纹推过洞口的倒影，下半圆晃散，上半圆不动 → 2.8 忍不住笑，抬头看洞口，手收回来搁在膝上 → 3.2 以后水纹拉长，剩几道长弧，留给下一段接手
 // 隧道、岩壁、金属板映的光、水里的倒影都是一条条视线追出来的，不是贴上去的：
 //   整条隧道当成上下对称的圆筒来追（水面以下就是倒影），烘焙一张；水面每帧按水圈的坡度去挪着取这张图。
 //   人的倒影：镜头翻到水面以下再画一遍，上下翻过来，和隧道的倒影合在一起，再一起被水圈打碎。
@@ -109,40 +109,44 @@
   });
 
   // ---- 水：每个像素离指尖多远、水面斜一点倒影往哪挪 ----
-  const RN = 2048, RM = 4.2;
+  const RN = 4096, RM = 9;
   const slope = new Float32Array(RN), mirror = () => keep('mirror', () => { const S = canvas(QW, QH, 1), C = canvas(QW, QH, 1); S.x.imageSmoothingQuality = 'high'; S.x.drawImage(world().S, 0, 0, QW, QH); const old = g, fl = q => [q[0], -q[1], q[2]]; g = S.x; g.setTransform(Q, 0, 0, -Q, 0, QH); view3({...VIEW, eye: fl(VIEW.eye), at: fl(VIEW.at)}); farLeg(1); g = old; view3(VIEW); return {S, C}; });
   // 一块水：画面上从 (x0, y0) 起，w × h 个像素，每个像素占 1/q。整片水用 q = Q，指尖那一圈再用原尺寸补一块，水纹的边才不起锯齿
   const NEAR = [180, 1210, 740, 250], patch = (key, x0, y0, w, h, q) => keep(key, () => {
-    view3(VIEW); const n = w * h, idx = new Uint16Array(n), jx = new Float32Array(n), jy = new Float32Array(n), re = new Float32Array(n), O = canvas(w, h, 0, 1), on = [];
+    view3(VIEW); const n = w * h, idx = new Uint16Array(n), tz = new Uint8Array(n), jx = new Float32Array(n), jy = new Float32Array(n), re = new Float32Array(n), O = canvas(w, h, 0, 1), on = [];
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
       const sx = x0 + (x + .5) / q, sy = y0 + (y + .5) / q, d = ray3(sx, sy), dry = world().dry;
       if (dry(sx - 2, sy - 2) && dry(sx + 2, sy + 2) && dry(sx + 2, sy - 2) && dry(sx - 2, sy + 2) || q < 1 && sx > NEAR[0] + 3 && sx < NEAR[0] + NEAR[2] - 3 && sy > NEAR[1] + 3 && sy < NEAR[1] + NEAR[3] - 3) { re[k] = -1; continue; }      // 被石台盖住的、另有一块补的，都不算
       if (on.push(k), d[1] > -.012) { idx[k] = RN - 1; re[k] = 1; continue; }
       const t = -EYE[1] / d[1], p0 = v3.add(EYE, v3.mul(d, t)), ax = p0[0] - TOUCH[0], az = p0[2] - TOUCH[2], r = Math.hypot(ax, az) || 1e-4, rx = ax / r, rz = az / r; idx[k] = Math.min(RN - 1, r / RM * RN);
-      const L = lerp(1, 3, sst(.1, 1.6, r)), a = rx * d[0] + rz * d[2], e = .004, s = P3(v3.add(p0, v3.mul([d[0] + e * 2 * d[1] * rx, d[1] - e * 2 * a, d[2] + e * 2 * d[1] * rz], L))); const soft = 1 - .68 * sst(.25, .8, -az);      // 靠近镜头的那片水晃得小一些，不然她倒影里的脸会被扯没
+      const L = lerp(1, 3, sst(.1, 1.6, r)) + 6 * sst(.1, 1.2, az), a = rx * d[0] + rz * d[2], e = .004, s = P3(v3.add(p0, v3.mul([d[0] + e * 2 * d[1] * rx, d[1] - e * 2 * a, d[2] + e * 2 * d[1] * rz], L))); tz[k] = 16 * sst(-.35, .5, az); const soft = 1 - .9 * sst(.15, .7, -az);      // 靠近镜头的那片水晃得小一些，不然她倒影里的脸会被扯没
       jx[k] = (s[0] - sx) / e * Q * soft; jy[k] = (s[1] - sy) / e * Q * soft;
       re[k] = lerp(.95, .66, sst(.08, .5, -d[1]));               // 越往脚下看，水越透，倒影越淡
     }
-    const st = Q / q, at = f => Float32Array.from(on, f); return {x0, y0, w, h, q, on: Uint32Array.from(on), ix: Uint16Array.from(on, k => idx[k]), dx: at(k => jx[k]), dy: at(k => jy[k]), bx: at(k => x0 * Q + (k % w + .5) * st - .5), by: at(k => y0 * Q + ((k / w | 0) + .5) * st - .5), ea: Uint16Array.from(on, k => re[k] * 256), O, img: O.x.createImageData(w, h)};
+    const st = Q / q, at = f => Float32Array.from(on, f); return {x0, y0, w, h, q, on: Uint32Array.from(on), ix: Uint16Array.from(on, k => idx[k]), dx: at(k => jx[k]), dy: at(k => jy[k]), bx: at(k => x0 * Q + (k % w + .5) * st - .5), by: at(k => y0 * Q + ((k / w | 0) + .5) * st - .5), ea: Uint16Array.from(on, k => re[k] * 256), tw: Uint8Array.from(on, k => tz[k]), O, img: O.x.createImageData(w, h)};
   });
   const DEEP = rgb(fMix(PAL.steel2, PAL.clothSh, .75)).map(Math.round), DR = DEEP[0] | DEEP[2] << 16, DG = DEEP[1] << 8;
   // 红蓝一起、绿一起地混，一个像素只写一次
   function water(p, s) {
-    const {on, ix, bx, by, dx, dy, ea} = p, o = p.px || (p.px = new Uint32Array(p.img.data.buffer)), xm = QW - 1.01, ym = QH - 1.01, M = 0xff00ff, N = 0xff00, W1 = QW, top = TOP * QW, sl = slope;
+    const {on, ix, bx, by, dx, dy, ea, tw} = p, o = p.px || (p.px = new Uint32Array(p.img.data.buffer)), xm = QW - 1.01, ym = QH - 1.01, M = 0xff00ff, N = 0xff00, W1 = QW, top = TOP * QW, sl = slope, tn = tone;
     for (let j = 0, n = on.length; j < n; j++) {
       const v = sl[ix[j]]; let X = bx[j] + dx[j] * v, Y = by[j] + dy[j] * v; X = X < 0 ? 0 : X > xm ? xm : X; Y = Y < TOP ? TOP : Y > ym ? ym : Y;
-      const a = X | 0, b = Y | 0, fx = (X - a) * 256 | 0, fy = (Y - b) * 256 | 0, m = Math.imul(b, W1) - top + a | 0, c0 = s[m] | 0, c1 = s[m + 1] | 0, c2 = s[m + W1] | 0, c3 = s[m + W1 + 1] | 0, w3 = fx * fy >> 8, w1 = fx - w3, w2 = fy - w3, w0 = 256 - fx - w2, e = ea[j];
+      const a = X | 0, b = Y | 0, fx = (X - a) * 256 | 0, fy = (Y - b) * 256 | 0, m = Math.imul(b, W1) - top + a | 0, c0 = s[m] | 0, c1 = s[m + 1] | 0, c2 = s[m + W1] | 0, c3 = s[m + W1 + 1] | 0, w3 = fx * fy >> 8, w1 = fx - w3, w2 = fy - w3, w0 = 256 - fx - w2, e = ea[j] - (tn[ix[j]] * tw[j] >> 4);
       const rr = (Math.imul(c0 & M, w0) + Math.imul(c1 & M, w1) + Math.imul(c2 & M, w2) + Math.imul(c3 & M, w3)) >>> 8 & M, gg = (Math.imul(c0 & N, w0) + Math.imul(c1 & N, w1) + Math.imul(c2 & N, w2) + Math.imul(c3 & N, w3)) >>> 8 & N;
       o[on[j]] = 0xff000000 | (Math.imul(rr, e) + Math.imul(DR, 256 - e)) >>> 8 & M | (Math.imul(gg, e) + Math.imul(DG, 256 - e)) >>> 8 & N;
     }
     p.O.x.putImageData(p.img, 0, 0); g.drawImage(p.O, p.x0, p.y0, p.w / p.q, p.h / p.q);
   }
-  // 水圈的坡度，只跟离指尖多远、点下去多久有关。两股：手指点的，和那滴水落回去的。手指离开以后中间先平，圆从里往外合上
+  // 水圈的坡度，只跟离指尖多远、点下去多久有关。两股：手指点的，和那滴水落回去的。手指离开以后中间先平
+  // 走得远的那股：离开指尖以后越跑越快，从近到远一层层推过洞口的倒影；3 秒以后波长拉长、走得慢下来，剩几道长弧，不收平，留给下一段接手
+  const tone = new Int16Array(RN);
   function slopes(o, u) {
-    const tau = u - T0, t2 = u - T2, rear = .5 * Math.max(0, u - T1 - .15), fade = 1 - .93 * sst(2.5, 4.4, u), calm = sst(0, .7, tau) * (1 - .6 * sst(3, 4.4, u));
-    for (let i = 0; i < RN; i++) { const r = (i + .5) / RN * RM, k = 62 - 26 * sst(0, 1.2, r); let s = .0011 * calm * Math.sin(r * 21 - tau * 2) * sst(0, 1, r);
-      const front = .1 * sst(0, .1, tau) + .92 * tau, hush = rear ? 1 - .85 * sst(rear + .25, rear - .15, r) : 1; s += sst(front, front - .3, r) * hush * fade * (.12 * Math.exp(-r / .22) + .05 * Math.exp(-r / .8)) * Math.sin(k * r - tau * 17);
-      if (t2 > 0) { const f2 = .04 + .62 * t2; s += sst(f2, f2 - .1, r) * sst(f2 - .55, f2 - .2, r) * .075 * Math.exp(-r / .35) * Math.exp(-t2 * 1.5) * Math.sin(95 * r - t2 * 30); } o[i] = s; }
+    const tau = u - T0, t2 = u - T2, rear = .5 * Math.max(0, u - T1 - .15), fade = 1 - .93 * sst(2.5, 4.0, u), d = Math.max(0, u - 2.7), W = 15 * tau - 12 * (d < 1 ? d * d / 2 : d - .5), long = 1 - .76 * sst(2.8, 4.5, u), far = .3 + .8 * tau + 3.4 * Math.max(0, tau - .3) ** 2, late = sst(2.9, 4, u);
+    for (let i = 0; i < RN; i++) { const r = (i + .5) / RN * RM, k = 62 - 26 * sst(0, 1.2, r); let s = 0;
+      const front = .1 * sst(0, .1, tau) + .92 * tau, hush = rear ? 1 - .85 * sst(rear + .25, rear - .15, r) : 1; s += sst(front, front - .3, r) * hush * fade * (.12 * Math.exp(-r / .22) + .05 * Math.exp(-r / .8)) * sst(1.6, .8, r) * Math.sin(k * r - tau * 17);
+      if (t2 > 0) { const f2 = .04 + .62 * t2; s += sst(f2, f2 - .1, r) * sst(f2 - .55, f2 - .2, r) * .075 * Math.exp(-r / .35) * Math.exp(-t2 * 1.5) * Math.sin(95 * r - t2 * 30); }
+      const ph = 52 * Math.log(1 + r) * long - W, amp = sst(far, far * .78, r) * sst(.35, .9, r) * sst(8.6, lerp(5, 3.2, late), r), w = Math.sin(ph) + .35 * (1 - late) * Math.sin(ph * 1.7 + 1);
+      o[i] = s + amp * lerp(.028, .013, late) * w; tone[i] = amp * lerp(20, 88, late) * sst(lerp(.75, .8, late), lerp(.95, .92, late), Math.sin(ph + .6)); }
   }
 
   // ---- 人：蹲在石台边，右手伸出去，指尖点水 ----
@@ -161,18 +165,19 @@
   const key = (K, u) => { let i = 0; while (i < K.length - 1 && u >= K[i + 1][0]) i++; if (i === K.length - 1 || u < K[0][0]) return K[u < K[0][0] ? 0 : i][1]; const a = K[i], b = K[i + 1], q = (u - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * (b[2] === 'fast' ? q * q * (1.6 - .6 * q) : ease(q)); };
   // 身子往前倾多少：重心比手早动 0.1 秒左右。最后一点是忍不住笑，肩膀一耸一耸
   const lean = u => key([[0, 0], [.9, .06], [1.18, -.55], [1.46, 1], [1.72, .82], [2.0, .86], [2.4, .1], [2.8, 0], [3.5, -.3], [4.5, -.22]], u) + .13 * Math.sin((u - 2.8) * 15) * sst(2.8, 2.92, u) * sst(3.55, 3.0, u);
-  const TIPY = [[0, .062], [.9, .058], [1.04, .058], [1.28, .118], [T0, -.002, 'fast'], [1.62, -.012], [1.9, -.006], [T1, 0, 'fast'], [2.34, .098], [2.6, .09], [3.2, .115], [4.5, .105]], TIPX = [[0, -.012], [1.04, -.012], [1.28, -.03], [T0, 0], [2.4, 0], [3.1, -.05], [4.5, -.055]];
-  const BEND = [[0, .06], [1.04, .06], [1.24, .2], [T0, -.03], [1.75, .03], [T1, 0], [2.24, -.16], [2.55, .1], [3.2, .22], [4.5, .2]];      // 手腕：往上提的时候指尖拖在后面
+  const TIPY = [[0, .062], [.9, .058], [1.04, .058], [1.28, .118], [T0, -.002, 'fast'], [1.62, -.012], [1.9, -.006], [T1, 0, 'fast'], [2.34, .098], [2.62, .09], [3.22, .3], [4.5, .285]], TIPX = [[0, -.012], [1.04, -.012], [1.28, -.03], [T0, 0], [2.4, 0], [2.62, -.01], [3.3, -.1], [4.5, -.1]], TIPZ = [[0, 0], [2.62, 0], [3.25, -.17], [4.5, -.17]];
+  const BEND = [[0, .06], [1.04, .06], [1.24, .2], [T0, -.03], [1.75, .03], [T1, 0], [2.24, -.16], [2.62, .1], [3.25, .38], [4.5, .35]];      // 手腕：往上提的时候指尖拖在后面
   // 软的东西晚一拍：身子的速度过一遍会回弹的衰减，辫子先落后，再甩过头，再停
   const lag = u => { let s = 0; for (let i = 0; i < 22; i++) { const a = (i + .5) * .035, v = lean(Math.max(0, u - a + .0175)) - lean(Math.max(0, u - a - .0175)); s += v * Math.exp(-a * 5.2) * Math.cos((a - .08) * 9.5); } return s; };
   const FACES = {hold: {...MOODS.calm, eye: 1.02, open: 0, wide: .7, curve: .12, brow: .25, blush: .5}, wow: {...MOODS.calm, eye: 1.18, open: .22, wide: .8, curve: .5, brow: .9, blush: .6}, grin: {...MOODS.smile, eye: .92, open: .42, wide: 1.3, curve: 1, brow: .55, blush: 1}};
+  const HA = -14, HB = -11, HC = 9;
   function act(u) {
-    const l = lean(u), up = key([[0, 0], [2.86, 0], [3.4, 1], [4.5, .92]], u), nod = key([[0, 0], [1.04, 0], [1.26, -2.5], [1.56, 3], [2.0, 1.5], [2.5, 0]], u), b = -.55 * lag(u), eyes = key([[0, 0], [2.74, 0], [3.12, .72], [3.3, .72], [3.55, 1]], u);
+    const l = lean(u), up = key([[0, 0], [2.72, 0], [2.86, -.1], [3.42, 1.06], [3.7, 1], [4.5, 1]], u), nod = key([[0, 0], [1.04, 0], [1.26, -2.5], [1.56, 3], [2.0, 1.5], [2.5, 0]], u), b = -.55 * lag(u), eyes = key([[0, 0], [2.74, 0], [3.12, .72], [3.3, .72], [3.55, 1]], u);
     const mood = u < 2.6 ? mixPose(FACES.hold, FACES.wow, key([[0, 0], [T0 + .02, 0], [T0 + .2, 1], [2.1, .7], [2.6, .45]], u)) : mixPose(mixPose(FACES.hold, FACES.wow, .45), FACES.grin, key([[2.62, 0], [2.98, 1]], u));
     const a = key(BEND, u), c = Math.cos(a), n = Math.sin(a);
-    return {tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2]], hd: v3.add(v3.mul(HD0, c), v3.mul(TD0, n)), td: v3.sub(v3.mul(TD0, c), v3.mul(HD0, n)), mood, look: [lerp(.2, -.75, eyes), lerp(-.9, -.1, eyes)],
+    return {tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2] + key(TIPZ, u)], hd: v3.add(v3.mul(HD0, c), v3.mul(TD0, n)), td: v3.sub(v3.mul(TD0, c), v3.mul(HD0, n)), mood, look: [lerp(.2, -1, eyes), lerp(-.9, .25, eyes)],
       swing: {R: [-.8 + b, 0, -.4], L: [-.75 + b * .9, .1, .1]},
-      pose: pose(CROUCH, {chest: [-6, 32 + 6.5 * l, 6], head: [55 - 3 * up, -50 - 3 * l + nod - 6 * up, 22 - 4 * up]})};
+      pose: pose(CROUCH, {chest: [-6, 32 + 6.5 * l, 6], head: [55 + HA * up, -50 - 3 * l + nod + HB * up, 22 + HC * up]})};
   }
   // 水珠：点下去溅起的几颗、挂在指尖又落回去的那一滴。[位置, 半径, 拉长多少]。只有在水面以上才画
   function beads(u) {
@@ -237,7 +242,7 @@
 
   shot(5, {
     cam: () => [EYE[0] * 100, EYE[1] * 100, 0],
-    moments: () => [['s6_ready', '手先抬一点', 1.04, 1.28], ['s6_dip', '手指落下去', 1.28, T0], ['s6_touch', '指尖点到水面', T0], ['s6_ring', '水圈一圈圈推出去，越来越轻', T0, 4.4], ['s6_lift', '手指离开水', T1, 2.34], ['s6_drop', '一滴水落回水面，第二圈小水纹', T2], ['s6_laugh', '忍不住笑，肩膀耸两下', 2.8, 3.5], ['s6_look', '眼睛顺着水纹看向洞口', 2.74, 3.55]],
+    moments: () => [['s6_ready', '手先抬一点', 1.04, 1.28], ['s6_dip', '手指落下去', 1.28, T0], ['s6_touch', '指尖点到水面', T0], ['s6_ring', '水圈推出去，洞口的倒影从近到远晃散', T0, 3], ['s6_arcs', '水纹拉长，剩几道长弧', 3.2, 4.5], ['s6_lift', '手指离开水', T1, 2.34], ['s6_drop', '一滴水落回水面，第二圈小水纹', T2], ['s6_laugh', '忍不住笑，肩膀耸两下', 2.8, 3.5], ['s6_look', '抬头看向洞口，手收回膝上', 2.62, 3.42]],
     draw(u) {
       const {D, T, y0, cut, right} = shaded(), mir = mirror(), A = act(u), x = mir.C.x, main = g, flip = q => [q[0], -q[1], q[2]];
       const all = patch('all', 0, y0, QW, Math.round(QH - y0 * Q), Q), near = patch('near', ...NEAR, 1), gl = glints();      // 第一格就备好，免得点下去那一下卡住
