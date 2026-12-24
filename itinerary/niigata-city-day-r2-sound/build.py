@@ -95,8 +95,10 @@ def onset(x): e=np.abs(x).max(1); return int(np.argmax(e>.25*e.max()))
 base=at(P['on']); L=[]
 # 三味线有多响、多闷，照镜头离乐手多远算：窗没开时隔着墙，冲进来越近越清楚；走出座敷又隔了墙，慢慢没掉
 cam=json.load(open(here/'cam.json')); assert abs(cam['T']-T)<.02 and np.allclose(cam['CUT'],CUT,atol=.02),'cam.json 是旧片子的，重跑 cam.cjs'
-q=np.array(cam['o']); ft=(np.arange(len(q))+.5)/30; pos=np.where((ft<CUT[1])[:,None],q-np.array(P['world']),q); dist=np.linalg.norm(pos-np.array(P['player']),axis=1); dist=np.interp(tt,ft[ft<CUT[2]],dist[ft<CUT[2]]); inside=smooth((tt-at(P['window'][0]))/(at(P['window'][1])-at(P['window'][0])))*(1-smooth((tt-at(P['leave'][0]))/(at(P['leave'][1])-at(P['leave'][0]))))
-ref=dist[(tt>CUT[1])&(tt<at(P['leave'][0]))].min(); far=np.clip(dist/ref,1,None); near=(far**-.9*(P['wall']+(1-P['wall'])*inside)*smooth((tt-at(P['hear'][0]))/.4)*(1-smooth((tt-at(P['leave'][1])+.3)/(at(P['hear'][1])-at(P['leave'][1])+.3))))[:,None]; wet=(1-inside*np.clip(1.25-.25*far,.35,1))[:,None]
+q=np.array(cam['o']); ft=(np.arange(len(q))+.5)/30; pos=np.where((np.abs(q[:,0]-P['world'][0])<1000)[:,None],q-np.array(P['world']),q)      # 哪一格还在街上的坐标里，看数字本身，不看时间：换镜那一格按时间分会错一帧，琴声会「啪」一下
+assert np.abs(np.diff(pos[(ft>CUT[1]-.5)&(ft<CUT[1]+.5)],axis=0)).max()<100,'三味线：换镜处镜头位置接不上'
+dist=np.linalg.norm(pos-np.array(P['player']),axis=1); dist=np.interp(tt,ft[ft<CUT[2]],dist[ft<CUT[2]]); inside=smooth((tt-at(P['window'][0]))/(at(P['window'][1])-at(P['window'][0])))*(1-smooth((tt-at(P['leave'][0]))/(at(P['leave'][1])-at(P['leave'][0]))))
+ref=dist[(tt>CUT[1])&(tt<at(P['leave'][0]))].min(); far=np.clip(dist/ref,1,None); near=(far**-.9*(P['wall']+(1-P['wall'])*inside)*smooth((tt-at(P['hear'][0]))/.4)*(1-smooth((tt-at(P['leave'][1])+.3)/(at(P['hear'][1])-at(P['leave'][1])+.3))))[:,None]; wet=(1-inside*np.clip(1.25-.25*far,.35,1))[:,None]; k=(tt>at(P['hear'][0])+.4)&(tt<at(P['leave'][1])); assert np.abs(np.diff(20*np.log10(near[k,0]))).max()*R<120,'三味线的音量有突跳'
 for t in P['takes']:
     m=load(here/t['file']) if 'file' in t else src(t['src']); y=np.zeros((N,2)); r=np.random.default_rng(7)
     if 'phrase' in t:                             # 整句连着弹：挑过起点和快慢，让强拨尽量落在画面的拨子上（1.05 是放慢 5%）
@@ -113,6 +115,8 @@ for t in P['takes']:
             o=sorted(t['grains'],key=lambda q:abs(q[2]-note(n))+1.2*used.get(q[0],0))[0]; used={k:v*.5 for k,v in used.items()}; used[o[0]]=1        # 音高最近的那一拨；刚用过的先让一让
             x=m[int((o[0]-.02)*R):int((o[0]+o[1]-.03)*R)]; x=x[max(0,onset(x)-96):]; x=speed(x,2**((note(n)-o[2])/12)); nxt=hit[j+1]-hit[j] if j+1<len(hit) else 1.3
             x=fade(x[:int((nxt+.06)*R)],.001,.09); put(y,x/loud(x)*db(P['db']+(P['ease'][j] if j<len(P['ease']) else 1 if j==9 else r.uniform(-3,0))),hit[j])
+    if t is P['takes'][0]:                        # 现用这句里太冲的几拨：只压起头那一下（亮的部分多压一点），余音不动
+        for a0,g0 in P.get('soft',[]): w=(np.interp(tt,[a0-.02,a0-.008,a0+.03,a0+.12],[0,1,1,0]))[:,None]; hi=filt(y,3000); y=y+(y-hi)*w*(db(g0)-1)+hi*w*(db(g0*2)-1)
     y=room(y,.6,.22)[:N]; y=y*(1-wet)*near+filt(y,None,1300)*wet*near; L.append((t.get('src') or t['id'],y))
 add('shamisen','三味线','三味线',L,[[at(P['hear'][0]),at(P['hear'][1])]],'画面里乐手的每一拨')
 # ———— 转场：follow 的用一段真的风声，大小、明暗、左右都跟着镜头每一格走多快；其余的把最响处对准镜头最快处 ————

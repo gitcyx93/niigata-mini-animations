@@ -44,9 +44,9 @@
    "in": 1.2,
    "off": "s1+3.6",
    "out": 1.4,
-   "db": -59,
+   "db": -63,
    "hp": 500,
-   "lp": 3200,
+   "lp": 2200,
    "takes": [
     {
      "src": "415893"
@@ -495,6 +495,18 @@
   "db": -32,
   "takes": [
    {
+    "id": "music:shami-e-fix",
+    "file": "music/shami-e-fix.flac",
+    "phrase": [
+     4.563,
+     15.258
+    ],
+    "slow": 0.9752,
+    "lead": 0.029,
+    "at": "s1-1.855",
+    "transpose": 0
+   },
+   {
     "id": "music:shami-e",
     "file": "music/shami-e.mp3",
     "phrase": [
@@ -554,7 +566,21 @@
    "l0+2.8",
    "s2+1.0"
   ],
-  "wall": 0.36
+  "wall": 0.36,
+  "soft": [
+   [
+    10.76,
+    -3.5
+   ],
+   [
+    11.31,
+    -3.5
+   ],
+   [
+    11.6,
+    -3.5
+   ]
+  ]
  },
  "hits": [
   {

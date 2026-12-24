@@ -854,5 +854,13 @@
   "page": "https://freesound.org/s/489447/",
   "license": "CC0 1.0（Freesound 原页面核对过；用的是网站的高质量试听文件）",
   "downloaded": "2026-12-24"
+ },
+ "music:shami-e-fix": {
+  "title": "三味线整句：轻快，留白，能浮在爵士上（Flow 生成），修掉削顶",
+  "author": "AI 生成",
+  "id": "music:shami-e-fix",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "This is a playful and light traditional Japanese folk festival tune performed on a solo shamisen, composed in F major pentatonic with a gentle swing feel at 100 BPM. The piece features a single shamisen played with bright, crisp bachi plectrum strikes, delivering strong rhythmic downstrokes, delicate grace notes, and clean percussive attacks. Clear, brief rests separate the melodic phrases, establishing an energetic yet bouncy, swinging lilt. The track is purely instrumental, highlighting the natural acoustic resonance, dynamic attack, and subtle string buzz of the instrument. The production is clean, dry, and intimate, captured as a close, focused studio recording with natural presence."
  }
 }
