@@ -268,23 +268,41 @@ function mountainPath(base, amp, seed, x0 = -40, x1 = W + 40) {
   for (let x = x0; x <= x1; x += 12) g.lineTo(x, base - amp * ridge(x + 2000, seed));
   g.lineTo(x1, base); g.closePath();
 }
+// 山体的明暗：把山当成一片有脊有沟的坡，光从左上来，朝左的坡亮、朝右的坡在影里，越往山脚越被雾盖住。
+// 明暗只算一次，存成两张透明度图（受光、背光），画的时候按当时的天色上色
+const RLF = (() => { let M = null; const RW = W + 680, RH = 330, tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH;
+  const build = () => {
+    const ny = (x, y, s) => { const x0 = Math.floor(x), y0 = Math.floor(y), f = v => v * v * (3 - 2 * v), u = f(x - x0), v = f(y - y0), h = (i, j) => rnd(i + j * 157, s); return lerp(lerp(h(x0, y0), h(x0 + 1, y0), u), lerp(h(x0, y0 + 1), h(x0 + 1, y0 + 1), u), v); };
+    const rg = (x, y, s) => 1 - Math.abs(ny(x, y, s) * 2 - 1);
+    const ht = (x, d) => { const w = 30 * (ny(x / 150, d / 130, 961) - .5) + 7 * (ny(x / 40, d / 34, 962) - .5), X = x + w; return 58 * rg(X / 104, d / 210, 963) + 30 * rg((X + d * .5) / 47, d / 120, 964) + 13 * rg((X - d * .55) / 21, d / 52, 965) + 5 * rg(X / 9, d / 20, 966); };
+    const mk = () => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; return c; }, a = mk(), b = mk(), A = a.getContext('2d'), B = b.getContext('2d'), da = A.createImageData(RW, RH), db = B.createImageData(RW, RH);
+    for (let px = 0; px < RW; px++) { const x = px - 340, top = RH - 330 * ridge(x + 2000, 11), slope = (330 * ridge(x + 2024, 11) - 330 * ridge(x + 1976, 11)) / 48;
+      for (let py = Math.max(0, Math.floor(top)); py < RH; py++) { const d = py - top, l = (ht(x + 1.5, d) - ht(x - 1.5, d)) / 3 * .62 + (ht(x, d - 2) - ht(x, d + 2)) / 4 * -.12 + slope * .55 * Math.exp(-d / 110), haze = clamp((RH - py) / 210) ** .7, i = (py * RW + px) * 4 + 3, v = clamp(Math.abs(l) * 1.25) * haze;
+        if (l > 0) da.data[i] = 235 * v; else db.data[i] = 235 * v; } }
+    A.putImageData(da, 0, 0); B.putImageData(db, 0, 0); return [a, b];
+  };
+  return (lit, dark, HY) => { M = M || build(); const c = tmp.getContext('2d'); [[M[0], lit, .8], [M[1], dark, .62]].forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
+})();
+
 function drawRange(L, HY, flip, shiftX = 0) {
   g.save(); g.translate(shiftX, 0);
   const far = mix3(mix3(L.mid, L.snow, .62), L.low, .2), farShade = mix3(L.mid, L.shade, .5);
   g.fillStyle = css(far); mountainPath(HY, 330, 11, -340, W + 340); g.fill();
   g.save(); mountainPath(HY, 330, 11, -340, W + 340); g.clip();
-  MAT.fill('snow', {a: .05, s: 1.4}); g.fillStyle = css(farShade, .2);
-  for (let i = -6; i < 32; i++) {                                          // 山谷里的阴影：宽窄、长短都不一样
-    const x = -60 + i * 46 + 40 * rnd(i, 2), top = HY - 330 * ridge(x + 2000, 11), w = 30 + 90 * rnd(i, 3), d = 90 + 190 * rnd(i, 4);
-    g.beginPath(); g.moveTo(x, top + 10); g.quadraticCurveTo(x + w * .9, top + d * .5, x + w, top + d); g.quadraticCurveTo(x + w * .2, top + d * .8, x - w * .3, top + d * 1.1); g.closePath(); g.fill();
-  }
+  RLF(mix3(L.snow, WHITE3, .35), mix3(farShade, L.top, .3), HY);
   g.restore();
   g.fillStyle = css(mix3(L.dark, L.mid, .42)); mountainPath(HY, 120, 29, -340, W + 340); g.fill();          // 近处的矮山，林子
   g.fillStyle = css(mix3(L.dark, L.mid, .12));                                                               // 一排树
   g.beginPath(); g.moveTo(-340, HY);
   for (let x = -340; x <= W + 340; x += 9) g.lineTo(x, HY - 12 - 26 * vnoise(x * .05, 31) - 16 * rnd(x, 32) * (vnoise(x * .01, 33) > .35 ? 1 : .2));
   g.lineTo(W + 340, HY); g.fill();
-  if (!flip) { g.fillStyle = css(L.snow); g.fillRect(-340, HY - 7, W + 680, 8); }
+  if (!flip) {                                                             // 对岸：厚薄不一的积雪岸，上沿受光、贴水一线是影，枯芦苇一丛丛
+    const hgt = x => 4 + 9 * vnoise(x * .013, 41) + 3 * vnoise(x * .07, 42), q = g.createLinearGradient(0, HY - 14, 0, HY + 1);
+    q.addColorStop(0, css(mix3(L.snow, L.mid, .12))); q.addColorStop(.6, css(mix3(L.snow, L.shade, .5))); q.addColorStop(1, css(mix3(L.shade, L.dark, .45)));
+    g.fillStyle = q; g.beginPath(); g.moveTo(-340, HY + 1); for (let x = -340; x <= W + 340; x += 8) g.lineTo(x, HY - hgt(x)); g.lineTo(W + 340, HY + 1); g.fill();
+    g.strokeStyle = css(mix3(mix3(L.dark, [120, 98, 78], .4), L.mid, .2), .75); g.lineWidth = 1.2; g.beginPath();
+    for (let i = 0; i < 420; i++) { const x = -340 + rnd(i, 43) * (W + 680); if (vnoise(x * .009, 44) < .52) continue; const h = 7 + 13 * rnd(i, 45), b = 5 * (rnd(i, 46) - .35); g.moveTo(x, HY); g.quadraticCurveTo(x, HY - h * .6, x + b, HY - h); } g.stroke();
+  }
   g.restore();
 }
 
