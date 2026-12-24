@@ -198,25 +198,14 @@ for (let i = 1; STAY.length < 13 && i < 900; i++) {
 // 雪山还在晨影里：整座山压暗、偏蓝，天不压，白鸟从山前飞过才看得清。山怎么画是 base.js 的事
 function lakeRange(L) {
   drawRange(L, HY, false);
-  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(134,150,188)'; mountainPath(HY, 330, 11); g.fill(); g.restore();
-}
-// 对岸：一道积雪的矮岸，有厚有薄，几处断开露出暗的土坎；雪面朝天的一侧亮，贴水的一侧沉下去。岸边一丛丛枯芦苇
-const bank = x => { const v = vnoise(x * .011, 61) * .6 + vnoise(x * .034, 62) * .4; return 2 + 21 * Math.pow(clamp((v - .2) / .7), 1.3); };
-const REEDS = Array.from({length: 230}, (_, i) => { const c = Math.floor(rnd(i, 71) ** 1.6 * 11), x = rnd(c, 72) * 1140 - 30 + (rnd(i, 73) + rnd(i, 74) - 1) * (26 + 90 * rnd(c, 75)); return {x, h: (9 + 21 * rnd(i, 76)) * (.65 + .5 * rnd(c, 77)), d: (rnd(i, 78) - .35) * 9, head: rnd(i, 79) < .3}; });
-function shore(L) {
-  const mud = mix3(L.dark, L.mid, .1), lit = mix3(L.snow, L.mid, .22), low = mix3(L.shade, L.dark, .35);
-  g.fillStyle = css(mud); g.fillRect(0, HY - 9, W, 11);
-  const q = g.createLinearGradient(0, HY - 22, 0, HY); q.addColorStop(0, css(lit)); q.addColorStop(.55, css(mix3(lit, L.shade, .4))); q.addColorStop(1, css(low));
-  g.fillStyle = q; g.beginPath(); g.moveTo(-10, HY); for (let x = -10; x <= W + 10; x += 6) g.lineTo(x, HY - 2 - bank(x)); for (let x = W + 10; x >= -10; x -= 6) g.lineTo(x, HY - 1 - 3.5 * vnoise(x * .05, 63)); g.closePath(); g.fill();
-  MAT.fill('snow', {a: .22, s: 1});
-  g.strokeStyle = css(mix3(mud, [96, 78, 70], .35), .85); g.lineCap = 'round';
-  for (const k of [0, 1]) { g.lineWidth = k ? 2.8 : 1.3; g.beginPath(); for (const r of REEDS) { if (k && !r.head) continue; const y = HY - 1, X = r.x + r.d, Y = y - r.h; if (k) { g.moveTo(X, Y); g.lineTo(X + r.d * .25 + 1, Y - 5); } else { g.moveTo(r.x, y); g.quadraticCurveTo(r.x + r.d * .2, y - r.h * .6, X, Y); } } g.stroke(); }
+  const q = g.createLinearGradient(0, HY - 60, 0, HY - 15); q.addColorStop(0, 'rgb(134,150,188)'); q.addColorStop(1, '#fff');      // 到雪岸上沿就淡掉，岸还是亮的
+  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = q; mountainPath(HY, 330, 11); g.fill(); g.restore();
 }
 function drawLake(t, L) {
   drawSky(L, t);
   skein(t, L, (t - 4.6) / 5.2, 850, .17, 7, 301);                          // 先飞起来的已经在远处排成队
   skein(t, L, (t - 31) / 5, 900, .16, 9, 321);                             // 傍晚从远处回来的
-  lakeRange(L); shore(L);
+  lakeRange(L);
   glowAt(mix3(L.low, L.mid, .4), .2, 540, HY - 30, 760, 46, 1.4);          // 水平线上一层薄雾
   const list = STAY.map(f => { const w = Math.max(0, Math.sin(TAU * (f.n * t / T + f.ph))); return {z: f.y, f, pose: f.dip ? w * w : .12 * w, x: f.x + 5 * f.s * Math.sin(TAU * (t / T + f.ph))}; })
     .concat(BIRDS.concat(PASSERS).map(a => { const b = a.dur ? passer(a, t) : actor(a, t); return b && {z: b.yw, b: Object.assign(b, {ph: a.ph})}; }).filter(Boolean)).sort((a, b) => a.z - b.z);
