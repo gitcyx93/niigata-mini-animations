@@ -87,18 +87,18 @@ for e in C['engine']:
         L.append((t['src'],q*(w*db(e['db']-9*(1-v)))[:,None]))
     add(e['id'],'动作',e['name'],L,[[max(0,a),o]],'转速跟着画面里的车速：慢慢起步、匀着开、慢慢停')
 # ———— 三味线：画面里拨子落下 15 次，一次一个音 ————
-P=C['pluck']; semi=dict(C=0,D=2,Eb=3,F=5,G=7,A=9,Bb=10); note=lambda n:60+semi[n[:-1]]+12*(int(n[-1])-4)
+P=C['pluck']; semi=dict(C=0,D=2,Eb=3,F=5,G=7,A=9,Bb=10); note=lambda n:P.get('transpose',0)+60+semi[n[:-1]]+12*(int(n[-1])-4)
 def onset(x): e=np.abs(x).max(1); return int(np.argmax(e>.25*e.max()))
 base,out_at=at(P['on']),at(P['off']); L=[]
 for t in P['takes']:
     m=load(here/t['file']) if 'file' in t else src(t['src']); y=np.zeros((N,2)); r=np.random.default_rng(7)
     if 'phrase' in t:                             # 整句连着弹：挑过起点和快慢，让强拨尽量落在画面的拨子上（1.05 是放慢 5%）
         a,z=t['phrase']; x=m[int(a*R):int(z*R)]
-        if t.get('slow',1)!=1:
+        if t.get('slow',1)!=1 or P.get('transpose'):
             with tempfile.TemporaryDirectory() as d:
                 with wave.open(d+'/a.wav','wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((x/np.abs(x).max()*.5*32767).astype('<i2').tobytes())      # 留一半余量，变速时不削顶
-                subprocess.run(['rubberband','-q','-3','-t',str(t['slow']),d+'/a.wav',d+'/b.wav'],check=True); x=load(d+'/b.wav')
-        x=x[max(0,onset(x)-96):]; x=x/loud(x)*db(P['db']+1); x*=db(np.interp(np.arange(len(x))/R,[0,1.2],[-5,0]))[:,None]; put(y,fade(x,.002,.3),base)      # 第一拨轻一点，镜头推近了再清楚
+                subprocess.run(['rubberband','-q','-3','-t',str(t.get('slow',1)),'-p',str(P.get('transpose',0)),d+'/a.wav',d+'/b.wav'],check=True); x=load(d+'/b.wav')
+        x=x[max(0,onset(x)-96):]; x=x/loud(x)*db(P['db']+1); x*=db(np.interp(np.arange(len(x))/R,[0,1.2],[-5,0]))[:,None]; put(y,fade(x,.002,.3),at(t.get('at',P['on'])))      # 第一拨轻一点，镜头推近了再清楚
     else:
         used={}; m=clean(filt(m,70),16) if 'src' in t else m
         for j,(b0,n) in enumerate(zip(P['beats'],P['notes'])):
@@ -107,6 +107,20 @@ for t in P['takes']:
             x=fade(x[:int((nxt+.06)*R)],.001,.09); put(y,x/loud(x)*db(P['db']+(P['ease'][j] if j<len(P['ease']) else 1 if j==9 else r.uniform(-3,0))),base+b0)
     y=room(y,.6,.22)[:N]*(1-np.clip((tt-out_at)/.8,0,1))[:,None]; L.append((t.get('src') or t['id'],y))
 add('shamisen','三味线','三味线',L,[[base,out_at+.8]],'画面里乐手的每一拨')
+# ———— 转场：follow 的用一段真的风声，大小、明暗、左右都跟着镜头每一格走多快；其余的把最响处对准镜头最快处 ————
+cam=json.load(open(here/'cam.json')); assert abs(cam['T']-T)<.02 and np.allclose(cam['CUT'],CUT,atol=.02),'cam.json 是旧片子的，重跑 cam.cjs'
+q=np.array(cam['o']); v=np.diff(q,axis=0)*30; v[np.abs(np.diff(q,axis=0)).sum(1)>150]=0; ft=(np.arange(len(v))+.5)/30; k5=np.hanning(9)/np.hanning(9).sum(); sp=np.convolve(np.sqrt((v[:,2]/420)**2+(v[:,0]/520)**2+(v[:,1]/520)**2),k5,'same'); side=np.convolve(v[:,0]/520,k5,'same')
+for m in C['moves']:
+    z=CUT[m['link']+1]-GAP[m['link']]; a,b1=z+m['span'][0],z+m['span'][1]; L=[]
+    for t in m['takes']:
+        x=clean(filt(src(t['src']),t.get('hp',120),t.get('lp')),16); x=cutof(t,x); y=np.zeros((N,2))
+        if t.get('follow'):
+            c=np.interp(tt,ft,sp)*smooth((tt-a)/.25)*(1-smooth((tt-b1+.3)/.3)); c=c/c.max(); y=tile(x/rms(x),-a); lo,mi,hi=filt(y,None,500),filt(y,300,1800),filt(y,1500,7000); y=lo*c[:,None]**1.2*.7+mi*c[:,None]**1.5+hi*c[:,None]**2.6*1.1*t.get('bright',1)      # 越快越亮
+            p=np.clip(np.interp(tt,ft,side)/max(1e-6,sp.max()*.35),-1,1)*.35; y=y*np.stack([1-p,1+p],1); y=y/loud(y)*db(m['db'])
+        else:
+            n=int(.05*R); e=np.convolve((x**2).mean(1),np.ones(n)/n,'same'); x=fade(x,.03,.25); put(y,x/loud(x)*db(m['db']),z+t['peak']-np.argmax(e)/R)
+        L.append((t['src'],y))
+    add(m['id'],'转场',m['name'],L,[[max(0,a),min(T,b1)]],'跟着镜头的快慢')
 # ———— 动作 ————
 for h in C['hits']:
     L=[]; T0=at(h['at']); E=[]
@@ -127,7 +141,10 @@ def lufs(p,x):
     raw=x.astype(np.float32).tobytes(); e=subprocess.run(['ffmpeg','-hide_banner','-f','f32le','-ar',str(R),'-ac','2','-i','-','-af','ebur128','-f','null','-'],input=raw,capture_output=True).stderr.decode(); return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',e)[-1])
 takes=[]
 for n in C['music']['takes']:
-    x=load(here/'music'/f'{n}.mp3')[:N]; x=np.pad(x,((0,N-len(x)),(0,0))); x*=db(C['music']['lufs']-lufs(n,x)); x=fade(x,.02,.6); takes.append((n,x*db(g)[:,None]))
+    x=load(here/'music'/f'{n}.mp3')[:N]; x=np.pad(x,((0,N-len(x)),(0,0))); x*=db(C['music']['lufs']-lufs(n,x)); x=fade(x,.02,.6); 
+    for q in C['music'].get('tone',[]):           # 音色：退到隔壁或窗外时变闷，回来再放开
+        a,b1,r=at(q['from']),at(q['to']),q['ramp']; w=(smooth((tt-a+r)/r)*smooth((b1+r-tt)/r))[:,None]; x=x*(1-w)+filt(x,None,q['lp'])*w
+    takes.append((n,x*db(g)[:,None]))
 # ———— 写出来 ————
 def wav(path,x):
     assert np.abs(x).max()<1,f'{path} 超过 0 dBFS'
@@ -135,6 +152,14 @@ def wav(path,x):
 cite=lambda i:[S[i]]
 rv=dict(title='新潟市一日漫游 · 配音',video=video.name,fps=30,duration=T,marks=[],scenes=[[n,a] for n,a in zip(['苗场早','古町','斋藤家','今代司','万代','居酒屋','苗场夜'],CUT)],tracks=[])
 rv['marks']=[[t['name'],round(t['events'][0][0],3),round(t['events'][0][1],3)] for t in tracks if t['group']!='环境']
+def ride(id):       # 三遍混音的结果：算法初混和 Astra 听着画面改的音量，叠在上面
+    q=np.zeros(N)
+    for d in C.get('mix',[]):
+        if d['id']==id:
+            a,b1,r=at(d['from']),at(d['to']),d['ramp']; q+=d['db']*(np.clip((tt-a)/r,0,1)*np.clip((b1-tt)/r,0,1) if r else 1)
+    return db(q)[:,None]
+for t in tracks: G=ride(t['id']); t['takes']=[(s,y*G) for s,y in t['takes']]
+G=ride('music'); takes=[(n,x*G) for n,x in takes]
 M=db(C.get('master',0)); total=np.zeros((N,2)); lev={}           # 整体一起抬，比例不变
 def entry(id,group,name,file,ev,s,reason,**k): return dict(id=id,group=group,name=name+('' if group=='配乐' else '｜'+S[s]['title'].strip()),file=file,events=[dict(at=round(a,3),end=round(b,3)) for a,b in ev],sources=cite(s),reason=reason,status='试混',**k)
 music=takes[0][1]*M

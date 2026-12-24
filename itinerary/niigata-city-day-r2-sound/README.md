@@ -1,13 +1,16 @@
 # 新潟市一日漫游（重做）· 声音
 
-给 [`../niigata-city-day-r2/`](../niigata-city-day-r2/) 配的声音。只读那边的文件，不改。现在对的是提交 `60f1bd0`（52.35 秒）；片子的时长还在改，定了要再对一次。候选都让 AI（Astra）去掉配乐、打乱顺序逐处比过，27 处里 14 处换了第一名。
+给 [`../niigata-city-day-r2/`](../niigata-city-day-r2/) 配的声音。只读那边的文件，不改。现在对的是主线 `7d2b1d0` 里的片子（48.35 秒）。每一处用哪条录音，由 AI（Astra）去掉配乐、打乱顺序逐处听完选；整体音量也由它看着画面混过，记在 `cues.json` 的 `mix`。
 
 - `cues.json`：每条声音放在第几镜（`s3+3.4`）或第几段路（`l2+1.8`）之后几秒、多响，以及这一处的几个候选录音（第一个是现在用的）。镜和路的长短从片子的 `src/plan.js`、`src/links/` 读，改了会自动跟着挪。
-- `sources.json`：每条的标题、作者、原页面、许可。音效都是 CC0（照 FSD50K 的许可表，Freesound 原页面没核对）。配乐是 AI 生成的，三味线见下。
-- `src/` 音效原件，`music/` 配乐和三味线，旁边的 json 是提示词。现在用的配乐是三首 `happy-*`（Google Flow Music）。`music/fit.py` 把原曲剪到片长：开头放到进古町，让给三味线；庭园接回来，一直放到原曲自己的结尾，中间不重复拼接。片长变了重跑它就行，原曲不在仓库里。其余几首是旧的，留着没用。
+- `sources.json`：每条的标题、作者、原页面、许可。音效都是 CC0；转场用的几条在 Freesound 原页面核对过许可，其余照 FSD50K 的许可表，原页面没核对。配乐是 AI 生成的，三味线见下。
+- `src/` 音效原件，`music/` 配乐和三味线，旁边的 json 是提示词。现在用的配乐是 `happy-sunny`（木吉他，Google Flow Music 生成）。`music/fit.py` 把原曲剪到片长：整首不停，只在庭园附近的小节线上跳过几小节，一直放到原曲自己的结尾。片长变了重跑它就行，原曲不在仓库里。其余几首是旧的，留着没用。
 - 动作声和脚步在 `build.py` 里去底噪（`clean`）：拿每条录音自己最静的时刻当底噪压下去。原件不改。
 
-三味线有三个候选：Flow 生成的独奏里挑一整句，强拨尽量落在画面的拨子上（现在用的）；真人录音（Freesound 365262，CC0）逐拨拼；Flow 的单拨逐拨拼。
+三味线有三个候选：Flow 生成的单拨，逐拨对着画面拼（现在用的）；Flow 的一整句；真人录音（Freesound 365262，CC0）逐拨拼。都降了三个半音，和木吉他合调。弹三味线时配乐不停，只退后一点、变闷一点，像在隔壁房间。
+
+- 六段转场各有自己的声音（`cues.json` 的 `moves`），在镜头走得最快的那一刻最响，或者大小、明暗、左右都照着镜头每一格的快慢走。镜头的快慢由 `cam.cjs` 从片子里量，存在 `cam.json`；片子改了要重量，忘了的话 `build.py` 会停下来说。
+- `mix.flac` 是混好的整条声音，和片子一样长，直接合进视频就行。
 
 ## 重做一遍
 
@@ -16,6 +19,7 @@
 ```sh
 node record.cjs "$PWD/../niigata-city-day-r2/niigata-city-day-r2.html" <空目录>       # 逐帧录
 ffmpeg -framerate 30 -i <空目录>/%04d.jpg -c:v libx264 -crf 19 -pix_fmt yuv420p preview.mp4
+node cam.cjs "$PWD/../niigata-city-day-r2/niigata-city-day-r2.html" cam.json                 # 量镜头快慢
 python3 build.py ../niigata-city-day-r2 preview.mp4 <输出目录>                       # 出分轨、总混、Foleyhand 工程
 python3 page.py <输出目录> <片子提交号> listen.html                                   # 单文件试听页
 ```
