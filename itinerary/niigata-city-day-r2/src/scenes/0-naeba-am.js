@@ -33,7 +33,7 @@
       g.drawImage(im, 0, 0); g.globalCompositeOperation = 'overlay'; g.fillStyle = grad('255,170,112', .95); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.fillStyle = grad('255,186,142', .34); g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
     })), SUN * (1 - N), warm.reduce((f, [p, a]) => a ? f : p, 0));
-    if (day > 0) put(store[name + 'd'] || (store[name + 'd'] = onto(canvasOf((x1 - x0) * s, (y1 - y0) * s), () => { const k = N, kn = KN; N = KN = 0; M = 1; g.scale(s, s); g.translate(-x0, -y0); fn(); M = 0; N = k; KN = kn; })), day);
+    if (day > 0) put(store[name + 'd'] || (store[name + 'd'] = onto(canvasOf((x1 - x0) * s, (y1 - y0) * s), () => { const k = N, kn = KN, sn = SNOW_SUN; N = KN = 0; M = 1; SNOW_SUN = -1; g.scale(s, s); g.translate(-x0, -y0); fn(); M = 0; N = k; KN = kn; SNOW_SUN = sn; })), day);
     if (N > 0) put(make(1), N);
   }
   const rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
@@ -69,7 +69,8 @@
         rr(x, y, w, 50, 4, on ? C('#ffdba4', '#ffcf86') : C('#56669b', '#1a2247')); x += w + 24 + rnd(i, seed + j) * 44;
       }
       fP([[x0 - 26, -h + 4], [x0 + 40, -h - 86], [x1 - 40, -h - 86], [x1 + 26, -h + 4]], C('#7481b0', '#252e58'));
-      fP([[x0 - 34, -h - 4], [x0 - 20, -h - 40, x0 + 34, -h - 104], [(x0 + x1) / 2, -h - 126, x1 - 34, -h - 104], [x1 + 20, -h - 40, x1 + 34, -h - 4], [(x0 + x1) / 2, -h + 16, x0 - 34, -h - 4]], vg(-h - 120, -h + 6, C('#eef0fb', '#8390bf'), C('#adb8dd', '#4a5689')));
+        const a = x0 - 36, b = x1 + 36, xs = spread(a, b, 84, 40), top = xs.map(x => { const e = capEnd((x - a) / (b - a), b - a, 84); return [x, lerp(-h - 34, -h - 112 - 7 * Math.sin(x / 130 + seed), e)]; }), bot = xs.map(x => { const e = capEnd((x - a) / (b - a), b - a, 84); return [x, lerp(-h - 34, -h + 2 + 6 * wob(x, seed), Math.pow(e, .6))]; });
+      snowBody(top, bot, seed, {r: 40, tilt: .45, rough: .7, wave: 260});
     };
     seg(-1010, -330, 330, 4); seg(-350, 420, 440, 9);
   }
@@ -119,17 +120,11 @@
     for (const x of [-L + 124, -L + 228, -L + 392, -L + 470]) fR(x, -238, 6, 100, C('#a9b3d6', '#5a669a'));
     fP([[-L + 210, -238], [-L + 300, -238], [-L + 236, -138], [-L + 146, -138]], 'rgba(255,255,255,.12)'); g.restore();
   }
-  // ---- 雪堤：犁雪车推到路边的雪，顶上高低不平，迎光的一面亮 ----
-  // cols：迎光的顶、背光的底、块面的亮、块面的暗、顶上的亮边；deep 是雪堤往下画多深
-  function bank(x0, x1, h, seed, cols, deep = 30) {
-    const [top, low, hi, lo, rim] = cols, pts = [], y = x => -h * (.72 + .5 * wob(x * 60 / h, seed)) * smoother(clamp(Math.min(x - x0, x1 - x) / (h * 1.6)));
-    for (let x = x0; x <= x1 + 1; x += h * .22) pts.push([x, y(x)]);
-    const shape = () => { g.beginPath(); g.moveTo(x0, deep); smooth(pts); g.lineTo(x1, deep); g.closePath(); };
-    shape(); g.fillStyle = vg(-h * 1.25, deep * .8, top, low); g.fill(); g.save(); shape(); g.clip();
-    // 面上只有软的起伏：背光处暗一点，朝光的一侧亮一点，越往下越平
-    const rgb = c => rgba(c).slice(0, 3).map(Math.round), al = c => rgba(c)[3], n = Math.round((x1 - x0) / h * .8);
-    for (let i = 0; i < n * (1 + deep / h); i++) { const row = (deep / h + .6) * rnd(i, seed + 40), r = rnd(i, seed), q = rnd(i, seed + 9), x = lerp(x0, x1, rnd(i, seed + 41)), yy = y(x) * .6 + h * (.3 + row * .62 + .4 * q), rx = h * (.7 + .8 * q); softE(x + rx * .3, yy, rx, h * (.3 + .2 * r), rgb(lo), al(lo) * .8, .16); softE(x - rx * .4, yy - h * .3, rx * .8, h * .26, rgb(hi), al(hi), -.12); }
-    g.restore(); g.beginPath(); g.moveTo(...pts[0]); smooth(pts); g.strokeStyle = rim; g.globalAlpha = .4; g.lineWidth = h * .03; g.stroke(); g.globalAlpha = 1;
+  // ---- 雪堤：犁雪车推到路边的雪，顶上高低不平，脚下化进地里。deep 是往下画多深，fade 是最下面多高化开 ----
+  function bank(x0, x1, h, seed, deep, fade, o) {
+    const n = Math.round((x1 - x0) / (h * .22)), top = [], bot = [];
+    for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), e = smoother(clamp(Math.min(x - x0, x1 - x) / (h * 1.6))); top.push([x, -h * (.72 + .5 * wob(x * 60 / h, seed)) * e]); bot.push([x, 1 + deep * Math.pow(e, .5)]); }
+    snowBody(top, bot, seed, {r: h * .8, tilt: .4, rough: .75, wave: h * 3.2, fade, ...o});
   }
   // ---- 压着雪的杉枝：从左往右伸，枝头被雪压得往下垂 ----
   function bough(seed) {
@@ -142,7 +137,7 @@
     fP([[0, 8], [170, 14, 322, 82]], C('#2b2c48', '#0c1026'), 1, 6);
     for (const [k0, k1, h] of [[0, .3, 17], [.27, .55, 21], [.6, .8, 15], [.84, 1, 10]]) {       // 雪顺着枝条积，厚薄不一，断口处露出枝
       const up = [], dn = [], n = 14; for (let i = 0; i <= n; i++) { const q = i / n, [x, y] = P(lerp(k0, k1, q)), e = Math.pow(Math.max(0, Math.sin(Math.PI * q)), .6); up.push([x, y - h * e * (.8 + .45 * rnd(i, seed + k0 * 50))]); dn.push([x, y + 1 + 9 * e * rnd(i, seed + 3 + k0 * 50)]); }
-      const y0 = P((k0 + k1) / 2)[1]; g.beginPath(); g.moveTo(...dn[0]); smooth(up); smooth(dn.reverse()); g.closePath(); g.fillStyle = vg(y0 - h * 1.5, y0 + 14, C('#dcdcf1', '#8693c6'), C('#8796cb', '#3a4679')); g.fill();
+      snowBody(up, dn, seed + k0 * 20, {r: h * .6, tilt: .3, rough: .5, wave: 60});
     }
     for (let i = 0; i < 9; i++) {                             // 小枝上零星挂着的雪，大小、斜度都不一样
       const k = .05 + .9 * rnd(i, seed + 31), [x, y] = P(k), d = 18 + 34 * rnd(i, seed + 32), w = 6 + 13 * rnd(i, seed + 33) ** 2, tilt = w * (.25 + .5 * rnd(i, seed + 34)), h = 4 + 4 * rnd(i, seed + 35);
@@ -151,19 +146,23 @@
   }
   // ---- 地面：雪地、压实的车道、车辙、脚印 ----
   const strip = (pts, w, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([X, Z], i) => i ? g.lineTo(SX(X, Z), SY(0, Z)) : g.moveTo(SX(X, Z), SY(0, Z))); [...pts].reverse().forEach(([X, Z], i) => { const j = pts.length - 1 - i, a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)], dx = b[0] - a[0], dz = b[1] - a[1], n = Math.hypot(dx, dz) || 1; const X2 = X - dz / n * w, Z2 = Z + dx / n * w; g.lineTo(SX(X2, Z2), SY(0, Z2)); }); g.closePath(); g.fill(); };
-  const curve = (p, off) => { const out = []; for (let i = 0; i <= 40; i++) { const s = i / 40, q = 1 - s, b = [q * q * q, 3 * q * q * s, 3 * q * s * s, s * s * s], d = [-3 * q * q, 3 * q * q - 6 * q * s, 6 * q * s - 3 * s * s, 3 * s * s]; const X = p.reduce((v, a, j) => v + a[0] * b[j], 0), Z = p.reduce((v, a, j) => v + a[1] * b[j], 0), dx = p.reduce((v, a, j) => v + a[0] * d[j], 0), dz = p.reduce((v, a, j) => v + a[1] * d[j], 0), n = Math.hypot(dx, dz) || 1; out.push([X - dz / n * off, Z + dx / n * off]); } return out; };
+  const curve = (p, off) => { const out = []; for (let i = 0; i <= 40; i++) { const s = i / 40, q = 1 - s, b = [q * q * q, 3 * q * q * s, 3 * q * s * s, s * s * s], d = [-3 * q * q, 3 * q * q - 6 * q * s, 6 * q * s - 3 * s * s, 3 * s * s]; const X = p.reduce((v, a, j) => v + a[0] * b[j], 0), Z = p.reduce((v, a, j) => v + a[1] * b[j], 0), dx = p.reduce((v, a, j) => v + a[0] * d[j], 0), dz = p.reduce((v, a, j) => v + a[1] * d[j], 0), n = Math.hypot(dx, dz) || 1; out.push([X - dz / n * off, Z + dx / n * off]); } const e = out[40], f = out[39]; for (let i = 1; i < 9; i++) out.push([e[0] - 130 * i, e[1] + 130 * i * (f[0] - e[0] ? (e[1] - f[1]) / (f[0] - e[0]) : 0) * (1 - i * .03)]); return out; };      // 尾巴接着走，并进车道里
   function ground(top) {
     const X0 = Math.round(CAM.x / 720) * 720, G = g.createLinearGradient(0, top, 0, H); G.addColorStop(0, C('#cbc8e4', '#4c5a90')); G.addColorStop(.25, C('#a3add8', '#3a477c')); G.addColorStop(1, C('#7484bb', '#1d2652')); g.fillStyle = G; g.fillRect(0, top, W, H + 400 - top);
-    snowField(CAM.z, 2300, rgba(C('#6f7fbe', '#141c46')).slice(0, 3).map(Math.round), rgba(C('#eee6f4', '#6d7db4')).slice(0, 3).map(Math.round), 1, [830, 1150]);
+    if (M > 0) { const q = g.createLinearGradient(0, top, 0, H); q.addColorStop(0, `rgba(255,253,248,${.35 * M})`); q.addColorStop(.3, `rgba(254,251,245,${.72 * M})`); q.addColorStop(1, `rgba(244,245,250,${.62 * M})`); g.fillStyle = q; g.fillRect(0, top, W, H + 400 - top); }      // 太阳高了，朝光的雪是暖白的，蓝只留给影子
+    snowField(CAM.z, 2300, N > .5 ? [24, 34, 82] : M > .5 ? [122, 152, 214] : [92, 108, 178], N > .5 ? [116, 134, 190] : M > .5 ? [255, 252, 244] : [250, 226, 226], .45 + .8 * Math.abs((N > 0 ? N : M) - .5), [830, 1150]);
+    // 长影子。清晨太阳低，在右边：画面外的杉和电线杆，影子一道道往左铺过来。到了老街太阳在镜头背后偏左，对面的影子铺到路上
+    if (SUN > .02 && N < 1) { const a = .7 * SUN * (1 - N) * (1 - smoother((CAM.x - 60) / 380)); if (a > .01) for (const [X, Z, l, w, dz] of [[1240, 660, 1500, 46, -.1], [1500, 470, 1650, 60, -.06], [1100, 300, 1200, 26, .05], [1300, 1290, 1300, 50, -.05]]) snowCast(X, Z, l, w, [84, 92, 172], a, dz); }
+    if (M > .02 && CAM.x > 500) for (let n = Math.floor((CAM.x - 1500) / 940); n <= Math.ceil((CAM.x + 700) / 940); n++) { const X = n * 940 + 200 * rnd(n, 51), a = .95 * M, c = [96, 128, 204]; snowCast(X, -620, 640, 32, c, a, 2.1); if (n % 2) { snowCast(X + 252, -90, 230, 19, c, a, .75); snowCast(X + 330, 80, 120, 15, c, a, 5); snowCast(X + 402, 225, 210, 13, c, a, .9); } else snowCast(X + 300, -80, 330, 13, c, a, 1.75); }
     const road = []; for (let X = X0 - 2400; X <= X0 + 2400; X += 120) road.push([X, 840 + 14 * wob(X, 2)]); strip(road, 300, C('rgba(126,140,192,.42)', 'rgba(22,29,66,.42)'));
     const dark = C('rgba(88,104,162,.55)', 'rgba(12,17,46,.6)'), lite = C('rgba(246,226,228,.6)', 'rgba(118,134,190,.4)');
     for (const z of [868, 1034]) { const r = []; for (let X = X0 - 2400; X <= X0 + 2400; X += 90) r.push([X, z + 7 * wob(X, z)]); strip(r, 30, dark); strip(r.map(([X, Z]) => [X, Z + 30]), 7, lite); }
     if (CAM.x > 700) return;
     const arc = [[-150, -80], [-60, 330], [-330, 700], [-1150, 860]];                   // 早先一辆车拐进来压的弯辙，从画面下边带到巴士
-    for (const o of [-84, 84]) { strip(curve(arc, o), 34, dark); strip(curve(arc, o + 34), 8, lite); }
+    for (const o of [-84, 84]) { strip(curve(arc, o), 34, dark); strip(curve(arc, o + 25), 9, C('rgba(70,84,150,.4)', 'rgba(6,10,34,.45)')); strip(curve(arc, o + 34), 8, lite); strip(curve(arc, o - 5), 5, C('rgba(226,220,240,.35)', 'rgba(96,112,170,.3)')); }
     for (let i = 0; i < 46; i++) { const k = i / 45, X = lerp(DOOR.X - 6, 205, k) + 46 * Math.sin(k * 3) + (i % 2 ? 9 : -9) + rnd(i, 61) * 26, Z = lerp(DOOR.Z - 40, 900, k) + rnd(i, 62) * 14; gEll(X, Z, 9, 15, dark); }
   }
-  const foot = (X, Z) => { gEll(X - 10, Z + 2, 28, 13, C('rgba(66,70,136,.3)', 'rgba(8,12,36,.34)')); if (SUN > 0 && N < 1) gEll(X - 74, Z + 4, 78, 11, `rgba(74,74,142,${(.24 * SUN * (1 - N)).toFixed(3)})`); };      // 晨光低，影子往左拖得长
+  const foot = (X, Z) => { gEll(X - 10, Z + 2, 28, 13, C('rgba(66,70,136,.3)', 'rgba(8,12,36,.34)')); if (SUN > 0 && N < 1) snowCast(X - 6, Z + 2, 260, 24, [78, 84, 164], .62 * SUN * (1 - N), -.04); };      // 晨光低，影子往左拖得长
 
   // 坐车离开或回来时，雪山这张图的边会进画面，边是直的：裁成一道慢慢下去的山脊。早上裁右边，夜里裁左边
   function shoulder(far) {
@@ -174,19 +173,20 @@
   }
   // ======== 整个布景。o：{h 钟点（可以传 23 → 31.2，走过半夜到早上）, t, busX 巴士车头, people} ========
   function stage(o) {
-    const keepM = M, keepN = N, keepKN = KN, keepS = SUN, tone = wdTone(o.h), H24 = wdHour(o.h);
+    const keepSun = SNOW_SUN, keepM = M, keepN = N, keepKN = KN, keepS = SUN, tone = wdTone(o.h), H24 = wdHour(o.h);
     N = KN = tone.night; M = wdStep(H24, 8.7, 11) * (1 - N) * (H24 <= 14 ? 1 : 0); SUN = H24 < 12.1 ? smoother((H24 - 6.2) / 2.5) * (1 - M) : 0;      // SUN：晨光照到几成
     const far = H / 2 + CAM.y * FOC / 3726;                   // 雪地的后沿在画面上多高；山脚比它低一点
     if (!o.wall) { sky(o.h, {hz: 1400, t: o.t}); if (o.road && o.plain !== 0) { g.globalAlpha = o.plain === undefined ? 1 : o.plain; mountains('plain', o.h, far + 14, {par: 0, far: .2, s: 1.35}); g.globalAlpha = 1; } if (CAM.x < 3600) { const cut = CAM.x < -660 || CAM.x > 60; if (cut) shoulder(far); mountains('naeba', o.h, far + BASE - 1071, {t: o.t, dx: -CAM.x * .36}); if (cut) g.restore(); } }                 // wall：一面墙把天和山全挡住了
-    ground(far - 1);
+    SNOW_SUN = M > .5 ? -1 : 1;                               // 苗场的清晨太阳在右边；到了老街换成下午那一边
+    ground(far - 1); SNOW_SUN = 1;
     plane(3300, () => baked('woods', -3000, 3400, -760, 30, .34, () => { for (let i = 0; i < 44; i++) { const x = -2900 + i * 142 + rnd(i, 2) * 80; if (x > 640 && x < 1300) continue; cedarK(x, 0, 330 + 300 * rnd(i, 3) * (x > 1300 || x < -900 ? 1.2 : .7), i, C('#4d628f', '#141f2c')); } }));
     plane(3000, () => { if (CAM.x > 400) g.translate(-.5 * (CAM.x - 400), 0); baked('tower', 440, 1450, -1640, 10, .42, tower, [[0, 0], [.42, 0], [.82, .4], [.84, 1], [1, 1]]); });      // 车开出去以后高楼走得快一点，老街进画面时已经看不见它
     plane(2300, () => baked('wing', -1060, 470, -600, 10, .5, wing, [[0, .12], [1, .5]]));
     plane(1900, () => baked('mid', -2300, 2300, -640, 30, .5, () => { for (const [x, h] of [[-1960, 420], [-1700, 520], [-1420, 380], [-1190, 300], [1020, 330], [1190, 500], [1420, 400], [1660, 560], [1930, 430], [2160, 500]]) cedarK(x, 0, h, x, C('#3d527f', '#121c2a')); }));
     plane(1600, () => baked('lobby', 90, 930, -400, 10, .62, lobby, [[0, .1], [1, .4]]));
     if (N > 0) { lit(DOOR.X, 130, 1590, 470, [255, 168, 80], .34 * N); gGlow(DOOR.X, 1400, 360, 300, [255, 176, 92], .72 * N); gGlow(DOOR.X - 90, 1060, 360, 360, [255, 170, 90], .42 * N); }
-    if (o.road) o.road();
-    plane(1240, () => baked('bankB', -2000, 2000, -170, 34, .75, () => { const snow = C(['#dedcf2', '#949fd2', 'rgba(248,240,248,.55)', 'rgba(126,142,198,.38)', 'rgba(255,228,216,.85)'], ['#7480b4', '#38447a', 'rgba(136,150,204,.3)', 'rgba(26,34,78,.35)', 'rgba(160,174,220,.6)']); bank(-2000, 250, 78, 3, snow, 5); bank(600, 2000, 96, 6, snow, 5); }, [[0, 0], [.4, 0], [.7, 1], [1, 1]]));
+    if (o.road) { SNOW_SUN = -1; o.road(); SNOW_SUN = 1; }
+    plane(1240, () => baked('bankB', -2000, 2000, -170, 34, .75, () => { bank(-2000, 250, 78, 3, 26, 30); bank(600, 2000, 96, 6, 26, 30); }, [[0, 0], [.4, 0], [.7, 1], [1, 1]]));
     // 巴士和人，按远近排
     const list = o.people.map(p => ({Z: p.Z, f: () => { foot(p.X, p.Z); stand(p.X, 0, p.Z, () => person(p.who, {shadow: 0, t: o.t, tone: ['#4c5288', .16 + .1 * N], ...p.o})); }}));
     list.push({Z: BUS.Z, f: () => {
@@ -201,10 +201,10 @@
     // 近处：雪堤和杉枝
     if (SUN > 0 && N < 1) { const a = SUN * (1 - N); glowAt([255, 178, 172], .66 * a, 1040, 1350, 640, 170, 1.2); glowAt([255, 204, 176], .55 * a, 1100, 1290, 440, 80, 1.1); }      // 晨光落在雪地右边
     const near = CAM.z + 40 - (Z0 + PUSH);                      // 坐车的时候，近处的雪堤跟镜头保持一样远
-    for (let n = Math.floor((CAM.x + 1000) / 1560); n >= Math.floor((CAM.x + 660) / 1560); n--) plane(o.road ? near : 40, () => { g.translate(n * 1560, o.sink || 0); baked(n ? 'bankN' : 'bankF', -900, 900, -130, 260, 1.4, () => { const near = C(['#b3b8de', '#6470ae', 'rgba(222,220,242,.34)', 'rgba(80,90,158,.3)', 'rgba(250,214,212,.75)'], ['#4a578d', '#1c2450', 'rgba(104,120,178,.24)', 'rgba(12,18,48,.3)', 'rgba(134,150,202,.55)']); bank(-900, 900, 62, 11, near, 250); const q = g.createLinearGradient(770, 0, 900, 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(770, -130, 140, 400); g.globalCompositeOperation = 'source-over'; }, n ? [[0, .8], [1, .8]] : [[0, 0], [.44, 0], [.62, .7], [1, .8]]); });
+    for (let n = Math.floor((CAM.x + 1000) / 1560); n >= Math.floor((CAM.x + 660) / 1560); n--) plane(o.road ? near : 40, () => { g.translate(n * 1560, o.sink || 0); baked(n ? 'bankN' : 'bankF', -900, 900, -130, 260, 1.4, () => { bank(-900, 900, 62, 11, 258, 0, {r: 46, tilt: .12, rough: 1.45, wave: 260}); g.globalCompositeOperation = 'source-atop'; g.fillStyle = vg(-60, 200, C('rgba(96,104,176,.1)', 'rgba(34,52,142,.56)'), C('rgba(84,94,168,.6)', 'rgba(16,26,84,.82)')); g.fillRect(-900, -130, 1800, 400); const q = g.createLinearGradient(770, 0, 900, 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(770, -130, 140, 400); g.globalCompositeOperation = 'source-over'; }, n ? [[0, .42], [1, .42]] : [[0, 0], [.44, 0], [.7, .3], [1, .42]]); });
     if (CAM.x < 1100) for (const [X, Y, sd, fl, sc, r] of [[-700, 104, 3, 0, 1, 0], [-250, 118, 1, 0, .8, .06], [-262, 62, 2, 0, 1, .02], [258, 92, 2, 1, .72, .1], [270, 46, 3, 1, 1, .02], [640, 100, 1, 1, 1, .05]])
-      stand(X, Y, -90, () => { g.rotate(r); g.scale(sc, sc); baked('bough' + sd, -10, 380, -50, 180, 2.4, () => bough(sd)); }, fl);
-    N = keepN; KN = keepKN; SUN = keepS; M = keepM;
+      stand(X, Y, -90, () => { g.rotate(r + .011 * Math.sin(o.t * 1.5 + sd * 1.9 + X) + .005 * Math.sin(o.t * 2.7 + X)); g.scale(sc, sc); baked('bough' + sd, -10, 380, -50, 180, 2.4, () => bough(sd)); }, fl);
+    N = keepN; KN = keepKN; SUN = keepS; M = keepM; SNOW_SUN = keepSun;
   }
 
   // ======== 早上的动作 ========

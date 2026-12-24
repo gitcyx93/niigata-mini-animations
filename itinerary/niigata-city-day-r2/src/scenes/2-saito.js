@@ -19,7 +19,13 @@
   function blob(p, c) { const n = p.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let s = m(p[n - 1], p[0]); g.beginPath(); g.moveTo(s[0], s[1]); for (let i = 0; i < n; i++) { const e = m(p[i], p[(i + 1) % n]); g.quadraticCurveTo(p[i][0], p[i][1], e[0], e[1]); } g.closePath(); if (c) { g.fillStyle = c; g.fill(); } }
 
   // 一片雪：p 是外形的点，交给全片共用的雪画笔。th 是雪有多厚
-  function snowP(p, th, seed) { const xs = p.map(q => q[0]), ys = p.map(q => q[1]); snowSkin(() => blob(p), th, Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), seed); }
+  // p 是一圈点。先照 blob 的画法把边走一遍，每一列取最上和最下，交给 world.js 的雪去上色
+  function snowP(p, th, seed) {
+    const n = p.length, m = i => [0, 1].map(k => (p[i % n][k] + p[(i + 1) % n][k]) / 2), E = []; for (let i = 0; i < n; i++) { const a = m(i + n - 1), c = p[i], b = m(i); for (let k = 0; k < 10; k++) { const q = k / 10; E.push([0, 1].map(j => (1 - q) * (1 - q) * a[j] + 2 * q * (1 - q) * c[j] + q * q * b[j])); } }
+    const xs = E.map(e => e[0]), ys = E.map(e => e[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), top = [], bot = [], N = 26;
+    for (let i = 0; i <= N; i++) { const x = lerp(x0 + .01, x1 - .01, .5 - .5 * Math.cos(i / N * Math.PI)), hit = []; E.forEach((a, k) => { const b = E[(k + 1) % E.length]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) hit.push(lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0]))); }); top.push([x, Math.min(...hit)]); bot.push([x, Math.max(...hit)]); }
+    snowPut(`P${seed}|${th}|${p[0]}|${p[n >> 1]}`, [x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4], () => snowBody(top, bot, seed, {r: Math.max(3, th * .9), tilt: .35, rough: .45, wave: th * 5}));
+  }
   // 太阳在左后方（和照进屋里的亮块一致），地上的影子都往右、往镜头这边拖，边是软的
   function shade(X, Z, w, a = .5, len = 1) { const d = Z - CAM.z; if (d < 90) return; const k = FOC / d; for (const [o, q, b] of [[.12, .62, 1], [.5, .95, .62]]) { const z = Z - 16 * len * o * 2, x = X + w * o * len; glowAt([98, 132, 194], a * b, SX(x, z), SY(0, z), w * q * k, Math.max(2, (9 + w * .13) * len * CAM.y * FOC / (d * d)), .8); } }
 
@@ -168,7 +174,7 @@
     row(19, .62, 230, 320, 40, 'rgba(164,198,230,.56)'); band(.36, '#eef3fa');
   }
   function mound() {   // 假山：两个错开的缓坡，石头和修圆的灌木
-    const b = (x0, x1, h, s) => { const p = []; g.save(); for (let i = 0; i <= 14; i++) p.push([lerp(x0, x1, i / 14), -h * Math.sin(i / 14 * Math.PI) ** .8 * (.85 + .2 * rnd(s, i))]); const path = () => { g.beginPath(); g.moveTo(x0, 10); smooth(p); g.lineTo(x1, 10); g.closePath(); }; snowSkin(path, h * .22, x0, x1, -h, 10, s); path(); g.clip(); softE(lerp(x0, x1, .82), -h * .3, (x1 - x0) * .3, h * .7, [104, 138, 200], .5, -.1); softE(lerp(x0, x1, .4), 6, (x1 - x0) * .5, h * .3, [236, 242, 250], .9); g.restore(); };
+    const b = (x0, x1, h, s) => { const p = []; g.save(); for (let i = 0; i <= 14; i++) p.push([lerp(x0, x1, i / 14), -h * Math.sin(i / 14 * Math.PI) ** .8 * (.85 + .2 * rnd(s, i))]); const ap = Math.min(h * .4, 22), bot = p.map(([x], i) => [x, 1 + ap * Math.sin(i / 14 * Math.PI) ** .5]); snowPut(`B${x0}|${x1}|${h}|${s}`, [x0 - 1, -h * 1.15, x1 - x0 + 2, h * 1.2 + ap + 2], () => snowBody(p, bot, s, {r: h * .8, tilt: .35, rough: .6, wave: h * 2.6, fade: ap * 1.25})); g.restore(); };
     const at = (x, y, f) => { g.save(); g.translate(x, -y); softE(34, 2, 80, 11, [98, 132, 194], .6); f(); g.restore(); };
     b(-1150, -300, 130, 1); at(-820, 100, () => shrub(120, 58, 1)); at(-560, 96, () => straw(110, 2)); at(-420, 52, () => stone(90, 52, 4));
     b(180, 1000, 150, 5); at(520, 132, () => straw(118, 5)); at(400, 96, () => shrub(120, 56, 6)); at(650, 118, () => stone(100, 62, 7)); at(290, 42, () => stone(80, 48, 8));
@@ -262,7 +268,7 @@
   // 指的时候手顺着枝条慢慢移，放下以后转头去看落雪
   const pointer = (u, t) => { const n = seg(u, 1.5, 2.6); person('g2', {pose: 'point', yaw: 84 + 7 * Math.sin(u * .9 + .4) - 8 * n, aim: 40 - 17 * seg(u, .3, 2), k: dt => seg(u + dt, -.15, .55) * (1 - seg(u + dt, 1.25, 2.15)), headYaw: 86, headPitch: 14 - 15 * n, face: 'smile', t}); };
 
-  bits(); PR(); PILE(); slopeB(); skyB(); const MOUND = bake('mound', -1200, 1060, -12, 290, 1, mound);         // 先烤好，免得第一帧卡一下
+  bits(); PR(); PILE(); slopeB(); skyB(); const MOUND = bake('mound', -1200, 1060, -44, 290, 1, mound);         // 先烤好，免得第一帧卡一下
   // 庭园里的小件每样烤一张；近处的雪地再铺几道低低的雪堆
   const ROCK = EDGE.map(([X, , w, h], i) => bake('rock' + i, -w * .64, w * .64, -5, h * 1.34, 4, () => stone(w, h, X))), LAMP = bake('lamp', -60, 60, -6, 134, 4.5, lantern), STEP = bake('step', -68, 68, -5, 28, 4, () => stone(120, 24, 3, 0)), FOOT = bake('foot', -140, 150, -10, 40, 2.5, () => driftK(-120, 130, 4, 34, 5));
   const HEAP = [[-300, 610, 380, 26], [-130, 486, 330, 17], [215, 462, 360, 15], [470, 690, 330, 30], [-520, 760, 340, 36], [430, 520, 280, 20]].map(([X, Z, w, h], i) => [X, Z, w, bake('heap' + i, -w / 2 - 6, w / 2 + 6, -3, h * 1.2, 2, () => { driftK(-w / 2, w / 2, 1, h, i + 21); g.globalCompositeOperation = 'destination-out'; g.fillStyle = vg(-h * .5, 0, 'rgba(0,0,0,0)', '#000'); g.fillRect(-w, -h * .5, w * 2, h); g.globalCompositeOperation = 'source-over'; })]);
@@ -290,7 +296,7 @@
       // 坡在很远的地方，镜头走出庭园也碰不到它；从缘侧看，大小和位置跟放在 1500 时一样
       plane(FAR, () => { const k = (FAR + 176) / 1676; g.translate(0, -170); g.scale(k, k); g.translate(0, 170); put(slopeB()); });
       if (LNK[2]) LNK[2].beyond(t, o.beyond);                                              // 墙、街和对面的酒藏
-      const gy = Math.max(1070, LNK[2] ? SY(0, 1200) : 0); if (gy < H + 60) fR(0, gy, W, H + 60 - gy, vg(Math.max(1125, SY(0, 1112)), Math.max(1270, SY(0, 760)), '#e6eef8', '#fbfcfe'));      // 雪地到墙脚为止
+      const gy = Math.max(1070, LNK[2] ? SY(0, 1200) : 0); if (gy < H + 60) fR(0, gy, W, H + 60 - gy, vg(Math.max(1125, SY(0, 1112)), Math.max(1270, SY(0, 760)), '#f1f1f4', '#fcfbf8'));      // 雪地到墙脚为止
       snowField(CAM.z, 1112, [128, 160, 212], [255, 255, 255], .8);
       plane(1120, () => put(MOUND));
       if (LNK[2]) LNK[2].prints();
