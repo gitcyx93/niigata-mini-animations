@@ -52,7 +52,7 @@
     for (let x = -196; x <= 196; x += 28) quad([[DX + x, 298, ZF], [DX + x + 7, 298, ZF], [DX + x + 7, 288, ZH], [DX + x, 288, ZH]], '#7c573f');
   }
   function canopy() {
-    plane(ZH, () => { g.translate(DX, 0); bake('canopy', [-240, -370, 480, 110], 3, () => { roofK(-205, 205, -298, 26, {th: 24, seed: 9, eave: 9}); }); });
+    plane(ZH, () => { g.translate(DX, 0); const box = [-240, -370, 480, 110], fn = () => { roofK(-205, 205, -298, 26, {th: 24, seed: 9, eave: 9}); }, a = hz(ZF, .72); bake('canopy', box, 3, fn); if (a > .01) { g.globalAlpha = a; bake('canopyh', box, 1.5, fn, HAZE); g.globalAlpha = 1; } });
   }
   // 布帘：四幅，风从左边来，先鼓起来，中间两幅掀得高
   function noren(t, lift) {
@@ -73,8 +73,10 @@
     fR(-1500, -134, 3000, 13, '#343844'); for (let x = -1500; x < 1500; x += 13) fC(x, -124, 4.2, '#4b505e');
     snowK(-1500, 1500, -133, 17, 5); driftK(-1500, 1500, 4, 30, 14);
   }
-  const TREES = [[-1010, 420], [-860, 380], [-740, 450], [-590, 400], [70, 350], [200, 440], [330, 380], [490, 400], [640, 440], [790, 390], [930, 420]];
-  const trees = () => TREES.forEach(([x, h], i) => i % 3 ? pineK(x, 0, h, 60 + i) : cedarK(x, 0, h * 1.05, 60 + i, '#2b5049'));
+  // 从缘侧看，松林挡住对面的酒藏，只从一道缝里露出一点布帘；路正对着那道缝（x 约 -380 到 -300），走过去不碰枝叶。
+  // [x, 高, 种子, 杉]。松半宽约 .73 倍高，杉约 .35 倍高
+  const TREES = [[-1010, 440, 60, 1], [-860, 380, 61], [-690, 400, 62], [-538, 430, 63, 1], [-142, 430, 66, 1], [12, 400, 64], [200, 440, 67], [330, 400, 66, 1], [490, 400, 68], [640, 440, 64], [790, 410, 69, 1], [930, 420, 65]];
+  const trees = () => TREES.forEach(([x, h, n, c]) => c ? cedarK(x, 0, h, n, '#2b5049') : pineK(x, 0, h, n));
 
   // 墙外的一切，由远到近。第 2 镜的庭园在坡和假山之间画它；路上接着用
   const hz = (Z, a) => a * smoother(ramp(Z - CAM.z, 420, 1300));
@@ -89,12 +91,12 @@
     if (near) { const y = SY(0, ZF); fR(0, y - 2, W, 2 * H, '#e9eff8'); quad([[-2600, 0, ZF - 40], [2000, 0, ZF - 40], [2000, 0, ZW + 34], [-2600, 0, ZW + 34]], '#8d93a3'); for (const z of [ZF - 85, ZF - 130, ZW + 70]) quad([[-2600, 0, z], [2000, 0, z], [2000, 0, z - 12], [-2600, 0, z - 12]], '#dfe6f1'); }
     if (near) inner(t, o); else plane(ZF + 1, () => fR(DX - DW, -DH, DW * 2, DH, '#2e2430'));
     if (ZF - CAM.z >= 30) {
-      far('roof', ZF + 6, DX, [-840, -RG - 60, 1480, RG - EV + 100], 1, roof, .66);
-      if (ZF - CAM.z > 330) far('front', ZF, DX, [-760, -EV, 1320, EV + 6], 1.2, () => front(false), .66); else far('front+', ZF, DX, [-330, -EV, 660, EV + 6], 3.6, () => front(true), 0);
-      under(); if (ZH - CAM.z < 1500 && SCN[3].ball) { g.save(); g.beginPath(); g.rect(-10, SY(294, ZH), W + 20, 2 * H); g.clip(); at(DX, 0, () => SCN[3].ball(0, 258, ZH + 14, 21)); g.restore(); } noren(t, o.lift || 0); const a = hz(ZF, .6); if (a > .01) plane(ZF - 5, () => { const [r, q, b] = hex(HAZE), c = `rgba(${r},${q},${b},${a})`; fR(DX - DW, -DH, DW * 2, DH, c); g.globalAlpha = .75; fC(DX, -257, 23, c); g.globalAlpha = 1; }); canopy();
+      far('roof', ZF + 6, DX, [-840, -RG - 60, 1480, RG - EV + 100], 1, roof, .8);
+      if (ZF - CAM.z > 330) far('front', ZF, DX, [-760, -EV, 1320, EV + 6], 1.2, () => front(false), .8); else far('front+', ZF, DX, [-330, -EV, 660, EV + 6], 3.6, () => front(true), 0);
+      under(); if (ZH - CAM.z < 1500 && SCN[3].ball) { g.save(); g.beginPath(); g.rect(-10, SY(294, ZH), W + 20, 2 * H); g.clip(); at(DX, 0, () => SCN[3].ball(0, 258, ZH + 14, 21)); g.restore(); } noren(t, o.lift || 0); const a = hz(ZF, .76); if (a > .01) plane(ZF - 5, () => { const [r, q, b] = hex(HAZE), c = `rgba(${r},${q},${b},${a})`; fR(DX - DW, -DH, DW * 2, DH, c); g.globalAlpha = .75; fC(DX, -257, 23, c); g.globalAlpha = 1; }); canopy();
     }
     if (CAM.z < ZW) far('wall', ZW, 0, [-1500, -160, 3000, 166], 1.2, wall, .42);
-    if (CAM.z < ZT) far('trees', ZT, 0, [-1330, -560, 2660, 570], 1, trees, .58);
+    if (CAM.z < ZT) far('trees', ZT, 0, [-1330, -560, 2660, 570], 1, trees, .6);
   }
   const prints = () => { if (CAM.z < 1060) for (let i = 0; i < 14; i++) for (const e of [-1, 1]) { const z = 700 + i * 30 + e * 7; gEll(lerp(-262, DX, smoother(i / 13)) + e * 9, z, 6, 8, `rgba(150,176,212,${.55 * ramp(i, -1, 7)})`); } };      // 有人走过，留下一行脚印
   // 门里：第 3 镜的酒藏。外面亮，里面先是暗的，走近了才看清
