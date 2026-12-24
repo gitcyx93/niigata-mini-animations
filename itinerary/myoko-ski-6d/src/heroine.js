@@ -5,6 +5,7 @@
 // 穿戴：hat 毛线帽、goggles 雪镜推在帽子上、up 头发挽起来、towel 头顶叠好的毛巾
 // bun [x, y, z, 半径] 把发髻挪到别处（露得多一点），耳前两边再各留一缕软的碎发
 // slim 下巴收窄多少（0 到 .3），脖子和下巴挨着、看着显方的时候用
+// pom   绒球晚一拍甩开多少：[横, 竖]，头自己的格子（绒球半径 47，竖着往下是正，跟着头一起歪），不写就在帽顶正中；写 0 不画绒球
 // swing 辫子往哪甩：一个数，或 [左辫, 右辫]，1 约等于辫梢横着甩出半个头宽；lift 辫梢扬起多少（0 垂着 1 平着飞）
 // light 'sun' | 'fire' | 'lamp'，或 HEROINE.light('fire', {dir, hat, …}) 改几项；small 小到脸不足 90 像素时写 1，笔画加粗
 const HEROINE = (() => {
@@ -115,7 +116,7 @@ const HEROINE = (() => {
   const brim = a => -44 + 26 * (1 - Math.cos(a * D)) / 2 * 1.5;
   function hat(R, o, L) {
     const [, W0, F0, B0] = R.at(-60), K = L.hat, big = R.F.hair === 'braids', y1 = R.top - 30, dome = (a, y) => { if (y > -70) return R.az(a, y, 1.19, 1); const c = Math.cos(a * D), k = 1.19 * Math.sqrt(Math.max(0, 1 - Math.pow(clamp((-70 - y) / (-70 - y1)), 2.4))); return R.pr(Math.sin(a * D) * W0 * k, y, c * (c > 0 ? F0 : B0) * k); }, A = Array.from({length: 21}, (_, i) => R.lim(-95 - R.yaw / D + i * 9.5)), E = (dy, s) => A.map(a => R.az(a, brim(a) + dy, s));
-    if (o.pom !== 0 && big) { const p = R.pr(0, R.top - 66, -20), r = 47; form(Array.from({length: 18}, (_, i) => { const a = i / 18 * TAU, k = r * (i % 2 ? 1.05 : .96); return [p[0] + Math.cos(a) * k, p[1] + Math.sin(a) * k]; }), K[0], q => away(q, L, 22, K[1])); }
+    if (o.pom !== 0 && big) { const pm = Array.isArray(o.pom) ? o.pom : [0, 0], p0 = R.pr(0, R.top - 66, -20), p = [p0[0] + pm[0], p0[1] + pm[1]], r = 47; form(Array.from({length: 18}, (_, i) => { const a = i / 18 * TAU, k = r * (i % 2 ? 1.05 : .96); return [p[0] + Math.cos(a) * k, p[1] + Math.sin(a) * k]; }), K[0], q => away(q, L, 22, K[1])); }
     const P = []; for (let j = 0; j <= 10; j++) for (let i = 0; i < 30; i++) P.push(dome(i * 12 - 180, lerp(brim(i * 12 - 180) - 16, y1, j / 10)));
     const rib = M(K[1], 'sh3', .3), lo = E(3, 1.2), hi = E(-32, 1.22), n = lo.length - 1, cap = (a, b, s) => [[a[0] + s * 5, lerp(a[1], b[1], .25)], [a[0] + s * 5, lerp(a[1], b[1], .75)]];
     g.save(); g.clip(poly([[lo[0][0] - 40, lo[0][1] - 8], ...lo.map(p => [p[0], p[1] - 8]), [lo[n][0] + 40, lo[n][1] - 8], [400, -500], [-400, -500]])); form(round(hull(P), 36), K[0], q => { away(q, L, 44, K[1]); for (const a of [-75, -38, 0, 38, 75]) { const b = R.lim(a); if (b === a) ink([dome(a, -84), dome(a, -122), dome(a, -148)], rib, 4.5, .55, .5); } });
