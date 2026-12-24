@@ -13,30 +13,30 @@ const gone = q => q < TA ? .12 * q + .88 * q * q / (2 * TA) : .12 * q + .88 * (q
 const FLAP0 = (tt, j) => .25 - FLAP_HZ * tt + j;   // 开始助跑时翅膀正举在最高处，第一下就是往下扇
 const LEAD = {px: 250, py: 1216, s: .47, tt: 1.72, tl: 35.5, prep: .82, ph: FLAP0(1.72, 0), V: 290, sT: .86, yT: 838};
 const BIRDS = [LEAD];
-// TP 那一刻的队形：三层，每层一行，近大远小、近低远高，都往右上斜；同一层里前后隔开一个身子，看得见间隙
-const LAYERS = [
-  {s: .25, v: .9, x0: 745, dx: 128, n: 8, y: x => 772 + .25 * (800 - x), j: 22},
-  {s: .4, v: .97, x0: 590, dx: 196, n: 5, y: x => 868 + .2 * (800 - x), j: 26},
-  {s: .6, v: 1.05, x0: 455, dx: 315, n: 3, y: x => 992 + .13 * (800 - x), j: 18}];
-const SLOTS = LAYERS.flatMap((l, a) => Array.from({length: l.n}, (_, k) => { const x = l.x0 - l.dx * k + l.dx * .22 * (rnd(k, 441 + a) - .5); return {x, y: l.y(x) + l.j * (k % 2 ? 1 : -1) * (.6 + .4 * rnd(k, 446 + a)), s: l.s * lerp(.92, 1.1, rnd(k, 451 + a)), V: 290 * l.v, layer: a}; }));
+// TP 那一刻的队形：远、中、近三层，近大远小、近低远高，都往右上斜。位置和扇翅的节拍是搜出来的，让 4–6.5 秒里鸟和鸟尽量不叠
+// [x, y, 大小, 每秒多少像素, 扇翅从哪一拍开始]
+const SLOTS = [
+  [504, 766, 0.249, 261, 0.18], [629, 798, 0.248, 261, 0.96], [477, 835, 0.274, 261, 0.87], [351, 849, 0.264, 261, 0.26], [244, 831, 0.24, 261, 0.06], [83, 939, 0.25, 261, 0.61], [-26, 956, 0.258, 261, 0.41], [-153, 975, 0.263, 261, 0.36],
+  [558, 891, 0.379, 281, 0.74], [264, 1005, 0.38, 281, 0.81], [184, 971, 0.37, 281, 0.29], [67, 1059, 0.378, 281, 0.42], [-257, 1057, 0.425, 281, 0.9],
+  [406, 1018, 0.633, 305, 0.28], [161, 1130, 0.616, 305, 0.32], [-191, 1114, 0.658, 305, 0.31]].map(([x, y, s, V, ph], i) => ({x, y, s, V, ph, layer: i < 8 ? 0 : i < 13 ? 1 : 2}));
 const startFor = (d, V) => { let lo = 0, hi = 4; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; V * gone(m) < d ? lo = m : hi = m; } return TP - lo; };      // 要在 TP 飞出 d 这么远，几秒起跑
+// 近景、中景的位置是排好的：每一行里最右边的先跑、也先落，所以谁也不用从别的鸟身上穿过去；前后两行隔开一只鸟的高度，中间看得见水
+// [x, y, 起跑, 触水, 每秒多少像素]
+const NEAR = [[1022, 1124, 4.2, 33.4, 340], [900, 1130, 4.55, 33.8, 340], [758, 1131, 5, 34.2, 340], [668, 1132, 5.4, 34.6, 340],
+  [945, 1244, 4.75, 32.6, 420], [735, 1256, 5.45, 33.1, 420]];
 (() => {
-  const back = [[32.5, 5], [33.1, 6], [33.75, 6], [34.2, 5], [34.6, 2]];
-  let i = 0; const spots = [];
-  while (spots.length < 24 && i < 4000) {
-    i++; const y = lerp(HY + 34, 1330, Math.pow(rnd(i, 411), .85)), s = sizeAt(y), x = lerp(-10, 1010, rnd(i, 412));
-    if (inTag(x, y) || inTitle(x, y, s)) continue;
-    if ([LEAD, ...spots].some(f => Math.abs(f.y - y || f.py - y) < 60 * s + 8 && Math.abs((f.x ?? f.px) - x) < 330 * s)) continue;
-    if (Math.abs(y - LEAD.py) < 105 && Math.abs(x - LEAD.px) < 190) continue;                        // 领头那只四周空一点，一眼能找到它
-    if (Math.abs(y - LEAD.py) < 26 && x > LEAD.px - 160 && x < LEAD.px + 420) continue;                 // 领头那只前面的水道空着
+  NEAR.forEach(([x, y, tt, tl, V], k) => { const s = sizeAt(y); BIRDS.push({px: x, py: y, s, tt, tl, prep: .3, ph: FLAP0(tt, .06 * rnd(k, 433)), V, sT: s * 1.2, yT: null}); });
+  let i = 0; const spots = [];                     // 远处的小鸟：随机撒开
+  while (spots.length < 16 && i < 4000) {
+    i++; const y = lerp(HY + 32, 1082, rnd(i, 411)), s = sizeAt(y), x = lerp(-10, 1060, rnd(i, 412));
+    if ([...spots, ...NEAR.map(([x, y]) => ({x, y}))].some(f => Math.abs(f.y - y) < 60 * sizeAt(Math.max(f.y, y)) + 16 && Math.abs(f.x - x) < 380 * sizeAt(Math.max(f.y, y)))) continue;
     spots.push({x, y, s});
   }
-  const inn = []; back.forEach(([t0, n]) => { for (let k = 0; k < n; k++) inn.push(t0 + .62 * (k + .7 * rnd(inn.length, 422)) / n); });
-  const rankIn = spots.map((_, k) => k).sort((a, b) => rnd(a, 432) - rnd(b, 432));
+  const rankIn = spots.map((_, k) => k).sort((a, b) => spots[b].x - spots[a].x), inn = spots.map((_, k) => 32.5 + 2.3 * (rankIn.indexOf(k) + .5 * rnd(k, 422)) / spots.length);
   // 左边的跟着领头那只起跑，各自去占队形里的一格；右边的等它从头上飞过才一只一只起跑，所以没有谁抢在它前面
   const plan = spots.map(() => null), free = new Set(SLOTS);
   spots.map((p, k) => k).filter(k => spots[k].x < 300).sort((m, n) => spots[n].x - spots[m].x).forEach(k => { const p = spots[k];
-    const fit = [...free].filter(o => o.layer < 2 && o.s > p.s * 1.1 && o.s < p.s * 4).map(o => ({o, tt: startFor(o.x - p.x, o.V)})).filter(e => e.o.x > p.x && e.tt > 1.95 && e.tt < 3.1).sort((m, n) => n.o.x - m.o.x)[0];
+    const fit = [...free].filter(o => o.layer < 1 && o.s < p.s * 4).map(o => ({o, tt: startFor(o.x - p.x, o.V)})).filter(e => e.o.x > p.x && e.tt > 1.95 && e.tt < 3.1).sort((m, n) => n.o.x - m.o.x)[0];
     if (fit) { free.delete(fit.o); plan[k] = {tt: fit.tt, V: fit.o.V, sT: fit.o.s, yT: fit.o.y}; } });
   let last = 0;
   spots.map((p, k) => k).filter(k => !plan[k]).sort((m, n) => spots[m].x - spots[n].x).forEach((k, n) => { const p = spots[k];
@@ -44,9 +44,9 @@ const startFor = (d, V) => { let lo = 0, hi = 4; for (let i = 0; i < 30; i++) { 
     let tt = LEAD.tt; while (LEAD.px + LEAD.V * gone(tt - LEAD.tt) < p.x + 30 && tt < 5.2) tt += .02;
     last = Math.max(tt + .12 * rnd(k, 431), last + .24);
     plan[k] = {tt: last, V: (190 + 520 * p.s) * lerp(.94, 1.12, rnd(k, 434)), sT: p.s * 1.25, yT: null}; });
-  spots.forEach((p, k) => BIRDS.push({px: p.x, py: p.y, s: p.s, tl: inn[rankIn.indexOf(k)], prep: .3, ph: FLAP0(plan[k].tt, .1 * rnd(k, 433)), ...plan[k]}));
+  spots.forEach((p, k) => BIRDS.push({px: p.x, py: p.y, s: p.s, tl: inn[k], prep: .3, ph: FLAP0(plan[k].tt, .1 * rnd(k, 433)), ...plan[k]}));
   // 画面左边外面的水上还有一群，飞进来补满剩下的格子；它们的家在画面外，回来时也落在画面外
-  [...free].forEach((o, k) => { const tt = 1.1; BIRDS.push({px: Math.min(-200, o.x - o.V * gone(TP - tt)), py: o.y + 60 + 130 * o.s, s: o.s * .8, tt, tl: 34 + .05 * k, prep: .3, ph: rnd(k, 445), V: o.V, sT: o.s, yT: o.y, off: true}); });
+  [...free].forEach((o, k) => { const tt = 1.1; BIRDS.push({px: o.x - o.V * gone(TP - tt), py: o.y + 60 + 130 * o.s, s: o.s * .8, tt, tl: 34 + .05 * k, prep: .3, ph: o.ph, V: o.V, sT: o.s, yT: o.y, off: true}); });
 })();
 // 从身后飞来、贴着镜头掠过去的一只：等领头那只飞远了才来。起点就在画面外，不回来
 const PASSERS = [{t0: 6.05, dur: 1.75, y0: 1120, y1: 985, s0: .74, s1: .92, ph: .6}];
@@ -190,6 +190,7 @@ function spray(s, age, L) {
 const STAY = [];
 for (let i = 1; STAY.length < 13 && i < 900; i++) {
   const y = lerp(HY + 22, 1880, Math.pow(rnd(i, 41), 1.7)), x = rnd(i, 42) * 1160 - 40, s = sizeAt(y);
+  if (y > 1080 && y < 1400) continue;                               // 近景、中景的水面留给起落的那几只
   if (inTag(x, y) || inTitle(x, y, s) || STAY.some(f => f.y > 1400) && y > 1400) continue;
   if (BIRDS.some(f => Math.abs(f.py - y) < 60 * s + 8 && Math.abs(f.px - x) < 300 * s) || STAY.some(f => Math.abs(f.y - y) < 70 * s + 8 && Math.abs(f.x - x) < 300 * s)) continue;
   if (y > 1200 && (x < 150 * s + 24 || x > W - 150 * s - 24)) continue;                              // 近处的大鸟要么整只在画面里，要么不要
