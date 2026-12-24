@@ -27,18 +27,18 @@
 
 ## 5. 越后汤泽雪国
 
-- [ ] 5.1 移到 `films/yuzawa-yukiguni/` 的文件：`yuzawa-yukiguni.html` 留在作品文件夹根目录，`yuzawa-ski-3d.js` 放进 `src/ski-3d.js`，`build-yuzawa-ski3d.cjs`、`make-yuzawa-ja.cjs`、`ambient-winter.py` 放进 `tools/` 并改名去掉作品前缀。然后改脚本里的路径
-- [ ] 5.2 依次运行三维场景打包、繁体生成、日文生成，重新得到 `yuzawa-yukiguni.html`、`-tw.html`、`-ja.html`。三者的像素哈希都要和基线一致；简体版用 `git diff` 检查，除标记块外不能有其他变化
-- [ ] 5.3 按设计决定 5，对 `output/winter/yuzawa-yukiguni-*.mp4` 这 4 个文件做帧比对。一致的移到 `release/`，不一致的删除；`yuzawa-yukiguni-文案.md` 移到 `release/`。结果记下来留给 PR 说明
-- [ ] 5.4 写 `films/yuzawa-yukiguni/README.md`，要点从 `stories/yuzawa*.md`、`reference/yuzawa-*` 的结论提炼，包括三维滑雪场景是怎么嵌进来的。照 README 里的命令跑一遍，必须成功
+- [x] 5.1 移到 `films/yuzawa-yukiguni/` 的文件：`yuzawa-yukiguni.html` 留在作品文件夹根目录，`yuzawa-ski-3d.js` 放进 `src/ski-3d.js`，`build-yuzawa-ski3d.cjs`、`make-yuzawa-ja.cjs`、`ambient-winter.py` 放进 `tools/` 并改名去掉作品前缀。然后改脚本里的路径
+- [x] 5.2 依次运行三维场景打包、繁体生成（`tools/make-copy-tw.cjs`）、日文生成，重新得到 `yuzawa-yukiguni.html`、`-tw.html`、`-ja.html`。三者的像素哈希都和基线一致；简体和日文与原文件逐字节相同，繁体只有一行注释被转成了繁体
+- [x] 5.3 按设计决定 5，对 `output/winter/yuzawa-yukiguni-*.mp4` 这 4 个文件做帧比对。一致的移到 `release/`，不一致的删除；`yuzawa-yukiguni-文案.md` 移到 `release/`。结果记下来留给 PR 说明
+- [x] 5.4 写 `films/yuzawa-yukiguni/README.md`，要点从 `stories/yuzawa*.md`、`reference/yuzawa-*` 的结论提炼，包括三维滑雪场景是怎么嵌进来的。照 README 里的命令跑一遍，必须成功
 
 ## 6. 弥彦
 
-- [ ] 6.1 把 v38 音频构建读取的旧素材复制到 `films/yahiko/audio/sources/`，并改成不带版本号的名字。这些素材是：v25 声音评审的 `02-B-water.m4a` 和 `stems/water|ropeway.m4a`、`reference/yahiko-v25/.../02-leaves-soft.wav`、`viz/autumn/audio/yahiko-v18/stems/bird-01|02.flac`。再把 `viz/autumn/audio/yahiko-v38/` 移到 `films/yahiko/audio/`
-- [ ] 6.2 把 6 个弥彦专用脚本移到 `films/yahiko/tools/` 并改名去掉 `yahiko-v38`。这 6 个是 `build-yahiko-v38-audio`、`build-yahiko-v38-locales`、`check-yahiko-v38-loop`、`preview-yahiko-v38`、`record-yahiko-v38-social`、`embed-yahiko-fonts`。然后改它们的读写路径和输出名推导
-- [ ] 6.3 运行音频构建，生成的 `master.wav`、`effects.wav` 要和改前逐字节一致（`cmp`）。不一致就停下，查明原因
-- [ ] 6.4 把 `yahiko-v38.html` 移到 `films/yahiko/yahiko.html`，把页面里的许可链接改成 `audio/LICENSES.md`。运行语言版构建，重新生成 `yahiko-tw.html` 和 `yahiko-en.html`。三者的像素哈希都要和基线一致，循环检查脚本也要通过
-- [ ] 6.5 把 `output/autumn/yahiko-v38-social/PUBLISHING.md` 移到 `films/yahiko/release/`，并改里面的文件名。`output/autumn/review/` 下的横版和竖版成片早于 v38，删除。README 里注明“暂无与现行版一致的成片”
+- [x] 6.1 把 v38 音频构建读取的旧素材复制到 `films/yahiko/audio/sources/`，并改成不带版本号的名字。这些素材是：v25 声音评审的 `02-B-water.m4a` 和 `stems/water|ropeway.m4a`、`reference/yahiko-v25/.../02-leaves-soft.wav`、`viz/autumn/audio/yahiko-v18/stems/bird-01|02.flac`。再把 `viz/autumn/audio/yahiko-v38/` 移到 `films/yahiko/audio/`
+- [x] 6.2 把 6 个弥彦专用脚本移到 `films/yahiko/tools/` 并改名去掉 `yahiko-v38`。这 6 个是 `build-yahiko-v38-audio`、`build-yahiko-v38-locales`、`check-yahiko-v38-loop`、`preview-yahiko-v38`、`record-yahiko-v38-social`、`embed-yahiko-fonts`。然后改它们的读写路径和输出名推导
+- [x] 6.3 运行音频构建，生成的 `master.wav`、`effects.wav` 要和改前逐字节一致（`cmp`）。不一致就停下，查明原因
+- [x] 6.4 把 `yahiko-v38.html` 移到 `films/yahiko/yahiko.html`，把页面里的许可链接改成 `audio/LICENSES.md`。运行语言版构建，重新生成 `yahiko-tw.html` 和 `yahiko-en.html`。三者的像素哈希都要和基线一致，循环检查脚本也要通过
+- [x] 6.5 把 `output/autumn/yahiko-v38-social/PUBLISHING.md` 移到 `films/yahiko/release/`，并改里面的文件名。`output/autumn/review/` 下的横版和竖版成片早于 v38，删除。README 里注明“暂无与现行版一致的成片”
 - [ ] 6.6 写 `films/yahiko/README.md`，要点从 `stories/yahiko*.md`、`stories/yahiko-*/`，以及 `docs/YAHIKO_ITERATION.md` 里只关于弥彦的部分提炼，不引用主人原话。附上“合并了哪些记录”的清单，留给 PR 说明。照 README 里的命令跑一遍，必须成功
 
 ## 7. 行程动画与通用文档
@@ -55,7 +55,7 @@
 ## 9. 入口文档
 
 - [ ] 9.1 更新根 README（简体、日文、英文）里的作品入口链接，并加一节新旧路径对照，提到取回旧版本用的标签。用脚本解析三份 README 的相对链接，所有链接都要指向存在的文件，每部现行作品的每个语言版都要被列出
-- [ ] 9.2 把 `CLAUDE.md` 里的参考作品路径改成 `films/nagaoka-hanabi/nagaoka-hanabi.html`，工具路径改成 `tools/inspect-animation.cjs`，只改路径，不改其他内容。确认这两个路径都存在
+- [x] 9.2 把 `CLAUDE.md` 里的参考作品路径改成 `films/nagaoka-hanabi/nagaoka-hanabi.html`，工具路径改成 `tools/inspect-animation.cjs`，只改路径，不改其他内容。确认这两个路径都存在
 
 ## 10. 整体核对
 

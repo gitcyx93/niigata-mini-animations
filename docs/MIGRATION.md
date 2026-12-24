@@ -56,3 +56,9 @@ git show 5c575b3:viz/winter/yuzawa-yukiguni.html
 ## 验证
 
 原迁移阶段的机器可读检查记录见 [`migration-check.json`](migration-check.json)；其中分支检查记录描述的是转为标签之前的状态。当前归档引用以本文的标签说明为准。验证区分原样复制、脚本/依赖检查、逐时刻渲染和实时播放采样；旧 `reference/` 检查结果不冒充本次检查。迁移不会自动修复历史试作自身的缺陷或重新核验旅游事实。
+
+## 2026-12：按作品整理
+
+OpenSpec 改动 `reorganize-by-film`。现行作品从 `viz/<季节>/` 移到 `films/<作品>/`，文件名去掉版本号；通用工具移到 `tools/`，系列公共代码移到 `common/series.js`。旧版本、试作、逐轮记录（`stories/`）、对照材料（`reference/`）、旧成片（`output/`）、统计看板数据（`data/zh/`、`data/ja/`）和本仓库迁移时的一次性检查 `docs/migration-check.json` 从当前树中删除，历史没有改写。
+
+整理前的最后一个提交是 `828dbcf`，所有旧文件都能从它取回：`git show 828dbcf:<旧路径>`。当时在本地打了标签 `archive/pre-reorganize-2026-12` 指向它，但会话环境不允许推送标签，远端没有这个标签。

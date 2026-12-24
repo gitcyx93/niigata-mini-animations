@@ -1,7 +1,7 @@
 // Reuses the repository's OpenCC + Fontsource localisation approach; never rewrites the approved Chinese source.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {Converter}=require('opencc-js'),convert=Converter({from:'cn',to:'twp'});
-const root=path.resolve(__dirname,'../..'),file=path.join(root,'viz/autumn/yahiko-v38.html');
+const root=path.resolve(__dirname,'../../..'),file=path.join(root,'films/yahiko/yahiko.html');
 const source=fs.readFileSync(file,'utf8'),fontMarker=/\/\*FONTS-START[\s\S]*?\/\*FONTS-END\*\//;
 function traditionalFonts(html){const sandbox={};vm.runInNewContext(source.match(fontMarker)[0]+';this.faces=FONT_DATA;',sandbox,{timeout:2000});const faces=Array.from(sandbox.faces).filter(f=>f[0]==='Sora').map(f=>Array.from(f));const chars=new Set([...html.replace(fontMarker,'')].map(c=>c.codePointAt(0)));const css=require.resolve('@fontsource-variable/noto-sans-tc/wght.css');for(const m of fs.readFileSync(css,'utf8').matchAll(/@font-face\s*\{([\s\S]*?)\}/g)){const range=m[1].match(/unicode-range:\s*([^;]+)/)?.[1],url=m[1].match(/url\(([^)]+)\)/)?.[1];if(!range||!url)continue;const ranges=range.split(',').map(r=>r.trim().replace(/^U\+/i,'').split('-').map(v=>parseInt(v,16)));if(![...chars].some(c=>ranges.some(([a,b=a])=>c>=a&&c<=b)))continue;faces.push(['Source Han Sans TC','100 900',range,fs.readFileSync(path.resolve(path.dirname(css),url.replace(/^['"]|['"]$/g,''))).toString('base64')]);}assert(faces.some(f=>f[0]==='Source Han Sans TC'));return html.replace(fontMarker,()=> '/*FONTS-START Source Han Sans TC|Sora*/\nconst FONT_DATA = '+JSON.stringify(faces)+';\n/*FONTS-END*/');}
 let tw=source.replace(fontMarker,'__FONT_BLOCK__');tw=convert(tw).replace('__FONT_BLOCK__',source.match(fontMarker)[0]);
@@ -48,5 +48,5 @@ Object.assign(ui, {
  '环境音读取失败；请确认使用完整生成的HTML，并尝试近期版本Chrome或Safari。': 'Couldn’t load the ambience. Open the complete exported HTML file in a recent version of Chrome or Safari.',
 });
 for(const [a,b]of Object.entries(ui).sort((a,b)=>b[0].length-a[0].length))en=en.split(a).join(b);
-for(const [lang,html]of [['en',en],['tw',tw]]){assert(!html.includes('musicEnabled'));for(const [,js]of html.matchAll(/<script(?![^>]*type=)[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(js);fs.writeFileSync(path.join(root,`viz/autumn/yahiko-v38-${lang}.html`),html);}
+for(const [lang,html]of [['en',en],['tw',tw]]){assert(!html.includes('musicEnabled'));for(const [,js]of html.matchAll(/<script(?![^>]*type=)[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(js);fs.writeFileSync(path.join(root,`films/yahiko/yahiko-${lang}.html`),html);}
 console.log('English and Taiwan Traditional Chinese pages built with embedded fonts.');

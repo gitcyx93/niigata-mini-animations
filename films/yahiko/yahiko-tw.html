@@ -3290,7 +3290,7 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!params.has('record')
 loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.READY=true;document.getElementById('load-state').hidden=true;function tick(now){if(playing&&!document.hidden){if(lastTime){playTime=Math.min(duration()-.01,playTime+(now-lastTime)/1000);if(playTime>=duration()-.01)playing=false;}render(playTime);status();}lastTime=now;requestAnimationFrame(tick);}requestAnimationFrame(tick);});
 
 </script>
-<script id="yahiko-sound-config" type="application/json">{"duration_seconds":27.8,"name":"Yahiko V38 ambience-only release","music":false,"license_notice":"audio/yahiko-v38/LICENSES.md"}</script><script id="yahiko-audio-data" type="text/plain">audio/yahiko-v38/master.wav</script><script>/* Environment-only soundtrack controller for the unchanged v16-travel canvas.
+<script id="yahiko-sound-config" type="application/json">{"duration_seconds":27.8,"name":"Yahiko V38 ambience-only release","music":false,"license_notice":"audio/LICENSES.md"}</script><script id="yahiko-audio-data" type="text/plain">audio/master.wav</script><script>/* Environment-only soundtrack controller for the unchanged v16-travel canvas.
  * Generated page embeds this file, mix.json and master.m4a; no network is needed.
  * The audio media clock is authoritative. The silent original remains available.
  */
@@ -3325,7 +3325,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
   note.style.cssText = 'font-size:12px;line-height:1.8;margin:16px 0 8px';
   note.textContent = '正式釋出版：無配樂，原遠處鳥鳴延續到溫泉街。海浪、風鈴、貓叫、窗框與迴圈風葉保留；點選有聲播放。';
   control.appendChild(note);
-  const credits=document.createElement('p');credits.className='sources';credits.innerHTML='貓叫：Mike Koenig · CC BY 3.0；索道：concretica · CC BY 4.0；海浪：Luftrum · CC BY 3.0。<a href="audio/yahiko-v38/LICENSES.md" target="_blank" rel="noopener">音效來源與授權</a>';control.appendChild(credits);
+  const credits=document.createElement('p');credits.className='sources';credits.innerHTML='貓叫：Mike Koenig · CC BY 3.0；索道：concretica · CC BY 4.0；海浪：Luftrum · CC BY 3.0。<a href="audio/LICENSES.md" target="_blank" rel="noopener">音效來源與授權</a>';control.appendChild(credits);
 
   const soundControls = document.createElement('div');
   soundControls.style.cssText = 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px';
@@ -3358,7 +3358,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
   const sheet=document.createElement('details');sheet.open=true;sheet.style.marginTop='18px';
   sheet.innerHTML='<summary>音效時間表與分軌試聽</summary><p>4秒原聲已恢復。先單聽下面三層，確定哪一層不對；分軌保留成片音量。</p><div id="solo-buttons" style="display:flex;gap:5px;flex-wrap:wrap"></div><table style="width:100%;text-align:left;font-size:11px;line-height:1.8"><tbody><tr><td>0–3.5 秒</td><td>開場靜場（與杉林底音交疊）</td></tr><tr><td>3.0–9.9 秒</td><td>原杉林環境底軌（含4秒原聲）</td></tr><tr><td>3.2–9.9 秒</td><td>新增樹林風</td></tr><tr><td>3.3–8.65 秒</td><td>自然風鈴連響，一段實錄、不迴圈</td></tr><tr><td>9.6–13.4 秒</td><td>纜車空氣；9.8–13秒疊輕索道低鳴</td></tr><tr><td>10.15、11.45 秒</td><td>兩句鳥鳴</td></tr><tr><td>12.8–17.1 秒</td><td>輕遠海浪，替換原開闊地風聲</td></tr><tr><td>16.8–21.1 秒</td><td>夜景靜場；17.15–20.6秒疊風葉聲</td></tr><tr><td>20.45–24.23 秒</td><td>原小鎮單聲風鈴及尾音</td></tr><tr><td>20.6–27.8 秒</td><td>細水、窗框聲（隨窗扇動作）</td></tr><tr><td>23.45–24.70 秒</td><td>貓叫</td></tr><tr><td>25.8 秒→下一輪1.3秒</td><td>片尾跨迴圈風葉</td></tr><tr><td>21.6、22.7、25.1、26.25 秒</td><td>延續原遠處鳥鳴；全片無配樂</td></tr></tbody></table>';
   const audition=document.createElement('audio');audition.controls=true;audition.preload='none';audition.style.cssText='width:100%;height:34px;margin:8px 0';audition.setAttribute('aria-label','音效分軌試聽');sheet.insertBefore(audition,sheet.querySelector('table'));control.appendChild(sheet);
-  for(const [label,file]of [['原底軌：3–6秒','audition-base-3-6.wav'],['神社風鈴','audition-shrine-chime.wav'],['神社樹林風','audition-shrine-wind.wav'],['只聽海景','audition-sea.wav']]){const button=document.createElement('button');button.textContent=label;button.onclick=()=>{audio.pause();audition.src='audio/yahiko-v38/'+file;audition.play().catch(()=>{message.textContent='請點選分軌播放器的播放鍵';});refresh();};sheet.querySelector('#solo-buttons').appendChild(button);}
+  for(const [label,file]of [['原底軌：3–6秒','audition-base-3-6.wav'],['神社風鈴','audition-shrine-chime.wav'],['神社樹林風','audition-shrine-wind.wav'],['只聽海景','audition-sea.wav']]){const button=document.createElement('button');button.textContent=label;button.onclick=()=>{audio.pause();audition.src='audio/'+file;audition.play().catch(()=>{message.textContent='請點選分軌播放器的播放鍵';});refresh();};sheet.querySelector('#solo-buttons').appendChild(button);}
 
 
   const message = document.createElement('p');

@@ -1,15 +1,15 @@
-// Reuses committed V25 stems; PLAYWRIGHT_MODULE points to an existing install.
+// Rebuilds films/yahiko/audio/ from films/yahiko/audio/sources/. PLAYWRIGHT_MODULE points to an existing install;
+// BROWSER_EXE uses that browser instead of Microsoft Edge (the original mixes were made with Edge).
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),vm=require('node:vm'),{execFileSync}=require('node:child_process');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const root=path.resolve(__dirname,'../..'),out=path.join(root,'viz/autumn/audio/yahiko-v38');
-const visual=fs.readFileSync(path.join(root,'viz/autumn/yahiko-v38.html'),'utf8');
+const root=path.resolve(__dirname,'../../..'),out=path.join(root,'films/yahiko/audio'),src=path.join(out,'sources');
+const visual=fs.readFileSync(path.join(root,'films/yahiko/yahiko.html'),'utf8');
 const model=visual.slice(visual.indexOf('function townWind(a){'),visual.indexOf('const townTreeSpecs='))+visual.slice(visual.indexOf('const townWindowSpringV30='),visual.indexOf('function townOpenWindows('));
 const windowMotion=vm.runInNewContext(model+';Array.from({length:1729},(_,i)=>{const s=townWindowState(i/240);return Math.min(1,(Math.abs(s.lv)+Math.abs(s.rv))*.6)})',{clamp:(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp:(a,b,u)=>a+(b-a)*u});
-const get=p=>execFileSync('git',['show','HEAD:'+p],{cwd:root,maxBuffer:30*1024*1024});
-const old=get('viz/autumn/yahiko-v25-sound.html').toString(),m=old.match(/id="yahiko-audio-data"[^>]*>\s*data:audio\/[^;]+;base64,([^<]+)/);assert(m);
-const inputs={base:get('output/autumn/yahiko-v25-sound-review/02-B-water.m4a'),quiet:Buffer.from(m[1].trim(),'base64'),leaves:get('reference/yahiko-v25/sound-candidates-v1/edited-v1/02-leaves-soft.wav'),water:get('output/autumn/yahiko-v25-sound-review/stems/water.m4a'),ropeway:get('output/autumn/yahiko-v25-sound-review/stems/ropeway.m4a'),cat:fs.readFileSync(path.join(out,'cat-source.mp3')),windchime:fs.readFileSync(path.join(out,'windchimes-source.ogg')),window:fs.readFileSync(path.join(out,'window-source.mp3')),sea:fs.readFileSync(path.join(out,'sea-source.ogg')),bird1:get('viz/autumn/audio/yahiko-v18/stems/bird-01.flac'),bird2:get('viz/autumn/audio/yahiko-v18/stems/bird-02.flac')};
+const get=name=>fs.readFileSync(path.join(src,name));
+const inputs={base:get('water-bed.m4a'),quiet:get('quiet-bed.m4a'),leaves:get('leaves-soft.wav'),water:get('water-stem.m4a'),ropeway:get('ropeway-stem.m4a'),cat:get('cat-source.mp3'),windchime:get('windchimes-source.ogg'),window:get('window-source.mp3'),sea:get('sea-source.ogg'),bird1:get('bird-01.flac'),bird2:get('bird-02.flac')};
 (async()=>{const server=http.createServer((q,s)=>{const key=q.url.slice(1);if(!key){s.setHeader('Content-Type','text/html');return s.end('<!doctype html><title>Audio mixer</title>')}if(!inputs[key]){s.writeHead(404);return s.end()}s.end(inputs[key])}).listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));let browser;
-try{browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/`);
+try{browser=await chromium.launch(process.env.BROWSER_EXE?{executablePath:process.env.BROWSER_EXE,headless:true}:{channel:'msedge',headless:true});const page=await browser.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/`);
 const result=await page.evaluate(async(windowMotion)=>{
  const sr=32000,duration=27.8,N=Math.round(sr*duration),context=new OfflineAudioContext(2,N,sr),buffers={};
  await Promise.all(['base','quiet','leaves','water','ropeway','cat','windchime','window','sea','bird1','bird2'].map(async k=>{buffers[k]=await context.decodeAudioData(await(await fetch('/'+k)).arrayBuffer())}));

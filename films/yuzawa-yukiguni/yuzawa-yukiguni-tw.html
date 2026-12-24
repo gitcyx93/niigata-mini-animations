@@ -5133,7 +5133,7 @@ const KEYS = [
   [20, 380, 1170, 2.1],                               // 推回隧道口（和第 0 秒一樣）
 ];
 function camAt(t) {
-  if (t >= 8.7 && t < 13) {                                     // 温泉：切进来先快速推近（约半秒），再慢慢靠近两人和干杯
+  if (t >= 8.7 && t < 13) {                                     // 溫泉：切進來先快速推近（約半秒），再慢慢靠近兩人和乾杯
     const a = t - 8.7, z = 2.3 * Math.pow(2.8 / 2.3, easeOut(clamp(a / .55))) * Math.pow(2.95 / 2.8, ease(clamp((a - .55) / 3.75)));
     const hw = W / 2 / z, hh = H / 2 / z;
     return {x: clamp(673, hw, W - hw), y: clamp(lerp(1670, 1660, clamp(a / 4.3)), hh, H + EXT - hh), z};

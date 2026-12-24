@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """冬季（越后汤泽）的环境音：用代码合成，和画面时间点对齐，20 秒首尾无缝。
 
-用法：python3 viz/tools/ambient-winter.py <输出.wav>
+用法：python3 films/yuzawa-yukiguni/tools/ambient.py <输出.wav>
 依赖：numpy。之后用 ffmpeg 把它和录好的视频合在一起：
   ffmpeg -i 视频.mp4 -i 音频.wav -c:v copy -c:a aac -b:a 192k -shortest 输出.mp4
 各声音都在切镜头前自然结束，所以切镜头时声音也跟着换场。
 
-时间点来自 viz/winter/yuzawa-yukiguni.html：
+时间点来自 films/yuzawa-yukiguni/yuzawa-yukiguni.html：
   列车冲出隧道 19.55 秒（= 上一轮的 -0.45 秒），之前 1.5 秒地面震动越来越强
   3.3 秒切到滑雪：刻滑转弯（每 π/4.1 秒一个弯）→ 5.1 秒直滑加速 → 6.4 秒横刹到 8.0 秒
   8.7 秒切到温泉：水声、雪落进水里，10.7 秒碰杯

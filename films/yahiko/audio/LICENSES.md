@@ -1,10 +1,12 @@
 # Yahiko V38 sound sources
 
+Source recordings used to rebuild the mix are in `sources/` next to this file (`films/yahiko/audio/sources/`).
+
 This is sound design, not a field recording made in Yahiko. No background music.
 
 ## Reused V25 B mix and stems
 
-The existing `output/autumn/yahiko-v25-sound-review/02-B-water.m4a` is retained through 24.6 seconds. The extra town duration uses the original quiet ambience and the existing small-water stem, without repeating the wind-chime strike.
+The existing V25 B mix (now `sources/water-bed.m4a`) is retained through 24.6 seconds. The extra town duration uses the original quiet ambience and the existing small-water stem, without repeating the wind-chime strike.
 
 | Sound | Author | Source | License |
 |---|---|---|---|
@@ -75,6 +77,6 @@ The already approved `bird-01.flac` and `bird-02.flac` phrases (rawhiteman7, CC0
 
 The two additional wind-leaf accents reuse the existing edited leaves recording. The final accent wraps across the 27.8s/0s cut. No new synthesized animal vocalization is used.
 
-Existing source license records: `viz/autumn/audio/yahiko-v24/LICENSES.md` and `reference/yahiko-v25/sound-candidates-v1/manifest.json`. CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Existing source license records: `sources/earlier-sources-license.md` (the V24 notice) and `sources/sound-candidates-manifest.json` (the V25 candidate manifest). CC0: https://creativecommons.org/publicdomain/zero/1.0/
 
 Audio attribution must accompany publication (for example in the video description). This notice does not relicense the animation, fonts or other repository material.

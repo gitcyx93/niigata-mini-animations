@@ -2,7 +2,7 @@
 // Independent Yahiko builds: refresh font data without overwriting the local
 // narration/animation code with series.js. Dependencies (external NODE_PATH is OK):
 // @fontsource-variable/noto-sans-sc@5.3.1, @fontsource-variable/sora@5.2.6 (SIL OFL).
-// Usage: node viz/tools/embed-yahiko-fonts.cjs viz/autumn/yahiko-reviewed-v11.html
+// Usage: node films/yahiko/tools/embed-fonts.cjs films/yahiko/yahiko.html
 // Embeds complete, published unicode chunks rather than subsetting glyphs.
 const fs=require('node:fs'),path=require('node:path');
 const file=process.argv[2];if(!file)throw new Error('Pass an HTML path');

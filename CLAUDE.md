@@ -1,7 +1,7 @@
 - 目的：制作适合 SNS 传播、介绍旅游信息的几十秒小短片。
 - 形式：HTML 动画。
 - 交付：提供可以直接打开、播放的 HTML。
-- 参考作品：`viz/summer/nagaoka-hanabi-a.html`（长冈花火 A）。
+- 参考作品：`films/nagaoka-hanabi/nagaoka-hanabi.html`（长冈花火 A）。
 
 字体与设计语言：参考但不限定
 
@@ -15,7 +15,7 @@
 
 已有工具：
 
-- `viz/tools/inspect-animation.cjs`：无需依赖截图，通过渲染采样、像素哈希、运行状态和错误检测检查动画。
+- `tools/inspect-animation.cjs`：无需依赖截图，通过渲染采样、像素哈希、运行状态和错误检测检查动画。
 - 使用说明：`docs/AI_INSPECTION.md`。
 
 ## 分支和 PR（2026-12-18 主人定，各仓库相同）

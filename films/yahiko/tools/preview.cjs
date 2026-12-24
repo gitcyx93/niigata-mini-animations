@@ -1,9 +1,9 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'../autumn');
-const routes={'/':['yahiko-v38.html','text/html; charset=utf-8'],'/yahiko':['yahiko-v38.html','text/html; charset=utf-8'],'/audio/yahiko-v38/master.wav':['audio/yahiko-v38/master.wav','audio/wav'],'/audio/yahiko-v38/LICENSES.md':['audio/yahiko-v38/LICENSES.md','text/plain; charset=utf-8']};
-routes['/en']=['yahiko-v38-en.html','text/html; charset=utf-8'];routes['/tw']=['yahiko-v38-tw.html','text/html; charset=utf-8'];
-for(const lang of ['en','tw'])routes['/downloads/yahiko-v38-'+lang+'.mp4']=['../../output/autumn/yahiko-v38-social/yahiko-v38-'+lang+'-social.mp4','video/mp4'];
-for(const name of ['effects.wav','audition-base-3-6.wav','audition-shrine-chime.wav','audition-shrine-wind.wav','audition-sea.wav'])routes['/audio/yahiko-v38/'+name]=['audio/yahiko-v38/'+name,'audio/wav'];
+const root=path.resolve(__dirname,'..');
+const routes={'/':['yahiko.html','text/html; charset=utf-8'],'/yahiko':['yahiko.html','text/html; charset=utf-8'],'/audio/master.wav':['audio/master.wav','audio/wav'],'/audio/LICENSES.md':['audio/LICENSES.md','text/plain; charset=utf-8']};
+routes['/en']=['yahiko-en.html','text/html; charset=utf-8'];routes['/tw']=['yahiko-tw.html','text/html; charset=utf-8'];
+for(const lang of ['en','tw'])routes['/downloads/yahiko-'+lang+'.mp4']=['release/yahiko-'+lang+'-social.mp4','video/mp4'];
+for(const name of ['effects.wav','audition-base-3-6.wav','audition-shrine-chime.wav','audition-shrine-wind.wav','audition-sea.wav'])routes['/audio/'+name]=['audio/'+name,'audio/wav'];
 http.createServer((req,res)=>{
  const item=routes[req.url.split('?')[0]];if(!item){res.writeHead(404);return res.end('Not found');}
  const file=path.join(root,item[0]);fs.stat(file,(error,stat)=>{

@@ -3291,7 +3291,7 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!params.has('record')
 loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.READY=true;document.getElementById('load-state').hidden=true;function tick(now){if(playing&&!document.hidden){if(lastTime){playTime=Math.min(duration()-.01,playTime+(now-lastTime)/1000);if(playTime>=duration()-.01)playing=false;}render(playTime);status();}lastTime=now;requestAnimationFrame(tick);}requestAnimationFrame(tick);});
 
 </script>
-<script id="yahiko-sound-config" type="application/json">{"duration_seconds":27.8,"name":"Yahiko V38 ambience-only release","music":false,"license_notice":"audio/yahiko-v38/LICENSES.md"}</script><script id="yahiko-audio-data" type="text/plain">audio/yahiko-v38/master.wav</script><script>/* Environment-only soundtrack controller for the unchanged v16-travel canvas.
+<script id="yahiko-sound-config" type="application/json">{"duration_seconds":27.8,"name":"Yahiko V38 ambience-only release","music":false,"license_notice":"audio/LICENSES.md"}</script><script id="yahiko-audio-data" type="text/plain">audio/master.wav</script><script>/* Environment-only soundtrack controller for the unchanged v16-travel canvas.
  * Generated page embeds this file, mix.json and master.m4a; no network is needed.
  * The audio media clock is authoritative. The silent original remains available.
  */
@@ -3326,7 +3326,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
   note.style.cssText = 'font-size:12px;line-height:1.8;margin:16px 0 8px';
   note.textContent = 'Release version: no music. The original distant birds continue into the onsen town, with surf, chimes, cat, window and wind-leaf sounds.';
   control.appendChild(note);
-  const credits=document.createElement('p');credits.className='sources';credits.innerHTML='Cat: Mike Koenig · CC BY 3.0; ropeway: concretica · CC BY 4.0; surf: Luftrum · CC BY 3.0. <a href="audio/yahiko-v38/LICENSES.md" target="_blank" rel="noopener">Sound credits and licences</a>';control.appendChild(credits);
+  const credits=document.createElement('p');credits.className='sources';credits.innerHTML='Cat: Mike Koenig · CC BY 3.0; ropeway: concretica · CC BY 4.0; surf: Luftrum · CC BY 3.0. <a href="audio/LICENSES.md" target="_blank" rel="noopener">Sound credits and licences</a>';control.appendChild(credits);
 
   const soundControls = document.createElement('div');
   soundControls.style.cssText = 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px';
@@ -3359,7 +3359,7 @@ loadFonts().catch(()=>{}).then(()=>{paintToriiPlaque();update(playTime);window.R
   const sheet=document.createElement('details');sheet.open=true;sheet.style.marginTop='18px';
   sheet.innerHTML='<summary>Sound timeline and solo tracks</summary><p>Solo tracks use the same gain as the finished mix.</p><div id="solo-buttons" style="display:flex;gap:5px;flex-wrap:wrap"></div><table style="width:100%;text-align:left;font-size:11px;line-height:1.8"><tbody><tr><td>0–3.5 s</td><td>Opening ambience</td></tr><tr><td>3.0–9.9 s</td><td>Original cedar-forest bed</td></tr><tr><td>3.2–9.9 s</td><td>Forest breeze layer</td></tr><tr><td>3.3–8.65 s</td><td>One continuous wind-chime recording</td></tr><tr><td>9.6–13.4 s</td><td>Ropeway air; low mechanism at 9.8–13s</td></tr><tr><td>10.15、11.45 s</td><td>Two distant bird phrases</td></tr><tr><td>12.8–17.1 s</td><td>Soft distant surf</td></tr><tr><td>16.8–21.1 s</td><td>Night ambience and wind in leaves</td></tr><tr><td>20.45–24.23 s</td><td>Town chime and tail</td></tr><tr><td>20.6–27.8 s</td><td>Water and moving window frame</td></tr><tr><td>23.45–24.70 s</td><td>Cat meow</td></tr><tr><td>25.8s → 1.3s into the next loop</td><td>Wind in the leaves across the loop boundary</td></tr><tr><td>21.6、22.7、25.1、26.25 s</td><td>Original distant birds continue; no music</td></tr></tbody></table>';
   const audition=document.createElement('audio');audition.controls=true;audition.preload='none';audition.style.cssText='width:100%;height:34px;margin:8px 0';audition.setAttribute('aria-label','Solo sound audition');sheet.insertBefore(audition,sheet.querySelector('table'));control.appendChild(sheet);
-  for(const [label,file]of [['Original bed: 3–6s','audition-base-3-6.wav'],['Shrine chimes','audition-shrine-chime.wav'],['Forest breeze','audition-shrine-wind.wav'],['Surf only','audition-sea.wav']]){const button=document.createElement('button');button.textContent=label;button.onclick=()=>{audio.pause();audition.src='audio/yahiko-v38/'+file;audition.play().catch(()=>{message.textContent='Press play on the solo audio player.';});refresh();};sheet.querySelector('#solo-buttons').appendChild(button);}
+  for(const [label,file]of [['Original bed: 3–6s','audition-base-3-6.wav'],['Shrine chimes','audition-shrine-chime.wav'],['Forest breeze','audition-shrine-wind.wav'],['Surf only','audition-sea.wav']]){const button=document.createElement('button');button.textContent=label;button.onclick=()=>{audio.pause();audition.src='audio/'+file;audition.play().catch(()=>{message.textContent='Press play on the solo audio player.';});refresh();};sheet.querySelector('#solo-buttons').appendChild(button);}
 
 
   const message = document.createElement('p');

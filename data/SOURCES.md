@@ -28,7 +28,7 @@
 - 全国神社数（文化庁 宗教統計調査 令和元年版の引用）: https://gentosha-go.com/articles/-/30674
 - 総務省 消費者物価地域差指数 2024年: https://www.stat.go.jp/data/kouri/kouzou/pdf/g_2024.pdf
 
-## 长冈花火（viz/summer/nagaoka-hanabi-a.html）
+## 长冈花火（films/nagaoka-hanabi/nagaoka-hanabi.html）
 
 - 两晚约 2 万发、每年 100 万人以上、「凤凰」2005 年起为中越地震复兴祈愿、横向约 2 km、正三尺玉直径约 650 m：LIVE JAPAN https://livejapan.com/ja/in-tohoku/in-pref-niigata/in-joetsu_uonuma_yuzawa/spot-lj0012210 ；観光庁 多言語解説文DB https://www.mlit.go.jp/tagengo-db/en/R2-01246.html
 - 每年 8 月 2 日、3 日在长冈市信浓川河川敷举办；观览会场全部是收费席位（所以画面提醒提前预订）。LIVE JAPAN（同上）；Walkerplus 花火大会情报 https://hanabi.walkerplus.com/detail/ar0415e00665/ （2026-10-29 查）
@@ -51,9 +51,9 @@
 - **汤泽雪场数量**：当前观光机构目录有12个条目，其中神乐的田代、三俣是同一雪场的两个入口；按独立目的地去重计11个，片中用「约11座」。目录包括苗场、神乐、中里Snow Wood、汤泽中里、汤泽Park、岩原、神立、NASPA、一本杉Snow Park、汤泽高原、GALA；不是声称这11处当日全部营业。不要把页面HTML注释中的旧目录或关闭设施继续累计。https://www.e-yuzawa.gr.jp/ski/
 - **驹子之汤命名**：外汤官网及观光机构均说明得名于《雪国》女主人公驹子。https://sp.yuzawaonsen.com/?page_id=160 、https://www.e-yuzawa.gr.jp/hotspring/
 
-## 越后汤泽 雪国（viz/winter/yuzawa-yukiguni.html）
+## 越后汤泽 雪国（films/yuzawa-yukiguni/yuzawa-yukiguni.html）
 
-调研细节见 `stories/research-seasons.md`。以下数字都来自搜索摘录，未打开原网页核对。
+调研细节见 `docs/research/seasons.md`。以下数字都来自搜索摘录，未打开原网页核对。
 
 - 东京 → 越后汤泽 上越新干线最快 66 分钟（2023 年 3 月时刻改正后）：JR 东日本 2022-12-16 新闻稿 https://www.jreast.co.jp/press/2022/20221216_ho02.pdf 。最快的车次很少，一般约 70–80 分钟；时刻表每年改，发布前再查一次。
 - 汤泽 一个冬天降雪合计约 10 米（1,054 cm）、最深积雪约 2 米（208 cm），1991–2020 平年值：气象厅 https://www.data.jma.go.jp/stats/etrn/view/nml_amd_ym.php?prec_no=54&block_no=0544 。「降雪合计」是每天新下的雪累加，不是地上的厚度。待打开页面确认。
@@ -93,7 +93,7 @@
 
 ### 弥彦 v16 修订版：交通与菊花祭
 
-对应 `viz/autumn/yahiko-v16-travel.html`，仅记录本次新增／替换字幕的来源，不表示重新核验全部旧字幕。
+对应弥彦 V16 travel 版（旧文件 `viz/autumn/yahiko-v16-travel.html`，可从提交 `828dbcf` 取回；现行版是 `films/yahiko/yahiko.html`），仅记录本次新增／替换字幕的来源，不表示重新核验全部旧字幕。
 
 - 「新潟出发，在吉田换乘弥彦线」：新潟出发经 JR 越后线至吉田，再换 JR 弥彦线，是可选路线。神社官方交通页面列出越后线吉田站换乘弥彦线：https://www.yahiko-jinjya.or.jp/access/index.html 。吉田站 JR 官方时刻表：https://timetables.jreast.co.jp/timetable/list1643.html 。不表示所有班次都必须换乘，秋季可能有临时直通车。
 - 「到神社，全程约1.5–2.5小时」：数值来自用户提供并要求采用的行程范围，包含换乘候车与到神社的步行；本轮没有独立核对具体日期、班次的门到门总耗时，不标作 JR 官方固定车程。神社官方说明弥彦站到神社约1公里、步行约15分钟；观光协会提醒弥彦线部分时段约1–2小时一班：https://www.e-yahiko.com/access/ 。出行应查当天班次。
@@ -106,7 +106,7 @@
 
 ### 弥彦 v17：红叶、交通、登山与温泉街（2026-11-05 查）
 
-对应 `viz/autumn/yahiko-v17.html` 新增／替换的字幕。
+对应弥彦 V17（旧文件 `viz/autumn/yahiko-v17.html`，可从提交 `828dbcf` 取回）新增／替换的字幕。
 
 - 「红叶最好看在 11 月上中旬」：新潟县观光协会弥彦公园页「例年の見ごろ」11 月上旬～下旬 https://niigata-kankou.or.jp/spot/detail_7482.html ；弥彦观光协会（经旅行社活动页转载）称例年见顷 11 月 10 日前后，2026 年红叶谷点灯 10/31–11/29、17:00–21:00 https://www.nta.co.jp/kokunai/special/eventinfo/10647049.htm 。用户原想写「中下旬」，资料不支持，改为「上中旬」。
 - 「新潟坐电车，在吉田换乘弥彦线」「新潟到弥彦，约一个半小时」：驿探 新潟→弥彦 吉田换乘一次 1 小时 25–34 分（越后线新潟→吉田约 52 分，弥彦线吉田→弥彦约 9 分）https://ekitan.com/transit/route/sf-3654/st-3770 ；NEWT 称新潟站到弥彦神社电车约 1 小时 30 分 https://newt.net/jpn/niigata/mag-666661396 。实际按班次与候车变化。

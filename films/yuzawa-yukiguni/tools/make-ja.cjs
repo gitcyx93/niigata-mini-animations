@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// 由简体版 viz/winter/yuzawa-yukiguni.html 生成日文版 yuzawa-yukiguni-ja.html。
+// 由简体版 films/yuzawa-yukiguni/yuzawa-yukiguni.html 生成日文版 yuzawa-yukiguni-ja.html。
 // 只换画面上的字、lang 和字体（思源黑体日文 = Noto Sans JP，按用到的字裁剪内嵌；Sora 保留原数据），
 // 不动场景代码和 Three.js 生成代码。简体版改了画面后重新跑一次即可。
 // 依赖：@fontsource-variable/noto-sans-jp@5.3.1（可用 NODE_PATH 指到单独的依赖目录）。
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../..');
-const src=path.join(root,'viz/winter/yuzawa-yukiguni.html'),out=src.replace(/\.html$/,'-ja.html');
+const root=path.resolve(__dirname,'../../..');
+const src=path.join(root,'films/yuzawa-yukiguni/yuzawa-yukiguni.html'),out=src.replace(/\.html$/,'-ja.html');
 const marker=/\/\*FONTS-START[\s\S]*?\/\*FONTS-END\*\//;
 const supplemental=/FONT_DATA\.push\(\[[\s\S]*?\]\);/g;
 const protectedBlock=/\/\*(?:SERIES-START|YUZAWA-SKI3D-START)[\s\S]*?\/\*(?:SERIES-END|YUZAWA-SKI3D-END)\*\//g;
