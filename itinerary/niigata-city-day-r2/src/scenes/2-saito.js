@@ -26,6 +26,10 @@
     for (let i = 0; i <= N; i++) { const x = lerp(x0 + .01, x1 - .01, .5 - .5 * Math.cos(i / N * Math.PI)), hit = []; E.forEach((a, k) => { const b = E[(k + 1) % E.length]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) hit.push(lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0]))); }); top.push([x, Math.min(...hit)]); bot.push([x, Math.max(...hit)]); }
     snowPut(`P${seed}|${th}|${p[0]}|${p[n >> 1]}`, [x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4], () => snowBody(top, bot, seed, {r: Math.max(3, th * .9), tilt: .35, rough: .45, wave: th * 5}));
   }
+  // 雪堆的底边淡进雪地：从高 a 开始变淡，到高 b 全没了（雪画笔在底边描的那道蓝也一起去掉）
+  function melt(a, b) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = vg(-a, -b, 'rgba(0,0,0,0)', '#000'); g.fillRect(-2000, -a, 4000, a + 40); g.globalCompositeOperation = 'source-over'; }
+  // 不能透的雪堆（后面有树、树干的切口）：底边染成那里雪地的颜色
+  function blend(a, b, rgb) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = vg(-a, -b, `rgba(${rgb},0)`, `rgb(${rgb})`); g.fillRect(-2000, -a, 4000, a + 40); g.globalCompositeOperation = 'source-over'; }
   // 太阳在左后方（和照进屋里的亮块一致），地上的影子都往右、往镜头这边拖，边是软的
   function shade(X, Z, w, a = .5, len = 1) { const d = Z - CAM.z; if (d < 90) return; const k = FOC / d; for (const [o, q, b] of [[.12, .62, 1], [.5, .95, .62]]) { const z = Z - 16 * len * o * 2, x = X + w * o * len; glowAt([98, 132, 194], a * b, SX(x, z), SY(0, z), w * q * k, Math.max(2, (9 + w * .13) * len * CAM.y * FOC / (d * d)), .8); } }
 
@@ -125,7 +129,7 @@
     return BITS = out.map((d, i) => { const c = document.createElement('canvas'), n = sum[i][2] || 1, X = Math.max(0, box[i][0] - 1), Y = Math.max(0, box[i][1] - 1), cw = Math.max(1, Math.min(w, box[i][2] + 1) - X), ch = Math.max(1, Math.min(h, box[i][3] + 1) - Y); c.width = cw; c.height = ch; c.getContext('2d').putImageData(d, -X, -Y); const u = document.createElement('canvas'), z = u.getContext('2d'); u.width = cw; u.height = ch; z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#8facd6'; z.fillRect(0, 0, cw, ch); return {c, u, l: B0.x0 + X / 2, t: -B0.y1 + Y / 2, w: cw / 2, h: ch / 2, x: B0.x0 + sum[i][0] / n / 2, y: -B0.y1 + sum[i][1] / n / 2, size: Math.sqrt(sum[i][2]) / 2}; });
   }
   // 落雪：离开枝条后先是一整块；半空裂成三大块，再碎；碎得越小越被空气托着，落在后面；落地扬起一小团
-  const PILE = () => bake('pile', -64, 56, -4, 26, 3, () => driftK(-58, 50, 2, 20, 7));
+  const PILE = () => bake('pile', -64, 56, -4, 26, 3, () => { driftK(-58, 50, 2, 20, 7); blend(11, 3, '240,245,251'); melt(5, 0); });
   function fall(v) {
     const w = v - SL, B0 = CAP(), a0 = bounce(SL), y0 = V0 * SL / 2;
     for (let i = 0; i < 26; i++) { const f = i / 25, v1 = w - .08 - .85 * f, life = 1.2 + .8 * rnd(i, 61); if (v1 <= 0 || v1 > life) continue;      // 一路上留在空中的雪粉
@@ -270,8 +274,8 @@
 
   bits(); PR(); PILE(); slopeB(); skyB(); const MOUND = bake('mound', -1200, 1060, -44, 290, 1, mound);         // 先烤好，免得第一帧卡一下
   // 庭园里的小件每样烤一张；近处的雪地再铺几道低低的雪堆
-  const ROCK = EDGE.map(([X, , w, h], i) => bake('rock' + i, -w * .64, w * .64, -5, h * 1.34, 4, () => stone(w, h, X))), LAMP = bake('lamp', -60, 60, -6, 134, 4.5, lantern), STEP = bake('step', -68, 68, -5, 28, 4, () => stone(120, 24, 3, 0)), FOOT = bake('foot', -140, 150, -10, 40, 2.5, () => driftK(-120, 130, 4, 34, 5));
-  const HEAP = [[-300, 610, 380, 26], [-130, 486, 330, 17], [215, 462, 360, 15], [470, 690, 330, 30], [-520, 760, 340, 36], [430, 520, 280, 20]].map(([X, Z, w, h], i) => [X, Z, w, bake('heap' + i, -w / 2 - 6, w / 2 + 6, -3, h * 1.2, 2, () => { driftK(-w / 2, w / 2, 1, h, i + 21); g.globalCompositeOperation = 'destination-out'; g.fillStyle = vg(-h * .5, 0, 'rgba(0,0,0,0)', '#000'); g.fillRect(-w, -h * .5, w * 2, h); g.globalCompositeOperation = 'source-over'; })]);
+  const ROCK = EDGE.map(([X, , w, h], i) => bake('rock' + i, -w * .64, w * .64, -5, h * 1.34, 4, () => stone(w, h, X))), LAMP = bake('lamp', -60, 60, -6, 134, 4.5, lantern), STEP = bake('step', -68, 68, -5, 28, 4, () => stone(120, 24, 3, 0)), FOOT = bake('foot', -140, 150, -10, 40, 2.5, () => { driftK(-120, 130, 4, 34, 5); blend(20, 4, '240,245,251'); });
+  const HEAP = [[-300, 610, 380, 26], [-130, 486, 330, 17], [215, 462, 360, 15], [470, 690, 330, 30], [-520, 760, 340, 36], [430, 520, 280, 20]].map(([X, Z, w, h], i) => [X, Z, w, bake('heap' + i, -w / 2 - 6, w / 2 + 6, -3, h * 1.2, 2, () => { driftK(-w / 2, w / 2, 1, h, i + 21); melt(h * .6, h * .2); })]);
 
   const END_Z = -128, LAST = DUR[2] - (LNK[2] && LNK[2].trim || 0), D0 = .15, D1 = .95, SLOW = (END_Z + 176) / (LAST - (D0 + D1) / 2);      // SLOW：漂移每秒多少厘米，约 16
   const drift = u => { const w = D1 - D0, q = clamp((u - D0) / w); return SLOW * (w * (q * q * q - q * q * q * q / 2) + Math.max(0, u - D1)); };
