@@ -99,36 +99,7 @@ function grate(u) {
   wire([...Array(61)].map((_, i) => on(Math.cos(i / 60 * TAU) * R, Math.sin(i / 60 * TAU) * R)), .0042, a, b);
 }
 
-// ---- 年糕：下面是烤硬的方壳，中间那一泡把壳顶开，薄得透光，四边的壳翘起来 ----
-// 一块：c 底面中心，a 转角，sz 半长半宽半高，p 鼓了多少（0 到 1）
-const OTHERS = [{c: [-.085, GY + .002, .035], a: .5, sz: [.031, .025, .0105], p: 0, s: 3}, {c: [.12, GY + .002, .06], a: -.35, sz: [.031, .025, .0105], p: 0, s: 5}, {c: [-.075, GY + .002, -.085], a: -.2, sz: [.032, .026, .011], p: 0, s: 8}], MAIN = {c: MO, a: .42, sz: [.046, .038, .0145], s: 2};
-function local(m, x, y, z) { const c = Math.cos(m.a), s = Math.sin(m.a), X = x - m.c[0], Z = z - m.c[2]; return [X * c + Z * s, y - m.c[1], Z * c - X * s]; }
-function crust(m, X, Y, Z) { const [a, b, h] = m.sz, bul = .0025 * (1 - ((Y - h) / h) ** 2), dx = Math.abs(X) - a + .006 - bul, dy = Math.abs(Y - h) - h + .006, dz = Math.abs(Z) - b + .006 - bul; return hyp(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0) - .006 + .0008 * n3(X * 60 + m.s, Y * 60, Z * 60); }
-const blob = (x, y, z, a, b, c) => { const l = hyp(x / a, y / b, z / c); return l * (l - 1) / Math.max(1e-4, hyp(x / a / a, y / b / b, z / c / c)); };
-function bubble(m, X, Y, Z) {
-  const p = m.p, [a, b, h] = m.sz, y = Y - 2 * h + .004, k = .15 * Math.max(0, y);
-  return smin(blob(X + .006 + k, y - .011 * p, Z, a * (.28 + .52 * p), .006 + .034 * p, b * (.3 + .58 * p)), blob(X - .021 * p - .004, y - .008 * p, Z + .006 * p, a * (.2 + .3 * p), .005 + .021 * p, b * (.25 + .4 * p)), .009) + .003 * p * n3(X * 40 + 2, Y * 40, Z * 40);
-}
-// 翘起来的四片壳：根在方块的边上，尖朝里往上翻
-function flaps(m, X, Y, Z) { let d = 9; const p = m.p, [a, b, h] = m.sz; for (let i = 0; i < 4; i++) { const s = i & 1 ? 1 : -1, zz = i > 1, u = (zz ? Z : X) * s, v = zz ? X : Z, R = (zz ? b : a) - .004, an = (1.25 + .55 * hs(i, 3, m.s)) * p + .12, c = Math.cos(an), q = Math.sin(an), e = R - u, y = Y - 2 * h + .002, A = e * c + y * q, B = y * c - e * q, ln = (zz ? b : a) * (.42 + .3 * hs(i, 5, 1)) + .009 * n3(v * 90, i, 1), w = (zz ? a : b) * .78 - A * .5; const dx = Math.max(-A, A - ln), dz = Math.abs(v) - w; d = Math.min(d, hyp(Math.max(dx, 0), Math.max(Math.abs(B + .02 * A * A * 20) - .0007, 0), Math.max(dz, 0)) + Math.min(0, Math.max(dx, dz)) - .0016); } return d; }
-function mochi(m, x, y, z) { const far = hyp(x - m.c[0], y - m.c[1] - .035, z - m.c[2]) - .078; if (far > .012) return far; const [X, Y, Z] = local(m, x, y, z), k = crust(m, X, Y, Z); if (m.p < .05) return k; const d = Math.min(smin(k, bubble(m, X, Y, Z), .003), m.p > .3 ? flaps(m, X, Y, Z) : 9); return d; }
-const mochiCols = () => once('mc', () => ({rice: [M3(PAL.skinSh, PAL.eve2, .35), M3(PAL.skinSh, PAL.lampO, .35), M3(PAL.skin, PAL.lampO, .3), M3(M3(PAL.paper, PAL.skin, .5), PAL.emberHi, .3), M3(PAL.paper, PAL.skin, .14), M3(PAL.paper, '#FFFFFF', .6)], toast: [M3(PAL.skin, PAL.emberHi, .45), M3(PAL.amber, PAL.skin, .25), M3(PAL.amber, PAL.skinSh, .7), M3(M3(PAL.skinSh, PAL.ember, .25), PAL.bark, .45), M3(PAL.bark, PAL.clothSh, .75)]}));
-function paintMochi(m, P, gr) {
-  const [X, Y, Z] = local(m, ...P), [a, b, h] = m.sz, C = mochiCols(), n = grad((x, y, z) => mochi(m, x, y, z), P, .0011), big = m.p > .05, db = big ? bubble(m, X, Y, Z) : 9, dc = crust(m, X, Y, Z), df = m.p > .3 ? flaps(m, X, Y, Z) : 9, vw = norm(sub(VIEW.eye, P)), fz = 1 - clamp(dot(n, vw));
-  const top = clamp(n[1]), low = clamp(-n[1] * .6 + .4) * sm(.05, 0, Y), key = clamp(dot(n, norm([-.45, .55, -.7])) * .6 + .42);
-  if (db < dc - .0004 && db < df) {          // 鼓出来的那一泡：最亮，边上透着底下的火
-    const sp = Math.pow(clamp(dot(n, norm([-.45, .62, -.65]))), 40); let c = step(C.rice, 2.2 + key * 2.7 + sp * 1.5, gr, .8); return M3(c, M3(PAL.emberHi, PAL.lampO, .35), clamp(.8 * Math.pow(fz, 1.5) * sm(.085, .035, Y) + .7 * sm(.02, 0, Y - 2 * h) + .5 * sm(.004, 0, df)));
-  }
-  let c = step(C.rice, 1.2 + key * 3.3, gr, .7); c = M3(c, C3(PAL.lampO), .55 * low);
-  const N = f3(P[0] * 46 + m.s, P[1] * 46, P[2] * 46), ed = Math.max(Math.abs(X) / a, Math.abs(Z) / b), rimT = sm(h * 1.45, h * 2, Y); let br = rimT * (1.5 + N * 2.6) + sm(.85, 1, Math.abs(X) / a) * sm(.85, 1, Math.abs(Z) / b) * 1.4 + sm(.006, 0, Y) * 2 + sm(.2, .6, N) * .8 * sm(.8, 1, ed);
-  if (df < dc) { const s = Math.max(0, Y - 2 * h); br = Math.min(3.5, 1.1 + N * 1.8 + 2.6 * sm(.008, .022, s)); }
-  br = clamp(br, 0, 4); return br > .05 ? M3(c, M3(step(C.toast, br, gr, .7), c, .22 * key), clamp(br * .9)) : c;
-}
-const PUFF = 3, puffAt = u => clamp(sm(1.2, 4.0, u) * (.95 + .05 * Math.sin(u * 2.3))), mainBox = () => { view3(VIEW); const a = P3(MO), k = a[3]; return [Math.round(a[0] - .068 * k), Math.round(a[1] - .1 * k), Math.round(.136 * k), Math.round(.13 * k)]; };
-const bakeMain = k => once('main' + k, () => { const m = {...MAIN, p: .1 + .9 * k / PUFF}; return trace(mainBox(), .6, (x, y, z) => mochi(m, x, y, z), (P, gr) => paintMochi(m, P, gr), .7, 1.1, .85, .0006); });
-const OB = [180, 1330, 780, 330], bakeOthers = () => once('others', () => trace(OB, .6, (x, y, z) => { let d = 9; for (const m of OTHERS) d = Math.min(d, mochi(m, x, y, z)); return d; }, (P, gr) => paintMochi(OTHERS.reduce((a, b) => mochi(a, ...P) < mochi(b, ...P) ? a : b), P, gr), .6, 1.3, .75, .0005));
-// 一共就这几档，档和档之间靠从底下往上撑一撑接过去
-function puffy(k) { const B = mainBox(), i = Math.round(k * PUFF), f = k * PUFF - i, y = P3(MO)[1]; g.save(); g.translate(0, y); g.scale(1, 1 + f * .14); g.drawImage(bakeMain(i), B[0], B[1] - y, B[2], B[3]); g.restore(); }
+const puffAt = u => clamp(sm(1.2, 4.0, u) * (.95 + .05 * Math.sin(u * 2.3)));
 
 // ---- 热气：一缕，越高越宽越淡，往洞口的暗处飘 ----
 function steam(u, x0, y0, h, w, dx, a, s = 0) {
@@ -138,7 +109,7 @@ function steam(u, x0, y0, h, w, dx, a, s = 0) {
 // ---- 两个人 ---- 照静帧的位置一笔一笔画好存起来（画面像素）。只有炭火一盏灯，在右下（主角）、左下（朋友）：朝火的一片亮，往上往外两档就落进暮蓝；朝洞口那条边一道冷蓝
 const mc = (a, b, k) => rgbs(M3(a, b, k)), rgba = (c, a) => { c = Array.isArray(c) ? c : C3(c); return `rgba(${c.map(Math.round)},${a})`; };
 const skinOf = q => [M3(PAL.skin, PAL.emberHi, .5), M3(M3(PAL.skin, PAL.lampO, .26), PAL.wist, .1 * q), M3(M3(PAL.skinSh, PAL.lampO, .1), PAL.wist, .34 + .12 * q), M3(M3(PAL.skinSh, PAL.wist, .5), PAL.eve2, .5 + .1 * q), M3(PAL.eve2, PAL.night, .5)].map(rgbs);
-const YL = [M3(M3(PAL.hero, PAL.heroHi, .3), PAL.lampO, .08), M3(PAL.hero, PAL.heroSh, .5), M3(M3(PAL.heroSh, PAL.wist, .5), PAL.eve2, .36), M3(M3(PAL.heroSh, PAL.wist, .7), PAL.eve2, .52)].map(rgbs), PT = [M3(PAL.cloth2, PAL.lampO, .34), M3(PAL.cloth, PAL.wist, .2), M3(PAL.clothSh, PAL.eve2, .5), M3(PAL.eve2, PAL.night, .55)].map(rgbs);
+const YL = [M3(M3(PAL.hero, PAL.heroHi, .3), PAL.lampO, .08), M3(PAL.hero, PAL.heroSh, .5), M3(M3(PAL.hero, PAL.heroSh, .75), PAL.eve, .3), M3(M3(PAL.heroSh, PAL.hero, .1), PAL.eve2, .46)].map(rgbs), PT = [M3(PAL.cloth2, PAL.lampO, .34), M3(PAL.cloth, PAL.wist, .2), M3(PAL.clothSh, PAL.eve2, .5), M3(PAL.eve2, PAL.night, .55)].map(rgbs);
 const BL = [M3(M3(PAL.sh3, PAL.cloth2, .5), PAL.lampO, .42), M3(M3(PAL.sh3, PAL.cloth2, .5), PAL.wist, .3), M3(PAL.eve, PAL.eve2, .5), M3(PAL.eve2, PAL.night, .32)].map(rgbs), COLD = mc(PAL.sh3, PAL.sh2, .45);
 const loop = (p, shut = true) => { const q = new Path2D(), n = p.length, P = i => shut ? p[(i + n) % n] : p[clamp(i, 0, n - 1)]; q.moveTo(p[0][0], p[0][1]); for (let i = 0; i < (shut ? n : n - 1); i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2); q.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); } if (shut) q.closePath(); return q; };
 const speck = c => once('sp' + c, () => { const [k, x] = sheet(128, 128); x.fillStyle = c; for (let i = 0; i < 5200; i++) x.fillRect(rnd(i, 1) * 128 | 0, rnd(i, 2) * 128 | 0, 1.7, 1.7); return x.createPattern(k, 'repeat'); });
@@ -220,15 +191,14 @@ const SH = [58, 1130], EL = [92, 1322], WR = [326, 1284];
 const upperArm = () => paintTo('ua', [-80, 1030, 340, 420], () => form([[-28, 1110], [10, 1062], [56, 1048], [104, 1066], [142, 1124], [156, 1210], [166, 1290], [156, 1362], [104, 1392], [40, 1382], [-12, 1350], [-36, 1230]], YL[2], () => { tone([[-30, 1030], [110, 1040], [84, 1086], [30, 1140], [6, 1250], [-30, 1330]], YL[3], 18); tone([[126, 1236], [146, 1206], [172, 1230], [180, 1300], [150, 1400], [80, 1400], [92, 1310]], YL[1], 16); for (const p of [[[-10, 1150], [70, 1166], [150, 1150]], [[-10, 1234], [80, 1250], [164, 1230]]]) ink(p, YL[3], 6, .8); ink([[104, 1066], [146, 1124], [160, 1210], [168, 1300]], YL[3], 9, .9); }));
 const foreArm = () => paintTo('fa', [20, 1210, 340, 200], () => { form([[60, 1262], [130, 1246], [196, 1238], [262, 1238], [316, 1246], [330, 1270], [330, 1304], [318, 1326], [262, 1346], [196, 1366], [124, 1386], [64, 1384], [36, 1340]], YL[1], () => { tone([[20, 1240], [130, 1230], [330, 1226], [330, 1262], [230, 1272], [130, 1296], [60, 1330], [20, 1350]], YL[2], 16); tone([[110, 1366], [190, 1330], [270, 1306], [340, 1296], [340, 1360], [200, 1410], [100, 1410]], YL[0], 15); for (const x of [126, 192, 256]) ink([[x - 8, 1236], [x + 14, 1296], [x + 4, 1378]], YL[2], 6, .85); ink([[300, 1240], [312, 1284], [304, 1334]], YL[2], 5, .9); ink([[312, 1240], [322, 1284], [316, 1332]], YL[2], 4, .7); }); });
 const stick = (a, b) => { const d = hyp(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, L = (w0, w1, o, c) => fP([[a[0] + nx * (o - w0), a[1] + ny * (o - w0)], [a[0] + nx * (o + w0), a[1] + ny * (o + w0)], [b[0] + nx * (o + w1), b[1] + ny * (o + w1)], [b[0] + nx * (o - w1), b[1] + ny * (o - w1)]], c); L(7, 4.4, 0, mc(PAL.amber, PAL.bark, .5)); L(3.4, 2.2, 2.4, mc(PAL.amber, PAL.emberHi, .55)); };
-const T1 = [508, 1498], T2 = [560, 1432], B1 = [297, 1191], B2 = [274, 1186];
-const farStick = () => paintTo('s2', [200, 1100, 400, 440], () => stick(B2, T2)), handNear = () => paintTo('hn', [200, 1100, 400, 440], () => {
-  const S = skinOf(0); finger(S, [[362, 1258], [404, 1282], [430, 1318]], [24, 21, 16], 1); stick(B2, [lerp(B2[0], T2[0], .72), lerp(B2[1], T2[1], .72)]); stick(B1, T1);
-  finger(S, [[404, 1266], [446, 1290], [464, 1326]], [25, 22, 16], 1);
-  form([[314, 1254], [346, 1240], [386, 1240], [418, 1256], [424, 1284], [410, 1312], [380, 1330], [346, 1326], [316, 1312]], S[2], () => { tone([[306, 1230], [390, 1224], [416, 1244], [370, 1254], [306, 1264]], S[3], 9); tone([[306, 1300], [360, 1290], [430, 1270], [430, 1350], [306, 1350]], S[1], 9); tone([[320, 1320], [366, 1312], [420, 1296], [430, 1350], [320, 1350]], S[0], 7); for (const [x, y] of [[410, 1270], [402, 1290], [388, 1306]]) ink([[342, 1274 + (y - 1270) * .5], [370, 1270 + (y - 1270) * .8], [x - 6, y]], S[3], 3.4, .55); });
-  finger(S, [[400, 1286], [434, 1314], [446, 1350]], [24, 21, 16], 1); finger(S, [[384, 1302], [412, 1336], [420, 1368]], [23, 20, 15], 1); finger(S, [[362, 1310], [382, 1342], [386, 1370]], [20, 17, 13], 1);
-  for (const [x, y, q] of [[462, 1324, 8], [445, 1350, 8], [419, 1368, 7.5], [386, 1370, 6.5]]) { g.save(); g.globalAlpha = .9; fE(x - 1, y + 1, q * .8, q * 1.1, S[0], -.2); g.restore(); }      // 指腹离火最近
-  // 拇指从上面压下来，按在两根筷子上
-  finger(S, [[346, 1254], [392, 1250], [424, 1266], [436, 1294]], [30, 27, 24, 18], 1); ink([[429, 1284], [437, 1280], [443, 1286]], S[2], 3, .8);
+const T1 = [506, 1500], T2 = [562, 1436], B1 = [344, 1185], B2 = [335, 1180];
+const farStick = () => paintTo('s2', [200, 1080, 400, 460], () => stick(B2, T2)), handNear = () => paintTo('hn', [200, 1080, 400, 460], () => {
+  // 手背朝我们，拇指在上，四指一根挨一根弯下去，指尖扣住筷子
+  const S = skinOf(0); stick(B1, T1);
+  finger(S, [[344, 1258], [366, 1230], [396, 1222], [424, 1236]], [32, 29, 25, 18], 1);
+  form([[312, 1252], [336, 1240], [368, 1238], [400, 1246], [414, 1268], [404, 1296], [384, 1318], [352, 1326], [318, 1314]], S[1], () => { tone([[300, 1230], [420, 1226], [424, 1256], [380, 1262], [330, 1270], [300, 1280]], S[2], 9); tone([[306, 1306], [350, 1306], [390, 1296], [400, 1340], [306, 1340]], S[0], 8); });
+  for (const [p, w] of [[[[354, 1304], [382, 1328], [381, 1362]], [25, 23, 17]], [[[374, 1292], [406, 1314], [404, 1354]], [27, 25, 18]], [[[388, 1274], [427, 1294], [425, 1338]], [28, 26, 19]], [[[394, 1254], [442, 1268], [444, 1314]], [29, 27, 19]]]) { finger(S, p, w, 1); const e = p[2]; g.save(); g.globalAlpha = .9; fE(e[0], e[1] + 2, w[2] * .3, w[2] * .42, S[0]); g.restore(); }
+  for (const p of [[[352, 1262], [376, 1258], [392, 1254]], [[350, 1280], [370, 1280], [386, 1276]], [[344, 1296], [360, 1298], [372, 1294]]]) ink(p, S[2], 4, .7);
 });
 const seg = (s, A0, B0, A, B) => { g.save(); g.translate(A[0], A[1]); g.rotate(Math.atan2(B[1] - A[1], B[0] - A[0])); g.scale(hyp(B[0] - A[0], B[1] - A[1]) / hyp(B0[0] - A0[0], B0[1] - A0[1]), 1); g.rotate(-Math.atan2(B0[1] - A0[1], B0[0] - A0[0])); g.translate(-A0[0], -A0[1]); put(s); g.restore(); };
 function heroArm(hx, hy) { const w = [WR[0] + hx, WR[1] + hy], e = [EL[0] + hx * .35, EL[1] + hy * .2]; seg(upperArm(), SH, EL, [SH[0] + 38, SH[1] + 4], e); seg(foreArm(), EL, WR, e, w); g.save(); g.translate(hx, hy); put(handNear()); g.restore(); }
@@ -257,19 +227,45 @@ const CUP = [812, 1052], friend = () => paintTo('fr', [600, 560, 480, 1000], () 
   g.save(); g.translate(878, 806); g.rotate(-.16); g.scale(-.86, .86); head7({hat: HATS.friend, tail: 1, dim: 1, shut: 1}, .8); g.restore();
   form([[826, 888], [866, 914], [930, 904], [966, 880], [972, 912], [930, 946], [862, 954], [816, 928]], BL[2], () => { tone([[806, 906], [866, 928], [916, 928], [870, 970], [800, 956]], BL[1], 9); edge([[824, 886], [812, 928]], 7); });
 });
+// ---- 年糕 ---- 一块厚方块，烤硬的面上有焦斑；朝我们的上沿裂开，里面的软肉从裂口鼓出一个泡。k 鼓到几成，up 提起几成（夹着左头，右头往下坠）
+const MC = () => once('mcol', () => ({top: [M3(PAL.paper, PAL.amber, .34), M3(PAL.amber, PAL.skin, .3), M3(PAL.amber, PAL.bark, .42), M3(M3(PAL.bark, PAL.skinSh, .3), PAL.clothSh, .5)].map(rgbs), side: [M3(PAL.paper, PAL.emberHi, .3), M3(M3(PAL.paper, PAL.skin, .6), PAL.amber, .22), M3(M3(PAL.skinSh, PAL.amber, .3), PAL.eve2, .2)].map(rgbs), rice: [M3(PAL.paper, '#FFFFFF', .4), M3(PAL.paper, PAL.skin, .28), M3(M3(PAL.skin, PAL.amber, .3), PAL.paper, .2), M3(PAL.amber, PAL.paper, .3)].map(rgbs)}));
+function cake(cx, cy, sc, k, up, seed) {
+  const C = MC(), B = p => p.map(([x, y]) => [cx + x * sc, cy + y * sc - 24 * up + up * 26 * sc * Math.pow(clamp((x + 100) / 250), 1.7)]), F = (p, c, fn) => form(B(p), c, fn), T = (p, c, w) => tone(B(p), c, w * sc), I = (p, c, w, a) => ink(B(p), c, w * sc, a);
+  g.save(); for (let i = 0; i < 4; i++) { g.globalAlpha = .13; fE(cx + 8 * sc, cy + 62 * sc, (140 + i * 9) * sc, (24 + i * 6) * sc, PAL.night, -.06); } g.restore();
+  F([[-146, -6], [-138, -16], [-80, -44], [-66, -48], [66, -52], [82, -48], [142, -20], [150, -10], [150, 34], [142, 42], [-46, 76], [-62, 74], [-140, 40], [-147, 32]], C.side[1], () => {
+    T([[-160, -20], [-100, 2], [-58, 20], [-56, 90], [-160, 60]], C.side[2], 8); T([[-50, 30], [40, 20], [120, 4], [130, 24], [40, 46], [-46, 56]], C.side[0], 9);
+    // 上面：烤硬的一层，焦黄，中间和边上有焦斑
+    T([[-152, -8], [-80, -52], [74, -58], [156, -14], [120, -4], [-40, 24], [-62, 24]], C.top[0], 5);
+    T([[-128, -10], [-74, -38], [30, -46], [104, -22], [60, -8], [-44, 12]], C.top[1], 9);
+    for (let i = 0; i < 4; i++) { const x = [-92, -28, 30, 92][i] + 20 * (rnd(i, seed) - .5), y = [-10, 2, -30, -16][i] + 10 * (rnd(i, seed + 1) - .5), a = 20 + 20 * rnd(i, seed + 2), b = 6 + 6 * rnd(i, seed + 3); T([[x - a, y + 3], [x - a * .5, y - b], [x + a * .2, y - b * .5], [x + a * .9, y - b], [x + a, y + 1], [x + a * .3, y + b], [x - a * .4, y + b * .6]], C.top[2], 8); if (rnd(i, seed + 4) > .35) T([[x - a * .4, y], [x + a * .1, y - b * .5], [x + a * .4, y + 1], [x, y + b * .5]], C.top[3], 5); }
+    I([[-140, -4], [-98, 10], [-60, 26], [-40, 26]], C.top[2], 6, .8); I([[-40, 26], [40, 12], [146, -8]], C.top[2], 5, .7); I([[-56, 30], [-58, 50], [-55, 70]], C.top[1], 6, .7);
+  });
+  if (k < .04) return;
+  const q = sm(0, 1, k), w = lerp(.5, 1, q), X = x => 44 + (x - 44) * w, Y = y => 4 + (y - 4) * lerp(.12, 1, q);
+  // 裂口：壳往两边翻开，里头是暗的
+  F([[X(-40), 24], [X(-28), 2], [X(20), -12], [X(80), -18], [X(124), -10], [X(130), 6], [X(90), 24], [X(30), 36], [X(-20), 38]], C.top[3]);
+  // 泡：里面的软肉从裂口挤出来，皮连着壳的边；歪着鼓，右边软软地耷过前沿
+  F([[X(-30), 26], [X(-46), Y(-10)], [X(-42), Y(-46)], [X(-14), Y(-78)], [X(30), Y(-96)], [X(74), Y(-90)], [X(104), Y(-68)], [X(134), Y(-54)], [X(154), Y(-24)], [X(155), Y(10)], [X(140), 30], [X(114), 38], [X(90), 31], [X(50), 34], [X(8), 36]], C.rice[1], () => {
+    T([[X(-60), Y(-60)], [X(-34), Y(-70)], [X(-24), Y(-30)], [X(-14), 40], [X(-60), 40]], C.rice[2], 9); T([[X(20), 44], [X(60), 22], [X(100), 22], [X(140), 14], [X(170), Y(-20)], [X(170), 60]], C.rice[2], 9);
+    T([[X(-2), Y(-22)], [X(4), Y(-56)], [X(36), Y(-74)], [X(72), Y(-66)], [X(84), Y(-36)], [X(70), Y(-6)], [X(26), 6]], C.rice[0], 13); T([[X(108), Y(-36)], [X(128), Y(-36)], [X(138), Y(-14)], [X(126), 0], [X(108), Y(-10)]], C.rice[0], 8);
+    ink(B([[X(98), Y(-70)], [X(92), Y(-44)], [X(98), Y(-18)], [X(92), 6]]), C.rice[2], 6, .8);
+    if (q > .4) { g.globalAlpha = (q - .4) / .6; T([[X(-6), Y(-76)], [X(24), Y(-92)], [X(66), Y(-92)], [X(82), Y(-76)], [X(52), Y(-74)], [X(18), Y(-70)]], C.rice[3], 11); T([[X(2), Y(-76)], [X(16), Y(-88)], [X(34), Y(-88)], [X(26), Y(-80)]], C.top[1], 7); T([[X(48), Y(-80)], [X(62), Y(-86)], [X(74), Y(-79)], [X(60), Y(-77)]], C.top[1], 5); T([[X(118), Y(-52)], [X(134), Y(-46)], [X(142), Y(-34)], [X(126), Y(-42)]], C.rice[3], 6); g.globalAlpha = 1; }
+    for (const [x, y] of [[-12, -16], [22, 2], [52, 4]]) I([[X(x), 28], [X(x - 3), Y(y + 6)], [X(x + 2), Y(y - 16)]], C.rice[2], 4.5, .75);          // 口上被扯出来的褶
+  });
+  // 前面的壳：被顶开一片，翻着，和泡的皮连在一起
+  F([[X(-50), 24], [X(-38), 10], [X(-24), 20], [X(-8), 14], [X(10), 27], [X(30), 18], [X(50), 26], [X(74), 20], [X(92), 32], [X(70), 40], [X(10), 48], [X(-36), 46]], C.top[1], () => T([[X(-54), 38], [X(20), 40], [X(96), 34], [X(96), 60], [X(-40), 60]], C.side[0], 6)); I([[X(-49), 23], [X(-24), 19], [X(10), 26], [X(50), 25], [X(90), 31]], C.top[2], 6, .85);
+}
+const cakes = () => { const s = once('cakes', () => { const [c, x] = sheet(780, 330), old = g; g = x; g.translate(-180, -1330); cake(796, 1470, .42, 0, 0, 7); cake(296, 1478, .62, 0, 0, 11); cake(286, 1560, .7, 0, 0, 5); g = old; return c; }); g.drawImage(s, 180, 1330); };
 function draw(u) {
-  once('all', () => { for (let k = 0; k <= PUFF; k++) bakeMain(k); for (let k = 0; k < 5; k++) heroHead(k); return 1; });   // 各档第一帧就全画好，播到时不顿
+  once('all', () => { for (let k = 0; k < 5; k++) heroHead(k); return 1; });   // 各档第一帧就全画好，播到时不顿
   view3(VIEW); fR(0, 0, W, H, PAL.eve2); outside(u); g.drawImage(bakeCave(), 0, 0, W, H);
   const fl = 1 + .05 * Math.sin(u * 7.3) + .035 * Math.sin(u * 12.1 + 1), lift = sm(3.9, 4.5, u), reach = 1 - sm(2.6, 3.8, u), hx = -70 * reach, hy = -60 * reach - 24 * lift;
   g.save(); g.translate(0, 2.5 * sm(3.4, 4.2, u) * Math.sin(u * 15)); put(friend()); g.restore(); steam(u, CUP[0], CUP[1] - 44, 190, 18, -14, .34, 1);
   const lean = sm(2.6, 3.8, u), sml = Math.round(clamp((u - 2.8) / .9) * 4); put(heroBody()); g.save(); g.translate(-10 * (1 - lean), -8 * (1 - lean) + 2 * lean * Math.sin(u * 9) * sm(3.4, 4.2, u)); put(heroHead(sml)); g.restore();
   g.drawImage(bakePot(), HB[0], HB[1], HB[2], HB[3]);
   const c = P3([0, GY - .02, 0]); g.globalCompositeOperation = 'lighter'; glowAt(C3(PAL.ember), .34 * fl, c[0], c[1], 460, 170, 1.5); g.globalCompositeOperation = 'source-over';
-  grate(u); g.drawImage(bakeOthers(), ...OB); g.save(); g.translate(hx, hy); put(farStick()); g.restore();
-  // 被提起来一点：底下粘着网，拉出几条软的丝
-  const p = P3(MO), rice = rgbs(M3(M3(PAL.paper, PAL.skin, .45), PAL.emberHi, .35)); if (lift > .05) for (const [x, w, y, k] of [[-46, 15, 12, -9], [-8, 7, 24, 5], [40, 19, 22, 12], [78, 6, 10, -6]]) {   // 上头宽、中间细、往一边坠
-    const X = p[0] + x, a = p[1] + y - 24 * lift - 10, b = p[1] + y + 13, c = (a + b) / 2 + 5, q = 1.2 + w * .8 * (1 - lift); g.fillStyle = rice; g.beginPath(); g.moveTo(X - w, a); g.bezierCurveTo(X - w * .3, a + 8, X + k - q, c - 6, X + k - q, c); g.quadraticCurveTo(X + k - q, b - 3, X + k * .5 - w * .3, b); g.lineTo(X + k * .5 + w * .3, b); g.quadraticCurveTo(X + k + q, b - 3, X + k + q, c); g.bezierCurveTo(X + k + q, c - 6, X + w * .3, a + 8, X + w, a); g.fill(); }
-  g.save(); g.translate(p[0], p[1] - 24 * lift); g.rotate(-.05 * lift); g.translate(-p[0], -p[1]); puffy(puffAt(u)); g.restore(); heroArm(hx, hy);
+  grate(u); cakes(); g.save(); g.translate(hx, hy); put(farStick()); g.restore();
+  const p = P3(MO); cake(606, 1478, 1, puffAt(u), lift, 3); heroArm(hx, hy);
   steam(u, p[0] + 34, p[1] - 150 - 24 * lift, 520, 34, 6, .62 * sm(2, 4, u)); paperGrain();
 }
 shot(7, {cam: () => [3, 70, -92], draw});
