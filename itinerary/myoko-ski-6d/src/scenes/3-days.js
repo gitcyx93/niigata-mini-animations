@@ -1,24 +1,19 @@
 // 第 4 镜：同一片坡，两天。轨迹一条条多起来，从歪到顺，影子跟着太阳转
-// 节拍：第一天 0 到 2.7，她画两条，宽、歪；2.7 到 3.4 天黑一次又亮，落一层新雪；第二天 3.3 到 6.5 再画两条，越来越细、匀。最后一条放慢，5.65 稳稳压住一个弯（关键姿势）
+// 节拍：第一天 0 到 2.7，她画两条，宽、歪；2.7 到 3.4 天黑一次又亮，落一层新雪；第二天 2.9 到 6.5 再画两条，天还没亮透她就在坡顶了，越来越细、匀。最后一条放慢，5.65 稳稳压住一个弯（关键姿势）
 // 静帧：u = 5.65
 (() => {
   const V = SLOPE.V;
   // 五条轨迹从左到右：第一天歪、宽、断断续续，越往后越细越匀。lane(第几条, z) 是中线，顺着视线散开，画面上才分得匀
   const lane = (i, z) => lerp([.1, 2.7, 3.7, 4.8, 5.8][i], [-13.8, -9.8, -4.8, -6.4, -.4][i], (z - 3) / 49);
-  const run = (i, bad, A, L, ph, z0, z1) => { const p = [], n = Math.ceil((z0 - z1) / 2.6); for (let j = 0; j <= n; j++) { const z = lerp(z0, z1, j / n), e = 1 + (z - 8) * .01, w = bad * Math.sin(z * 1.31 + ph * 7); p.push([lane(i, z) + e * (A * Math.sin(z / L * TAU + ph + w * .7) + .4 * w), z, clamp(bad * (.8 + .5 * Math.sin(z * .9 + ph)))]); } return p; };
+  // 坑在中间：第一天的两条从左边绕，第二天的从右边绕
+  const dodge = (i, z) => [0, -2.1, -2.9, 1.35, .35][i] * Math.exp(-(((z - 10) / 5.5) ** 2));
+  const run = (i, bad, A, L, ph, z0, z1) => { const p = [], n = Math.ceil((z0 - z1) / 2.6); for (let j = 0; j <= n; j++) { const z = lerp(z0, z1, j / n), e = 1 + (z - 8) * .01, w = bad * Math.sin(z * 1.31 + ph * 7); p.push([lane(i, z) + dodge(i, z) + e * (A * Math.sin(z / L * TAU + ph + w * .7) + .4 * w), z, clamp(bad * (.8 + .5 * Math.sin(z * .9 + ph)))]); } return p; };
   // 每条都从坡顶外面下来。{线, 雪痕宽, 深浅（越旧越淡）, 她滑到画面多高：[秒, 像素]}。第 0 条是上一镜摔的那次，一开头就在，停在坑里
-  const DIP = {x: lane(0, 15) - .1, z: 14.1}, FAR = 150, KEY = 5.65;
-  const RUNS = [{pts: [...run(0, 1, .55, 12, 1, FAR, 20), [DIP.x - .85, DIP.z + 2.55, 1]], width: .95, fade: .42}, {pts: run(1, .7, .5, 13, 4, FAR, -8), width: .8, fade: .48, y: [[0, 235], [.3, 330], [.62, 690], [.9, 850], [1.1, 1130], [1.42, 2150]]},
-    {pts: run(2, .3, .6, 13.5, 2.9, FAR, -8), width: .55, fade: .56, y: [[1.3, -70], [1.6, 270], [1.95, 720], [2.2, 940], [2.65, 2150]]}, {pts: run(3, .06, .7, 15.5, 3.9, FAR, -8), width: .42, fade: .66, y: [[3.25, -70], [3.6, 330], [3.95, 800], [4.2, 1150], [4.5, 2150]]}, {pts: run(4, 0, .9, 15, 3.3, FAR, -8), width: .5, fade: 1, y: [[4.4, -70], [4.75, 330], [5.15, 760], [KEY, 1012], [6.1, 1170], [6.5, 1300]]}];
-  // 人形坑：一个「大」字。圆头、躯干、两臂斜张、两腿叉开，连成一个圆软的凹坑，边上一圈薄雪边。.41 是这里视线的斜度，顺着它摆，画面上才正
-  const LIMBS = [[0, 1.8, 0, 1.75, .43], [0, .7, 0, -.5, .4], [0, .6, -1.35, 1.1, .24], [0, .6, 1.35, 1.1, .24], [-.12, -.5, -.95, -2.3, .29], [.12, -.5, .95, -2.3, .29]];
-  // worn：被新雪磨圆，坑浅了，边塌了
-  const pit = worn => (x, z) => {
-    const Z = (z - DIP.z) / 1.08, X = (x - DIP.x) / 1.08 + .41 * Z; if (Math.abs(X) > 2.6 || Math.abs(Z) > 3.2) return 0; let d = 9;
-    for (const [a, b, c, e, r] of LIMBS) { const u = c - a, v = e - b, t = clamp(((X - a) * u + (Z - b) * v) / (u * u + v * v)), q = Math.hypot(X - a - u * t, Z - b - v * t) - r, h = clamp(.5 + .5 * (d - q) / .14); d = lerp(d, q, h) - .14 * h * (1 - h); }
-    return worn ? -.13 * (1 - smoother((d + .3) / .52)) + .02 * Math.exp(-(((d - .24) / .16) ** 2)) : -.27 * (1 - smoother((d + .2) / .3)) + .06 * Math.exp(-(((d - .24) / .13) ** 2));
-  };
-  const dug = worn => { const p = pit(worn), f = (x, z, d) => SLOPE.bare(x, z, d) + p(x, z); f.base = (x, z) => (SLOPE.bare.base || SLOPE.bare)(x, z) + p(x, z); return f; }, height = SLOPE.bare, PATCH = {scale: .7, table: [DIP.x - 6, DIP.x + 6, DIP.z - 7, DIP.z + 7, .06], rect: [60, 1020, 360, 380], heights: [dug(0), dug(1)]};
+  const DIP = SLOPE.FALL, FAR = 150, KEY = 5.65;
+  const RUNS = [{pts: DIP.run, width: DIP.width, fade: .42}, {pts: run(1, .7, .5, 13, 4, FAR, -8), width: .8, fade: .48, y: [[0, 235], [.3, 330], [.62, 690], [.9, 850], [1.1, 1130], [1.42, 2150]]},
+    {pts: run(2, .3, .6, 13.5, 2.9, FAR, -8), width: .55, fade: .56, y: [[1.3, -70], [1.6, 270], [1.95, 720], [2.2, 940], [2.65, 2150]]}, {pts: run(3, .06, .7, 15.5, 3.9, FAR, -8), width: .42, fade: .66, y: [[2.86, -70], [3, 45], [3.3, 130], [3.62, 380], [3.95, 800], [4.2, 1150], [4.5, 2150]]}, {pts: run(4, 0, .9, 15, 3.3, FAR, -8), width: .5, fade: 1, y: [[4.4, -70], [4.75, 330], [5.15, 760], [KEY, 1012], [6.1, 1170], [6.5, 1300]]}];
+  // 「大」字坑：和第 1 镜她躺下的那个是同一个（SLOPE.dent），这里慢慢被新雪磨圆
+  const height = SLOPE.bare, PATCH = {scale: .8, table: [DIP.x - 3.4, DIP.x + 3.4, DIP.z - 3.4, DIP.z + 3.4, .06], rect: SLOPE.dentRect(), mask: (x, X, Y) => SLOPE.dentMask(x, 'destination-in', X, Y, .9), heights: [SLOPE.dent(height, 0), SLOPE.dent(height, 1)]};
 
   // -------- 两天的光 --------
   // 0 到 1 是第一天，1 到 2 是夜里，2 到 3 是第二天
@@ -39,7 +34,7 @@
       const xs = r.edge.flatMap(e => [e.a[0], e.b[0]]), L = Math.max(0, Math.floor(Math.min(...xs)) - 50), wide = Math.min(W, Math.ceil(Math.max(...xs)) + 50) - L;
       g.save(); fR(0, 0, W, H, LOOKS[1].paper); drawTrack(r.pts, {...d, width: r.width}); x.drawImage(cv, 0, 0, W, H); g.restore(); const im = x.getImageData(L, 0, wide, H), D = im.data; let l = W, t = H, R = 0, b = 0;
       const dark = new Float32Array(wide * H); for (let i = 0, j = 0; i < wide * H; i++, j += 4) { const v = 1 - (.3 * D[j] + .59 * D[j + 1] + .11 * D[j + 2]) / L0; if (v > .012) { dark[i] = v; const X = i % wide, Y = i / wide | 0; if (X < l) l = X; if (X > R) R = X; if (Y < t) t = Y; if (Y > b) b = Y; } }
-      const w = R - l + 1, h = b - t + 1; r.x = l + L; r.y0 = t; r.img = INK.map(C => { const c = cvs(w, h), q = c.getContext('2d'), o = q.createImageData(w, h), A = o.data; for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const v = dark[(Y + t) * wide + X + l], k = (Y * w + X) * 4; if (!v) continue; let s = 0; while (s < 3 && v > step[s + 1]) s++; const f = clamp((v - step[s]) / (step[s + 1] - step[s])), a = C[Math.max(1, s)], e = C[s + 1]; for (let j = 0; j < 3; j++) A[k + j] = a[j] + (e[j] - a[j]) * f; A[k + 3] = 255 * (s ? 1 : f); } q.putImageData(o, 0, 0); return c; });
+      const w = R - l + 1, h = b - t + 1; r.x = l + L; r.y0 = t; r.img = INK.map(C => { const c = cvs(w, h), q = c.getContext('2d'), o = q.createImageData(w, h), A = o.data; for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const v = dark[(Y + t) * wide + X + l], k = (Y * w + X) * 4; if (!v) continue; let s = 0; while (s < 3 && v > step[s + 1]) s++; const f = clamp((v - step[s]) / (step[s + 1] - step[s])), a = C[Math.max(1, s)], e = C[s + 1]; for (let j = 0; j < 3; j++) A[k + j] = a[j] + (e[j] - a[j]) * f; A[k + 3] = 255 * (s ? 1 : f); } q.putImageData(o, 0, 0); if (r === RUNS[0]) SLOPE.dentMask(q, 'destination-out', r.x, r.y0, .8); return c; });
       if (r.y) { const at = r.at = SLOPE.curve(r.y), E = r.edge; r.k = u => { const v = at(u); let i = 1; while (i < 400 && E[i].c[1] < v) i++; return (i - 1 + clamp((v - E[i - 1].c[1]) / (E[i].c[1] - E[i - 1].c[1] || 1))) / 400; }; r.from = r.y[0][0]; r.to = r.y[r.y.length - 1][0]; }
     });
     g.clearRect(0, 0, W, H);
@@ -79,6 +74,7 @@
     // 辫子晚一点才跟上：弯往哪边压，它就往外甩，还拖在身后
     const go = i === 4 ? 1 - .45 * smoother((u - 5.2) / .8) : 1, out = -(i === 1 ? .7 * Math.sin((v - .13) * 9.5) : 1.05 * t); m.o.swing = [q.dz * out - q.dx * .6 * go, .3 * go, -q.dx * out - q.dz * .6 * go];
     // 雪粉的小图按颜色存：一趟只用一套颜色，不然天色一变就每帧重做
+    { const s = m.o.swing, h = [s[0] * .6 + q.dx * .36 * go, s[1] - .3, s[2] * .6 + q.dz * .36 * go]; m.o.pom = SLOPE.pom(h, 40); }
     m.spray = () => { const s = Math.sign(q.turn) || 1, a = i === 1 ? .35 : i === 2 ? .5 : lerp(.35, .8, clamp(Math.abs(q.turn) * 2.2)); drawSpray([q.x, m.y + .05, q.z], [-q.dz * s * .8 - q.dx * .5, .5, q.dx * s * .8 - q.dz * .5], .35, {speed: 4.4, dur: .5, amount: a, size: i < 3 ? .28 : .36, sun: d.sun, height, colors: LOOKS[i % 2 ? 1 : 2]}); };
     return m;
   }

@@ -103,13 +103,43 @@ const SLOPE = (() => {
     for (let i = 0; i < n; i++) { T.push([...x]); const a = [0, 1, 2].map(j => -(P[i + 2][j] - 2 * P[i + 1][j] + P[i][j]) / h / h / 9.8 * gain), l = Math.hypot(...a), k = l > 0 ? most * Math.tanh(l / most) / l : 0; for (let j = 0; j < 3; j++) { v[j] += (w * w * (a[j] * k - x[j]) - 2 * z * w * v[j]) * h; x[j] += v[j] * h; } }
     return u => { const f = clamp(u / h, 0, n - 1.001), i = f | 0; return T[i].map((q, j) => lerp(q, T[i + 1][j], f - i)); };
   }
-  return {V, height, bare, sunAt, curve, sway, TREES, WORDS,
+  // -------- 她第一次摔的地方：第 1 镜躺下去，第 4 镜一开头就留着这个坑。位置、姿势、路线、坑都只有这一份，两镜对得死死的 --------
+  const FALL = {x: 2.3, z: 10.3, s: 1.3, face: 3.1, up: [0, .96, -.28], width: .85,
+    // 从坡上下来，绕过「高」的左边，横着蹭到这里
+    run: [[.6, 66, .2], [3.7, 55, .8], [1.8, 46, .9], [4.3, 38, 1], [2.6, 31.5, .8], [4.6, 24, 1], [1.5, 18.3, .7], [-2.6, 17.6, .9], [-4.45, 14.5, 1], [-3.9, 11.3, .8], [-3, 9.5, 1.05], [-2.1, 9.15, 1.15], [-1, 9.25, 1.3], [.2, 9.55, 1.45], [1.2, 9.95, 1.6], [2.1, 10.3, 1.75]],
+    // 仰面躺成一个「大」字：头朝坡上，两臂斜着张开，两腿叉开，板子往两边倒
+    lie: pose('sitSnow', {hip: [0, .1, -.1], hipR: [0, -68, 0], chest: [0, 0, 0], head: [6, 2, 10], hand: {L: [-.8, .12, -.7], R: [.8, .12, -.64]}, elbow: {L: [-.6, -.6, .4], R: [.6, -.6, .4]},
+      foot: {L: [-.5, .13, .54], R: [.48, .13, .57]}, footR: {L: [-66, 34, -30], R: [64, 34, 30]}, knee: {L: [-.3, 1, .2], R: [.3, 1, .2]}, curl: {L: .05, R: .05}, mood: 'smile'})};
+  // 坑：照她躺下的样子压出来的，不是模子刻的。边是软的、深浅不匀；手臂往下划拉过，留一片扇形的浅痕；两块板各压出一道。worn 0 刚压的，1 被新雪磨圆了
+  const pit = worn => {
+    const P = FALL, e = V.eye, y = bare(P.x, P.z), J = solvePerson({pose: P.lie, ...big([P.x, y, P.z], P.s, bare), up: P.up, face: P.face, noPoles: true}), w = q => { const r = e.map((v, i) => v + (q[i] - v) * P.s); return [r[0], r[2]]; }, L = [], put = (a, b, r, d) => L.push([...a, ...b, r, d]);
+    put(w(J.head), w(J.head), .36, .26); put(w(J.neck), w(J.hip), .33, .3); for (const s of ['L', 'R']) { const q = J.side[s], S = w(q.sho), E = w(q.elb), A = w(q.wri), F = w(q.ank); put(S, E, .2, .24); put(E, A, .19, .22); put(w(J.hip), w(q.knee), .23, .28); put(w(q.knee), F, .21, .26);
+      const a0 = Math.atan2(A[1] - S[1], A[0] - S[0]), r = Math.hypot(A[0] - S[0], A[1] - S[1]), up = s === 'L' ? 1 : -1, dir = Math.sign(Math.cos(a0)) || up; for (let i = 1; i < 6; i++) { const a = a0 - dir * i * .16, k = 1.02 - .06 * i; put([S[0] + Math.cos(a) * r * .5, S[1] + Math.sin(a) * r * .5], [S[0] + Math.cos(a) * r * k, S[1] + Math.sin(a) * r * k], .15, .12 - .018 * i); }
+      const f = q.foot.f, c = w(q.ank), m = k => [c[0] + f[0] * k * P.s, c[1] + f[2] * k * P.s]; put(m(-.7), m(.84), .07, .07); }
+    const n = (x, z, f, k) => Math.sin(x * f + 2.1 * Math.sin(z * f * .7 + k)) * Math.sin(z * f * 1.13 + 1.7 * Math.sin(x * f * .6 + k * 2)), soft = worn ? .36 : .24;
+    return (x, z) => {
+      if (Math.abs(x - P.x) > 2.6 || Math.abs(z - P.z) > 2.6) return 0; const wob = .04 * n(x, z, 3.6, 1) + .014 * n(x, z, 9, 2); let h = 0, near = 9;
+      for (const [a, b, c, d, r, D] of L) { const u = c - a, v = d - b, l = u * u + v * v, t = l ? clamp(((x - a) * u + (z - b) * v) / l) : 0, q = Math.hypot(x - a - u * t, z - b - v * t) - r + wob, g0 = D * (1 - smoother((q + soft * .55) / soft)); if (D > .15) near = Math.min(near, q); h += Math.max(0, .1 - Math.abs(h - g0)) ** 2 / .4 + Math.max(0, g0 - h); }      // 两段接得圆，不留折痕
+      const rim = (.04 + .03 * n(x, z, 2.6, 4)) * Math.exp(-(((near - .2) / .13) ** 2)); return worn ? -.55 * h + .35 * Math.max(0, rim) : -h + rim;
+    };
+  };
+  const big = (at, s, h) => { const e = V.eye; return {at: at.map((v, i) => e[i] + (v - e[i]) / s), height: (x, z) => e[1] + (h(e[0] + (x - e[0]) * s, e[2] + (z - e[2]) * s) - e[1]) / s}; };
+  // 在一片雪上压出这个坑；画面上占 rect 这一块
+  // 坑先按 2.5 厘米一格算成表，雪面要问它几百万次
+  const pitTab = worn => keep('pit' + worn, () => { const p = pit(worn), n = 212, e = .025, x0 = FALL.x - 2.65, z0 = FALL.z - 2.65, a = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) a[j * n + i] = p(x0 + i * e, z0 + j * e); return (x, z) => { const u = (x - x0) / e, v = (z - z0) / e; if (u < 0 || v < 0 || u >= n - 1 || v >= n - 1) return 0; const i = u | 0, j = v | 0, s = u - i, t = v - j, k = j * n + i; return (a[k] * (1 - s) + a[k + 1] * s) * (1 - t) + (a[k + n] * (1 - s) + a[k + n + 1] * s) * t; }; });
+  const dent = (h0, worn) => { const p = pitTab(worn), f = (x, z, d) => h0(x, z, d) + p(x, z); f.base = (x, z) => (h0.base || h0)(x, z) + p(x, z); return f; };
+  const dentRect = () => { const v = V3; view3(V); const q = []; for (const x of [-2.1, 2.1]) for (const z of [-2.7, 2.3]) q.push(P3([FALL.x + x, bare(FALL.x + x, FALL.z + z), FALL.z + z])); V3 = v; const X = q.map(p => p[0]), Y = q.map(p => p[1]), a = Math.floor(Math.min(...X)), b = Math.floor(Math.min(...Y)); return [a, b, Math.ceil(Math.max(...X)) - a, Math.ceil(Math.max(...Y)) - b]; };
+  // 坑的周围一圈软边：op 为 destination-in 时只留坑，destination-out 时把坑挖掉。轨迹到坑边就淡掉，不会压在坑上
+  const dentMask = (x, op, dx = 0, dy = 0, k = 1) => { const v = V3; view3(V); const p = P3([FALL.x - .1, bare(FALL.x, FALL.z + .15), FALL.z + .15]); V3 = v; x.save(); x.globalCompositeOperation = op; x.translate(p[0] - dx, p[1] - dy); x.scale(1.95 * k * p[3], 1.75 * k * p[3]); const q = x.createRadialGradient(0, 0, .62, 0, 0, 1); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(-50, -50, 100, 100); x.restore(); };
+  // 绒球：世界里甩的方向 h 换成头上的格子。离帽顶不超过一小截，不然会飞离帽子
+  const pom = (h, k) => { const x = k * v3.dot(h, V3.r), y = -k * v3.dot(h, V3.u); return [26 * Math.tanh(x / 26), y < 0 ? 5 * Math.tanh(y / 5) : 20 * Math.tanh(y / 20)]; };
+  return {V, pom, height, bare, sunAt, curve, sway, TREES, WORDS, FALL, dent, dentRect, dentMask,
     casters: TREES.map(([k, x, z, h]) => ({tree: k, x, z, h})),
     wordCasters: Object.entries(WORDS).map(([c, o]) => ({mask: flat(c), key: 'w' + c, x: o.x, z: o.z, y: o.y, w: o.s, h: o.s, ang: o.ang, deep: o.deep})),
     word(c, sun, colors, key = '') { const s = keep('w' + c + key, () => bakeWord(c, sun, colors, height)); g.drawImage(s.c, s.x, s.y); },
     lift,
     // 把人画大 s 倍：沿着视线往镜头挪，画面上脚的位置不变。返回 {at, height}，交给 drawPerson 和 personShadow
-    big(at, s, h) { const e = V.eye; return {at: at.map((v, i) => e[i] + (v - e[i]) / s), height: (x, z) => e[1] + (h(e[0] + (x - e[0]) * s, e[2] + (z - e[2]) * s) - e[1]) / s}; },
+    big,
     trees(draw) { [...TREES].sort((a, b) => b[2] - a[2]).forEach(t => draw(...t)); },
   };
 })();
