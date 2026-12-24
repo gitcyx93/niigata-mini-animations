@@ -29,7 +29,7 @@
 | 谁 | 只写 | 任务书 |
 |---|---|---|
 | 总筹划（主对话） | `SCRIPT.md` `PLAN.md` `src/core.js` `src/plan.js`（票和片名的时刻除外） `src/main.js` `build.sh` `tools/` | 本文件 |
-| 世界 | `src/world.js` | `briefs/world.md` |
+| 世界 | `src/world.js`（雪那几支画笔这一轮归苗场） | `briefs/world.md` |
 | 人物 | `src/people.js` | `briefs/people.md` |
 | 文字 | `src/type.js` `src/trip.js`，`src/plan.js` 里的 `TICKET_IN` `TITLE_IN`，`SCRIPT.md` 里写字的部分 | `briefs/type.md`（第一版的任务书，样子以主人新定的为准） |
 | 苗场 | `src/scenes/0-naeba-am.js` `src/scenes/6-naeba-pm.js` | `briefs/naeba.md` |
@@ -38,7 +38,7 @@
 | 今代司 | `src/scenes/3-kura.js` | `briefs/kura.md` |
 | 万代 | `src/scenes/4-bandai.js` | `briefs/bandai.md` |
 | 居酒屋 | `src/scenes/5-izakaya.js` | `briefs/izakaya.md` |
-| 转场 | `src/link.js` `src/links/*.js`，`SCRIPT.md` 里衔接的部分 | `briefs/links.md` |
+| 转场 | `src/link.js` `src/links/*.js` `src/cloth.js`，`SCRIPT.md` 里衔接的部分 | `briefs/links.md` |
 | 评审 | 什么都不写，只报告 | `briefs/review.md` |
 
 ## 总筹划怎么管
