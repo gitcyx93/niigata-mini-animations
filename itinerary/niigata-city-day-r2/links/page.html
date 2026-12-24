@@ -1,0 +1,59 @@
+<style>
+  html,body{height:auto;min-height:100%;background:#f7f4ee;color:#2c2a28}
+  body{display:block;font:16px/1.7 'Source Han Sans SC','PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif}
+  #pg{max-width:1060px;margin:0 auto;padding:28px 24px 40px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 48px;align-items:start}
+  #stage{position:relative;grid-row:1/span 2}
+  #stage canvas{height:min(calc(100vh - 68px),860px);width:auto;max-width:100%;aspect-ratio:9/16;border-radius:6px;background:#22201e}
+  #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#d9d3c8;font-size:14px;border-radius:6px;background:#22201e;font-variant-numeric:tabular-nums}
+  #load[hidden]{display:none}
+  h1{font-size:22px;font-weight:600;margin:4px 0 20px;line-height:1.4}
+  .row{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:22px;font-size:15px}
+  button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;cursor:pointer;text-align:left}
+  .row button{color:#7d766c;border-bottom:2px solid transparent}
+  .row button[aria-pressed=true]{color:#2c2a28;border-color:#b5482f}
+  button:focus-visible{outline:2px solid #b5482f;outline-offset:3px;border-radius:2px}
+  ol{list-style:none;margin:0;padding:0}
+  li button{display:block;width:100%;padding:11px 0;color:#7d766c}
+  li b{font-weight:500;font-size:17px}
+  li p{margin:2px 0 0;font-size:15px;line-height:1.65;display:none}
+  li button[aria-current=true]{color:#2c2a28}
+  li button[aria-current=true] p{display:block}
+  li button:hover{color:#2c2a28}
+  @media (max-width:720px){#pg{display:block;padding:14px 16px 32px}#stage{display:flex;justify-content:center;margin-bottom:14px}#stage canvas{height:min(62vh,640px)}#load{left:50%;right:auto;transform:translateX(-50%);aspect-ratio:9/16;height:min(62vh,640px)}h1{font-size:19px;margin:0 0 8px}.row{margin-bottom:8px}}
+</style>
+<main id="pg">
+  <div id="stage"><div id="load">准备画面</div></div>
+  <div><h1>镜头衔接，草样</h1>
+    <div class="row"><button data-new="1" aria-pressed="true">新设计</button><button data-new="0" aria-pressed="false">现在的</button><button id="slow" aria-pressed="false">慢放一半</button><button id="all" aria-pressed="true">六处连着放</button></div>
+    <ol id="ls"></ol></div>
+</main>
+<script>
+const INFO = [
+  ['苗场的晨光 → 古町的金屏风', '晨光把雪山染成金色，山成了屏风上的画。镜头从屏风前退出来，落在午餐上。'],
+  ['艺伎的扇子 → 斋藤家的雪吊', '她把扇子翻过来，扇骨朝下张开，变成吊着松枝的绳子。'],
+  ['枝头的雪 → 今代司的米', '一捧雪落下来，白成一片。白气散开，是一桶刚蒸好的米，镜头再抬头看木桶。'],
+  ['杯里的酒 → 信浓川的夕阳', '客人抿一口，酒面荡开一圈水纹，水纹里已经是落日下的河。'],
+  ['万代的傍晚 → 居酒屋', '三位客人走到店门口，掀起布帘，镜头跟着从帘子底下进去。'],
+  ['锅里的热气 → 苗场的夜雪', '镜头跟着热气往上，穿过屋顶，热气散成雪，人已经回到苗场。'],
+];
+(async () => {
+  const $ = s => document.querySelector(s); $('#stage').prepend(cv); window.NOTEXT = true;
+  let cur = 0, isNew = true, slow = false, all = true, s0 = 0, base = 0, on = false;
+  $('#ls').innerHTML = INFO.map(([a, b]) => `<li><button><b>${a}</b><p>${b}</p></button></li>`).join('');
+  const lis = [...document.querySelectorAll('#ls button')];
+  const ui = () => { lis.forEach((b, i) => b.setAttribute('aria-current', i === cur)); document.querySelectorAll('[data-new]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.new === '1') === isNew)); $('#slow').setAttribute('aria-pressed', slow); $('#all').setAttribute('aria-pressed', all); };
+  const go = (k, s) => { cur = k; s0 = s ?? LINKS[k].a; base = performance.now(); ui(); };
+  const pos = () => s0 + (performance.now() - base) / 1000 * (slow ? .5 : 1);
+  const paint = (k, s) => isNew ? drawLink(k, s) : frameNow(CUT[k + 1] + s);
+  window.showAt = (k, s, n = true) => { on = false; isNew = n; cur = k; ui(); paint(k, s); };
+  lis.forEach((b, i) => b.onclick = () => { all = false; go(i); });
+  document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { isNew = b.dataset.new === '1'; go(cur); });
+  $('#slow').onclick = () => { const p = pos(); slow = !slow; go(cur, p); }; $('#all').onclick = () => { all = !all; ui(); };
+  ui(); await loadFonts().catch(() => {});
+  // 先把每处的画面在后台过一遍，播放时才不会顿
+  const jobs = []; LINKS.forEach((L, k) => { for (let s = L.a; s <= L.b; s += .3) jobs.push([k, s]); });
+  let last = performance.now(); for (let i = 0; i < jobs.length; i++) { drawLink(...jobs[i]); if (performance.now() - last > 40) { $('#load').textContent = `准备画面 ${Math.round(i / jobs.length * 100)}%`; await new Promise(r => setTimeout(r)); last = performance.now(); } }
+  $('#load').hidden = true; on = true; go(0); window.READY = true;
+  (function tick() { if (on) { let s = pos(); if (s > LINKS[cur].b) { go(all ? (cur + 1) % 6 : cur); s = pos(); } paint(cur, s); } requestAnimationFrame(tick); })();
+})();
+</script>
