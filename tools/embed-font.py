@@ -75,7 +75,7 @@ def faces_of(family, chars, spec, css_name, weight):
         need = sorted(c for c in chars if any(lo <= c <= hi for lo, hi in parse_ranges(rng)))
         if not need:
             continue
-        font = TTFont(pkg / 'files' / fname)
+        font = TTFont(pkg / 'files' / fname, recalcTimestamp=False)   # 不写入当前时间，重跑结果逐字节相同
         opts = subset.Options()
         opts.flavor = 'woff2'
         opts.name_IDs = ['*']            # 保留版权和 OFL 许可信息

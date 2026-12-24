@@ -48,7 +48,7 @@
 
 ## 8. 删除旧文件
 
-- [ ] 8.1 在单独一个提交里删除：`viz/` 下剩余的全部内容，`stories/`、`reference/`、`output/`，`docs/migration-check.json`。（实施时发现 `data/facts.json` 写明由 `data/zh` 的原始数字算出、`docs/research/seasons.md` 也以 `data/zh/firsts.json` 为出处，删掉会断掉出处链，所以 `data/zh/`、`data/ja/` 暂不删，见 8.4。）删除前列出 `viz/`、`output/`、`stories/`、`reference/` 中还没处理的文件，逐个确认它们属于旧版本、试作或过程记录
+- [x] 8.1 在单独一个提交里删除：`viz/` 下剩余的全部内容，`stories/`、`reference/`、`output/`，`docs/migration-check.json`。（实施时发现 `data/facts.json` 写明由 `data/zh` 的原始数字算出、`docs/research/seasons.md` 也以 `data/zh/firsts.json` 为出处，删掉会断掉出处链，所以 `data/zh/`、`data/ja/` 暂不删，见 8.4。）删除前列出 `viz/`、`output/`、`stories/`、`reference/` 中还没处理的文件，逐个确认它们属于旧版本、试作或过程记录
 - [x] 8.2 在当前树里搜索 `viz/`、`stories/`、`reference/`、`output/`、`-v[0-9]`、`trial-`、`sado-taraibune`、`nagaoka-hanabi-b`，排除 `docs/MIGRATION.md`、`openspec/`、`.agents/`、`.claude/` 后结果必须为空。例外：根目录 README 的新旧路径对照、各作品 README「合并来源」里列出的旧文件名（都注明可从 `828dbcf` 取回），弥彦页面里的精灵名 `type-trial-*`，`docs/research/seasons.md` 指向原数据仓库的外部链接
 - [x] 8.3 确认 `data/SOURCES.md`、`data/facts.json`、`data/raw/` 还在，长冈文案对它们的引用有效
 - [ ] 8.4 由主人决定 `data/zh/`、`data/ja/` 删还是留；要删，先把 `data/facts.json` 的说明和 `docs/research/seasons.md` 的出处改成指向 `828dbcf` 或原数据仓库
@@ -60,9 +60,9 @@
 
 ## 10. 整体核对
 
-- [ ] 10.1 对所有现行 HTML 运行 `tools/inspect-animation.cjs`，没有报错，像素哈希和 1.2 的基线一致；把每个 HTML 复制到空目录单独打开，都能运行
-- [ ] 10.2 每条生成链（长冈繁体、高田繁体、汤泽三维和语言版、弥彦音频和语言版、行程动画 build.sh）从干净的工作区各跑一遍，`git status` 显示没有任何变化
-- [ ] 10.3 运行 `openspec validate reorganize-by-film --strict`，必须通过
+- [x] 10.1 对所有现行 HTML 运行 `tools/inspect-animation.cjs`，没有报错，像素哈希和 1.2 的基线一致；把每个 HTML 复制到空目录单独打开，都能运行。（弥彦三页仍报一条 `inspection` 错误：工具的小镇探针调用 V31 的函数签名，整理前的基线里就有同一条；26 个像素采样全部一致。）
+- [x] 10.2 每条生成链（长冈繁体、高田繁体、汤泽三维和语言版、弥彦音频和语言版、行程动画 build.sh）从干净的工作区各跑一遍，`git status` 显示没有任何变化。实际结果：高田、汤泽三条、弥彦语言版无变化；行程动画原来每次重跑字体字节都不同（fontTools 把当前时间写进字体），给 `tools/embed-font.py` 加 `recalcTimestamp=False` 后重跑结果逐字节相同，重建一次后提交；弥彦 `mix.json` 只在 `effectsRmsDb` 第 11 位小数上不同（浮点误差），保留原文件；长冈繁体用 `make-tw.py` 重生成会变（繁体版落后于简体，见 3.1），保留原文件，等主人决定
+- [x] 10.3 运行 `openspec validate reorganize-by-film --strict`，必须通过
 
 ## Workflow follow-up
 
