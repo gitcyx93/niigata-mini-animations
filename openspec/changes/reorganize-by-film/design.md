@@ -86,6 +86,8 @@ films/<作品>/
 ### 9. 数据目录
 `data/zh/`、`data/ja/` 是统计看板的图表数据，当前树里没有任何作品或脚本读取，原仓库 `niigata-data-archive` 里还有一份，所以删除。`data/SOURCES.md`、`data/facts.json`、`data/raw/` 是文案的事实出处（长冈文案引用了 `SOURCES.md`），保留不动。
 
+实施时的修正：「没有任何地方读取」只对代码成立。`data/facts.json` 的说明写着它由 `data/zh` 的原始数字算出，`docs/research/seasons.md` 有一条事实以 `data/zh/firsts.json` 为出处。删掉会让这两处的出处指向不存在的文件，所以这次没删，留给主人决定（任务 8.4）。
+
 ### 10. 许可文件
 `reference/licenses/`（Noto Sans SC 的 OFL、three.js 的 MIT）移到根目录 `licenses/`。它们管的是嵌入在多部作品里的字体和库，不属于任何一部。
 

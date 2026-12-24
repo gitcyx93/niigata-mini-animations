@@ -41,4 +41,4 @@ Changes include cropping, filtering, gain adjustment, stereo placement and mixin
 
 ## Export evidence
 
-After both recordings finish, `exports.json` will record checksums, duration, frame count, codecs and text-bound checks. Export is deterministic frame-by-frame, followed by a complete video/audio decode. Sampled frames are retained locally in `reference/yahiko-v38-social/`. These checks are not a claim of human auditory review of every sound.
+After both recordings finish, `exports.json` will record checksums, duration, frame count, codecs and text-bound checks. Export is deterministic frame-by-frame, followed by a complete video/audio decode. Sampled frames are written outside the repository, to `$CHECK_OUTPUT` or the system temp folder (`niigata-checks/yahiko-social/`). These checks are not a claim of human auditory review of every sound.

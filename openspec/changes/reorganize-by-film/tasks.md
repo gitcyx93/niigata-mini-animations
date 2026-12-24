@@ -39,22 +39,23 @@
 - [x] 6.3 运行音频构建，生成的 `master.wav`、`effects.wav` 要和改前逐字节一致（`cmp`）。不一致就停下，查明原因
 - [x] 6.4 把 `yahiko-v38.html` 移到 `films/yahiko/yahiko.html`，把页面里的许可链接改成 `audio/LICENSES.md`。运行语言版构建，重新生成 `yahiko-tw.html` 和 `yahiko-en.html`。三者的像素哈希都要和基线一致，循环检查脚本也要通过
 - [x] 6.5 把 `output/autumn/yahiko-v38-social/PUBLISHING.md` 移到 `films/yahiko/release/`，并改里面的文件名。`output/autumn/review/` 下的横版和竖版成片早于 v38，删除。README 里注明“暂无与现行版一致的成片”
-- [ ] 6.6 写 `films/yahiko/README.md`，要点从 `stories/yahiko*.md`、`stories/yahiko-*/`，以及 `docs/YAHIKO_ITERATION.md` 里只关于弥彦的部分提炼，不引用主人原话。附上“合并了哪些记录”的清单，留给 PR 说明。照 README 里的命令跑一遍，必须成功
+- [x] 6.6 写 `films/yahiko/README.md`，要点从 `stories/yahiko*.md`、`stories/yahiko-*/`，以及 `docs/YAHIKO_ITERATION.md` 里只关于弥彦的部分提炼，不引用主人原话。附上“合并了哪些记录”的清单，留给 PR 说明。照 README 里的命令跑一遍，必须成功
 
 ## 7. 行程动画与通用文档
 
-- [ ] 7.1 把 `stories/naeba-niigata-day.md` 的要点并入 `itinerary/niigata-city-day/README.md`。确认 `itinerary/README.md` 里的路径都有效
-- [ ] 7.2 把 `docs/YAHIKO_ITERATION.md` 改名为 `docs/ITERATION.md`，只留跨作品通用的内容，同时改掉所有引用它的地方。把 `stories/research-*.md` 移到 `docs/research/`
+- [x] 7.1 把 `stories/naeba-niigata-day.md` 的要点并入 `itinerary/niigata-city-day/README.md`。确认 `itinerary/README.md` 里的路径都有效
+- [x] 7.2 把 `docs/YAHIKO_ITERATION.md` 改名为 `docs/ITERATION.md`，只留跨作品通用的内容，同时改掉所有引用它的地方。把 `stories/research-*.md` 移到 `docs/research/`
 
 ## 8. 删除旧文件
 
-- [ ] 8.1 在单独一个提交里删除：`viz/` 下剩余的全部内容，`stories/`、`reference/`、`output/`，`data/zh/`、`data/ja/`，`docs/migration-check.json`。删除前列出 `viz/`、`output/`、`stories/`、`reference/` 中还没处理的文件，逐个确认它们属于旧版本、试作或过程记录
-- [ ] 8.2 在当前树里搜索 `viz/`、`stories/`、`reference/`、`output/`、`-v[0-9]`、`trial-`、`sado-taraibune`、`nagaoka-hanabi-b`，排除 `docs/MIGRATION.md`、`openspec/`、`.agents/`、`.claude/` 后结果必须为空
-- [ ] 8.3 确认 `data/SOURCES.md`、`data/facts.json`、`data/raw/` 还在，长冈文案对它们的引用有效
+- [ ] 8.1 在单独一个提交里删除：`viz/` 下剩余的全部内容，`stories/`、`reference/`、`output/`，`docs/migration-check.json`。（实施时发现 `data/facts.json` 写明由 `data/zh` 的原始数字算出、`docs/research/seasons.md` 也以 `data/zh/firsts.json` 为出处，删掉会断掉出处链，所以 `data/zh/`、`data/ja/` 暂不删，见 8.4。）删除前列出 `viz/`、`output/`、`stories/`、`reference/` 中还没处理的文件，逐个确认它们属于旧版本、试作或过程记录
+- [x] 8.2 在当前树里搜索 `viz/`、`stories/`、`reference/`、`output/`、`-v[0-9]`、`trial-`、`sado-taraibune`、`nagaoka-hanabi-b`，排除 `docs/MIGRATION.md`、`openspec/`、`.agents/`、`.claude/` 后结果必须为空。例外：根目录 README 的新旧路径对照、各作品 README「合并来源」里列出的旧文件名（都注明可从 `828dbcf` 取回），弥彦页面里的精灵名 `type-trial-*`，`docs/research/seasons.md` 指向原数据仓库的外部链接
+- [x] 8.3 确认 `data/SOURCES.md`、`data/facts.json`、`data/raw/` 还在，长冈文案对它们的引用有效
+- [ ] 8.4 由主人决定 `data/zh/`、`data/ja/` 删还是留；要删，先把 `data/facts.json` 的说明和 `docs/research/seasons.md` 的出处改成指向 `828dbcf` 或原数据仓库
 
 ## 9. 入口文档
 
-- [ ] 9.1 更新根 README（简体、日文、英文）里的作品入口链接，并加一节新旧路径对照，提到取回旧版本用的标签。用脚本解析三份 README 的相对链接，所有链接都要指向存在的文件，每部现行作品的每个语言版都要被列出
+- [x] 9.1 更新根 README（简体、日文、英文）里的作品入口链接，并加一节新旧路径对照，提到取回旧版本用的标签。用脚本解析三份 README 的相对链接，所有链接都要指向存在的文件，每部现行作品的每个语言版都要被列出
 - [x] 9.2 把 `CLAUDE.md` 里的参考作品路径改成 `films/nagaoka-hanabi/nagaoka-hanabi.html`，工具路径改成 `tools/inspect-animation.cjs`，只改路径，不改其他内容。确认这两个路径都存在
 
 ## 10. 整体核对

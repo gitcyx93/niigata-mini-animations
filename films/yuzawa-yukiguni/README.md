@@ -75,3 +75,14 @@ npm install --prefix <依赖目录> --ignore-scripts three@0.180.0 esbuild@0.25.
 - 发布文案要和现行画面再对一遍。
 - 三维段只在软件渲染的 WebGL（SwiftShader）下检查过，没有在手机实机上看过实时帧率。
 - 还可以做、没做的画面建议：边缘树形再多几种不对称的树冠；雪板压出的浅沟和刹车粉雪更有厚度；雪花落进温泉即化的小涟漪，肩膀附近的薄蒸汽。
+
+## 合并来源
+
+逐轮记录、旧版本和对照材料已从当前文件中删除，可从提交 `828dbcf` 取回（`git show 828dbcf:<路径>`）。上面的要点合并自：
+
+- `stories/yuzawa.md`
+- `stories/yuzawa-ski3d.md`
+- `stories/yuzawa-ski-sns.md`
+- `stories/yuzawa-visual-refine.md`
+- `stories/nagaoka-yuzawa-review-2026-10-23.md`
+- `stories/three-films-copy.md`（汤泽部分）

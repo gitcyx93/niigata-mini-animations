@@ -54,3 +54,10 @@ node tools/inspect-animation.cjs films/takada-yozakura/takada-yozakura.html --ou
 **已知问题**
 - 暂无成片。
 - 只做过自动运行和抽帧检查，没有在手机上实机看过整片。
+
+## 合并来源
+
+逐轮记录、旧版本和对照材料已从当前文件中删除，可从提交 `828dbcf` 取回（`git show 828dbcf:<路径>`）。上面的要点合并自：
+
+- `stories/takada.md`
+- `stories/three-films-copy.md`（高田部分）

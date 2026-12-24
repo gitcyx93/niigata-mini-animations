@@ -13,8 +13,8 @@
 <body>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
-// 由 viz/tools/make-tw.py 从简体版自动生成，不要直接修改
-// 嵌入的字型（思源黑體、Sora）：只含本頁用到的字，由 viz/tools/embed-font.py 生成。均為 SIL Open Font License 1.1。
+// 由 tools/make-tw.py 从简体版自动生成，不要直接修改
+// 嵌入的字型（思源黑體、Sora）：只含本頁用到的字，由 tools/embed-font.py 生成。均為 SIL Open Font License 1.1。
 /*FONTS-START Source Han Sans TC|Sora*/
 const FONT_DATA = [
 ['Source Han Sans TC','100 900','U+6eda-6edb,U+6edd-6ede,U+6ee2,U+6ee4-6ee5,U+6ee8-6ee9,U+6eeb,U+6eee,U+6ef3,U+6ef8-6efb,U+6f00,U+6f08-6f0a,U+6f0d-6f0e,U+6f11-6f13,U+6f15,U+6f19-6f1a,U+6f23,U+6f25-6f2a,U+6f2d-6f31,U+6f33-6f36,U+6f3a-6f3c,U+6f40-6f41,U+6f43-6f44,U+6f47,U+6f4d-6f4f,U+6f53,U+6f57,U+6f59-6f5a,U+6f5c,U+6f5e-6f61,U+6f63,U+6f66-6f67,U+6f69-6f6c,U+6f6f,U+6f72-6f78,U+6f7a-6f7f,U+6f81-6f82,U+6f87,U+6f89,U+6f8b-6f8d,U+6f90,U+6f92,U+6f94-6f97,U+6f9c,U+6f9f-6fa0,U+6fa2-6fa3,U+6fa5-6fa8,U+6faa-6fab,U+6fae-6faf,U+6fb4,U+6fb6,U+6fb9-6fba,U+6fbc,U+6fc2,U+6fc6-6fcb,U+6fce,U+6fd1-6fd2,U+6fd4,U+6fd8,U+6fda,U+6fde,U+6fe0-6fe2,U+6fe8-6fe9','d09GMgABAAAAAAaEABYAAAAAC+QAAAYVAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGYIKGyAcQj9IVkFSKgZgP1NUQVSBHicqADQvbBEICoM0gwIwgkIBNgIkAwYLBgAEIAWGMAcgDAcXJBgGGyoKUZSwyPsEPw9sY9qDRbjgdlora9RYKJpIWGw4gJcRecX4PR7+W/vsvqoe7o9B0ADoIkwUgwIEGZUcT7Qox+06tgDc/7fW/olGPJ3q7J45rg3erOqAR0K8SCaRIiFCqVQYA67ZFx/wATgAANT+/3tV/83etm8GBiykAQ2l3fc96hyYOamD3ilYQGoLsLYn9fj3tKB9M+20c2gSJEiwY32+9yuFUNoOfG09v84V24eXkNvw7GjQ3eLwKnS3YkOG3A5sYMjtxMSAriBICqNllHzqBFmh1LZmLldv2ceX53vjqS4oDObfxgrMTyT/m3DYjqkbadNL2vqBoTIK82YGm06Q8xMXBAtqdICXJQz+XrDEFCQEn43gQa+RYjzWbgsroKoA2eAiU+tKpERKpEQiUhEpdTEQmO02B82Xk0CRP7BRgHQprQKwkp4bq4GOLYDUl6BXt15Lu34C098VMvr2/l+guBBjgYA0Jv1irKAQugUGimAk735RIp5A+6xftu3cLcUDD2jhgMsfffrtZUyAvDNJcYP0pmSrHr+Ct5FWiU2pt5UTnnZ+/7bQ/a53QVN04UBLh9es/T5W+gOE+vYWx6v2jIF8+7rKbyxQKAR7BqNk88Y9+s00ecUZsO7964Fb2whMFEVP9LpH98tU34qSmACiRtwg6sSvRIP7Yc3dj+5pBlRliDboT4uq0uCG53B3X8JbhMBMo5jFBeNCQ0BBQUhQ/dakQFDq0AC9xs22BixASXOBAQEoK/hAlJQSqPkaW1oaWusqdGo6evr6uroRaXhGJc2XdZ2lBgsMBQgNBKdNWRFaZsFqL5d1SDMcNgqy6h518txVXJLAtTJYu4pJkiV1ShTnuVG3rs5SUlTNranAEOvUr68zUzasrNAYHkwK4qIPrOCuoOJs4G6cQh7iHm7j4AKAQwKD2sKFIArvRrqjPAiHEBg/a7AYAOzCsWoV/DpcCKia7NNBoeCXIMiIFB7OJEznGaWv+UA9h3dtBruaz/ogN0YBC/MNSxFHFr/QOzIfW4JIxDLOnEQof5AZ2nAVLAu8QgJrYsCdmUSjWt+Vv5JTjc8el0/8K+CbT9LHAhlOmKwSEYKoS4hS4R+0FCUZJYBgGBchASJO57Xj90xXdOFx53OsFoDIywznpQA/cOdE6I2RJywBZfwQ9vYQvJiYvNDHx9CQm5uQrUREhASzP46HiwoK9AsEAvJytT042NfX39vV3jrGxMzGSov4fHG4QDAxgY3NzEzA/8THyckvCAHy/fKvcKFj4YCDAgkIJSUlKQ4EAgnCxUSMf37z84qL9Psxt3L1zMFITUV1cHR+e0ZJiIWJubS6uQ+5tTxYWwazRCMqE8yP/399zc5+eoo+IqLh4eEiQgMHBgP6fLs+3NveWLvCY2BiZGRiZmWmI0QFvzg7OLqFpWGlRhESWl6moLi+5sdfWds+PMbHxcWDe3y4f3hAQkaAff3///15fHq9/vmH6Ht/uVt9+IJHe7vbnsYjIKakWV6YnZ7GJyClol2YY3ohiUhIKPyd/MsPv0TJcBoEUnS+1594sKax4LfunL+ETx9mP+Hz6uinKdVIvp9nAZ2n3R8UF/4/AJan2BINCrMZIVjbCJWl5JJGebDZrQb6k0XRg7u4MIz3gUnd25gt8S0WUuywPSV2Gh0PWDcj5pGWcPS3RSjjfUjtEXsB+wyMHyz1xo9YU/c21pXxNzY0UxCbwmkwtiyk2HPbommKAlZRAg2hNFUdRONnEmY4JgYvoUBCEJa++kL5uFWDsywSW5IuyRdVJKpkGSFJOK938RwPSBwmbjMZSPEYpieqz7tguhcDG8yrObYTJlzYDe7apQ1SlMiMBCTGJmowB30/gjQNzGxad2KgNlGOlZrqRASdVGtbrq2uuWSTYkI3X7WLzrikyVkZPVRKqr6GQulCsw5T8eJ2Ae8Jr0ctoDY5QhvSsLbfieddLAeaLYSrZpM0er7JIao7se1Qo/kGTyZq5bc8IbCFHYZ2OfjRndTL7ukuXKB3rzNpODqlNBXg62f+byyVD6hOm2Z23cuozj4sroomz6//lx8103mG+QsxQtg8AAAA'],
@@ -39,11 +39,11 @@ const FONT_DATA = [
 /*FONTS-END*/
 </script>
 <script>
-/*SERIES-START 系列公共代码，由 viz/tools/embed-font.py 从 viz/common/series.js 嵌入，不要在这里改*/
+/*SERIES-START 系列公共代码，由 tools/embed-font.py 从 common/series.js 嵌入，不要在这里改*/
 // 新潟系列的公共部分：四季每一集都用同一套文字层、标题、旁白和导出接口，保证系列视觉统一。
-// 页面的写法（照着 viz/summer/nagaoka-hanabi-a.html）：
+// 页面的写法（照着 films/nagaoka-hanabi/nagaoka-hanabi.html）：
 //   canvas#c（1080×1920）→ 字体占位的 script → 引入这个文件的 script → 页面自己的场景 script（最后调用 boot(render)）。
-// 跑 viz/tools/embed-font.py 时，这个文件的内容会被直接嵌进页面，页面就能单独打开。
+// 跑 tools/embed-font.py 时，这个文件的内容会被直接嵌进页面，页面就能单独打开。
 // 页面需要定义：T（循环秒数）。画面上的中文都写在页面里（字体按页面里的字裁剪，繁体版也只转换页面）。
 // 改了这里的样式，四集一起变；改完把每一集都重新检查、重新导出。
 

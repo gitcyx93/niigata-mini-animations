@@ -54,3 +54,10 @@ node tools/record.js films/nagaoka-hanabi/nagaoka-hanabi.html films/nagaoka-hana
 - 繁体版落后于简体原稿：繁体还是旁白加大、烟花分层之前的画面，嵌的系列公共代码也是旧的（没有 `START` 起点）。用 `make-tw.py` 重新生成就能同步，但发布出去的繁体画面会变，繁体成片也要重新导出。要不要同步由主人决定。
 - 简体版暂无与现行画面一致的成片。
 - 环境音版还没做。
+
+## 合并来源
+
+逐轮记录、旧版本和对照材料已从当前文件中删除，可从提交 `828dbcf` 取回（`git show 828dbcf:<路径>`）。上面的要点合并自：
+
+- `stories/nagaoka.md`
+- `stories/nagaoka-yuzawa-review-2026-10-23.md`
