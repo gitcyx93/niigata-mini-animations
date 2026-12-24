@@ -750,5 +750,29 @@
   "page": "https://freesound.org/s/391448/",
   "license": "CC0 1.0（Freesound 原页面核对过）",
   "downloaded": "2026-12-24"
+ },
+ "music:shami-c": {
+  "title": "三味线整句：祭典味，大调（Flow 生成）",
+  "author": "AI 生成",
+  "id": "music:shami-c",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "Solo Japanese shamisen, one real player, nothing else. Bright, crisp bachi plectrum strokes hitting the skin, sawari buzz, very close and dry studio recording, no reverb. A lively, festive zashiki tune for a geisha dance in minor pentatonic, moderate tempo, clearly separated single notes with a few hajiki pull-offs and slides, about 30 seconds. No other instruments, no drums, no flute, no vocals, no kakegoe."
+ },
+ "music:shami-b": {
+  "title": "三味线整句：俏皮，留白多（Flow 生成）",
+  "author": "AI 生成",
+  "id": "music:shami-b",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "Solo Japanese shamisen, one real player, nothing else. Bright, crisp bachi plectrum strokes hitting the skin, sawari buzz, very close and dry studio recording, no reverb. A lively, festive zashiki tune for a geisha dance in minor pentatonic, moderate tempo, clearly separated single notes with a few hajiki pull-offs and slides, about 30 seconds. No other instruments, no drums, no flute, no vocals, no kakegoe."
+ },
+ "music:shami-a": {
+  "title": "三味线整句：热闹的座敷曲（Flow 生成）",
+  "author": "AI 生成",
+  "id": "music:shami-a",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "Solo Japanese shamisen, one real player, nothing else. Bright, crisp bachi plectrum strokes hitting the skin, sawari buzz, very close and dry studio recording, no reverb. A lively, festive zashiki tune for a geisha dance in minor pentatonic, moderate tempo, clearly separated single notes with a few hajiki pull-offs and slides, about 30 seconds. No other instruments, no drums, no flute, no vocals, no kakegoe."
  }
 }

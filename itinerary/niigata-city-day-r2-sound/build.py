@@ -23,6 +23,7 @@ N=round(T*R); db=lambda v:10**(v/20); rng=np.random.default_rng(7)
 def load(p): 
     raw=subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(p),'-ac','2','-ar',str(R),'-f','f32le','-'],capture_output=True,check=True).stdout; x=np.frombuffer(raw,np.float32).reshape(-1,2).astype(float); return x
 src=lambda i:load(here/'src'/f'{i}.flac')
+BEAT=np.array(json.load(open(here/'music'/f"{C['music']['takes'][0]}.beats.json"))); HALF=np.sort(np.r_[BEAT,BEAT+np.median(np.diff(BEAT))/2]); snap=lambda t:float(HALF[np.argmin(abs(HALF-t))])      # 配乐的拍子，三味线踩在它的半拍上
 def filt(x,hp=None,lp=None):
     if hp: x=sosfiltfilt(butter(2,hp,'hp',fs=R,output='sos'),x,axis=0)
     if lp: x=sosfiltfilt(butter(2,lp,'lp',fs=R,output='sos'),x,axis=0)
@@ -66,15 +67,17 @@ for b in C['beds']:
             m=np.interp(tt,[at(p) for p,_ in b['wall']],[q for _,q in b['wall']])[:,None]; y=y*(1-m)+filt(y,None,520)*m*db(-3)
         L.append((t['src'],y*w[:,None]))
     add(b['id'],'环境',b['name'],L,[[max(0,a),min(T,z+b['out'])]],'垫在画面底下')
+def footfalls(i,hp):                              # 从一条走路的录音里挑出最清楚的几步
+    raw=clean(filt(src(i),hp),14); env=np.convolve((raw**2).mean(1),np.ones(480)/480,'same')**.5; peaks=[]
+    for i in np.argsort(-env)[::50]:
+        if env[i]<.12*env.max(): break
+        if all(abs(i-p)>.35*R for p in peaks) and i>.1*R and i<len(raw)-.3*R: peaks.append(int(i))
+    return [fade(raw[p-int(.07*R):p+int(.2*R)],.02,.1) for p in peaks[:8]]
 # ———— 雪地脚步：按画面里每走 70 厘米一步 ————
 for s in C['steps']:
     L=[]; ev=[at(s['base'])+a for a in s['at']]
     for t in s['takes']:
-        raw=clean(filt(src(t['src']),s.get('hp',150)),14); env=np.convolve((raw**2).mean(1),np.ones(480)/480,'same')**.5; peaks=[]; r=np.random.default_rng(7)
-        for i in np.argsort(-env)[::50]:
-            if env[i]<.12*env.max(): break
-            if all(abs(i-p)>.35*R for p in peaks) and i>.1*R and i<len(raw)-.3*R: peaks.append(int(i))
-        grains=[fade(raw[p-int(.07*R):p+int(.2*R)],.02,.1) for p in peaks[:8]]; y=np.zeros((N,2))
+        grains=footfalls(t['src'],s.get('hp',150)); r=np.random.default_rng(7); y=np.zeros((N,2))
         for j,a in enumerate(ev): g=filt(speed(grains[j%len(grains)],r.uniform(.92,1.1)),None,s['lp']); put(y,g/loud(g)*db(s['db']+r.uniform(-3,1)+np.interp(a,[ev[0],ev[-1]],s.get('ramp',[0,0]))-(5 if j and a-ev[j-1]<.12 else 0)),a-.07)      # 越走越远；挤在一起的那几步让开
         L.append((t['src'],y))
     add(s['id'],'动作',s['name'],L,[[ev[0]-.05,ev[-1]+.2]],'每一步都落在画面里脚着地的那一格')
@@ -94,31 +97,39 @@ for t in P['takes']:
     m=load(here/t['file']) if 'file' in t else src(t['src']); y=np.zeros((N,2)); r=np.random.default_rng(7)
     if 'phrase' in t:                             # 整句连着弹：挑过起点和快慢，让强拨尽量落在画面的拨子上（1.05 是放慢 5%）
         a,z=t['phrase']; x=m[int(a*R):int(z*R)]
-        if t.get('slow',1)!=1 or P.get('transpose'):
+        tr=t.get('transpose',P.get('transpose',0))
+        if t.get('slow',1)!=1 or tr:
             with tempfile.TemporaryDirectory() as d:
                 with wave.open(d+'/a.wav','wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((x/np.abs(x).max()*.5*32767).astype('<i2').tobytes())      # 留一半余量，变速时不削顶
-                subprocess.run(['rubberband','-q','-3','-t',str(t.get('slow',1)),'-p',str(P.get('transpose',0)),d+'/a.wav',d+'/b.wav'],check=True); x=load(d+'/b.wav')
-        x=x[max(0,onset(x)-96):]; x=x/loud(x)*db(P['db']+1); x*=db(np.interp(np.arange(len(x))/R,[0,1.2],[-5,0]))[:,None]; put(y,fade(x,.002,.3),at(t.get('at',P['on'])))      # 第一拨轻一点，镜头推近了再清楚
+                subprocess.run(['rubberband','-q','-3','-t',str(t.get('slow',1)),'-p',str(tr),d+'/a.wav',d+'/b.wav'],check=True); x=load(d+'/b.wav')
+        x=x if 'lead' in t else x[max(0,onset(x)-96):]; x=x/loud(x)*db(P['db']+1); x*=db(np.interp(np.arange(len(x))/R,[0,1.2],[-5,0]))[:,None]; put(y,fade(x,.002,.3),at(t.get('at',P['on']))-t.get('lead',0))      # 第一拨轻一点，镜头推近了再清楚
     else:
-        used={}; m=clean(filt(m,70),16) if 'src' in t else m
+        hit=[snap(base+b) for b in P['beats']]; used={}; m=clean(filt(m,70),16) if 'src' in t else m
         for j,(b0,n) in enumerate(zip(P['beats'],P['notes'])):
             o=sorted(t['grains'],key=lambda q:abs(q[2]-note(n))+1.2*used.get(q[0],0))[0]; used={k:v*.5 for k,v in used.items()}; used[o[0]]=1        # 音高最近的那一拨；刚用过的先让一让
-            x=m[int((o[0]-.02)*R):int((o[0]+o[1]-.03)*R)]; x=x[max(0,onset(x)-96):]; x=speed(x,2**((note(n)-o[2])/12)); nxt=P['beats'][j+1]-b0 if j+1<len(P['beats']) else 1.3
-            x=fade(x[:int((nxt+.06)*R)],.001,.09); put(y,x/loud(x)*db(P['db']+(P['ease'][j] if j<len(P['ease']) else 1 if j==9 else r.uniform(-3,0))),base+b0)
-    y=room(y,.6,.22)[:N]*(1-np.clip((tt-out_at)/.8,0,1))[:,None]; L.append((t.get('src') or t['id'],y))
-add('shamisen','三味线','三味线',L,[[base,out_at+.8]],'画面里乐手的每一拨')
+            x=m[int((o[0]-.02)*R):int((o[0]+o[1]-.03)*R)]; x=x[max(0,onset(x)-96):]; x=speed(x,2**((note(n)-o[2])/12)); nxt=hit[j+1]-hit[j] if j+1<len(hit) else 1.3
+            x=fade(x[:int((nxt+.06)*R)],.001,.09); put(y,x/loud(x)*db(P['db']+(P['ease'][j] if j<len(P['ease']) else 1 if j==9 else r.uniform(-3,0))),hit[j])
+    y=room(y,.6,.22)[:N]; far=smooth((tt-out_at)/P['tail'])[:,None]; y=(y*(1-far)+filt(y,None,1500)*far*.5)*(1-np.clip((tt-out_at-P['tail']*.5)/(P['tail']*.5),0,1))[:,None]; L.append((t.get('src') or t['id'],y))      # 镜头离开座敷，琴声先变远再没
+add('shamisen','三味线','三味线',L,[[base,out_at+P['tail']]],'画面里乐手的每一拨')
 # ———— 转场：follow 的用一段真的风声，大小、明暗、左右都跟着镜头每一格走多快；其余的把最响处对准镜头最快处 ————
 cam=json.load(open(here/'cam.json')); assert abs(cam['T']-T)<.02 and np.allclose(cam['CUT'],CUT,atol=.02),'cam.json 是旧片子的，重跑 cam.cjs'
 q=np.array(cam['o']); v=np.diff(q,axis=0)*30; v[np.abs(np.diff(q,axis=0)).sum(1)>150]=0; ft=(np.arange(len(v))+.5)/30; k5=np.hanning(9)/np.hanning(9).sum(); sp=np.convolve(np.sqrt((v[:,2]/420)**2+(v[:,0]/520)**2+(v[:,1]/520)**2),k5,'same'); side=np.convolve(v[:,0]/520,k5,'same')
 for m in C['moves']:
     z=CUT[m['link']+1]-GAP[m['link']]; a,b1=z+m['span'][0],z+m['span'][1]; L=[]
     for t in m['takes']:
+        if 'parts' in t:                          # 几样真东西按次序响：脚步、枝上的雪、布
+            y=np.zeros((N,2)); r=np.random.default_rng(7)
+            for p in t['parts']:
+                if 'steps' in p:
+                    for j,a in enumerate(p['steps']): g=filt(speed(footfalls(p['src'],180)[j%4],r.uniform(.95,1.1)),None,p['lp']); put(y,g/loud(g)*db(m['db']+p.get('db',0)+[0,-4,-1.5,-6,-3][j%5]),z+a-.07)
+                else: x=clean(filt(src(p['src']),p.get('hp',150),p.get('lp')),16); x=fade(cutof(p,x),p.get('in',.1),p.get('out',.3)); put(y,x/loud(x)*db(m['db']+p.get('db',0)),z+p['at'])
+            L.append((t['parts'][0]['src'],y)); continue
         x=clean(filt(src(t['src']),t.get('hp',120),t.get('lp')),16); x=cutof(t,x); y=np.zeros((N,2))
         if t.get('follow'):
             c=np.interp(tt,ft,sp)*smooth((tt-a)/.25)*(1-smooth((tt-b1+.3)/.3)); c=c/c.max(); y=tile(x/rms(x),-a); lo,mi,hi=filt(y,None,500),filt(y,300,1800),filt(y,1500,7000); y=lo*c[:,None]**1.2*.7+mi*c[:,None]**1.5+hi*c[:,None]**2.6*1.1*t.get('bright',1)      # 越快越亮
             p=np.clip(np.interp(tt,ft,side)/max(1e-6,sp.max()*.35),-1,1)*.35; y=y*np.stack([1-p,1+p],1); y=y/loud(y)*db(m['db'])
         else:
-            n=int(.05*R); e=np.convolve((x**2).mean(1),np.ones(n)/n,'same'); x=fade(x,.03,.25); put(y,x/loud(x)*db(m['db']),z+t['peak']-np.argmax(e)/R)
+            n=int(.05*R); e=np.convolve((x**2).mean(1),np.ones(n)/n,'same'); x=fade(x,t.get('in',.03),t.get('out',.25)); put(y,x/loud(x)*db(m['db']),z+t['peak']-np.argmax(e)/R)
         L.append((t['src'],y))
     add(m['id'],'转场',m['name'],L,[[max(0,a),min(T,b1)]],'跟着镜头的快慢')
 # ———— 动作 ————
@@ -141,7 +152,9 @@ def lufs(p,x):
     raw=x.astype(np.float32).tobytes(); e=subprocess.run(['ffmpeg','-hide_banner','-f','f32le','-ar',str(R),'-ac','2','-i','-','-af','ebur128','-f','null','-'],input=raw,capture_output=True).stderr.decode(); return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',e)[-1])
 takes=[]
 for n in C['music']['takes']:
-    x=load(here/'music'/f'{n}.mp3')[:N]; x=np.pad(x,((0,N-len(x)),(0,0))); x*=db(C['music']['lufs']-lufs(n,x)); x=fade(x,.02,.6); 
+    x=load(here/'music'/f'{n}.mp3')[:N]; x=np.pad(x,((0,N-len(x)),(0,0))); k0=db(C['music']['lufs']-lufs(n,x)); x*=k0; x=fade(x,.02,.6)
+    if 'bed' in C['music'] and n==C['music']['takes'][0]:      # 让位：旋律乐器停手，只剩节奏托着
+        q=C['music']['bed']; e=load(here/'music'/f"{q['file']}.mp3")[:N]; e=np.pad(e,((0,N-len(e)),(0,0)))*k0*db(q.get('db',0)); e=filt(e,120,800)+filt(e,5500)*.25; dim=filt(x,None,1100); a,b1=at(q['from']),at(q['to']); w=(smooth((tt-a)/q['in'])*smooth((b1-tt)/q['out']))[:,None]; x=x*(1-w)+(e+dim*q.get('keep',0))*w      # keep：旋律留几成当淡底，压暗，不和三味线抢亮的那一层
     for q in C['music'].get('tone',[]):           # 音色：退到隔壁或窗外时变闷，回来再放开
         a,b1,r=at(q['from']),at(q['to']),q['ramp']; w=(smooth((tt-a+r)/r)*smooth((b1+r-tt)/r))[:,None]; x=x*(1-w)+filt(x,None,q['lp'])*w
     takes.append((n,x*db(g)[:,None]))

@@ -12,7 +12,7 @@ def read(p):
     with wave.open(str(p)) as w: return np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,2)/32768
 rv=json.load(open(d/'review.json')); T={t['id']:t for t in rv['tracks']}; x=read(d/'mix.wav').copy(); tt=np.arange(len(x))/R
 def turn(id,g): global x; x+=read(d/T[id]['file'])*((db(g)-1)[:,None] if np.ndim(g) else db(g)-1)
-for id,g in(('clink',-1.5),('clink2',-1.5),('cup_down',-3),('go_cellar',-2.5)): turn(id,g)
+for id,g in(('clink',-1.5),('clink2',-1.5),('cup_down',-3)): turn(id,g)
 c=T['clink']['events'][0]['at']; dip=np.interp(tt,[c-.12,c,c+.4,c+.9],[0,-5,-5,0])
 for id in('music','people','pot'): turn(id,dip)
 y=x*db(up); pk=np.abs(resample_poly(y,4,1,axis=0)).max(1).reshape(-1,4).max(1); g=np.minimum(1,db(CEIL)/np.maximum(pk,1e-9)); L=int(.004*R); g=minimum_filter1d(g,2*L+1); a=np.exp(-1/(.06*R)); o=np.empty_like(g); s=1.
