@@ -56,7 +56,8 @@
   // ---- 雪墙 ----
   const NN = 4096, R1 = Float32Array.from({length: NN}, (_, i) => rnd(i, 51)), hs = i => R1[((i * 1597) ^ (i >> 9)) & (NN - 1)];
   const n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const h = (a, b) => R1[(a * 157 + b * 1031) & (NN - 1)]; return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v); };
-  const DT = 1 / 110, PER = 300, LIFE = .62;
+  const NICK = [[.36, .05, .55], [.6, .07, .72], [.83, .05, .55]];               // 上沿撕开的三处：在板刃的哪一处、多宽、撕多深
+  const DT = 1 / 110, PER = 235, LIFE = .62;
   // 一粒雪：第 slot 份、第 m 粒。板子什么时候把它推出去、往哪推，都由编号定，画哪一帧都一样
   function grains(u) {
     const out = []; const last = Math.floor(u / DT);
@@ -66,19 +67,20 @@
       for (let m = 0; m < cnt; m++) {
         const id = s * 401 + m, b = b0 + hs(id) * DT, a = u - b; if (a <= .004) continue;
         // 雪帘：整条板刃一起掀。c 是板上哪一处（0 板尾，1 靠近板尖），每一处一条抛物线，挨着排成一面往左后倾的扇形薄墙
-        const loose = hs(id + 71) > .955, c = hs(id + 7), stripe = n2(c * 27, b * 1.1 + 20), broad = n2(c * 6 + 3, b * .9 + 60), gap = n2(c * 11 + 9, b * 1.1 + 90);
+        const loose = hs(id + 71) > .955, c = hs(id + 7), stripe = n2(c * 27, b * 1.1 + 20), broad = n2(c * 6 + 3, b * .9 + 60);
         if (!loose && hs(id + 13) > .05 + 1.7 * stripe ** 3 + .16 * broad) continue;                       // 条纹：密的不透光，疏的透亮
-        const tip = (.66 + .36 * broad + .34 * (gap - .5)) * lerp(.8, 1.06, c), spd = hard * 5.3 * (loose ? .75 + .55 * hs(id + 67) : tip * (1 - .16 * hs(id + 67) ** 3));
+        const gap = n2(c * 11 + 9, b * 1.1 + 90), tip = (.66 + .36 * broad + .34 * (gap - .5)) * lerp(.8, 1.06, c), spd = hard * 5.3 * (loose ? .75 + .55 * hs(id + 67) : tip * (1 - .16 * hs(id + 67) ** 3));
         const el = .74 + .88 * c + .05 * (stripe - .5) + (loose ? .35 * (hs(id + 41) - .5) : 0), al = lerp(-1.05, .62, c), dr = loose ? .6 : .9, e = (1 - Math.exp(-dr * a)) / dr, sp = spd;
-        if (!loose && a > (.4 + .14 * broad + .12 * gap) * (.72 + .3 * hs(id + 31))) continue;                              // 上沿撕开，高低不齐
-        const up = Math.sin(el), out1 = Math.cos(el) * 1.05, go = SPEED * .97 / Math.max(.5, sp), vx = ox * out1 + r.dx * go, vz = oz * out1 + r.dz * go, j = .008 + (loose ? .1 : .022) * a;
+        let nick = 0; for (const q of NICK) nick = Math.max(nick, q[2] * clamp(1.6 - Math.abs(c - q[0] - .014 * Math.sin(a * 23 + q[0] * 40)) / q[1]));
+        if (!loose && a > (.42 + .14 * broad + .12 * gap) * (1 - nick) * (c < .34 ? lerp(.3, .74, c / .34) + lerp(.95, .3, c / .34) * hs(id + 31) ** 1.5 : .74 + .3 * hs(id + 31))) continue;                              // 上沿撕开，高低不齐
+        const up = Math.sin(el), out1 = Math.cos(el) * 1.05, go = SPEED * .97 / Math.max(.5, sp), vx = ox * out1 + r.dx * go, vz = oz * out1 + r.dz * go, j = .008 + (loose ? .1 : c > .93 ? .16 * hs(id + 53) : .022 + .3 * clamp(1 - c / .3) * hs(id + 53) ** 2) * a;
         const x = r.x + r.dx * al + ox * .2 + vx * sp * e + (hs(id + 31) - .5) * j, z = r.z + r.dz * al + oz * .2 + vz * sp * e + (hs(id + 37) - .5) * j, y = r.y + .03 + up * sp * e - 9.8 * (a - e) / dr + (hs(id + 43) - .5) * j;
-        if (y < height.base(x, z)) continue; const k = Math.exp(-dr * a); out.push(x, y, z, id, a, loose ? 1 : a / LIFE, clamp(clamp(stripe * 2 - .55) * (.45 + .75 * broad) + .3 * clamp(1 - a * 5)), vx * sp * k, up * sp * k - 9.8 * (1 - k) / dr, vz * sp * k);
+        if (y < r.y + .12 && y < height.base(x, z)) continue; const k = Math.exp(-dr * a); out.push(x, y, z, id, a, loose ? 1 : a / LIFE, Math.max(.95 * clamp(1.35 - a * 8), .9 * clamp((n2(c * 10 + 5, b * .8 + 130) - .54) * 7) * clamp(1.7 - a * 3)), vx * sp * k, up * sp * k - 9.8 * (1 - k) / dr, vz * sp * k);
       }
     }
     return out;
   }
-  const S = .42, bw = Math.round(W * S), bh = Math.round(H * S), D = new Float32Array(bw * bh), DT2 = new Float32Array(bw * bh), CW = (bw >> 3) + 3, CH = (bh >> 3) + 3, CA = new Float32Array(CW * CH), CB = new Float32Array(CW * CH), CO = [], lay = {};
+  const S = .42, bw = Math.round(W * S), bh = Math.round(H * S), D = new Float32Array(bw * bh), DT2 = new Float32Array(bw * bh), CO = [], lay = {};
   const layer = k => lay[k] || (lay[k] = (() => { const c = document.createElement('canvas'); c.width = bw; c.height = bh; return c.getContext('2d'); })());
   function splat(px, py, r, w, B, tone) {
     if (px < -r || py < -r || px > bw + r || py > bh + r) return; const x0 = Math.max(0, Math.ceil(px - r)), x1 = Math.min(bw - 1, Math.floor(px + r)), y0 = Math.max(0, Math.ceil(py - r)), y1 = Math.min(bh - 1, Math.floor(py + r)), rr = 1 / (r * r);
@@ -86,23 +88,20 @@
     if (x0 < B[0]) B[0] = x0; if (y0 < B[1]) B[1] = y0; if (x1 > B[2]) B[2] = x1; if (y1 > B[3]) B[3] = y1;
   }
   // 按厚薄上色：最薄的是透过来的金，往里是亮的纸白，厚的地方不透光，是蓝紫灰的影子
-  const RAMP = [[0, PAL.gold], [.2, mixc(hex(PAL.gold), [255, 255, 255], .3)], [.36, mixc(hex(PAL.paper), [255, 255, 255], .75)], [.95, mixc(hex(PAL.paper), [255, 255, 255], .5)], [1.7, mixc(hex(PAL.half), hex(PAL.rose), .12)], [2.9, mixc(mixc(hex(PAL.half), hex(PAL.sh1), .6).match(/\d+/g).map(Number), hex(PAL.rose), .16)], [4.4, mixc(hex(PAL.sh1), hex(PAL.dusk), .42)]].map(([t, c]) => [t, c[0] === '#' ? hex(c) : c.match(/\d+/g).map(Number)]);
+  const RAMP = [[0, mixc(hex(PAL.gold), [255, 255, 255], .5)], [.2, mixc(hex(PAL.gold), [255, 255, 255], .72)], [.36, mixc(hex(PAL.paper), [255, 255, 255], .75)], [.95, mixc(hex(PAL.paper), [255, 255, 255], .5)], [1.7, mixc(hex(PAL.half), hex(PAL.rose), .12)], [2.9, mixc(mixc(hex(PAL.half), hex(PAL.sh1), .6).match(/\d+/g).map(Number), hex(PAL.rose), .16)], [4.4, mixc(hex(PAL.sh1), hex(PAL.dusk), .42)]].map(([t, c]) => [t, c[0] === '#' ? hex(c) : c.match(/\d+/g).map(Number)]);
   const LUT = (() => { const o = new Uint8Array(3 * 512); for (let i = 0; i < 512; i++) { const t = i / 511 * 4.4; let k = 0; while (k < RAMP.length - 2 && t > RAMP[k + 1][0]) k++; const [a, A] = RAMP[k], [b, B] = RAMP[k + 1], f = clamp((t - a) / (b - a)); for (let c = 0; c < 3; c++) o[i * 3 + c] = A[c] + (B[c] - A[c]) * f; } return o; })();
   function wall(P) {
-    D.fill(0); DT2.fill(0); CA.fill(0); const B = [bw, bh, 0, 0], big = [];
+    D.fill(0); DT2.fill(0); const B = [bw, bh, 0, 0], big = [];
     for (let i = 0; i < P.length; i += 10) {
       const p = P3([P[i], P[i + 1], P[i + 2]]); if (p[2] < .7 ) continue; const id = P[i + 3], h = hs(id + 43), a = P[i + 4];
       if (P[i + 5] === 1 && h > .78) { big.push([p, id, a]); continue; }
-      const r = Math.min(9, Math.max(.8, (.004 + .017 * h * h * h + .006 * a + .008 * (1 - P[i + 5])) * p[3] * S)); const fade = clamp((LIFE - a) * 4), X = p[0] * S, Y = p[1] * S, m = (X >> 3) + 1, n = (Y >> 3) + 1; const wt = Math.min(.52, .8 / r) * fade; const tone = P[i + 6]; splat(X, Y, r, wt, B, tone); if (r < 5) for (let e = 1; e < 2; e++) { const o = P3([P[i] - P[i + 7] * .011 * e, P[i + 1] - P[i + 8] * .011 * e, P[i + 2] - P[i + 9] * .011 * e]); splat(o[0] * S, o[1] * S, r * (1 - .14 * e), wt * .8, B, tone); } if (m > 0 && n > 0 && m < CW && n < CH) CA[n * CW + m] += fade * (p[3] / 420) ** 1.5;
+      const r = Math.min(9, Math.max(.8, (.004 + .017 * h * h * h + .006 * a + .008 * (1 - P[i + 5])) * p[3] * S)); const fade = clamp((LIFE - a) * 4), X = p[0] * S, Y = p[1] * S; const wt = Math.min(.52, .8 / r) * fade; const tone = P[i + 6]; splat(X, Y, r, wt, B, tone); if (r < 5) for (let e = 1; e < 2; e++) { const o = P3([P[i] - P[i + 7] * .011 * e, P[i + 1] - P[i + 8] * .011 * e, P[i + 2] - P[i + 9] * .011 * e]); splat(o[0] * S, o[1] * S, r * (1 - .14 * e), wt * .8, B, tone); }
     }
     if (B[2] > B[0]) {
-      // 颗粒之间连着一层薄雾：把粒数按 8 点一格数出来，抹匀
-      for (let q = 0; q < 2; q++) { for (let j = 1; j < CH - 1; j++) for (let i = 1; i < CW - 1; i++) { const n = j * CW + i; CB[n] = (CA[n] * 2 + CA[n - 1] + CA[n + 1] + CA[n - CW] + CA[n + CW]) / 6; } CA.set(CB); }
-      B[0] = Math.max(0, B[0] - 10); B[1] = Math.max(0, B[1] - 10); B[2] = Math.min(bw - 1, B[2] + 10); B[3] = Math.min(bh - 1, B[3] + 10);
       const x0 = B[0], y0 = B[1], w = B[2] - x0 + 1, h = B[3] - y0 + 1, x = layer('w'), im = x.createImageData(w, h), d = im.data;
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        const n = (j + y0) * bw + i + x0, U = (i + x0) / 8 + .5, V = (j + y0) / 8 + .5, m = (V | 0) * CW + (U | 0), fu = U % 1, fv = V % 1, mist = ((CA[m] * (1 - fu) + CA[m + 1] * fu) * (1 - fv) + (CA[m + CW] * (1 - fu) + CA[m + CW + 1] * fu) * fv) * .035, v = D[n] + mist; if (v < .03) continue; const gr = R1[(n * 2654435 ^ n >> 5) & (NN - 1)] - .5, m1 = D[n] > .01 ? DT2[n] / D[n] : .3, t = Math.min(v * .62, .34) + clamp(v * 1.1 - .4) * (.1 + 3.25 * ease(clamp((m1 - .25) / .38))) + gr * .3 * Math.min(1, v) - .1, o = Math.min(511, Math.max(0, t / 4.4 * 511 | 0)) * 3, k = (j * w + i) * 4;
-        d[k] = LUT[o]; d[k + 1] = LUT[o + 1]; d[k + 2] = LUT[o + 2]; d[k + 3] = 255 * clamp((1 - Math.exp(-v * 2.3)) * 1.25 - .14 + gr * .5 * Math.min(1, v));
+        const n = (j + y0) * bw + i + x0, v = D[n]; if (v < .03) continue; const gr = R1[(n * 2654435 ^ n >> 5) & (NN - 1)] - .5, m1 = DT2[n] / v, t = Math.min(v * .62, .34) + clamp(v * 1.1 - .4) * (.12 + 2.9 * ease(clamp((m1 - .3) / .5))) + gr * .3 * Math.min(1, v) - .1, o = Math.min(511, Math.max(0, t / 4.4 * 511 | 0)) * 3, k = (j * w + i) * 4;
+        d[k] = LUT[o]; d[k + 1] = LUT[o + 1]; d[k + 2] = LUT[o + 2]; d[k + 3] = 255 * clamp(v * 2.4 - .5 + gr * 1.5);
       }
       x.clearRect(0, 0, bw, bh); x.putImageData(im, 0, 0); g.drawImage(x.canvas, 0, 0, w, h, x0 / S, y0 / S, w / S, h / S);
     }
