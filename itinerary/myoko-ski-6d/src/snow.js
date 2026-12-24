@@ -317,7 +317,7 @@ const {
   //   path    {az: [从, 到], el: [早, 午, 晚]}（度）。az 0 是太阳在我们背后（影子朝山上），90 在左边，180 在画面深处（影子朝山下、朝我们）。左边是南。side: -1 换成右边
   //   colors  [早, 午, 晚] 三套颜色　　n  烘焙几张，默认 6
   //   k 从 1 到 2 是过夜：傍晚那张慢慢换成早上那张。cast 树影多实（0 到 1），太阳落山时收掉
-  //   patch   {rect: [x, y, w, h], heights: [样子一, 样子二], k}：雪面上一小块（像素范围）从样子一慢慢变成样子二，不用整张重烘
+  //   patch   {rect: [x, y, w, h], heights: [样子一, 样子二], k}：雪面上一小块（像素范围）从样子一慢慢变成样子二，不用整张重烘。mask(画布, x, y) 可以把边修软
   //   返回 {sun, colors, tree(key, x, z, h, opts)}：这一刻的太阳和颜色，给轨迹、人用；树用返回的 tree 画，树身的明暗也跟着走
   const DAYC = () => { const d = snowLook('day'), g1 = snowLook('gold'); return [{...snowLook('morning'), paper: mixA(PAL.paper, PAL.sky, .16)}, d, Object.fromEntries(Object.keys(d).map(k => [k, mixA(d[k], g1[k], .62)]))]; };
   function dayAt(k, {path = {}, colors} = {}) {
@@ -369,7 +369,7 @@ const {
     const F = keep('day|' + key, () => Array.from({length: n}, (_, j) => { const d = at(j); return bakeSnow(`${key}|d${j}`, {...rest, sun: d.sun, colors: d.colors}); }));
     const v0 = V3; view3(o.view); g.save(); g.drawImage(F[i], 0, 0, W, H); if (fr > .002) { g.globalAlpha *= fr; g.drawImage(F[i2], 0, 0, W, H); } g.restore();
     // 雪面上会慢慢变样的一小块（坑被新雪磨圆）：两种样子各烘一小张，按 patch.k 叠化
-    if (patch) { const [X, Y, w, h] = patch.rect, Q = keep('dayp|' + key, () => patch.heights.map((hf, m) => Array.from({length: n}, (_, j) => { const d = at(j), c = bakeSnow(`${key}|p${m}|${j}`, {...rest, height: hf, table: patch.table, scale: patch.scale || rest.scale, rect: patch.rect, like: `${key}|d${j}`, sun: d.sun, colors: d.colors}), q = canvas(w, h); q.getContext('2d').drawImage(c, -X, -Y); delete cache[`snow|${key}|p${m}|${j}`]; return q; })));
+    if (patch) { const [X, Y, w, h] = patch.rect, Q = keep('dayp|' + key, () => patch.heights.map((hf, m) => Array.from({length: n}, (_, j) => { const d = at(j), c = bakeSnow(`${key}|p${m}|${j}`, {...rest, height: hf, table: patch.table, scale: patch.scale || rest.scale, rect: [X - 12, Y - 12, w + 24, h + 24], like: `${key}|d${j}`, sun: d.sun, colors: d.colors}), q = canvas(w, h); q.getContext('2d').drawImage(c, -X, -Y); if (patch.mask) patch.mask(q.getContext('2d'), X, Y); delete cache[`snow|${key}|p${m}|${j}`]; return q; })));
       let sum = 0; g.save(); const a0 = g.globalAlpha; for (const [m, j, v] of [[0, i, (1 - patch.k) * (1 - fr)], [1, i, patch.k * (1 - fr)], [0, i2, (1 - patch.k) * fr], [1, i2, patch.k * fr]]) { if (v < .002) continue; sum += v; g.globalAlpha = a0 * v / sum; g.drawImage(Q[m][j], X, Y); } g.restore(); }
     const cs = keep('dayc|' + key, () => casters.map(c => caster(c, hb))), C = five(now.colors); throwShadows(cs, now.sun, hb, C, cast); V3 = v0;
     return {...now, tree(tk, x, z, h, q = {}) { const one = (j, a) => { const d = at(j); g.save(); g.globalAlpha *= a; snowTree(`${key}|${tk}|${j}`, x, z, h, {px: 420, height: o.height, ...q, shape: tk, sun: d.sun, colors: d.colors}); g.restore(); }; one(i, 1); if (fr > .002) one(i2, fr); }};
