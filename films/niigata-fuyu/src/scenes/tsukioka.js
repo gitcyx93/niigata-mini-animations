@@ -9,6 +9,13 @@ const haze = (c, Z) => mix3(c, mix3(L.mid, L.low, .3), clamp((Z - 700) / 5200) *
 const WOOD = [74, 50, 46], DARKW = [46, 34, 42], WARM = [255, 204, 128], SNOWW = mix3(L.snow, [255, 226, 190], .3), SNOWC = mix3(L.snow, L.shade, .42);
 const WATER_Y = 1345, SPRING = [74, 186, 150];
 
+// ---- 不动的东西只画一次，存成贴图。g 是全局的画笔，画完还回去 ----
+const BK = {};
+function bake(key, w, h, paint) {
+  if (!BK[key]) { const keep = g, c = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); paint(); g = keep; BK[key] = c; }
+  return BK[key];
+}
+const layer = (key, y0, y1, paint) => g.drawImage(bake(key, W, y1 - y0, () => { g.translate(0, -y0); paint(); }), 0, y0);
 // ---- 天和山、尽头的旅馆 ----
 function ryokan() {
   const Z = 3300, k = F3 / Z, x0 = VX - 330 * k, x1 = VX + 380 * k, y1 = P3(0, 0, Z)[1], y0 = y1 - 700 * k, wall = haze(WOOD, Z - 900), w = x1 - x0;
@@ -54,7 +61,7 @@ function strings(t) {
   for (const [X, n0] of [[-262, 0], [262, 2]]) {
     const pts = []; for (let i = 9; i >= n0; i--) { const Z = 860 * Math.pow(1.165, i), p = P3(X, 268, Z); pts.push([p[0], p[1], 21 * F3 / Z, i]); }
     g.strokeStyle = css(DARKW); g.lineWidth = 2; g.beginPath(); pts.forEach((p, i) => { const y = p[1] - p[2] * 1.5; i ? g.quadraticCurveTo((pts[i - 1][0] + p[0]) / 2, (pts[i - 1][1] - pts[i - 1][2] * 1.5 + y) / 2 + p[2] * .5, p[0], y) : g.moveTo(p[0], y); }); g.stroke();
-    pts.forEach(([x, y, r, i]) => lantern(x + r * .06 * Math.sin(TAU * (t * 12 / T + i * .13)), y, r));
+    pts.forEach(([x, y, r, i]) => { const m = Math.ceil(r * 3.4) + 2, c = bake('lan' + i, m * 2, m * 2, () => lantern(m, m, r)); g.drawImage(c, x + r * .06 * Math.sin(TAU * (t * 12 / T + i * .13)) - m, y - m); });
   }
 }
 // ---- 街面：踩实的雪，中间化开的湿路映着灯 ----
@@ -78,16 +85,20 @@ function walkers(u, t) {
   one(95, 1980 + 40 * u, 'b', 5, [214, 92, 76], 40); one(-95, 1240 - 34 * u, 'f', 11, [236, 196, 120], 34);
 }
 // ---- 清酒试饮的小店：板墙、暖帘、杉玉、灯笼。不写店名 ----
-function shop(t) {
-  const x0 = 742, ye = 764, yb = 1262, wall = [92, 64, 54];
+const x0 = 742, ye = 764, yb = 1262, wall = [92, 64, 54];
+function shopBack() {
   poly([[x0, ye], [x0 - 44, ye + 34], [x0 - 44, 1140], [x0, 1180]], css(DARKW));                                         // 朝街的侧墙
   g.fillStyle = lin(x0, 0, W, 0, [[0, css(mix3(wall, DARKW, .4))], [.55, css(mix3(wall, WARM, .22))], [1, css(wall)]]); g.fillRect(x0, ye, W - x0, yb - ye);
   g.fillStyle = css(DARKW, .5); for (let x = x0 + 25; x < W; x += 25) g.fillRect(x, ye, 2, yb - ye);
   g.fillStyle = css(DARKW); g.fillRect(968, ye + 26, W - 968, yb - ye); g.fillStyle = lin(0, ye + 30, 0, yb, [[0, '#ffe2a6'], [1, '#f0a860']]); g.fillRect(978, ye + 36, W - 978, yb - ye);     // 门里的灯
   g.fillStyle = css(DARKW); g.fillRect(978, ye + 168, W - 978, 6); for (let i = 0; i < 5; i++) { g.fillStyle = ['#8a5a3c', '#4d6a58', '#f2e7d2', '#6b4a52', '#4d6a58'][i]; g.fillRect(986 + i * 24, ye + 126, 15, 42); g.fillRect(990 + i * 24, ye + 112, 7, 16); }   // 架上的酒瓶
   g.fillStyle = css(DARKW); g.fillRect(764, ye + 50, 112, 122); g.fillStyle = '#ffd998'; g.fillRect(772, ye + 58, 96, 106); g.fillStyle = css(wall); for (let i = 1; i < 8; i++) g.fillRect(772 + i * 12 - 2, ye + 58, 4, 106);
+}
+function noren(t) {
   for (let i = 0; i < 4; i++) { const x = 976 + i * 39, sw = 5 * Math.sin(TAU * (t * 9 / T + i * .12)), y = ye + 40;       // 暖帘
     g.fillStyle = css(mix3([42, 58, 106], WARM, .04 + .05 * (i % 2))); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 38, y); g.quadraticCurveTo(x + 38, y + 40, x + 37 + sw, y + 72); g.lineTo(x + 1 + sw, y + 72); g.quadraticCurveTo(x, y + 40, x, y); g.fill(); }
+}
+function shopFront() {
   g.fillStyle = '#c9a272'; g.fillRect(966, ye + 35, W - 966, 6);
   poly([[x0 - 62, ye + 22], [x0 - 10, ye - 28], [W, ye - 28], [W, ye + 14], [x0 - 40, ye + 28]], css(DARKW));               // 檐和雪
   g.fillStyle = lin(0, ye - 82, 0, ye + 14, [[0, css(mix3(L.snow, WHITE3, .25))], [1, css(SNOWC)]]); g.beginPath(); g.moveTo(x0 - 66, ye + 14); g.quadraticCurveTo(x0 - 62, ye - 8, x0 - 20, ye - 46); g.quadraticCurveTo(x0 + 10, ye - 78, x0 + 90, ye - 76); g.lineTo(W, ye - 82); g.lineTo(W, ye - 2);
@@ -116,31 +127,31 @@ function tray() {                                                          // �
 }
 
 // ---- 三个人 ----
-// 0–1.6 秒说话，26.55 碰杯，27.9 端到嘴边，28.4 起先后抬头，停住，29.45 喝下去，30.05 放低，笑
-const A0 = 24.5, birdK = t => (t - 27.72) * .312, birdX = t => -260 + (W + 520 + 112) * birdK(t);
+// 0–1.6 秒说话，26.55 左边两位碰杯、前面那位隔着一点举杯，27.9 端到胸前。
+// 28.2 起先后看见鸟：杯子降下去，转头仰起，28.8–29.4 三人一起停住；29.75 喝到嘴里，30.1 放低，笑到镜头抬走
+const birdK = t => (t - 27.6) * .312, birdX = t => -260 + (W + 520 + 112) * birdK(t);
 const WHO = [
-  {who: 'g0', x: 598, y: 1232, s: 4.55, yaw: 24, flip: 1, look: 28.72, d: .05, meet: [716, 1064]},
-  {who: 'g1', x: 792, y: 1230, s: 4.45, yaw: -14, flip: 0, look: 28.4, d: 0, meet: [746, 1046]},
-  {who: 'g2', x: 962, y: 1336, s: 4.85, yaw: -48, flip: 0, look: 28.86, d: .1, meet: [774, 1070]},
+  {who: 'g0', x: 606, y: 1232, s: 4.15, yaw: 24, flip: 1, look: 28.36, d: .04, at: -42, meet: [702, 1086]},
+  {who: 'g1', x: 818, y: 1230, s: 4.1, yaw: -14, flip: 0, look: 28.2, d: 0, at: -58, meet: [728, 1078]},
+  {who: 'g2', x: 958, y: 1476, s: 4.5, yaw: -48, flip: 0, look: 28.5, d: .08, at: -72, meet: [842, 1216]},
 ];
 function choko() {                                                         // 白瓷小酒杯，杯口一圈蓝
   g.fillStyle = lin(-5, 0, 5, 0, [[0, '#c3c6d6'], [.5, '#fffdf6'], [1, '#ffe9c4']]); g.beginPath(); g.moveTo(-5.2, -8.4); g.quadraticCurveTo(-4.8, -.6, -2.8, .6); g.lineTo(2.8, .6); g.quadraticCurveTo(4.8, -.6, 5.2, -8.4); g.fill();
   g.fillStyle = '#eef0f4'; g.beginPath(); g.ellipse(0, -8.4, 5.2, 1.3, 0, 0, TAU); g.fill(); g.strokeStyle = '#4a68a4'; g.lineWidth = .9; g.beginPath(); g.ellipse(0, -6.6, 4.9, 1.2, 0, 0, Math.PI); g.stroke();
 }
 function pose(p, t) {
-  const tt = t - p.d, up = ramp(tt, 25.75, 26.5), dn = ramp(tt, 26.95, 27.9), sip = ramp(tt, 29.45, 29.75), low = ramp(tt, 30.05, 30.55), look = ramp(t, p.look, p.look + .32) * (1 - ramp(tt, 29.3, 29.6));
-  const sg = p.flip ? -1 : 1, bird = clamp((birdX(t) - p.x) / 420, -1, 1) * 48;
-  const o = {sit: 'chair', yaw: p.yaw * sg, t, shadow: 0, tone: ['#5a4a72', .1], hold: choko};
-  const hd = lerp(p.yaw + (p.who === 'g1' ? 20 * Math.sin(ramp(t, 24.6, 25.4) * Math.PI) : 0), bird, look); o.headYaw = hd * sg;
-  o.headPitch = 24 * look + 14 * Math.sin(Math.PI * clamp((tt - 29.45) / .85)); if (o.headPitch < .5 && look === 0) o.headPitch = 1;
-  const k0 = lerp(.12, .8, dn), k = tt < 30.05 ? lerp(k0, 1, sip) : lerp(1, .3, low);
-  o.pose = 'sip'; o.k = tt < 26.95 ? .12 : k;
-  o.face = look > .4 ? 'wow' : tt > 29.45 && tt < 30.1 ? 'calm' : 'smile'; if (tt > 26.1 && tt < 29.4) o.blink = 0; if (tt > 29.55 && tt < 30.1) o.blink = 1; if (tt > 30.2) o.face = 'laugh';
-  if (tt < 27.9) {                                                         // 手从腿上抬到碰杯的那一点，再收到嘴边
-    const rest = KIT.personHand(p.who, {...o, k: .12}, 'r'), m = [(p.meet[0] - p.x) / p.s * sg, (p.meet[1] - p.y) / p.s], mouth = KIT.personHand(p.who, {...o, k: .8}, 'r'), bump = .9 * Math.exp(-Math.pow((tt - 26.56) / .05, 2));
-    const a = tt < 26.95 ? [lerp(rest[0], m[0] - bump, up), lerp(rest[1], m[1], up)] : [lerp(m[0], mouth[0], dn), lerp(m[1], mouth[1], dn)]; o.reach = a;
-  }
-  return o;
+  const tt = t - p.d, up = ramp(tt, 25.75, 26.5), dn = ramp(tt, 26.95, 27.9), look = ramp(t, p.look, p.look + .32) * (1 - ramp(tt, 29.4, 29.66));
+  const sip = ramp(tt, 29.4, 29.72), low = ramp(tt, 30.04, 30.4), sg = p.flip ? -1 : 1;
+  const o = {sit: 'chair', yaw: p.yaw * sg, t, shadow: 0, tone: ['#5a4a72', .1], hold: choko, one: 1, pose: 'sip', k: lerp(.12, 1, sip * (1 - low))};
+  o.headYaw = lerp(p.yaw + (p.who === 'g1' ? 20 * Math.sin(ramp(t, 24.6, 25.4) * Math.PI) : 0), p.at, look) * sg;
+  o.headPitch = 1 + 32 * look + 13 * sip * (1 - low);
+  o.face = tt > 30.04 ? 'laugh' : tt > 29.5 ? 'calm' : look > .4 ? 'wow' : 'smile'; if (tt > 26.1 && tt < 29.4) o.blink = 0; if (tt > 29.6 && tt < 30.04) o.blink = 1;
+  const flat = {...o, headPitch: 1, headYaw: p.yaw * sg, k: .12}, rest = KIT.personHand(p.who, flat, 'r'), mouth = KIT.personHand(p.who, flat, 'mouth');
+  const m = [(p.meet[0] - p.x) / p.s * sg, (p.meet[1] - p.y) / p.s], bump = p.who === 'g2' ? 0 : .9 * Math.exp(-Math.pow((tt - 26.56) / .05, 2));
+  const mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)], held = [mouth[0], mouth[1] + 19], drop = [mouth[0], mouth[1] + 25];      // 胸前；看鸟时再低一点，嘴全露出来
+  let h = mix(rest, [m[0] - bump, m[1]], up); h = mix(h, held, dn); h = mix(h, drop, ramp(t, p.look, p.look + .3));
+  if (sip > 0) h = mix(h, KIT.personHand(p.who, {...o, k: 1}, 'r'), sip); if (low > 0) h = mix(h, drop, low);
+  o.reach = h; return o;
 }
 const SKINS = {g0: [246, 211, 184], g1: [236, 195, 160], g2: [248, 217, 192]}, PANTS = {g0: [75, 90, 120], g1: [71, 76, 96], g2: [99, 72, 90]};
 function sitter(p, t) {                                                    // 膝盖以下另外画：裤腿卷起来，光着的小腿
@@ -158,16 +169,19 @@ function shins(p, t, wy) {
     g.strokeStyle = css(mix3(SPRING, WHITE3, .7), .8); g.lineWidth = 2.5; g.beginPath(); g.ellipse(x + sw * .5, wy, 5.2 * S, 1.3 * S, 0, 0, Math.PI); g.stroke();
   }
 }
+const BY = 140;                                                            // 池沿的角往前挪了这么多，前面那位坐到泉水旁边
 function bank() {                                                          // 右边拐过来的石头池沿
-  poly([[874, 1252], [W, 1252], [W, 1590], [884, 1402]], lin(880, 1260, W, 1560, [[0, css([112, 104, 118])], [1, css([84, 80, 100])]]));
-  poly([[884, 1402], [W, 1590], [W, 1672], [882, 1462]], lin(0, 1400, 0, 1660, [[0, css([62, 58, 76])], [1, css([38, 40, 54])]]));
-  poly([[874, 1252], [884, 1402], [882, 1462], [866, 1345], [866, 1252]], css([44, 42, 56]));
-  g.strokeStyle = css([188, 178, 184], .7); g.lineWidth = 3; g.beginPath(); g.moveTo(884, 1402); g.lineTo(W, 1590); g.stroke();
-  g.strokeStyle = css([40, 38, 54], .6); g.lineWidth = 3; g.beginPath(); g.moveTo(980, 1496); g.lineTo(980, 1575); g.moveTo(1036, 1396); g.lineTo(W, 1420); g.stroke();
+  poly([[874, 1252], [W, 1252], [W, 1590 + BY], [884, 1402 + BY]], lin(880, 1260, W, 1560 + BY, [[0, css([112, 104, 118])], [1, css([84, 80, 100])]]));
+  poly([[884, 1402 + BY], [W, 1590 + BY], [W, 1672 + BY], [882, 1462 + BY]], lin(0, 1400 + BY, 0, 1660 + BY, [[0, css([62, 58, 76])], [1, css([38, 40, 54])]]));
+  poly([[874, 1252], [884, 1402 + BY], [882, 1462 + BY], [866, 1345], [866, 1252]], css([44, 42, 56]));
+  g.strokeStyle = css([188, 178, 184], .7); g.lineWidth = 3; g.beginPath(); g.moveTo(884, 1402 + BY); g.lineTo(W, 1590 + BY); g.stroke();
+  g.strokeStyle = css([40, 38, 54], .6); g.lineWidth = 3; g.beginPath(); g.moveTo(980, 1496 + BY); g.lineTo(980, 1575 + BY); g.moveTo(878, 1380); g.lineTo(W, 1400); g.stroke();
 }
 // ---- 热气：从泉面升起，往右带，越高越淡；让开地名那一块 ----
+const FOG = document.createElement('canvas'); FOG.width = W / 4; FOG.height = 240 + 100;       // 热气本来就是糊的，画在四分之一大的画布上再放大
 function steam(t, front) {
   const col = [250, 250, 244];
+  const keep = g, F0 = 560; g = FOG.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, FOG.width, FOG.height); g.setTransform(.25, 0, 0, .25, 0, -F0 / 4);
   for (let w = 0; w < 20; w++) {
     const by = WATER_Y + 30 + Math.pow(rnd(w, 401), 1.2) * 540; if ((by > 1500) !== front) continue;
     const near = clamp((by - WATER_Y) / 560), sc = .5 + near, bx = rnd(w, 402) * 1240 - 100;
@@ -177,22 +191,25 @@ function steam(t, front) {
       if (al > .004) glowAt(col, al, x, y, r * 1.6, r, 1.3);
     }
   }
+  g = keep; g.drawImage(FOG, 0, F0, W, FOG.height * 4);
 }
 function draw(u, t) {
   drawSky(L, t);
-  g.fillStyle = css(mix3(L.dark, L.mid, .55)); mountainPath(1030, 300, 51); g.fill();
-  g.fillStyle = css(mix3(L.dark, L.mid, .28)); mountainPath(1040, 170, 57); g.fill();
-  ryokan(); street(); glowAt(WARM, .22, VX, 1010, 330, 120, 1.5);
-  HOUSES.forEach(house); strings(t); walkers(u, t);
+  layer('town', 560, 1300, () => {
+    g.fillStyle = css(mix3(L.dark, L.mid, .55)); mountainPath(1030, 300, 51); g.fill();
+    g.fillStyle = css(mix3(L.dark, L.mid, .28)); mountainPath(1040, 170, 57); g.fill();
+    ryokan(); street(); glowAt(WARM, .22, VX, 1010, 330, 120, 1.5); HOUSES.forEach(house);
+  });
+  strings(t); walkers(u, t);
   for (let i = 0; i < 7; i++) {                                            // 一队白鸟，人字拉开，从街上空往右
     const side = i % 2 ? 1 : -1, row = Math.ceil(i / 2), z = .21 - .008 * row; g.save(); g.translate(birdX(t) - row * 62 - (side > 0 ? 14 : 0), 726 + side * row * 23 - 26 * birdK(t) + 2 * Math.sin(TAU * (t * 15 / T + rnd(i, 361)))); g.scale(z, z); g.rotate(-.05);
     swanFly(L, Math.sin(TAU * (FLAP_HZ * t + rnd(i, 362))) * .85, 0, 0); g.restore(); }
-  shop(t);
-  deck(); tray(); sitter(WHO[1], t); sitter(WHO[0], t);
+  layer('shopBack', 660, 1300, shopBack); noren(t); layer('shopFront', 660, WATER_Y + 2, () => { shopFront(); deck(); tray(); });
+  sitter(WHO[1], t); sitter(WHO[0], t);
   beginMirror(WATER_Y); endMirror(WATER_Y, t, L, {deep: SPRING, rk: [0, .3], amp: .3});
-  for (let i = 0; i < 9; i++) glowAt([206, 244, 222], .2, rnd(i, 131) * W, 1420 + rnd(i, 132) * 330, 220 + 160 * rnd(i, 133), 34 + 26 * rnd(i, 134), 1.3);     // 乳白
+  layer('milk', 1345, H, () => { for (let i = 0; i < 9; i++) glowAt([206, 244, 222], .2, rnd(i, 131) * W, 1420 + rnd(i, 132) * 330, 220 + 160 * rnd(i, 133), 34 + 26 * rnd(i, 134), 1.3); });     // 乳白
   shins(WHO[1], t, 1382); shins(WHO[0], t, 1384); steam(t, false);
-  bank(); shins(WHO[2], t, 1490); sitter(WHO[2], t);
+  layer('bank', 1240, H, bank); shins(WHO[2], t, 1630); sitter(WHO[2], t);
   steam(t, true); fillV(1830);
 }
 function fillV(y) { g.fillStyle = lin(0, y, 0, 1912, [[0, css(SPRING, 0)], [1, css(SPRING)]]); g.fillRect(0, y, W, H - y); }                          // 底边一行正好是泉水的颜色，和沉进水里那一下接上
