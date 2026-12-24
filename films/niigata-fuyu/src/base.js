@@ -150,36 +150,39 @@ function swanSwim(L, pose = 0, detail = true, wing = 0, flap = 0) {
     g.fillStyle = col; g.beginPath(); g.moveTo(30 + dx, -70); g.quadraticCurveTo(20 + dx, ty * .7, tx, ty); g.quadraticCurveTo(-96 + dx, ty * .45, -84 + dx, -52); g.closePath(); g.fill();
   };
   if (wing > .02) wingUp(26, css(shade));
-  g.fillStyle = css(body);
+  // 身子有圆度：背上受天光最亮，往下转进冷影，贴水的一线又被水面反上来的光照亮一点
+  const cool = mix3(shade, L.top, .3), top = mix3(body, WHITE3, .6);
+  if (detail) { const q = g.createLinearGradient(0, -90, 0, 2); q.addColorStop(0, css(top)); q.addColorStop(.42, css(body)); q.addColorStop(.86, css(mix3(shade, cool, .5))); q.addColorStop(1, css(shade)); g.fillStyle = q; } else g.fillStyle = css(body);
   g.beginPath(); g.moveTo(-120, -50); g.bezierCurveTo(-84, -70, -20, -88, 40, -72); g.bezierCurveTo(72, -62, 94, -40, 96, -12);
   g.lineTo(92, 0); g.lineTo(-94, 0); g.bezierCurveTo(-110, -10, -120, -30, -120, -50); g.fill();
-  if (detail) {                                                            // 肚子下面一层冷色的暗面
-    g.save(); g.clip(); g.fillStyle = css(shade, .55); g.beginPath(); g.ellipse(-10, 8, 130, 34, 0, 0, TAU); g.fill();
-    g.fillStyle = css(shade, .22); g.beginPath(); g.ellipse(70, -30, 40, 50, 0, 0, TAU); g.fill(); g.restore();           // 胸口背光
+  if (detail) {                                                            // 肚子和胸口：细羽，胸口背光
+    MAT.fill('plume', {a: .2, s: .6}); g.save(); g.clip(); g.fillStyle = css(cool, .22); g.beginPath(); g.ellipse(76, -22, 34, 46, 0, 0, TAU); g.fill(); g.restore();           // 胸口背光
   }
-  if (detail && wing <= .02) {                                             // 收拢的翅膀盖在背上：一排排覆羽，往后是交叠翘起的长羽
-    const fold = () => { g.beginPath(); g.moveTo(46, -64); g.bezierCurveTo(-6, -96, -84, -84, -140, -64); g.bezierCurveTo(-104, -44, -56, -22, 8, -24); g.bezierCurveTo(34, -32, 48, -48, 46, -64); };
-    g.fillStyle = css(mix3(body, WHITE3, .6)); fold(); g.fill();
-    g.save(); fold(); g.clip(); g.lineWidth = 1.8;
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 9 - r; i++) {
-      const x = 30 - r * 9 - i * (15 + r * 4), y = -66 + r * 11 + i * (.6 + r * 1.1) + 3 * rnd(i, r + 500), rad = 10 + r * 3;
-      g.strokeStyle = css(shade, .34 + .1 * r); g.beginPath(); g.arc(x, y, rad, .1 * Math.PI, .9 * Math.PI); g.stroke();
+  if (detail && wing <= .02) {                                             // 收拢的翅膀盖在背上：先几根长飞羽，再盖一排排覆羽；每片羽自己有亮面，下缘压着一道影
+    for (let i = 4; i >= 0; i--) { const x1 = -140 + i * 9, y1 = -65 - i * 3.4; g.fillStyle = css(mix3(top, shade, .5 - .1 * i)); g.beginPath(); g.moveTo(-20, -46 - i * 6); g.quadraticCurveTo(-84, -66 - i * 5, x1, y1); g.quadraticCurveTo(-88, -36 - i * 7, -20, -30 - i * 7); g.fill(); g.strokeStyle = css(cool, .5); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(-88, -36 - i * 7, -20, -30 - i * 7); g.stroke(); }
+    const fold = () => { g.beginPath(); g.moveTo(46, -64); g.bezierCurveTo(-2, -94, -62, -86, -104, -70); g.bezierCurveTo(-88, -46, -50, -22, 8, -24); g.bezierCurveTo(34, -32, 48, -48, 46, -64); };
+    const q = g.createLinearGradient(0, -90, 6, -22); q.addColorStop(0, css(mix3(top, WHITE3, .5))); q.addColorStop(.6, css(body)); q.addColorStop(1, css(mix3(body, shade, .7)));
+    g.fillStyle = q; fold(); g.fill(); g.save(); g.clip();
+    for (let r = 4; r >= 0; r--) for (let i = 9 - r; i >= 0; i--) {
+      const x = 40 - r * 7 - i * (13.5 + r * 2.2), y = -78 + r * 11.5 + i * .7 * (1 - r * .2) + 2.4 * rnd(i, r + 500), w = 11 + r * 1.5;
+      g.fillStyle = css(mix3(top, shade, .06 + .1 * r + .1 * rnd(i, r + 520)), .8); g.beginPath(); g.ellipse(x, y, w * 1.2, w * .7, .2, 0, TAU); g.fill();
+      g.strokeStyle = css(cool, .2 + .07 * r); g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, y, w * 1.2, w * .7, .2, .25, 3); g.stroke();
     }
-    g.strokeStyle = css(shade, .5); g.lineWidth = 2;                                                                       // 最后几根飞羽
-    for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-58 - i * 8, -46 + i * 5); g.quadraticCurveTo(-100 - i * 4, -52 + i * 4, -136 + i * 5, -62 + i * 3); g.stroke(); }
     g.restore();
-    g.strokeStyle = css(shade, .75); g.lineWidth = 2.4; g.beginPath(); g.moveTo(-136, -62); g.bezierCurveTo(-104, -44, -56, -22, 8, -24); g.bezierCurveTo(30, -30, 44, -46, 46, -62); g.stroke();
+    g.strokeStyle = css(cool, .6); g.lineWidth = 2.2; g.beginPath(); g.moveTo(-104, -69); g.bezierCurveTo(-88, -46, -50, -22, 8, -24); g.bezierCurveTo(30, -30, 44, -46, 46, -62); g.stroke();
   }
   if (wing > .02) wingUp(0, css(body));
   g.strokeStyle = css(body); g.lineWidth = 25;
   const neck = dx => { g.beginPath(); g.moveTo(64 + dx, -40); g.bezierCurveTo(P(112, 124) + dx, P(-76, -58), P(50, 118) + dx, P(-126, -84), P(72, 150) + dx, P(-178, -34)); g.stroke(); };
   neck(0);
-  if (detail) { g.strokeStyle = css(shade, .3); g.lineWidth = 7; neck(-7); }                                               // 脖子背面的暗面
+  if (detail) for (const [dx, w, a] of [[-5, 14, .2], [-8, 8, .28], [-10, 4, .3]]) { g.strokeStyle = css(cool, a); g.lineWidth = w; neck(dx); }                                               // 脖子背面的暗面
   g.save(); g.translate(hx, hy); g.rotate(ha);
   g.fillStyle = css(body); g.beginPath(); g.ellipse(0, 0, 21, 15, 0, 0, TAU); g.fill();
   g.fillStyle = L.bill ? L.bill[0] : '#e9b63a'; g.beginPath(); g.moveTo(12, -9); g.lineTo(34, -3); g.lineTo(34, 7); g.lineTo(12, 9); g.fill();     // 嘴：成鸟根部黄、嘴尖黑；幼鸟整个是粉灰色
   g.fillStyle = L.bill ? L.bill[1] : '#1c1d24'; g.beginPath(); g.moveTo(30, -5); g.lineTo(54, 2); g.lineTo(52, 8); g.lineTo(30, 8); g.fill();       // 嘴尖黑
-  if (detail) { g.fillStyle = '#1c1d24'; g.beginPath(); g.arc(9, -3, 2.6, 0, TAU); g.fill(); }
+  if (detail) { const q = g.createLinearGradient(0, -2, 0, 15); q.addColorStop(0, css(cool, 0)); q.addColorStop(1, css(cool, .6)); g.fillStyle = q; g.beginPath(); g.ellipse(0, 0, 21, 15, 0, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(24, -4, 9, 1.4, .24, 0, TAU); g.fill(); g.strokeStyle = 'rgba(16,16,24,.5)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(14, 5); g.lineTo(51, 5); g.stroke();      // 嘴上的一道光、嘴缝
+    g.fillStyle = '#1c1d24'; g.beginPath(); g.arc(9, -3, 2.8, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(9.9, -4, .9, 0, TAU); g.fill(); }
   g.restore();
 }
 // 站在地上：多两条腿和圆的肚子。原点在脚底
@@ -211,8 +214,9 @@ function swanFly(L, flap, gear = 0, kick = 0, fine = false) {
       const a = Q(Tp, C2, B, (i - .5) / 12), b = Q(Tp, C2, B, i / 12), lead = Q(F, C1, Tp, 1 - (i - .5) / 12), dxn = a[0] - lead[0], dyn = a[1] - lead[1], n = Math.hypot(dxn, dyn) || 1;
       g.lineTo(a[0] + dxn / n * (i < 5 ? 15 - i * 2 : 6), a[1] + dyn / n * (i < 5 ? 15 - i * 2 : 6)); g.lineTo(b[0], b[1]);
     }
+    if (feathers) { const q = g.createLinearGradient(F[0], F[1], (Tp[0] + B[0]) / 2 - 50, (Tp[1] + B[1]) / 2 + 20); q.addColorStop(0, css(mix3(body, WHITE3, .7))); q.addColorStop(.5, col); q.addColorStop(1, css(mix3(body, mix3(shade, L.low, .35), .8))); g.fillStyle = q; }
     g.closePath(); g.fill();
-    if (!feathers) return;
+    if (!feathers) return; MAT.fill('plume', {a: .22, s: .9});
     g.strokeStyle = css(shade, .5); g.lineWidth = 1.6;                      // 羽轴：从前缘往后缘
     for (let i = 1; i <= 12; i++) { const a = Q(Tp, C2, B, (i - .5) / 12), l = Q(F, C1, Tp, 1 - (i - .5) / 12); g.beginPath(); g.moveTo(lerp(l[0], a[0], .35), lerp(l[1], a[1], .35)); g.lineTo(a[0], a[1]); g.stroke(); }
     g.strokeStyle = css(shade, .4); g.lineWidth = 2; g.beginPath();         // 覆羽和飞羽之间的那道线
@@ -226,7 +230,8 @@ function swanFly(L, flap, gear = 0, kick = 0, fine = false) {
   else { const a = .9 + .5 * Math.sin(kick), b = .9 + .5 * Math.sin(kick + Math.PI);
     g.moveTo(-22, 20); g.lineTo(-22 + 62 * Math.cos(a), 20 + 62 * Math.sin(a)); g.moveTo(-6, 20); g.lineTo(-6 + 62 * Math.cos(b), 20 + 62 * Math.sin(b)); }
   g.stroke();
-  g.fillStyle = css(body); g.beginPath(); g.moveTo(-128, 2); g.bezierCurveTo(-70, -30, 30, -32, 84, -14); g.bezierCurveTo(70, 22, -40, 36, -128, 2); g.fill();
+  if (fine) { const q = g.createLinearGradient(0, -30, 0, 26); q.addColorStop(0, css(mix3(body, WHITE3, .6))); q.addColorStop(.5, css(body)); q.addColorStop(1, css(mix3(shade, L.top, .22))); g.fillStyle = q; } else g.fillStyle = css(body);
+  g.beginPath(); g.moveTo(-128, 2); g.bezierCurveTo(-70, -30, 30, -32, 84, -14); g.bezierCurveTo(70, 22, -40, 36, -128, 2); g.fill();
   g.save(); g.clip(); g.fillStyle = css(shade, .5); g.beginPath(); g.ellipse(-20, 32, 120, 24, 0, 0, TAU); g.fill(); g.restore();
   if (fine) { g.fillStyle = css(body); g.beginPath(); g.moveTo(-104, -8); g.lineTo(-150, -4); g.lineTo(-146, 6); g.lineTo(-108, 10); g.fill();    // 尾羽
     g.strokeStyle = css(shade, .5); g.lineWidth = 1.6; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-108, -4 + i * 5); g.lineTo(-146, -3 + i * 4); g.stroke(); } }
@@ -268,7 +273,7 @@ function drawRange(L, HY, flip, shiftX = 0) {
   const far = mix3(mix3(L.mid, L.snow, .62), L.low, .2), farShade = mix3(L.mid, L.shade, .5);
   g.fillStyle = css(far); mountainPath(HY, 330, 11, -340, W + 340); g.fill();
   g.save(); mountainPath(HY, 330, 11, -340, W + 340); g.clip();
-  g.fillStyle = css(farShade, .2);
+  MAT.fill('snow', {a: .05, s: 1.4}); g.fillStyle = css(farShade, .2);
   for (let i = -6; i < 32; i++) {                                          // 山谷里的阴影：宽窄、长短都不一样
     const x = -60 + i * 46 + 40 * rnd(i, 2), top = HY - 330 * ridge(x + 2000, 11), w = 30 + 90 * rnd(i, 3), d = 90 + 190 * rnd(i, 4);
     g.beginPath(); g.moveTo(x, top + 10); g.quadraticCurveTo(x + w * .9, top + d * .5, x + w, top + d); g.quadraticCurveTo(x + w * .2, top + d * .8, x - w * .3, top + d * 1.1); g.closePath(); g.fill();
