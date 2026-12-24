@@ -32,11 +32,15 @@
 //   aim       point 抬多高，度，默认 18；photo 朝上拍多少度，默认 0（手机举高，人跟着仰头）；arm 'l' | 'r' 哪只手指、挥；不写时自动选不挡脸的那只（正面、背面用右手，朝右的 q s 用远处的左手）
 //   lean      0–1，stand 时身体前倾趴到栏杆上，两臂搭在 rail 高处（等于 pose: 'rail' 加 k）；photo 时身体前倾、手机照举
 //   rail      栏杆高，默认 95；counter  sip 时杯子放在这么高的台面上不动，人低头去抿（k 是低到几成）；seat 椅子高，默认 40
+//   bend      0–1，sip 时弯腰把嘴凑到柜台上的杯沿，手不端杯，扶在两边台面上，杯子由分镜画。counter 台面高（默认 95），cup 杯子高（默认 8）；杯沿放在 personHand(…, 'mouth') 的 x 处
+//   吃冰淇淋：{pose: 'eat', item: 'ice'} 或 eat 加 hold，站着单手举到嘴边（不拿筷子和碗）
 //   fan       dance 扇子打开几成；ph 在 play 里是按弦的手滑动的相位，k 是拨子落下几成
 //   tone      [颜色, 0–1] 整个人往这个颜色偏，用在逆光、夜里；shadow 0 不画脚下的影子；seed 路人的编号
 // personHand(who, o, 'l' | 'r')：手心的局部坐标 [x, y]，单位、方向同上（用了 flip 的，x 要自己反过来）。
 //   第三个参数还可以是 'item'（手里东西的中心）'tip'（筷子尖、酒瓶口）'mouth' 'head'（头的中心）
-const {person, personHand} = (() => {
+// personHandAngle(who, o, 'item')：手里东西的倾斜，弧度，0 立着，正数顺时针，等于 hold 收到的 tilt（倒酒 k 从 0 到 1，瓶子从 0 转到 1.9）。
+//   'r' | 'l'：前臂在画面上的方向，0 朝右，正数朝下。用了 flip 的，画在 stand 外面时角度取反
+const {person, personHand, personHandAngle} = (() => {
 const D2R = Math.PI / 180, {sin, cos, hypot, atan2, sqrt, abs, min, max} = Math;
 const V = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], VM = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 const norm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -130,6 +134,7 @@ function hands(o, b, sit, k, yaw, tl) {
     case 'eat': { const d1 = [lerp(-.08, .85, Math.pow(abs(cos(yaw * D2R)), 7)), .42, -.8], tip0 = o.from ? null : [2, py + 17, 42], d0 = norm([.32, -.62, .72]), dd = norm(VM(d0, norm(d1), lk(k * 1.2))), a = tip0 || tl(o.from, 34), arc = [0, sin(Math.PI * e) * 3, sin(Math.PI * e) * 4], tip = V(VM(a, V(m, hrot(b.hm, [0, 0, 1]), .6), e), arc);
       h.tip = tip; h.r = V(tip, dd, -17); h.gr = 'chop'; h.er = [-1, -.7, -.2]; h.l = [9, py + 27, 23]; h.gl = 'under'; h.el = [1, -.8, -.2]; h.cd = dd; break; }
     case 'sip': {
+      if (o.bend !== undefined) { const y = o.counter / o._s + 2.5, z = o._mz - 19; h.r = VM(rest[0], [-22, y, z], e); h.l = VM(rest[1], [22, y, z], e); h.gr = h.gl = 'flat'; h.er = [-.5, -.2, -1]; h.el = [.5, -.2, -1]; break; }
       if (o.counter !== undefined) { h.r = [m[0] - 1, o.counter / o._s + 3, o._mz + 3]; h.it = h.r.slice(); h.gr = 'grip'; h.er = [-1, .1, -.3]; h.l = [15, o.counter / o._s + 3, o._mz + 1]; h.gl = 'flat'; h.el = [1, .1, -.3]; break; }
       const c0 = o.from ? tl(o.from, 24) : [two[item] ? 0 : -6, py + (sit ? 18 : 25), 25], hf = hrot(b.hm, [0, -.18, 1]), c1 = V(m, hf, item === 'ice' ? 9 : two[item] || item === 'lacquer' ? 6 : 3.4), c = V(VM(c0, c1, e), [0, 0, sin(Math.PI * e) * 5]);
       if (item === 'ice') c[1] -= 9 * e;
@@ -148,7 +153,9 @@ function hands(o, b, sit, k, yaw, tl) {
 }
 const DEF = {photo: 'phone', sip: 'choko', toast: 'choko', pour: 'tokkuri', carry: 'tray'};
 function solve(who, o0, lagK) {
-  const c = cast(who, o0), s = c.s, o = {...o0, _s: s}; if (o.pose === undefined) o.pose = 'stand'; if (o.item === undefined && !o.hold) o.item = DEF[o.pose]; if (o.pose === 'walk' && o.ph === undefined) o.ph = 0; if (o.lean !== undefined && o.pose === 'stand') { o.pose = 'rail'; o.k = o.lean; }
+  const c = cast(who, o0), s = c.s, o = {...o0, _s: s}; if (o.pose === undefined) o.pose = 'stand'; if (o.item === undefined && !o.hold) o.item = DEF[o.pose]; if (o.pose === 'walk' && o.ph === undefined) o.ph = 0; if (o.pose === 'eat' && (o.hold || o.item === 'ice')) { o.pose = 'sip'; o.item = 'ice'; }
+  if (o.bend !== undefined && o.pose === 'sip') { o.k = o.bend; o.item = ''; o.hold = undefined; if (o.counter === undefined) o.counter = 95; }
+  if (o.lean !== undefined && o.pose === 'stand') { o.pose = 'rail'; o.k = o.lean; }
   const kOf = (x, d) => typeof x === 'function' ? x(d) : x === undefined ? 1 : x, k = lagK !== undefined ? lagK : kOf(o.k, 0);
   const sitOf = p => p.pose === 'seiza' || p.pose === 'chair' ? p.pose : p.sit !== undefined ? p.sit : p.pose === 'eat' || p.pose === 'play' ? 'seiza' : 0, sit = sitOf(o);
   const yaw = wrap(o.yaw !== undefined ? o.yaw : VIEW[o.view || 'f'] || 0), th = yaw * D2R, ct = cos(th), st = sin(th), tilt = sit ? .26 : .1;
@@ -160,7 +167,7 @@ function solve(who, o0, lagK) {
   let sp = spine(o, sit, k); if (o2) { const b = spine(o2, sit, k2); for (const i in sp) sp[i] = lerp(sp[i], b[i], mix); }
   if (walk) { sp.lean += .05 * go * (c.kim ? .6 : 1); sp.twist += .1 * sin(ph + Math.PI / 2) * go / kph; }
   if (o.headPitch !== undefined) sp.hp = o.headPitch * D2R + sp.lean * .55; if (o.headYaw !== undefined) { const r = clamp(wrap(o.headYaw - yaw), -80, 80); sp.hy = r * D2R; sp.twist += r * D2R * .22; }
-  if (o.counter !== undefined && o.pose === 'sip') { const want = o.counter / s + 9; let a = 0, z = 1.35; for (let i = 0; i < 16; i++) { const q0 = (a + z) / 2; bodyOf({...sp, lean: q0, z: -14 * q0}, py, c.w).mouth[1] > want ? a = q0 : z = q0; } const full = bodyOf({...sp, lean: a, z: -14 * a}, py, c.w); o._mz = full.mouth[2]; const e = lk(k); sp.lean = a * e; sp.z = -14 * a * e; sp.hp = lerp(-.1, .12, e); }
+  if (o.counter !== undefined && o.pose === 'sip') { const want = o.bend !== undefined ? (o.counter + (o.cup === undefined ? 8 : o.cup) + .5) / s : o.counter / s + 9; let a = 0, z = 1.35; for (let i = 0; i < 16; i++) { const q0 = (a + z) / 2; bodyOf({...sp, lean: q0, z: -14 * q0}, py, c.w).mouth[1] > want ? a = q0 : z = q0; } const full = bodyOf({...sp, lean: a, z: -14 * a}, py, c.w); o._mz = full.mouth[2]; const e = lk(k); sp.lean = a * e; sp.z = -14 * a * e; sp.hp = lerp(-.1, .12, e); }
   const b = bodyOf(sp, py, c.w); let h = hands(o, b, sit, k, yaw, tl);
   if (o2) { const h2 = hands(o2, b, sit, k2, yaw, tl), A = h, Bb = mix < .5 ? h : h2; h = {...Bb}; for (const f of ['r', 'l', 'er', 'el']) h[f] = VM(A[f], h2[f], mix); if (A.it || h2.it) h.it = VM(A.it || A.r, h2.it || h2.r, mix); h.tilt = lerp(A.tilt, h2.tilt, mix); }
   if (walk && !c.kim) { const w = sin(ph + Math.PI / 2) * go, sw = f => { const z = w * (f === 'r' ? -1 : 1); return [0, abs(z) * 3 + 1, z * 19 + 2]; }; for (const f of ['r', 'l']) if (/rest|fist/.test(h['g' + f])) { const d = sw(f); h[f] = V(h[f], h['g' + f] === 'fist' ? [0, 0, d[2] * .35] : d); h['e' + f] = [f === 'r' ? -.4 : .4, -.6, -1]; } }
@@ -179,9 +186,12 @@ function solve(who, o0, lagK) {
     const r = ik(H, A, TH, SH, [out, 0, 1]); return {H, K: r.mid, A: r.end, a}; };
   return {c, s, o, k, sit, yaw, ct, st, tilt, P, dep, b, h, ar, al, L: leg(1), R: leg(-1), walk, ph, go};
 }
+// 手里东西实际画出来的倾斜：弧度，0 是立着，正数是顺时针
+function tiltOf(R) { const {o, h, ct, st} = R, drink = o.pose === 'sip' || (o.to && o.to.pose === 'sip'); if (two[o.item]) return abs(ct) > .9 ? 0 : -h.tilt * Math.sign(st || 1); return h.tilt * (st < -.3 ? -1 : 1) * (drink ? abs(ct) > .9 ? .3 : -1 : 1); }
+function personHandAngle(who, o = {}, w = 'item') { const R = solve(who, o); if (w === 'item') return tiltOf(R); const a = w === 'l' ? R.al : R.ar, e = R.P(a.mid), p = R.P(a.end); return atan2(p[1] - e[1], p[0] - e[0]); }
 function personHand(who, o = {}, w = 'r') {
   const R = solve(who, o), h = R.h; let p = w === 'l' ? h.l : w === 'mouth' ? R.b.mouth : w === 'head' ? R.b.head : w === 'item' ? h.it || h.r : h.r;
-  if (w === 'tip') { if (h.tip) p = h.tip; else { const [x, y] = R.P(h.it || h.r), T = spout(R.o.item), a = h.tilt; return [x * R.s + T * sin(a), y * R.s - T * cos(a)]; } }
+  if (w === 'tip') { if (h.tip) p = h.tip; else { const [x, y] = R.P(h.it || h.r), T = spout(R.o.item), a = tiltOf(R); return [x * R.s + T * sin(a), y * R.s - T * cos(a)]; } }
   const [x, y] = R.P(p); return [x * R.s, y * R.s];
 }
 const spout = i => i === 'bottle' ? 25 : 12;
@@ -349,7 +359,7 @@ function person(who, o = {}) {
       if (h.cd) { const tip = P(h.tip), d0 = P(V(h.tip, h.cd, -23)), n = norm([-(tip[1] - d0[1]), tip[0] - d0[0], 0]); if (o.food) put(h.tip, () => o.food(info)); line([[d0[0] + n[0] * 1.1, d0[1] + n[1] * 1.1], [tip[0] + n[0] * .5, tip[1] + n[1] * .5]], '#8a3a30', .95); line([[d0[0] - n[0] * 1.1, d0[1] - n[1] * 1.1], [tip[0] - n[0] * .5, tip[1] - n[1] * .5]], '#a5493a', .95); fingers(palm, da, gr, skin); return; }
       if (gr === 'bachi') { const v = palm; g.save(); g.translate(v[0], v[1]); g.rotate(.35); shp('M-1.2-5L1.2-5L1.4 3L6 11L-6 11L-1.4 3Z', '#f6ecd8'); g.restore(); fingers(palm, da, 'grip', skin); return; }
       if (o.pose === 'dance') { const e = lk(R.k), a = lerp(.9, -.42, e) * Math.sign(ct || 1); g.save(); g.translate(palm[0], palm[1]); const sq = max(.3, abs(ct)); g.scale(lerp(1, sq, .8), 1); g.rotate(a); fanFig(31, o.fan === undefined ? 1 : o.fan); g.restore(); fingers(palm, da, 'grip', skin); return; }
-      if (!two[it] && !(o.pose === 'carry')) { const at = h.it && o.pose !== 'photo' ? h.it : o.pose === 'photo' && h.it ? h.it : H; if (fnR || ITEM[it]) { const drink = o.pose === 'sip' || (o.to && o.to.pose === 'sip'); info.tilt = h.tilt * (st < -.3 ? -1 : 1) * (drink ? abs(ct) > .9 ? .3 : -1 : 1); put(at, () => { if (fnR) fnR(info); else { g.rotate(info.tilt); ITEM[it](info); } }); } }
+      if (!two[it] && !(o.pose === 'carry')) { const at = h.it && o.pose !== 'photo' ? h.it : o.pose === 'photo' && h.it ? h.it : H; if (fnR || ITEM[it]) { info.tilt = tiltOf(R); put(at, () => { if (fnR) fnR(info); else { g.rotate(info.tilt); ITEM[it](info); } }); } }
     } else if (fnR || ITEM[it]) put(gr === 'under' ? V(H, [0, 4.5, 0]) : H, () => fnR ? fnR(info) : ITEM[it](info));
     fingers(palm, da, gr, skin);
   };
@@ -436,7 +446,7 @@ function person(who, o = {}) {
   }
   function patchPts(list, col) { const p = []; let v = 0; const n = list.length; for (let i = 0; i < n; i++) { const a = list[i], z = list[(i + 1) % n]; for (let j = 0; j < 4; j++) { const q0 = on(A, lerp(a[0], z[0], j / 4), lerp(a[1], z[1], j / 4), .35); if (q0[2] > -.05) { p.push(q0); v++; } } } if (v > 3) new Shape().poly(p).fill(col, .5); }
   function patchHem() { seam(A, along(nA - .06, -180, nA - .06, 180, 40), W.lining, 2.2, 0); }
-  function bothItem() { if (!h.it) return; const v = P(h.it), info = {k: R.k, tilt: abs(ct) > .9 ? 0 : -h.tilt * Math.sign(st || 1), sx: abs(ct), back: ct < 0, t: o.t}; g.save(); g.translate(v[0], v[1]); g.scale(1 / s, 1 / s); if (o.item === 'tray') { ITEM.tray(info); if (o.hold) { g.translate(0, -1); o.hold(info); } } else { if (o.hold) o.hold(info); else { g.rotate(info.tilt); ITEM[o.item](info); } } g.restore(); }
+  function bothItem() { if (!h.it) return; const v = P(h.it), info = {k: R.k, tilt: tiltOf(R), sx: abs(ct), back: ct < 0, t: o.t}; g.save(); g.translate(v[0], v[1]); g.scale(1 / s, 1 / s); if (o.item === 'tray') { ITEM.tray(info); if (o.hold) { g.translate(0, -1); o.hold(info); } } else { if (o.hold) o.hold(info); else { g.rotate(info.tilt); ITEM[o.item](info); } } g.restore(); }
 
   if (c.style === 'long' && lhFront && abs(ct) < .35) longHair();
   if (!chinDown || ct < 0) headFig(R);
@@ -448,5 +458,5 @@ function person(who, o = {}) {
   if (chinDown && ct >= 0) headFig(R);
   g.restore(); TONE = null;
 }
-return {person, personHand};
+return {person, personHand, personHandAngle};
 })();

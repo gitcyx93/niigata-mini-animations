@@ -17,7 +17,7 @@ const drawType = (() => {
   // 离开第 0 镜时跟着镜头往左走，被近处掠过的东西挡住带走
   const CW = 900, CH = 290, BX = 20, BY = 150, OX = 76 - BX, OY = 404 - BY;      // 小画布的大小、字在里面的位置、小画布在画面上的位置
   const PX = Math.min(112, Math.floor((800 - 6 * [...TITLE_TEXT].length) / [...TITLE_TEXT].length));
-  const DEPTH = .019, STEPS = 11, VP = [W / 2, H / 2];
+  const DEPTH = .0095, STEPS = 11, VP = [W / 2, H / 2];
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const on = (c, fn) => { const keep = g; g = c.getContext('2d'); g.save(); try { fn(g); } finally { g.restore(); g = keep; } return c; };
   const LOOK = {
