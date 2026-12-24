@@ -100,7 +100,7 @@
     if (wat) return wat; const wood = (() => { const c = canvas(WW, WH), x = c.getContext('2d'); x.drawImage(bakeRoom(), 0, 0, WW, WH); return x.getImageData(0, 0, WW, WH).data; })(), hid = (i, j) => wood[(j * WW + i) * 4 + 3] === 255;
     // 木沿盖住的地方不用算
     const N = WW * WH, idx = []; for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) { const d = ray3((i + .5) / WS, (j + .5) / WS), t = -V3.eye[1] / d[1], x = V3.eye[0] + d[0] * t, z = V3.eye[2] + d[2] * t; if (x > XL - .06 && z < .03 && !(i > 1 && j > 1 && i < WW - 2 && j < WH - 2 && hid(i, j) && hid(i - 2, j) && hid(i + 2, j) && hid(i, j - 2) && hid(i, j + 2))) idx.push(j * WW + i, x, z); }
-    const M = idx.length / 3, y0 = (idx[0] / WW) | 0, F = () => new Float32Array(M), o = {M, y0, at: new Int32Array(M), br: F(), bg: F(), bb: F(), sr: F(), qx: F(), qz: F(), cx: F(), cz: F(), nx: F(), nz: F(), kx: F(), kz: F(), d1: new Uint16Array(M), d2: new Uint16Array(M), m1: F(), m2: F(), mb: F(), fw: F(), fc: F(), mi: new Uint16Array(M), mg: F(), mk: F(), gl: F(), gw: F(), gp: new Uint8Array(M), gq: new Uint8Array(M), ga: F(), see: new Uint8Array(M), c: canvas(WW, WH)}, e = V3.eye;
+    const M = idx.length / 3, y0 = (idx[0] / WW) | 0, F = () => new Float32Array(M), o = {M, y0, at: new Int32Array(M), br: F(), bg: F(), bb: F(), sr: F(), qx: F(), qz: F(), cx: F(), cz: F(), nx: F(), nz: F(), kx: F(), kz: F(), d1: new Uint16Array(M), d2: new Uint16Array(M), m1: F(), m2: F(), mb: F(), fw: F(), fc: F(), mi: new Uint16Array(M), mg: F(), mk: F(), gl: F(), gw: F(), gp: new Uint8Array(M), gq: new Uint8Array(M), ga: F(), o1: F(), o2: F(), see: new Uint8Array(M), c: canvas(WW, WH)}, e = V3.eye;
     for (let k = 0; k < M; k++) {
       const n = idx[k * 3], x = idx[k * 3 + 1], z = idx[k * 3 + 2], i = n % WW, j = (n / WW) | 0, p = [x, 0, z], E = norm(sub(e, p)); o.at[k] = n;
       const need = L => { const v = sub(L, p), r = v3.len(v), a = add(E, mul(v, 1 / r)); return [-a[0] / a[1], -a[2] / a[1], r]; }, a = need(LAMP), b = need(WIN), lampy = 1 / (.5 + .8 * a[2] * a[2]), gr = grn(i, j);
@@ -114,6 +114,8 @@
       { const v = sy0 - sx0 * -.06, a = fbm(sx0 * .0032 + 3, v * .021, 3), b = ns(sx0 * .008 + 9, v * .06), c = 1 - ss(260, 820, sx0 + 60 * ns(sx0 * .01, v * .03)); o.gl[k] = a + .3 * b + .1 + .07 * gr + .05 * c; o.gw[k] = ss(760, 1300, sy0) * ss(.02, .2, D1) * (.34 + .16 * c); o.ga[k] = .4 + .5 * c; o.gp[k] = (ns(sx0 * .002, v * .011) + 4) * 256; o.gq[k] = (1.43 * ns(sx0 * .004 + 5, v * .024) + 4) * 256; }
       o.see[k] = (hy(a[0], a[1]) < .47 ? 1 : 0) | (hy(b[0], b[1]) < .47 ? 2 : 0);       // 灯、窗的倒影够不够得着这里
       o.br[k] = col[0]; o.bg[k] = col[1]; o.bb[k] = col[2];
+      // 身子挡住水圈：从指尖一路过来，碰着身子就断，绕不到后面去；脖子和手臂围住的那一小块水里两组圈都没有
+      { let m = 9; for (let i = 1; i <= 24; i++) m = Math.min(m, body(lerp(TIP[0], x, i / 24), lerp(TIP[1], z, i / 24))); const nook = ss(400, 440, sx0) * ss(690, 650, sy0) * ss(20, -20, sx0 - (770 - .6 * (sy0 - 390))); o.o1[k] = 1 - nook; o.o2[k] = ss(.01, .1, m) * (1 - nook); }
       // 雾的格子：每个像素去旁边随机一点的地方取，边缘就散成颗粒
       const sx = i / WS, sy = j / WS, jx = sx + 20 * NT[(n * 13 + 5) & 65535], jy = sy + 12 * NT[(n * 29 + 11) & 65535]; o.mi[k] = clamp(Math.round(jy / MS), 0, MH - 1) * MW + clamp(Math.round(jx / MS), 0, MW - 1); o.mg[k] = .1 * gr;
       const [tx, ty, tw, th] = TEXT, out = hy(Math.max(0, tx - sx, sx - tx - tw), Math.max(0, ty - sy, sy - ty - th)); o.mk[k] = ss(.03, .16, Math.min(D1, D2 + .03)) * ss(10, 400, out * (1 + 1.1 * fbm(x * 3 + 7, z * 4))) * ss(.0, .16, x - XL) * ss(.0, .1, -z);
@@ -136,7 +138,7 @@
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const p = (X0 + i * ms - x) / rx, q = (Y0 + j * ms - y) / ry, r = p * p + q * q; if (r > 2.9) continue; const e = fbm(p * c - q * s + seed * 3.7, p * s + q * c + t * .5, 2), v = ss(.1, 1.05, 1 - r * .5 + e * 1.1 - .25) * a, n = j * w + i; F[n] += v * (1 - Math.min(1, F[n])); }
   }
   function water(u) {
-    const o = bakeWater(), D = new Uint32Array(o.im.data.buffer), {M, at, B, qx, qz, cx, cz, nx, nz, kx, kz, d1, d2, m1, m2, mb, fw, fc, mi, gp, gq, see} = o; mist(u);
+    const o = bakeWater(), D = new Uint32Array(o.im.data.buffer), {M, at, B, qx, qz, cx, cz, nx, nz, kx, kz, d1, d2, m1, m2, mb, fw, fc, mi, gp, gq, see, o1, o2} = o; mist(u);
     // 碰水以前几乎是平的。圈一道一道从指尖出来，每一道有自己的前沿；肩沉下去时，贴着肩的水线也推开一道。两组各算各的再相加，会互相穿过去
     T1.fill(0); T2.fill(0);
     const ring = (T, at, v, amp, dec) => { const t = u - at; if (t <= 0) return; const r = v * t / (1 + .1 * t), w = .0065 + .002 * r, A = amp * ss(0, .1, t) * Math.exp(-r / dec) * (1 - .5 * ss(.7, 1.9, t)), j0 = Math.max(0, Math.floor((r - w * 6) / DMAX * ND)), j1 = Math.min(ND - 1, Math.ceil((r + w * 6) / DMAX * ND)); for (let j = j0; j <= j1; j++) { const q = (j / ND * DMAX - r) / w; T[j] += A * (1.4 * Math.exp(-q * q) - .2 * Math.exp(-q * q / 7)); } };
@@ -144,7 +146,7 @@
     const c1 = Math.cos(u * .9) * .06, c2 = Math.sin(u * .9) * .06, c3 = Math.cos(u * .7 + 2) * .06, c4 = Math.sin(u * .7 + 2) * .06, [ar, ag, ab] = mx(K.amber, K.paper, .12), [hr, hg, hb] = K.sh3, [fr, fg, fb] = mx(K.half, K.skin, .3);
     for (let i = 0; i < 256; i++) { G1[i] = .13 * Math.sin(u * 1.9 + i / 256 * TAU); G2[i] = .07 * Math.sin(u * 3.1 + i / 256 * TAU); }
     for (let k = 0, n = 0; k < M; k++, n += 8) {
-      let r = B[n], q = B[n + 1], l = B[n + 2], w = 0, up = 0; const v1 = T1[d1[k]], v2 = T2[d2[k]], sn = see[k];
+      let r = B[n], q = B[n + 1], l = B[n + 2], w = 0, up = 0; const v1 = T1[d1[k]] * o1[k], v2 = T2[d2[k]] * o2[k], sn = see[k];
       if (sn || v1 || v2) {
         const bk = mb[k], s1 = v1 * (1 + 1.4 * m2[k]) * bk, s2 = v2 * (1 + 1.4 * m1[k]) * bk; up = s1 + s2;
         if (v1 || v2) { const a1 = s1 * .24 - .006, a2 = Math.min(.05, s2 * .42 - .02), tl = (a1 > 0 ? a1 : 0) + (a2 > 0 ? a2 : 0); w = tl < .05 ? tl * 14.25 : .71; }
