@@ -260,12 +260,13 @@
   function world(u, t, o) {
       const h = hourAt(t), y0 = SY(436, ZE), y1 = SY(FL, ZO) + 3;
       g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip();                          // 屋外只在檐口和地板之间露出来，别处不必画
-      if (o.only === 'snow') { snowing(t, h, {n: 34, far: true}); g.restore(); return; }
+      if (o.only === 'snow') { g.restore(); return; }
       skyD();
       // 坡在很远的地方，镜头走出庭园也碰不到它；从缘侧看，大小和位置跟放在 1500 时一样
       plane(FAR, () => { const k = (FAR + 176) / 1676; g.translate(0, -170); g.scale(k, k); g.translate(0, 170); put(slopeB()); });
       if (LNK[2]) LNK[2].beyond(t, o.beyond);                                              // 墙、街和对面的酒藏
       const gy = Math.max(1070, LNK[2] ? SY(0, 1200) : 0); if (gy < H + 60) fR(0, gy, W, H + 60 - gy, vg(Math.max(1125, SY(0, 1112)), Math.max(1270, SY(0, 760)), '#e6eef8', '#fbfcfe'));      // 雪地到墙脚为止
+      snowField(CAM.z, 1112, [128, 160, 212], [255, 255, 255], .8);
       plane(1120, () => put(MOUND));
       if (LNK[2]) LNK[2].prints();
       gEll(PX + 60, PZ - 6, 230, 40, 'rgba(120,154,200,.4)');                              // 松影
@@ -275,7 +276,7 @@
       side.push([822, () => { gEll(212, 818, 62, 14, 'rgba(110,144,190,.45)'); stand(204, 0, 822, () => { g.scale(1.25, 1.25); lantern(); }); }]);
       if (o.people) side.push([818, () => { gEll(-62, 814, 34, 10, 'rgba(110,144,190,.55)'); stand(-68, 0, 818, () => ghost(o.people, () => photographer(u))); }]);
       side.sort((a, b) => b[0] - a[0]).forEach(s => s[1]());
-      if (o.snow) snowing(t, h, {n: 34, far: true}); g.restore();
+      g.restore();                                                                         // 晴天，不下雪；动的只有枝头落下来的那一捧
       eaves();
       stand(170, 0, 262, () => stone(120, 24, 3, 0)); if (o.people) stand(172, 22, 262, () => ghost(o.people, () => person('g2', {pose: 'point', view: 's', aim: 34, k: dt => seg(u + dt, .2, .75) * (1 - seg(u + dt, 1.5, 2.05)), headPitch: 12, face: 'smile'})), true);      // 站在缘侧外面的踏石上
       floor();
