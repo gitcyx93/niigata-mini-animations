@@ -24,17 +24,18 @@
 <p id="load" role="status">正在准备画面……</p>
 
 <section id="s1">
-<h2>1　片名怎么出、怎么走</h2>
-<p>三个方案都是用 1.2 秒出来、1.4 秒走。早上跟着巴士开走散掉，夜里跟着天亮散掉。现在的片名走时只用 0.7 秒和 0.45 秒，走得比画面里别的变化都快。</p>
+<h2>1　片名：换字体、换颜色、「新潟市」单独一行</h2>
+<p>三种排法都用上一轮的毛玻璃出法，1.2 秒起雾，1.4 秒散掉。字和颜色可以自己换着看。</p>
+<div class="bar" id="tx"></div><div class="bar" id="co"></div>
 <div class="bar" data-k="part"></div>
 <div class="seek"><button data-play>暂停</button><input type="range" min="0" max="1" step=".001" value="0" aria-label="拖动看某一刻"><output></output></div>
 <div class="row"></div>
-<p style="margin-top:18px">和片子现有做法的关系：现在的字都不加投影、发光、描边，字后面也不垫暗带。A 有一道很细的亮边，是玻璃的切口，算擦边。B 等于在字后面垫了一块东西，只是不暗，选它就要为片名破一次例。C 完全不破例。</p>
+
 </section>
 
 <section id="s2">
 <h2>2　到站时说清这是哪、来干什么</h2>
-<p>现在的问题：地名太小，票来得晚，票上只写几点做什么。下面的文案都是我写的草稿，你来改。</p>
+<p>地名放大加粗，下面一句是卖点，该记住的词用金色、大一号，再补一句小字。文案都是我写的草稿。</p>
 <div class="bar" data-k="part"></div>
 <div class="seek"><button data-play>暂停</button><input type="range" min="0" max="1" step=".001" value="0" aria-label="拖动看某一刻"><output></output></div>
 <div class="row"></div>
@@ -43,17 +44,17 @@
 <section>
 <h2>3　五站的文案，和够不够读完</h2>
 <p>按每秒读 9 个字、另加 1 秒反应算。片子不加长。</p>
-<div class="tw"><table id="tb"><thead><tr><th>站</th><th>左上角：这是什么地方</th><th>车票：做什么</th><th>甲：要几秒 / 有几秒</th><th>乙：要几秒 / 有几秒</th></tr></thead><tbody></tbody></table></div>
+<div class="tw"><table id="tb"><thead><tr><th>站</th><th>左上角</th><th>车票</th><th>要几秒 / 有几秒</th></tr></thead><tbody></tbody></table></div>
 <p style="margin-top:16px">出处：
 <a href="https://niigata-kankou.or.jp/spot/detail_30966.html">古町艺伎约 200 年</a>、
-<a href="https://niigata-kankou.or.jp/spot/detail_10838.html">斋藤家 1918 年、沙丘地形</a>、
+<a href="https://niigata-kankou.or.jp/spot/detail_10838.html">斋藤家 1918 年、国家指定名胜</a>、
 <a href="https://niigata-kankou.or.jp/spot/detail_5599.html">今代司 1767 年创业</a>、
 <a href="https://imayotsukasa.co.jp/">今代司只酿纯米酒</a>、
-<a href="https://niigata-kankou.or.jp/spot/detail_15353.html">万代桥 1929 年、重要文化财</a>。居酒屋那句是常识性的介绍，没有单独的出处。时间和行程内容照原来的行程表。</p>
+<a href="https://niigata-kankou.or.jp/spot/detail_15353.html">万代桥 1929 年、重要文化财</a>、<a href="https://online.bunka.go.jp/heritages/detail/124857">六连拱</a>、<a href="https://niigata-kankou.or.jp/feature/sake/">新潟县 91 家酒藏、日本最多</a>。时间和行程内容照原来的行程表。</p>
 </section>
 </main>
 <script>
-/*FONTS-START Source Han Sans SC|Sora*/
+/*FONTS-START Source Han Sans SC|Source Han Serif SC|Sora*/
 const FONT_DATA = [
 ];
 /*FONTS-END*/
@@ -66,13 +67,13 @@ const $ = (q, r = document) => r.querySelector(q);
 const tk = t => NOW.ticket(t), pl = t => NOW.place(t);
 const SECTIONS = [
   {el: $('#s1'), parts: [['早上', [0, 5]], ['夜里', [50.4, 55.6]]], auto: true, views: [
-    ['A　字是毛玻璃', '玻璃慢慢起雾，字就显出来；雾散开，字化回天空里。字里透着后面的天色，早晚颜色自己会变。', t => { TITLES.A(t); pl(t); tk(t); }],
-    ['B　毛玻璃牌子', '先起一块雾面玻璃，白字再浮上来；走时字先淡，玻璃后散。最好读，但天空被盖掉一块。', t => { TITLES.B(t); pl(t); tk(t); }],
-    ['C　只有渐显渐隐', '字变细、变平，一个接一个慢慢亮起来，走时整行一起淡掉。最安静。', t => { TITLES.C(t); pl(t); tk(t); }],
+    ['1　宋体两行', '地方名最大，「一日游」小一级。笔画有粗细，最像花街。', t => { drawTitle('song', t); tk(t); }],
+    ['2　细黑体一行', '笔画细，字距开，最轻、最现代。', t => { drawTitle('thin', t); tk(t); }],
+    ['3　竖排', '片名竖着放右边，「新潟市」留在左上。', t => { drawTitle('tate', t); tk(t); }],
     ['现在的', '有厚度的大字，早上光一扫就没了，夜里很快淡掉', t => { NOW.title(t); pl(t); tk(t); }]]},
   {el: $('#s2'), parts: STOPS.map(s => [s.tab, s.seg]), views: [
-    ['甲　左上说明，车票做事', '一到站，左上角说这是什么地方；车票随后出，只写几点、做什么。地名不写两遍。', WAYS.jia],
-    ['乙　全写进车票', '车票一到站就出，地方、说明、做什么都在上面。左上角只留小地名。票变大，会挡住下面的画面。', WAYS.yi],
+    ['宋体地名', '和片名 1、3 配', WAYS.song],
+    ['黑体地名', '和片名 2 配', WAYS.hei],
     ['现在的', '左上角一行小地名，票晚到', WAYS.now]]},
 ];
 const paint = (v, t) => { const x = v.x, keep = g; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, v.c.width, v.c.height); g = x; g.save(); g.scale(v.c.width / W, v.c.height / H); try { v.fn(t); } finally { g.restore(); g = keep; } };
@@ -87,7 +88,9 @@ SECTIONS.forEach(s => {
   s.go(0); new IntersectionObserver(e => { s.seen = e[e.length - 1].intersectionRatio; }, {threshold: [0, .1, .25, .5, .75, 1]}).observe(row);
 });
 const read = (n, w) => { const need = n / 9 + 1, lack = need - w; return `${need.toFixed(1)} / ${w.toFixed(1)}` + (lack > .05 ? `<br><span class="short">差 ${lack.toFixed(1)} 秒</span>` : '<br>够'); };
-$('#tb tbody').innerHTML = STOPS.map(s => `<tr><td>${s.tab}</td><td><b>${s.name}</b><br>${s.say.join('<br>')}</td><td>${s.act.join('<br>')}</td><td>${read(count([s.area, s.name, ...s.say, ...s.act]), s.tk[1] - s.cap[0])}</td><td>${read(count([s.name, ...(s.say2 || s.say), ...s.act]), s.tk2[1] - s.tk2[0])}</td></tr>`).join('');
+$('#tb tbody').innerHTML = STOPS.map(s => { const sell = s.sell.map(q => q[0]).join(''); return `<tr><td>${s.tab}</td><td><b>${s.name}</b><br>${s.sell.map(([q, h]) => h ? `<b class="rec">${q}</b>` : q).join('')}<br>${s.more}</td><td>${s.act.join('<br>')}</td><td>${read(count([s.area, s.name, sell, s.more, ...s.act]), s.tk[1] - s.cap[0])}</td></tr>`; }).join('');
+const group = (id, key, opts) => { const el = $(id); opts.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', PICK[key] === k); b.onclick = () => { PICK[key] = k; [...el.children].forEach(q => q.setAttribute('aria-pressed', q === b)); SECTIONS[0].dirty = true; }; el.append(b); }); };
+group('#tx', 'text', [['a', '古町花街 一日游'], ['b', '古町 一日漫游']]); group('#co', 'color', Object.entries(COLORS).map(([k, c]) => [k, c.name]));
 // 先把要播的几段空画一遍，播的时候不卡；?record 时不自动播，等检查脚本调用
 const todo = SECTIONS.flatMap(s => s.parts.flatMap(([, [a, b]]) => Array.from({length: Math.ceil((b - a) / .5) + 1}, (_, i) => Math.min(b, a + i * .5)))); const all = todo.length;
 loadFonts().catch(() => {}).then(() => {
