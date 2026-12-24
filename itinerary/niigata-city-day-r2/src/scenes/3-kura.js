@@ -2,9 +2,9 @@
 // 镜头先看高处的木桶，再往右、往下、往前，落到柜台上的一只杯子。只走一次，不回头
 (() => {
   // ---- 时刻（进入这一镜后的秒数）----
-  const MOVE = [.8, 3.12];                         // 镜头从桶前落到柜台
-  const POUR = [2.5, 3.98], DROP = 3.99;           // 酒从瓶口出来、断掉；最后一滴离开瓶口
-  const SIP = [4.86, 5.36];                        // 客人低头去抿：开始低头、嘴碰到杯沿
+  const MOVE = [1.75, 3.15];                        // 镜头从桶前落到柜台
+  const POUR = [3.1, 4.2], DROP = 4.21;            // 酒从瓶口出来、断掉；最后一滴离开瓶口
+  const SIP = [4.98, 5.8];                          // 客人低头去抿：开始低头、嘴碰到杯沿
   // ---- 位置（厘米）----
   const ZC = 157, CX = 398, TOP = 92;              // 杯子的深度、横向位置、柜台面的高度
   const ZN = 227, XP = 262;                        // 布帘那道隔断的深度、隔断左头的柱子
@@ -200,7 +200,7 @@
   // ---- 酒：流、杯里的水面、满了以后微微鼓起。全部由时间直接算出 ----
   const CUP = {R: 7.7, r: 5.5, h: 7.6, wall: .5, floor: .8}, G = 981;
   const flow = u => smoother(ramp(u, POUR[0], POUR[0] + .3)) * (1 - smoother(ramp(u, POUR[1] - .32, POUR[1])));      // 瓶口此刻出多少（0–1）
-  const mouth = u => { const o = smoother(ramp(u, 2.15, 2.62)) * (1 - smoother(ramp(u, POUR[1] - .1, POUR[1] + .34))); const a = lerp(-.34, -1.80, o), P = [CX + 4.6 + 19 * .974 + 9 * (1 - o), TOP + 22 + 19 * .227 - 7.5 * (1 - o)]; return {x: P[0] + 19 * Math.sin(a), y: P[1] + 19 * Math.cos(a) + 1.5 * (1 - o), a, P: [P[0], P[1] + 1.5 * (1 - o)]}; };   // 瓶口的位置，瓶子的倾角
+  const mouth = u => { const o = smoother(ramp(u, 2.72, 3.2)) * (1 - smoother(ramp(u, POUR[1] - .1, POUR[1] + .34))); const a = lerp(-.34, -1.80, o), P = [CX + 4.6 + 19 * .974 + 9 * (1 - o), TOP + 22 + 19 * .227 - 7.5 * (1 - o)]; return {x: P[0] + 19 * Math.sin(a), y: P[1] + 19 * Math.cos(a) + 1.5 * (1 - o), a, P: [P[0], P[1] + 1.5 * (1 - o)]}; };   // 瓶口的位置，瓶子的倾角
   const V0 = [-22, -14], FALL = .155;                // 出口速度（厘米/秒）；从瓶口落到杯里大约多久
   const inner = h => lerp(CUP.r, CUP.R, h / CUP.h) - CUP.wall;
   const N = 240, LV = (() => { const v = [0], q = [0]; for (let i = 1; i <= N; i++) { const r = inner(CUP.floor + (CUP.h - CUP.floor) * i / N); v.push(v[i - 1] + r * r); q.push(q[i - 1] + flow(lerp(POUR[0], POUR[1], i / N))); } return {v, q}; })();   // 杯子越往上越宽，所以同样的流量，水面越升越慢
@@ -288,24 +288,26 @@
   // ---- 柜台边的人。都看着杯子；脸往暖暗里压一点，不比杯子亮 ----
   const ZG = ZC + 58, ZK = ZC + 31, DIM = '#6b3a4e';
   const onto = (u, X, Y, Z) => { const q = kZ(ZC) / kZ(Z), x = cam(u)[0]; return [x + (X - x) * q, CAM.y + (Y - CAM.y) * q, q]; };      // 杯子那一层上的点，落到深度 Z 上是哪里
-  const lift = v => smoother(ramp(v, 4.84, 5.36));  // 满杯停住以后，冰淇淋才举起来
+  const lift = v => smoother(ramp(v, 5.88, 6.5));  // 满杯停住以后，冰淇淋才举起来
   function guests(u, t) {
     const b1 = wink(t, 1), b2 = wink(t, 2), n = Math.round(lift(u) * 14), w = n / 14;
     doll('g1' + b1, [-48, -205, 100, 150], 8, CX - 49, 0, ZG + 6, () => person('g1', {pose: 'stand', view: 'q', headYaw: 42, headPitch: -20, indoor: 1, blink: b1, tone: [DIM, .13]}));
     doll('g2' + n + b2, [-48, -190, 96, 135], 8, CX + 15, 0, ZG, () => person('g2', {pose: 'stand', view: 'f', headYaw: -20, headPitch: lerp(-20, -10, w), face: w > .5 ? 'smile' : 'calm', indoor: 1, blink: b2, tone: [DIM, .13], hold: () => { g.translate(0, 16 * (1 - ramp(w, 0, .2))); icecream(); }, reach: [lerp(5, -3, w), lerp(-62, -107, w)]}));
   }
   function sipper(u, t) {                           // 红毛衣的客人：先看着酒满，再弯腰去够杯沿，杯子不动
-    const s = v => smoother(ramp(v, ...SIP)), k = s(u), Z = lerp(ZG - 2, ZC + 24, k);
+    const s = v => ease(ramp(v, ...SIP)), k = s(u), Z = lerp(ZG - 2, ZC + 24, k);
     if (k <= 0) { const b = wink(t, 5); return doll('g0' + b, [-48, -190, 96, 135], 8, CX - 20, 0, Z, () => person('g0', {pose: 'stand', view: 'q', headYaw: 34, headPitch: -20, indoor: 1, hat: false, blink: b, tone: [DIM, .1]})); }
+    const DIP = 3;                                  // 膝盖弯下去多少，台面挡着看不见；这样上身不用折平
     // 弯到底时，嘴正好落在杯沿左边：先问好那时嘴在哪，再倒推人该站在哪
-    const at = v => { const z = lerp(ZG - 2, ZC + 24, v), [rx, ry] = onto(u, CX - 8.2, TOP + CUP.h + 2.6, z); return [rx, {pose: 'sip', yaw: lerp(34, 56, v), headYaw: lerp(34, 52, v), counter: ry - 8, cup: 8, indoor: 1, hat: false, tone: [DIM, .1]}]; };
+    const at = v => { const z = lerp(ZG - 2, ZC + 24, v), [rx, ry] = onto(u, CX - 7.8, TOP + CUP.h + 4.8, z); return [rx, {pose: 'sip', yaw: lerp(34, 56, v), headYaw: lerp(34, 52, v), counter: ry + DIP * v - 8, cup: 8, indoor: 1, hat: false, tone: [DIM, .1]}]; };
     const [rx, end] = at(1), X = lerp(CX - 20, rx - personHand('g0', {...end, bend: 1}, 'mouth')[0], k), sip = {...at(k)[1], bend: k, headPitch: lerp(-20, 4, k)};
-    // 腰和腿在柜台后面；只有探过来的头和胸口越过台面里沿
-    g.save(); g.beginPath(); const yE = SY(TOP, ZF), [hx, hy] = personHand('g0', sip, 'head'), kz = kZ(Z); g.rect(-10, -800, W + 20, yE + 800); if (k > .15) { g.moveTo(SX(X + hx, Z) + 27 * kz, yE); g.ellipse(SX(X + hx, Z) + 2 * kz, yE, 27 * kz, Math.max(1, (SY(-hy, Z) + 17 * kz - yE)), 0, 0, Math.PI); } g.clip();
-    stand(X, 0, Z, () => person('g0', sip)); g.restore();
+    // 身体在柜台后面，越过台面里沿的只有头
+    const Y = -DIP * k, yE = SY(TOP, ZF), [hx, hy] = personHand('g0', sip, 'head'), kz = kZ(Z), cx = SX(X + hx, Z), cy = SY(Y - hy, Z);
+    g.save(); g.beginPath(); g.rect(-10, -800, W + 20, yE + 800); if (cy + 17 * kz > yE) { g.moveTo(cx + 16.5 * kz, cy); g.ellipse(cx, cy, 16.5 * kz, 16 * kz, 0, 0, TAU); } g.clip();
+    stand(X, Y, Z, () => person('g0', sip)); g.restore();
   }
   function pourer(u, t) {                           // 藏元：站在柜台里面，右手握着瓶身，瓶子画在他手里
-    const m = mouth(u), [px, py, q] = onto(u, m.P[0], m.P[1], ZK), X = CX + 49, yE = SY(TOP, ZF), b = wink(t, 4);
+    const m = mouth(u), [px, py, q] = onto(u, m.P[0], m.P[1], ZK), X = CX + 60, yE = SY(TOP, ZF), b = wink(t, 4);
     const him = () => person('kuramoto', {pose: 'pour', view: 'q', k: flow(u), headYaw: 40, headPitch: -20, blink: b, tone: [DIM, .08], reach: [X - px, -py], hold: () => { g.scale(-q, q); bottle(u); }});
     g.save(); g.beginPath(); g.rect(-10, -800, W + 20, yE + 800); g.clip();
     if (u > POUR[1] + .4) doll('kura' + b, [-46, -205, 110, 140], 9, X, 0, ZK, him, true); else stand(X, 0, ZK, him, true); g.restore();
@@ -315,7 +317,7 @@
     ready = true; for (const [X, , R, H, seed, light] of OKE) staves(X, R, H, seed, light);
     const o = g, c = document.createElement('canvas'); c.width = c.height = 8; g = c.getContext('2d');
     for (let n = 0; n <= STEP; n++) for (const [, , who, f] of FOLK) bake('hall' + who + n, -46, -205, 110, 212, 2.4, () => person(who, f(.28 + n / STEP * 1.02)));
-    for (let n = 0; n <= 14; n++) guests(4.84 + n / 14 * .52, 0); g = o;
+    for (let n = 0; n <= 14; n++) guests(5.88 + n / 14 * .62, 0); g = o;
   }
 
   shot(3, {
@@ -334,7 +336,7 @@
       if (low) steam(t, 470, 300, 470, 260, 380, 6, .10, 60);
       partition(t); sugidama(CX + 40, 196, ZN - 16, 10);
       guests(u, t); if (u < SIP[0]) sipper(u, t); pourer(u, t);
-      hold('desk', 1100, H, () => { counter(); smallCup(CX - 27, ZC + 13, .8); smallCup(CX + 27, ZC + 15, .8); });
+      hold('desk', 1100, H, () => { counter(); smallCup(CX + 27, ZC + 15, .8); });
       if (u >= SIP[0]) sipper(u, t); cup(u, t); stream(u);
     },
   });
