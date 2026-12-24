@@ -20,15 +20,18 @@ const drawType = (() => {
     return w - gap;
   }
 
-  // ---- 到站说明：地名最大，卖点第二（只有该记住的词是金色、大一号），票上没有的才补一句小字 ----
+  // ---- 到站说明：地名最大，卖点第二（只有该记住的词是金色、大一号） ----
   const GOLD = '#ffd48a', SHOP = {pic: '#a6d0fb', card: '#1d5c9c'};      // 店名、酒藏名、酒店名（带「」的）单独一个颜色：画面上浅蓝，票上深蓝。金色只给卖点
   function say(t, i) {
     const q = SAY[i], a = CUT[i] + q.at[0], b = CUT[i] + q.at[1]; if (t <= a || t >= b) return;
     const out = 1 - sm(t, b - .5, b), k = d => sm(t, a + d, a + d + .5) * out;
-    const open = q.name[0] === '「' ? 40 : 0;                          // 开头的「左边是空的，往左挪，让字对齐
-    g.globalAlpha = k(0); g.fillStyle = open ? SHOP.pic : TYPE.text; const w = glyphs(q.name, 78 - open, 148, 78, 'name', 2) - open - (open ? 36 : 0); text(PLACES[i], 78 + w + 22, 148, 40, TYPE.text, 500, 'left', 2);
-    g.globalAlpha = k(.2); let x = 80; q.sell.forEach(([s, hot]) => { x += text(s, x, 230, hot ? 60 : 46, hot ? GOLD : TYPE.text, hot ? 700 : 500, 'left', 2, 'cjk') + 12; });
-    if (q.more) { g.globalAlpha = k(.35); text(q.more, 80, 288, 38, TYPE.text, 400, 'left', 1.5); }
+    let y = 150, big = 72, mid = 56;                                   // 没写地名的站，卖点自己当大字
+    if (q.name) {
+      const open = q.name[0] === '「' ? 40 : 0;                          // 开头的「左边是空的，往左挪，让字对齐
+      g.globalAlpha = k(0); g.fillStyle = open ? SHOP.pic : TYPE.text; const w = glyphs(q.name, 78 - open, 148, 78, 'name', 2) - open - (open ? 36 : 0); if (PLACES[i]) text(PLACES[i], 78 + w + 22, 148, 40, TYPE.text, 500, 'left', 2);
+      y = 230; big = 60; mid = 46;
+    }
+    g.globalAlpha = k(q.name ? .2 : 0); let x = 80; q.sell.forEach(([s, hot]) => { x += text(s, x, y, hot ? big : mid, hot ? GOLD : TYPE.text, hot ? 700 : 500, 'left', 2, 'cjk') + 12; });
     g.globalAlpha = 1;
   }
 
