@@ -162,18 +162,31 @@
     lit(SHOPX + 6, -GY - 14, SHOPZ, 130, [255, 150, 74], .3 + .12 * q, 1.6);
   }
   function shop(u, q, t) {
-    plane(SHOPZ, () => { g.translate(SHOPX, 46); const wall = css(RGB([66, 40, 78], [40, 30, 64], q));
+    plane(SHOPZ, (x0, x1) => { g.translate(SHOPX, 46); const wall = css(RGB([66, 40, 78], [40, 30, 64], q));
       fR(0, -520, 700, GY + 474, wall); fR(0, -520, 7, GY + 474, css(RGB([196, 110, 104], [110, 66, 100], q)));       // 转角上一道落日的边光
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const x = 26 + c * 78, y = -390 + r * 118; fR(x, y, 54, 78, css(RGB([255, 176, 110], [255, 196, 124], q), rnd(r, c + 90) > .3 ? .34 + .3 * q : .12)); fR(x + 26, y, 3, 78, wall); }
-      fR(-4, -46, 704, 34, css(RGB([84, 50, 86], [52, 38, 74], q)));
+      // 楼上：一层一层亮着的窗，窗里是货架和货品的轮廓；每层之间一道楼板线
+      const pane = RGB([184, 112, 92], [206, 142, 98], q), ware = css(RGB(pane, [96, 52, 74], .42)), slab = css(RGB([88, 54, 88], [56, 41, 78], q));
+      for (let r = 0; r < 6; r++) { const y = -36 - r * 46; fR(-3, y + 33, 706, 6, slab);
+        for (let c = 0; c < 14; c++) { const x = 31 + c * 48; if (SHOPX + x > x1) break; fR(x, y, 42, 31, css(pane, .48 + .24 * q)); fR(x + 20, y, 2, 31, wall); fR(x, y + 14, 42, 1.4, ware);
+          for (let i = 0; i < 8; i++) { const n = rnd(r * 9 + c, i + 60), bx = x + 1.5 + (i % 4) * 5 + (i % 4 > 1 ? 1 : 0) + Math.floor(i % 4 / 2) * 10, by = y + (i < 4 ? 14 : 31), bh = 4 + 6 * n; if (n > .8) continue; if (n < .25) fE(bx + 2.5, by - 3, 2.6, 3, ware); else fR(bx, by - bh, 4.4, bh, ware); } } }
       // 橱窗：暖光，里面是挂着的大衣、围巾、帽子和一摞纸袋
       const w0 = 10, wy = 78, wh = 246; const l = vg(wy, wy + wh, css(RGB([226, 160, 104], [246, 190, 118], q)), css(RGB([186, 104, 80], [206, 122, 78], q)));
       for (const [x, w] of [[w0, 186], [218, 186]]) { fR(x - 5, wy - 5, w + 10, wh + 10, '#2c2038'); g.fillStyle = l; g.fillRect(x, wy, w, wh); fR(x, wy + wh - 34, w, 34, css(RGB([128, 68, 66], [140, 76, 62], q))); }
       const coat = (x, c, d) => { fR(x - 1.5, 200, 3, 90, '#6b4636'); fE(x, 291, 20, 4, '#7d5038'); fP([[x - 13, 122], [x, 116], [x + 13, 122], [x + 27, 132, x + 27, 172], [x + 18, 176], [x + 24, 236], [x - 24, 236], [x - 18, 176], [x - 27, 172], [x - 27, 132, x - 13, 122]], c); fP([[x, 118], [x + 3, 236], [x - 3, 236]], d); fE(x, 106, 8, 10, '#a8744c'); }, put = (x, k, c, d) => { g.save(); g.translate(x, 236); g.scale(k, k); g.translate(-x, -236); coat(x, c, d); g.restore(); };
       for (const [x, c] of [[w0 + 3, '#8c3f3c'], [w0 + 27, '#35606a'], [w0 + 120, '#8c3f3c'], [w0 + 146, '#6b4636']]) { fP([[x, 135], [x + 3, 121], [x + 16, 121], [x + 19, 135]], c); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 9.5, 121, 5, Math.PI, 0); g.stroke(); }
       fR(w0, 135, 48, 2.6, '#7d4a3a'); fR(w0 + 114, 135, 60, 2.6, '#7d4a3a');
-      put(w0 + 20, .72, '#a8483a', '#7c3230'); put(w0 + 78, .8, '#3f6a72', '#2d4d58'); put(218 + 60, .8, '#c79a4a', '#94703a');
-      for (const [x, y, w, h, c] of [[w0 + 3, 262, 22, 30, '#f4e6d2'], [w0 + 20, 270, 17, 22, '#4f7f88'], [w0 + 146, 250, 32, 42, '#f4e6d2'], [w0 + 160, 266, 24, 26, '#c65f4a'], [218 + 104, 244, 36, 48, '#7fa3ad'], [218 + 134, 262, 28, 30, '#f4e6d2']]) { fR(x, y, w, h, c); g.strokeStyle = '#8a5a44'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x + w * .3, y); g.quadraticCurveTo(x + w / 2, y - 16, x + w * .7, y); g.stroke(); }
+      put(w0 + 84, .72, '#3f6a72', '#2d4d58'); put(218 + 74, .72, '#a07a42', '#7c5f36');
+      // 年末送礼的陈列：上面一层摆罐子和瓶子，下面是叠起来、系着缎带的礼盒，旁边放着纸袋
+      const box = (x, y, w, h, c, rb) => { fR(x - w / 2, y - h, w, h, c); fR(x - w / 2, y - h, w, 5, 'rgba(255,214,160,.2)'); fR(x - 2.2, y - h, 4.4, h, rb); fR(x - w / 2, y - h * .55, w, 3.4, rb); };
+      const gifts = x => { fR(x - 21, 184, 42, 2.6, '#7d4a3a'); box(x - 13, 184, 11, 13, '#a65248', '#dcb98c'); fP([[x - 3, 184], [x - 3, 169], [x - 1, 164], [x - 1, 158], [x + 2, 158], [x + 2, 164], [x + 4, 169], [x + 4, 184]], '#3c6a62'); fR(x - 3, 172, 7, 7, '#dcb98c'); box(x + 14, 184, 13, 10, '#c79a5c', '#8c3f3c');
+        box(x, 290, 40, 32, '#d9b48c', '#9a3f3e'); box(x - 1, 258, 31, 25, '#9a4642', '#dcb98c'); box(x + 1, 233, 22, 18, '#4a7377', '#dcb98c');
+        for (const d of [-1, 1]) fP([[x + 1, 215], [x + 1 + d * 8, 205, x + 1 + d * 13, 209], [x + 1 + d * 11, 217, x + 1, 215]], '#dcb98c'); fE(x + 1, 214.5, 2.6, 2.2, '#c79a5c'); };
+      gifts(w0 + 21); gifts(w0 + 146); gifts(218 + 26); gifts(218 + 150);
+      for (const [x, y, w, h, c] of [[w0 + 2, 268, 15, 22, '#e0c6a4'], [w0 + 106, 262, 20, 28, '#a65248'], [218 + 108, 262, 20, 28, '#5a8286']]) { fR(x, y, w, h, c); g.strokeStyle = '#8a5a44'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + w * .3, y); g.quadraticCurveTo(x + w / 2, y - 10, x + w * .7, y); g.stroke(); }
+      for (const [x, w] of [[w0, 186], [218, 186]]) fR(x, wy, w, wh, 'rgba(70,32,74,.2)');          // 整面橱窗压暗一层，不和太阳抢
+      // 从楼上垂下来的直幅：「お歳暮」，日本百货店年末送礼季的招牌字
+      for (const x of [9, 258]) { fR(x, -330, 18, 316, css(RGB([140, 58, 66], [112, 46, 64], q))); fR(x + 1.6, -330, .9, 316, 'rgba(232,196,150,.5)'); fR(x + 15.5, -330, .9, 316, 'rgba(232,196,150,.5)'); fR(x - 1, -16, 20, 2.6, '#2c2038');
+        g.fillStyle = css(RGB([232, 200, 166], [214, 180, 156], q)); g.font = `600 13px ${FONTS.cjk}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'お歳暮'].forEach((c, i) => g.fillText(c, x + 9, -96 + i * 17)); }
       // 雨棚和雪
       const ST = 22; for (let i = 0; i < 20; i++) { const a = -13 + i * ST, b = a + ST; g.fillStyle = i % 2 ? '#c9a08e' : '#8a3a40'; g.beginPath(); g.moveTo(Math.max(0, a * .97 + 2), 22); g.lineTo(b * .97 + 2, 22); g.lineTo(b, 62); g.arc((a + b) / 2, 62, ST / 2, 0, Math.PI); g.closePath(); g.fill(); }      // 直条和半圆是一个形状，中间没有接缝
       fP([[-3, 26], [-2, 14, 30, 13], [200, 8, 430, 13], [430, 26]], css(RGB([240, 190, 190], [160, 134, 184], q)));
