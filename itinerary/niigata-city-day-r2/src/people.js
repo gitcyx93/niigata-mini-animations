@@ -15,6 +15,7 @@
 //   yaw       身体朝向的角度，代替 view：0 正面，90 朝右，180 背面，-90 朝左。转身就让它连续变
 //   headYaw   头朝哪边，同一套角度（最多比身体多转 80 度）；headPitch 抬头的度数，低头为负
 //   face      calm smile wow eat laugh；blink 0–1 闭眼（给了就用它，0 就是一直睁着；不写才自动眨）
+//   blush     0–1，喝了酒脸红几成，两颊和鼻尖晕开；不写就是没有
 //   t         全片时间。给了才有呼吸、眨眼、咀嚼、旗子飘
 //   k         也可以给函数 dt => 数字（dt 秒后的 k，如 dt => kAt(t + dt)）。这样袖子、衣摆会晚一点到。或者另给 kLag：0.15 秒前的 k
 //   ph        任何站着的姿势给了 ph 就边走边做（端菜走、边走边挥手）。go 0–1：步子的大小，停下时收到 0
@@ -264,9 +265,13 @@ function headFig(R) {
   const side = clamp(1 - abs(fz) * 1.25), vis = p => clamp((p[2] - .06) / .2), face = o.face || 'calm', ink = '#4a3230';
   if (fz > -.65) {
     const brow = face === 'wow' ? 5 : face === 'laugh' || face === 'smile' ? 1.5 : 0, t = o.t, auto = t === undefined ? 0 : (() => { const f = fract(t / 3.7 + c.s * 7.3 + (o.seed || 0) * .37); return f > .965 ? 1 : 0; })(), blink = o.blink !== undefined ? o.blink : auto;
+    // 酒意上脸：两颊和鼻尖晕开一层红，边缘化掉，不出脸的轮廓
+    const soft = (x, y, rx, ry, a) => { g.save(); g.beginPath(); g.ellipse(C[0], C[1], HR * .97, HR, 0, 0, TAU); g.clip(); g.translate(x, y); g.rotate(roll); g.scale(rx, ry); const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); for (const [p, k] of [[0, 1], [.35, .72], [.7, .22], [1, 0]]) G.addColorStop(p, `rgba(226,84,72,${a * k})`); g.fillStyle = G; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    if (o.blush && ns[2] > .1) soft(ns[0], ns[1], 3.6, 2.6, .26 * o.blush);
     for (const s of [-1, 1]) {
       const w = lon => { const p = at(lon, 0); return max(.25, sqrt(max(0, 1 - Math.pow((p[0] - C[0]) / HR, 2)))); };
       const ck = at(s * 37, -21); if (ck[2] > .05) { g.globalAlpha = vis(ck) * (c.geiko ? .3 : c.cheek ? .5 : .3) * (face === 'calm' ? .75 : 1); el(ck[0], ck[1], 3.3 * w(s * 37), 2.1, '#ee8d7c', roll); g.globalAlpha = 1; }
+      if (o.blush && ck[2] > .05) soft(ck[0], ck[1] + .2, 6.6 * w(s * 37), 4.6, .38 * o.blush * vis(ck));
       const eo = 22 + 14 * side, e = at(s * eo, -3.5), W = w(s * eo); if (e[2] > .06) { g.save(); g.globalAlpha = vis(e); g.translate(e[0], e[1]); g.rotate(roll); g.scale(W, 1);
         if (c.geiko) { if (face === 'wow') el(0, 0, 1.5, 1.6, ink); curve([-2.8, -.5], [0, 1.6], [2.8, -.5], ink, 1.1); curve([s * 2, .1], [s * 3, .1], [s * 3.7, -.8], '#c4433a', .8); }
         else if (blink > .5 || face === 'eat') curve([-2.4, -.3], [0, 1.9], [2.4, -.3], ink, 1.1);
