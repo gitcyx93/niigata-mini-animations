@@ -32,14 +32,19 @@ function relight(c, w, h, rim, o = {}) {
 
 // ======== 天、远山 ========
 const sky = once(() => into(layer(W, HY + 4), () => {
-  g.fillStyle = row(0, HY, [[0, [44, 56, 96]], [.2, [58, 72, 112]], [.35, [82, 95, 130]], [.44, [116, 124, 146]], [.5, [160, 156, 160]], [.58, [212, 192, 164]], [.7, [242, 214, 166]], [.84, [252, 228, 180]], [1, [250, 218, 164]]]); g.fillRect(0, 0, W, HY + 4);
-  glowAt([255, 240, 200], .75, 150, 1010, 620, 330, 1.5); glowAt([255, 246, 218], .6, 110, 1040, 300, 190, 1.4);          // 太阳在左边的薄云后面，不露圆盘
+  g.fillStyle = row(0, HY, [[0, [44, 56, 96]], [.2, [58, 72, 112]], [.35, [82, 95, 130]], [.44, [116, 126, 150]], [.5, [156, 160, 172]], [.58, [200, 194, 186]], [.7, [230, 218, 196]], [.84, [244, 232, 208]], [1, [246, 226, 190]]]); g.fillRect(0, 0, W, HY + 4);
+  g.drawImage(into(layer(W, HY + 4), () => {                               // 离太阳越远越冷：往右转成淡蓝灰，天顶不动
+    const q = g.createLinearGradient(240, 1060, 1120, 900); q.addColorStop(0, css([176, 192, 216], 0)); q.addColorStop(.55, css([182, 196, 216], .55)); q.addColorStop(1, css([164, 182, 210], .86)); g.fillStyle = q; g.fillRect(0, 0, W, HY + 4);
+    g.globalCompositeOperation = 'destination-in'; g.fillStyle = row(610, 860, [[0, [0, 0, 0], 0], [1, [0, 0, 0], 1]]); g.fillRect(0, 0, W, HY + 4); }), 0, 0);
+  glowAt([255, 238, 198], .72, 120, 1010, 560, 330, 1.5); glowAt([255, 249, 230], .8, 80, 1040, 300, 200, 1.4);          // 太阳在左边的薄云后面，不露圆盘
   for (let i = 0; i < 15; i++) {                                           // 几条压扁的薄云：下沿被低处的太阳照暖
-    const y = 700 + 400 * rnd(i, 21) ** .8, x = W * rnd(i, 22), rx = 200 + 330 * rnd(i, 23), ry = 7 + 15 * rnd(i, 24); glowAt(mix3([150, 150, 172], [214, 190, 170], (y - 700) / 400), .3, x, y - 5, rx, ry, 1.1); glowAt([255, 238, 200], .42, x - 20, y + 6, rx * .85, ry * .6, 1.1);
+    const y = 700 + 400 * rnd(i, 21) ** .8, x = W * rnd(i, 22), rx = 200 + 330 * rnd(i, 23), ry = 7 + 15 * rnd(i, 24); glowAt(mix3([150, 150, 172], [214, 190, 170], (y - 700) / 400), .3, x, y - 5, rx, ry, 1.1); glowAt(mix3([255, 240, 208], [226, 230, 236], x / W), .42, x - 20, y + 6, rx * .85, ry * .6, 1.1);
   }
-  g.fillStyle = row(HY - 330, HY, [[0, [204, 186, 178]], [.55, [226, 204, 178]], [1, [240, 214, 172]]]); mountainPath(HY, 300, 11); g.globalAlpha = .62; g.fill();                             // 远山只剩一条淡影
-  g.globalAlpha = 1; g.fillStyle = css([168, 146, 142]); g.beginPath(); g.moveTo(0, HY + 4); for (let x = 0; x <= W; x += 7) g.lineTo(x, HY - 5 - 11 * vnoise(x * .03, 31) - 6 * rnd(x, 32)); g.lineTo(W, HY + 4); g.fill();
+  g.fillStyle = row(HY - 330, HY, [[0, [186, 186, 196]], [.55, [208, 202, 196]], [1, [232, 218, 194]]]); mountainPath(HY, 300, 11); g.globalAlpha = .62; g.fill();                             // 远山只剩一条淡影
+  g.globalAlpha = 1; g.fillStyle = css([150, 142, 150]); g.beginPath(); g.moveTo(0, HY + 4); for (let x = 0; x <= W; x += 7) g.lineTo(x, HY - 5 - 11 * vnoise(x * .03, 31) - 6 * rnd(x, 32)); g.lineTo(W, HY + 4); g.fill();
 }));
+
+const MAN = {x: 756, y: 1296, k: 3.78}, KID = {x: 452, y: 1274, k: 2.72};
 
 // ======== 栈桥：从头顶横过去，近处在右。看得见侧面的梁、积雪的厚度、底面的板和一排排桩 ========
 const topE = x => 1220 - 52 * x / W, fas = x => 28 + 20 * x / W, UND = 1376, BASE = 1484, VP = [420, HY], PY = 1050;
@@ -77,11 +82,11 @@ const pier = once(() => into(layer(W, 460), () => {
   g.fillStyle = 'rgba(20,16,34,.45)'; lip(x => topE(x), x => dn(x) + 6); g.fill();
   g.fillStyle = col(0, W, [[0, [196, 186, 204]], [1, [146, 150, 192]]]); lip(up, dn); g.fill(); MAT.fill('snow', {a: .14, s: .8});
   g.fillStyle = col(0, W, [[0, [255, 240, 208]], [.6, [250, 226, 194]], [1, [226, 206, 204]]]); lip(up, x => up(x) + 7 + 5 * vnoise(x * .03, 809)); g.fill();
+  g.save(); lip(up, dn); g.clip(); for (const [x, r] of [[MAN.x + 4, 78], [KID.x - 6, 56]]) { MAT.soft(x + 10, up(x) + 5, r * 1.25, 15, .5, [58, 60, 112]); MAT.soft(x, up(x) + 1, r * .8, 8, .7, [48, 48, 92]); } g.restore();     // 腿压在雪上的影
   for (let i = 0; i < 26; i++) { const x = 20 + 1050 * rnd(i, 811); if (Math.abs(x - 552) < 34 || Math.abs(x - 1030) < 40) continue; const y = dn(x) - 2, l = 7 + 22 * rnd(i, 812) ** 2; g.fillStyle = css([214, 218, 236], .8); g.beginPath(); g.moveTo(x - 2.6, y); g.lineTo(x + 2.6, y); g.lineTo(x + .3, y + l); g.fill(); g.strokeStyle = css(GOLD, .9); g.lineWidth = 1; g.beginPath(); g.moveTo(x - 1.8, y); g.lineTo(x, y + l * .9); g.stroke(); }     // 小冰棱
 }));
 
 // ======== 人 ========
-const MAN = {x: 756, y: 1296, k: 3.78}, KID = {x: 452, y: 1274, k: 2.72};
 // 右手的位置：一串关键点，局部厘米，x 正是他面朝的方向（画面左）
 const key = (K, u) => { let i = 0; while (i < K.length - 1 && u >= K[i + 1][0]) i++; if (i === K.length - 1 || u < K[0][0]) return K[u < K[0][0] ? 0 : i].slice(1); const a = K[i], b = K[i + 1], k = ease(clamp((u - a[0]) / (b[0] - a[0]))); return a.slice(1).map((v, j) => lerp(v, b[j + 1], k)); };
 //               u    手x  手y   身体前倾（度）
@@ -96,13 +101,15 @@ const KK = [
 ];
 function manOpt(u, t) {
   const [hx, hy] = key(MK, u), call = ramp(u, 1.8, 2) * (1 - ramp(u, 2.6, 2.8)), look = ramp(u, 5.8, 6.15) * (1 - ramp(u, 6.75, 7.05)), up = ramp(u, 3.1, 3.4) * (1 - ramp(u, 4.0, 4.2));
-  return {seed: 0, pose: 'stand', view: 'q', t, reach: [hx, hy], reachL: [25, -86], item: '', itemL: '', hat: true, face: call > .5 ? 'wow' : u > 4.3 ? 'smile' : 'calm', headYaw: 34 + 14 * look, headPitch: 6 * call + 7 * up - 26 * look, shadow: .12, holdL: bucket, ...(u > 1.8 && u < 4.4 ? {blink: 0} : {})};
+  return {seed: 0, pose: 'stand', view: 'q', t, reach: [hx, hy], reachL: [25, -86], item: '', itemL: '', hat: true, face: call > .5 ? 'wow' : u > 4.3 ? 'smile' : 'calm', headYaw: 34 + 6 * look, headPitch: 6 * call + 7 * up - 13 * look, shadow: .12, holdL: bucket, ...(u > 1.8 && u < 4.4 ? {blink: 0} : {})};
 }
 const kidOpt = (u, t) => ({pose: 'stand', view: 'q', t, reach: key(KK, u), item: '', itemL: '', face: u > 4.2 ? 'laugh' : 'smile', headYaw: 34, headPitch: 10 * ramp(u, 2.9, 3.4) * (1 - ramp(u, 4.4, 5)), shadow: .12});
 // 食桶：提手在手心，桶挂在下面
 // 人是左右翻过来画的：局部的右边是画面的左边，也就是受光的那边
+let HANG = 0;                                                                // 桶总是往下垂，晚半拍荡回来
 function bucket() {
   const lin = (x0, x1, st) => { const q = g.createLinearGradient(x0, 0, x1, 0); st.forEach(([k, c]) => q.addColorStop(k, c)); return q; };
+  g.rotate(HANG);
   const wall = () => { g.beginPath(); g.moveTo(-11, 13); g.lineTo(11, 13); g.lineTo(8.6, 34); g.quadraticCurveTo(0, 37.4, -8.6, 34); g.closePath(); };
   g.fillStyle = lin(-11, 11, [[0, '#59606b'], [.16, '#7d848e'], [.34, '#a3a9b0'], [.5, '#8b9199'], [.64, '#c3c7cb'], [.74, '#f6f5f1'], [.8, '#d6d8d9'], [.93, '#a4a9b0'], [1, '#c4c8cc']]); wall(); g.fill();      // 铁皮：竖着的高光
   MAT.fill('stone', {a: .16, s: .34});
@@ -142,15 +149,29 @@ function boots() {                                                           // 
 
 // 从下往上看：越高的地方离镜头越远，收窄一点。人先画在一张图上，再一条条贴
 const PB = {x: 250, y: 600, w: 780, h: 660}, sheet = layer(PB.w, PB.h), taper = y => 1.035 - .1 * clamp((1240 - y) / 620);
+// 软的东西晚半拍：身子刚转过的角度，先欠着，再荡几下还回来（度）
+const sway = (K, u, w = 7.5, damp = 2.6) => { let v = 0; for (let i = 0; i < 26; i++) { const a = i * .055; v += (key(K, u - a)[2] - key(K, u - a - .055)[2]) * Math.exp(-damp * (a + .03)) * Math.cos(w * (a + .03)); } return v; };
+const bodyA = layer(PB.w, PB.h), PATCH = layer(200, 200);
+function soften(P, who, o, K, u) {                                           // 帽球和衣摆：把画好的人按高度一条条错开
+  const lag = sway(K, u), c = bodyA.getContext('2d'), a = key(K, u)[2] * Math.PI / 180, at = p => [P.x - P.k * (p[0] * Math.cos(a) - p[1] * Math.sin(a)) - PB.x, P.y + P.k * (p[0] * Math.sin(a) + p[1] * Math.cos(a)) - PB.y];
+  const q = PATCH.getContext('2d'), hd = personHand(who, o, 'head'), [px, py] = at([hd[0], hd[1] - 17]), R = 12.5 * P.k, hand = at(personHand(who, o, 'r')), free = clamp((Math.hypot(hand[0] - px, hand[1] - (py - R * .8)) - R * 1.3) / R);
+  const x0 = Math.round(px - R), y0 = Math.max(0, Math.round(py - 1.9 * R)), h = Math.round(py) - y0, w = Math.round(2 * R), d = clamp(lag * .95 * free * P.k, -13, 13);
+  if (h > 0 && Math.abs(d) > .1) { q.clearRect(0, 0, 200, 200); q.drawImage(bodyA, x0, y0, w, h, 0, 0, w, h); c.clearRect(x0, y0, w, h); for (let y = 0; y < h; y += 2) c.drawImage(PATCH, 0, y, w, 2, x0 + d * ((h - y) / h) ** 1.3, y0 + y, w, 2.4); }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const wy = P.y - 92 * P.k - PB.y, hy = P.y - (who === 'g0' ? 62 : 40) * P.k - PB.y, ex = clamp(lag * .42 * P.k, -8, 8);
+  for (let y = 0; y < PB.h; y += 4) { const k = y < wy ? 0 : y < hy ? ((y - wy) / (hy - wy)) ** 1.4 : 1 - smooth(clamp((y - hy) / ((who === 'g0' ? 44 : 30) * P.k))); g.drawImage(bodyA, 0, y, PB.w, 4, ex * k, y, PB.w, 4); } g.restore();
+}
 function peopleSheet(u, t) {
-  sheet.getContext('2d').clearRect(0, 0, PB.w, PB.h);
-  into(sheet, () => { g.translate(-PB.x, -PB.y);
-    const put = (P, a, fn) => { g.save(); g.translate(P.x, P.y); g.scale(-P.k, P.k); g.rotate(a * Math.PI / 180); fn(); g.restore(); };
-    put(MAN, key(MK, u)[2], () => dyed(() => person('extra', {...manOpt(u, t), ...MANWHO, shadow: 0}))); put(MAN, key(MK, u)[2], boots);
-    put(KID, key(KK, u)[2], () => person('g0', {...kidOpt(u, t), shadow: 0})); });
+  sheet.getContext('2d').clearRect(0, 0, PB.w, PB.h); const mo = {...manOpt(u, t), ...MANWHO, shadow: 0}, ko = {...kidOpt(u, t), shadow: 0};
+  HANG = clamp(-key(MK, u)[2] + 1.6 * sway(MK, u, 5.6, 1.7), -14, 14) * Math.PI / 180;
+  for (const [P, K, who, o] of [[MAN, MK, 'extra', mo], [KID, KK, 'g0', ko]]) {
+    bodyA.getContext('2d').clearRect(0, 0, PB.w, PB.h);
+    into(bodyA, () => { g.translate(-PB.x, -PB.y); g.translate(P.x, P.y); g.scale(-P.k, P.k); g.rotate(key(K, u)[2] * Math.PI / 180); if (who === 'g0') person(who, o); else { dyed(() => person(who, o)); boots(); } });
+    into(sheet, () => soften(P, who, o, K, u));
+  }
+  into(sheet, () => { g.globalCompositeOperation = 'source-atop'; g.fillStyle = row(1105 - PB.y, 1192 - PB.y, [[0, [40, 40, 84], 0], [1, [40, 40, 84], .5]]); g.fillRect(0, 1105 - PB.y, PB.w, 100); });      // 腿靠近雪的一截暗下去
   relight(sheet, PB.w, PB.h, 6.5, {cool: .24, warm: 0, edge: 1, dim: .08});
 }
-const pastePeople = () => { for (let y = 0; y < PB.h; y += 12) { const z = taper(PB.y + y + 6), cx = 700; g.drawImage(sheet, 0, y, PB.w, 12, cx + (PB.x - cx) * z, PB.y + y, PB.w * z, 12.6); } };
+const pastePeople = () => { for (let y = 0; y < PB.h; y += 4) { const z = taper(PB.y + y + 2), cx = 700; g.drawImage(sheet, 0, y, PB.w, 4, cx + (PB.x - cx) * z, PB.y + y, PB.w * z, 4); } };
 function handAt(who, u) {                                                    // 手心在画面上的位置
   const P = who ? KID : MAN, a = key(who ? KK : MK, u)[2] * Math.PI / 180, h = who ? personHand('g0', kidOpt(u, U0 + u), 'r') : personHand('extra', {...manOpt(u, U0 + u), ...MANWHO}, 'r');
   const x = P.x - P.k * (h[0] * Math.cos(a) - h[1] * Math.sin(a)), y = P.y + P.k * (h[0] * Math.sin(a) + h[1] * Math.cos(a)); return [700 + (x - 700) * taper(y), y];
@@ -175,17 +196,23 @@ const TOSS = [
   {u0: 6.28, u1: 6.5, who: 1, n: 40, near: 4, x0: 150, x1: 420, up: 90, seed: 3}, {u0: 7.47, u1: 7.72, who: 0, n: 130, near: 10, x0: 50, x1: 650, up: 60, seed: 4}];
 const GRAINS = [], SOURCES = [], FALL = 1700;
 const sOf = y => Math.max(.02, (y - HY) / EYE);
+const fly = (f, a) => { const k = a / f.d; return [lerp(f.h[0], f.x1, (1 - Math.exp(-f.drag * k)) / (1 - Math.exp(-f.drag))), f.h[1] + f.vy * a + (f.g || FALL) * a * a / 2, f.near ? 1 / lerp(1 / f.r0, 1 / f.r1, k ** .5) : lerp(f.r0, f.r1, k)]; };
 let ready = false;
 function prep() {
   if (ready) return; ready = true;
   for (const s of TOSS) {
     const hands = Array.from({length: 13}, (_, j) => handAt(s.who, lerp(s.u0, s.u1, j / 12)));
     for (let i = 0; i < s.n; i++) {
-      const r = j => rnd(i, s.seed * 20 + 600 + j), near = i < s.near, q = near ? .5 * (i + r(0)) / s.near : clamp((i + r(0)) / s.n), hq = q * 12, j = Math.min(11, Math.floor(hq));
-      const h = [lerp(hands[j][0], hands[j + 1][0], hq - j), lerp(hands[j][1], hands[j + 1][1], hq - j)], x1 = near ? 400 + 440 * ((i * .618 + r(1)) % 1) : lerp(s.x0, s.x1, clamp(q + .62 * (r(4) - .5)));
-      const y1 = near ? 1700 + 150 * r(5) : 1448 + 215 * r(5) ** 1.5, up = Math.max(0, Math.min(h[1] - 634, s.up * (1.1 - .95 * q) * (.2 + 1.05 * r(6)))), rise = Math.sqrt(2 * up / FALL), d = rise + Math.sqrt(2 * (up + y1 - h[1]) / FALL);
-      const dn = .44 + .26 * ((i * .382 + .1) % 1), gn = 3300;                             // 近的几粒离镜头近，看起来落得快
-      if (near) { GRAINS.push({near, u0: lerp(s.u0, s.u1, q), d: dn, g: gn, h, x1, y1, vy: (y1 - h[1] - gn * dn * dn / 2) / dn, drag: .3, rot: TAU * r(11), spin: (r(12) < .5 ? -1 : 1) * (3 + 4 * r(13)), r0: 8, r1: 30 + 18 * r(7), eat: 1.3 + 2 * r(9)}); continue; }
+      const r = j => rnd(i, s.seed * 20 + 600 + j), near = i < s.near, q = near ? (i % 3 === 2 ? .8 + .2 * r(0) : .45 * (i + r(0)) / s.near) : clamp((i + r(0)) / s.n), hq = q * 12, j = Math.min(11, Math.floor(hq));
+      const h = [lerp(hands[j][0], hands[j + 1][0], hq - j), lerp(hands[j][1], hands[j + 1][1], hq - j)], x1 = lerp(s.x0, s.x1, clamp(q + .62 * (r(4) - .5)));
+      const y1 = 1448 + 215 * r(5) ** 1.5, up = Math.max(0, Math.min(h[1] - 634, s.up * (1.1 - .95 * q) * (.2 + 1.05 * r(6)))), rise = Math.sqrt(2 * up / FALL), d = rise + Math.sqrt(2 * (up + y1 - h[1]) / FALL);
+      if (near) { for (let n = 0; n < 400; n++) {                              // 一条条试：不从人和桶前面过，落在水上不叠在一起
+        const m = j => rnd(i * 401 + n, s.seed * 20 + 700 + j), side = n % 2, X = side ? lerp(530, 600, m(0)) : lerp(292, 540, m(0)), Y = lerp(1762, 1846, m(1)), D = side ? lerp(.5, .75, m(2)) : lerp(.8, 1.15, m(2)), G = 3100;
+        const f = {near, u0: lerp(s.u0, s.u1, q), d: D, g: G, h, x1: X, y1: Y, vy: (Y - h[1] - G * D * D / 2) / D, drag: side ? .2 + 2 * m(3) : 2 + 5 * m(3), rot: TAU * r(11), spin: (r(12) < .5 ? -1 : 1) * (3 + 4 * r(13)), r0: 8, r1: 30 + 18 * r(7), eat: 1.3 + 2 * r(9)};
+        let ok = !GRAINS.some(e => e.near && Math.abs(e.u0 - f.u0) < 2.5 && Math.abs(e.x1 - X) < 74);
+        for (let k = .1; k < 1 && ok; k += .02) { const [x, y, R] = fly(f, k * D); if (y < 1200 && y > 610 && (x > 354 - R && x < 540 + R && y > 822 - R || x > 566 - R && y > 975 || x > 640 - R)) ok = false; }
+        if (ok) { GRAINS.push(f); break; } }
+        continue; }
       GRAINS.push({near, u0: lerp(s.u0, s.u1, q), d, h, x1, y1, vy: -FALL * rise, drag: near ? .3 : .5 + 2.4 * r(10), rot: TAU * r(11), spin: (r(12) < .5 ? -1 : 1) * (near ? 3 + 4 * r(13) : 7 + 13 * r(13)), r0: (s.who ? 4 : 4.6) + 2.6 * r(7), r1: near ? 21 + 15 * r(7) : 4.4 + 4.4 * sOf(y1) + 2 * r(7), eat: 1.3 + 2 * r(9)});
     }
     [.3, .7].forEach((k, i) => SOURCES.push({t0: U0 + s.u1 + 1, x: lerp(s.x0, s.x1, k), y: 1530 + 50 * i, a: .06}));
@@ -201,9 +228,9 @@ function prep() {
 }
 function grains(u, part) {
   for (const f of GRAINS) {
-    const a = u - f.u0; if (a < 0) continue; const air = a < f.d; if (part !== (air ? f.near ? 'close' : 'air' : 'water')) continue;
-    if (air) { const k = a / f.d, x = lerp(f.h[0], f.x1, (1 - Math.exp(-f.drag * k)) / (1 - Math.exp(-f.drag))), y = f.h[1] + f.vy * a + (f.g || FALL) * a * a / 2, tw = f.rot + f.spin * a;
-      rice(x, y, f.near ? 1 / lerp(1 / f.r0, 1 / f.r1, k ** .5) : lerp(f.r0, f.r1, k), tw, Math.abs(Math.sin(tw * 1.3))); continue; }
+    const a = u - f.u0; if (a < 0) continue; const air = a < f.d; if (!air && part !== 'water') continue;
+    if (air) { const [x, y, R] = fly(f, a), tw = f.rot + f.spin * a; if (part !== (f.near ? 'close' : y > (x > 505 && x < 566 ? 1060 : 1186) ? 'air' : 'back')) continue;      // 还在人那么高的时候走人背后，不糊在脸上
+      rice(x, y, R, tw, Math.abs(Math.sin(tw * 1.3))); continue; }
     const w = a - f.d, z = Math.min(2.2, f.r1 / 9);
     if (w < .8) { g.strokeStyle = css([255, 236, 196], .6 * (1 - w / .8)); g.lineWidth = 1.8; g.beginPath(); g.ellipse(f.x1, f.y1, (8 + 44 * w) * z, (8 + 44 * w) * z * .24, 0, 0, TAU); g.stroke(); }
     if (w < f.eat) { g.save(); g.translate(f.x1, f.y1); g.scale(1, .5); g.fillStyle = css([24, 30, 56], .4 * clamp((f.eat - w) * 8)); g.beginPath(); g.ellipse(2, f.r1 * .3, f.r1, f.r1 * .5, 0, 0, TAU); g.fill(); rice(0, 0, f.r1, f.rot, 1, clamp((f.eat - w) * 8)); g.restore(); }
@@ -262,7 +289,7 @@ function duck(kind, dip, fl, ph, by = 1, hc = 1) {
 // ======== 鸟群 ========
 // 近处的几只摆好位置：被左右边切掉一部分，暗一点，不啄食（calm）；中间留出空当，看得见栈桥和大叔
 const BIRDS = [
-  {sw: 1, x: 1222, y: 1790, face: -1, calm: 1, at: 3.7, d: 420}, {sw: 0, kind: 0, x: 44, y: 1838, face: 1, calm: 1, at: 3.85, d: 460},
+  {sw: 1, big: 1, x: 1190, y: 1778, face: -1, calm: 1, at: 4.5, d: 300}, {sw: 0, kind: 0, x: 44, y: 1838, face: 1, calm: 1, at: 4.6, d: 450},
   {sw: 0, kind: 2, x: 792, y: 1806, face: -1, calm: 1, at: 7.2, d: 760}, {sw: 1, x: 118, y: 1650, face: 1, at: 6.1, d: 620, low: 1}, {sw: 0, kind: 1, x: 372, y: 1742, face: 1, at: 6.8, d: 760},
 ];
 (() => {
@@ -279,7 +306,7 @@ const BIRDS = [
     const r = j => rnd(n + .37, 300 + j), far = b.y < 1441; b.s = sOf(b.y); b.ph = r(9); b.hz = .4 + .35 * r(13); if (b.kind === undefined) b.kind = r(10) < .34 ? 0 : r(10) < .64 ? 1 : 2; b.turn = 2.08 + .35 * r(6);
     if (far) { b.x0 = b.x - b.face * 90 * b.s; b.y0 = b.y; b.d0 = !b.sw && r(5) < .5 ? -1 : 1; b.go = 2.4 + r(7); b.dur = 3; b.fl = 0; return; }       // 远处的一直在，听见喊才往这边挪
     const out = (b.sw ? 235 : 130) * b.s, d = b.d || out + 200 * r(3); b.d0 = 1; b.y0 = b.y + (b.d ? 0 : 16 * (r(4) - .5) * b.s); b.x0 = b.face > 0 ? Math.min(b.x - d, -out) : Math.max(b.x + d, W + out);
-    b.dur = clamp(Math.abs(b.x - b.x0) / b.s / (b.sw ? 215 : 235), 2.2, 4.9); const at = b.at || 5 + 2.6 * r(14) ** .6; b.go = Math.max(b.at && b.at < 4 ? 1.5 : 2.45 + .5 * b.hz, at - b.dur); b.dur = Math.min(b.dur, 7.7 - b.go);
+    b.dur = clamp(Math.abs(b.x - b.x0) / b.s / (b.sw ? 215 : 235), 2.2, 4.9); const at = b.at || 5 + 2.6 * r(14) ** .6; b.go = Math.max(b.at && b.at < 5 ? 2.15 : 2.45 + .5 * b.hz, at - b.dur, b.sw && b.face < 0 && !b.big ? 3.05 + .6 * b.hz : 0); b.dur = Math.min(b.dur, 7.7 - b.go);
     b.fl = !b.sw && !b.calm && r(11) < .3 ? Math.max(5.4 + 3 * r(12), b.go + b.dur + .15) : 0; if (b.fl > 8.6) b.fl = 0;
   });
 })();
@@ -289,7 +316,7 @@ const stroke = k => k <= 0 || k >= 1 ? 0 : Math.min(1, k / .3, (1 - k) / .45);  
 function state(b, u, t) {
   const p = paddle((u - b.go) / b.dur), y = lerp(b.y0, b.y, p), s = sOf(y); let x = lerp(b.x0, b.x, p) + 3 * s * p * Math.sin(TAU * (t * .3 + b.ph)), peck = 0;
   for (const k of b.peck) { const a = u - k.u; if (a < -.35 || a > .85) continue; const v = ramp(a, -.35, .05) * (1 - ramp(a, .3, .85)); peck = Math.max(peck, v); x += k.dx * v; }
-  const w = .5 - .5 * Math.cos(TAU * (t * b.hz + b.ph)), up = 1.86 + .3 * b.ph, graze = b.y < 1441 && b.ph < .45 ? .95 * Math.sqrt(w) * (1 - ramp(u, up, up + .28)) : 0, low = b.low ? .86 * ramp(u, b.go + b.dur - .5, b.go + b.dur + .4) : 0, dip = Math.max(graze, peck, low);
+  const w = .5 - .5 * Math.cos(TAU * (t * b.hz + b.ph)), up = 1.86 + .3 * b.ph, graze = b.y < 1441 && b.ph < .45 ? .95 * Math.sqrt(w) * (1 - ramp(u, up, up + .28)) : 0, low = b.low ? .74 + .12 * ramp(u, b.go + b.dur - .5, b.go + b.dur + .4) : 0, dip = Math.max(graze, peck, low);
   return {x, y, s, v: stroke((u - b.go) / b.dur), nod: .014 * Math.sin(TAU * (t * b.hz + b.ph)), dip: dip < .004 ? 0 : clamp(dip), by: b.d0 > 0 ? 1 : -Math.cos(Math.PI * ramp(u, b.turn + .16, b.turn + .62)), hc: b.d0 > 0 ? 1 : -Math.cos(Math.PI * ramp(u, b.turn, b.turn + .24)),
     fl: b.fl ? ramp(u, b.fl, b.fl + .15) * (1 - ramp(u, b.fl + .6, b.fl + .85)) : 0, ph: TAU * 5.5 * t + b.ph * 9};
 }
@@ -298,14 +325,61 @@ const BOX = {1: [-152, -214, 372, 226], 0: [-108, -150, 216, 168]}, SPR = {}, TM
 function portrait(b, q, k, face, c) {
   const B = BOX[+b.sw], w = Math.ceil(B[2] * k), h = Math.ceil(B[3] * k); if (!c) c = layer(w, h); else wipe(c.getContext('2d'), w, h);
   into(c, () => { if (face < 0) { g.translate(w, 0); g.scale(-1, 1); } g.scale(k, k); g.translate(-B[0], -B[1]); if (b.sw) swanSwim(L, q.dip, true); else { g.scale(1.12, 1.12); duck(b.kind, q.dip, q.fl, q.ph, q.by, q.hc); } });
-  relight(c, w, h, Math.max(1.2, (b.sw ? 5.5 : 3.6) * k), b.calm ? {cool: .55, warm: .04, edge: .66, dim: .56} : {cool: .5, warm: .26}); { const v = c.getContext('2d'), y0 = (-B[1] - 9) * k, q0 = v.createLinearGradient(0, y0, 0, -B[1] * k); v.save(); v.setTransform(1, 0, 0, 1, 0, 0); v.globalCompositeOperation = 'destination-out'; q0.addColorStop(0, 'rgba(0,0,0,0)'); q0.addColorStop(1, 'rgba(0,0,0,.85)'); v.fillStyle = q0; v.fillRect(0, y0, w, h - y0); v.restore(); }        // 贴水的一线化进水里
+  relight(c, w, h, Math.max(1.2, (b.sw ? 5.5 : 3.6) * k), b.calm ? {cool: .55, warm: .04, edge: .66, dim: .56} : {cool: .5, warm: .26});
+  melt(c, w, h, k, B);
   return {c, w, h, k, x: face < 0 ? -(B[0] + B[2]) : B[0], y: B[1]};
 }
+// 右边最近的那只白鸟，单独画：脖子收着，弯得自然，明暗连着过渡。朝左；原点在水线正中，单位和别的白鸟一样
+function bigSwan() {
+  const N = 60, bz = (a, b, c, d, t) => { const m = 1 - t; return m * m * m * a + 3 * m * m * t * b + 3 * m * t * t * c + t * t * t * d; };
+  const LIT = [255, 240, 212], PALE = [214, 222, 238], MID = [176, 188, 216], DARK = [128, 142, 182], BACK = [150, 162, 198];
+  const tone = k => k < .1 ? mix3(LIT, PALE, smooth(k / .1)) : k < .45 ? mix3(PALE, MID, smooth((k - .1) / .35)) : k < .82 ? mix3(MID, DARK, smooth((k - .45) / .37)) : mix3(DARK, BACK, smooth((k - .82) / .18));
+  // 身子
+  const body = () => { g.beginPath(); g.moveTo(-94, 0); g.bezierCurveTo(-106, -30, -88, -62, -46, -72); g.bezierCurveTo(20, -92, 92, -78, 142, -56); g.bezierCurveTo(128, -30, 116, -8, 98, 0); g.closePath(); };
+  let q = g.createLinearGradient(-96, -66, 60, 10); q.addColorStop(0, css(mix3(LIT, PALE, .5))); q.addColorStop(.16, css(PALE)); q.addColorStop(.5, css(MID)); q.addColorStop(1, css(DARK)); g.fillStyle = q; body(); g.fill(); MAT.fill('plume', {a: .16, s: .4});
+  g.save(); body(); g.clip(); q = g.createLinearGradient(0, -34, 0, 2); q.addColorStop(0, css(DARK, 0)); q.addColorStop(1, css([104, 118, 162], .7)); g.fillStyle = q; g.fillRect(-120, -34, 280, 40);
+  for (let r = 3; r >= 0; r--) for (let i = 0; i < 9; i++) { const x = -26 + i * 17 + r * 9, y = -70 + r * 14 + i * .8; g.fillStyle = css(mix3(PALE, MID, .25 + .16 * r + .1 * rnd(i, r + 870)), .75); g.beginPath(); g.ellipse(x, y, 17, 9.5, -.2, 0, TAU); g.fill(); g.strokeStyle = css(DARK, .35); g.lineWidth = .8; g.beginPath(); g.ellipse(x, y, 17, 9.5, -.2, .3, 2.8); g.stroke(); }
+  g.restore();
+  // 脖子：一根中线，粗细沿路变，横着分得很细，一层层颜色接着走，看不出带子
+  const C = [[-62, -30], [-116, -62], [-18, -98], [-58, -146]], pt = t => [0, 1].map(i => bz(C[0][i], C[1][i], C[2][i], C[3][i], t)), P = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, a = pt(t), b = pt(Math.min(1, t + .01)), c = pt(Math.max(0, t - .01)), dx = b[0] - c[0], dy = b[1] - c[1], l = Math.hypot(dx, dy); P.push([a[0], a[1], dy / l, -dx / l, lerp(15.5, 8.6, smooth(clamp(t * 1.5)))]); }
+  const nk = layer(400, 560); into(nk, () => { g.scale(2.8, 2.8); g.translate(136, 186);
+  const M = 70; for (let j = 0; j < M; j++) { const a = j / M * 2 - 1, b = Math.min(1, (j + 1.7) / M * 2 - 1); g.fillStyle = css(tone((j + .5) / M)); g.beginPath(); P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] + p[2] * p[4] * a, p[1] + p[3] * p[4] * a)); for (let i = N; i >= 0; i--) { const p = P[i]; g.lineTo(p[0] + p[2] * p[4] * b, p[1] + p[3] * p[4] * b); } g.fill(); }
+    g.globalCompositeOperation = 'destination-out'; const f = g.createRadialGradient(-56, -22, 6, -56, -22, 42); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(.35, 'rgba(0,0,0,.9)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(-136, -80, 160, 90); });      // 脖子根化进胸口，不留切口
+  g.drawImage(nk, -136, -186, 400 / 2.8, 200);
+  // 头和嘴
+  g.save(); g.translate(-67, -150); g.rotate(-.1);
+  g.fillStyle = '#b9984a'; g.beginPath(); g.moveTo(-9, -8); g.quadraticCurveTo(-22, -5, -33, -1); g.lineTo(-34, 6); g.quadraticCurveTo(-20, 9, -9, 8); g.fill(); g.fillStyle = '#2a2d3e'; g.beginPath(); g.moveTo(-26, -3.4); g.quadraticCurveTo(-40, -1, -51, 4); g.quadraticCurveTo(-52, 8, -46, 8.4); g.lineTo(-24, 7.6); g.quadraticCurveTo(-31, 2, -26, -3.4); g.fill();
+  g.strokeStyle = 'rgba(255,240,210,.55)'; g.lineWidth = 1; g.lineCap = 'round'; g.beginPath(); g.moveTo(-14, -6.4); g.quadraticCurveTo(-32, -2.6, -48, 3); g.stroke(); g.strokeStyle = 'rgba(16,16,28,.45)'; g.lineWidth = .8; g.beginPath(); g.moveTo(-12, 4); g.lineTo(-47, 6); g.stroke();
+  q = g.createRadialGradient(-7, -8, 1, 0, 0, 20); q.addColorStop(0, css(mix3(LIT, PALE, .35))); q.addColorStop(.4, css(PALE)); q.addColorStop(.75, css(MID)); q.addColorStop(1, css(DARK)); g.fillStyle = q; g.beginPath(); g.ellipse(1, 0, 17.5, 12.6, .12, 0, TAU); g.fill();
+  g.fillStyle = '#1c1e2c'; g.beginPath(); g.arc(-7, -2.6, 2.1, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(-7.7, -3.3, .6, 0, TAU); g.fill(); g.restore();
+}
+const melt = (c, w, h, k, B) => { const v = c.getContext('2d'), y0 = (-B[1] - 9) * k, q0 = v.createLinearGradient(0, y0, 0, -B[1] * k); v.save(); v.setTransform(1, 0, 0, 1, 0, 0); v.globalCompositeOperation = 'destination-out'; q0.addColorStop(0, 'rgba(0,0,0,0)'); q0.addColorStop(1, 'rgba(0,0,0,.85)'); v.fillStyle = q0; v.fillRect(0, y0, w, h - y0); v.restore(); };        // 贴水的一线化进水里
+const BIG = [-140, -180, 300, 190];
+const bigPic = once(() => { const k = 2.8, w = Math.ceil(BIG[2] * k), h = Math.ceil(BIG[3] * k), c = into(layer(w, h), () => { g.scale(k, k); g.translate(-BIG[0], -BIG[1]); bigSwan(); }); melt(c, w, h, k, BIG); return {c, w, h, k, x: BIG[0], y: BIG[1]}; });
 const STILL = {dip: 0, fl: 0, ph: 0, by: 1, hc: 1};
-function picture(b, q) {
-  const turned = Math.abs(q.by) < 1 || q.hc !== q.by, face = b.face * (turned ? 1 : q.by), lvl = Math.max(-4, Math.floor(-2 * Math.log2(q.s / 1.06))), k = 1.06 * 2 ** (-lvl / 2);
-  if (turned || q.fl) return portrait(b, turned ? q : {...q, by: 1, hc: 1}, Math.min(k, q.s * 1.1), face, TMP);
-  const dip = Math.round(q.dip * 28) / 28, id = [b.sw ? 's' : b.kind, lvl, face, b.calm ? 1 : 0, dip].join(); return SPR[id] || (SPR[id] = portrait(b, {...STILL, dip}, b.calm ? b.s : k, face));      // 低头的过程分 28 格存着
+// 打光最费时间，所以同一个姿势只画一两次大的，更小的从大的缩出来
+const scaleOf = l => 1.06 * 2 ** (-l / 2);
+function shrink(e, f) {
+  const w = Math.ceil(e.w * f), h = Math.ceil(e.h * f), c = layer(w, h), x = c.getContext('2d'); let {c: a, w: aw, h: ah} = e;
+  while (aw > 2 * w) { const d = layer(Math.ceil(aw / 2), Math.ceil(ah / 2)); d.getContext('2d').drawImage(a, 0, 0, aw, ah, 0, 0, d.width, d.height); a = d; aw = d.width; ah = d.height; }
+  x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, aw, ah, 0, 0, w, h); return {...e, c, w, h, k: e.k * w / e.w};
+}
+function picture(b, q, ask) {                                                 // ask：只问要哪一张，不画
+  if (b.big) return ask ? 0 : bigPic();
+  const turned = Math.abs(q.by) < 1 || q.hc !== q.by, face = b.face * (turned ? 1 : q.by), lvl = Math.max(-4, Math.floor(-2 * Math.log2(q.s / 1.06)));
+  if (turned) return ask ? 0 : portrait(b, q, Math.min(scaleOf(lvl), q.s * 1.1), face, TMP);
+  const f = Math.ceil(q.fl * 2 - .01) / 2, n = f ? ((Math.round(q.ph / TAU * 8) % 8) + 8) % 8 : 0, dip = f ? Math.round(q.dip * 2) / 2 : Math.round(q.dip * 14) / 14;      // 扑腾一拍分 8 格，低头分 14 格
+  const base = b.calm ? 'c' : lvl > 0 ? 0 : lvl, id = [b.sw ? 's' : b.kind, face, dip, f, n].join(), key0 = id + '@' + base, key1 = id + '@' + (b.calm ? 'c' : lvl); if (ask) return key0;
+  if (SPR[key1]) return SPR[key1];
+  const big = SPR[key0] || (SPR[key0] = portrait(b, {...STILL, dip, fl: f, ph: n / 8 * TAU}, b.calm ? b.s : scaleOf(base) * (f ? .8 : 1), face));
+  return key0 === key1 ? big : SPR[key1] = shrink(big, scaleOf(lvl) / scaleOf(0));
+}
+// 喊之前水面空着，趁这时候一帧画一张，把后面要用的姿势备好；跳着看时没备到的当场画，画面一样
+let QUEUE = null;
+function warm(u) {
+  if (!QUEUE) { QUEUE = []; const seen = {}; for (let a = 2; a < 10.6; a += 1 / 30) for (const b of BIRDS) { const q = state(b, a, U0 + a), id = picture(b, q, true); if (id && !seen[id] && q.x > -230 * q.s && q.x < W + 230 * q.s) { seen[id] = 1; QUEUE.push({b, q, id}); } } }
+  for (let n = u < 4 ? 2 : 1; n > 0 && QUEUE.length;) { const e = QUEUE.shift(); if (!SPR[e.id]) { picture(e.b, e.q); n--; } }
 }
 function bird(b, q, t, flip) {
   const m = 230 * q.s; if (q.x < -m || q.x > W + m) return;
@@ -325,7 +399,7 @@ function gleam(t) {
   for (let i = 0; i < 170; i++) { const v = rnd(i, 31) ** 1.5, y = HY + 8 + 400 * v, s = sOf(y), x = 285 + (rnd(i, 32) + rnd(i, 33) - 1) * (330 + 260 * v), k = .5 + .5 * Math.sin(TAU * (t * (4 + i % 5) / T + rnd(i, 34))); g.fillStyle = css([255, 236, 184], .16 + .5 * k); g.beginPath(); g.ellipse(x, y, (10 + 26 * rnd(i, 35)) * (.45 + .6 * s), 1.1 + 1.25 * s, 0, 0, TAU); g.fill(); }
 }
 function draw(u, t) {
-  prep(); peopleSheet(u, t);
+  prep(); warm(u); peopleSheet(u, t);
   g.fillStyle = css(DEEP); g.fillRect(0, 0, W, H); g.drawImage(sky(), 0, 0);
   const list = BIRDS.map(b => ({b, q: state(b, u, t)})).sort((a, b) => a.q.y - b.q.y), behind = o => o.q.y < 1441;
   beginMirror(HY);
@@ -334,7 +408,7 @@ function draw(u, t) {
   endMirror(HY, t, L, {deep: DEEP, rk: [.62, .94], amp: .32, sources: ripples(t)});
   gleam(t);
   list.filter(behind).forEach(o => bird(o.b, o.q, t));
-  g.drawImage(pierBack(), 0, PY); pastePeople(); fistful(u); g.drawImage(pier(), 0, PY);
+  g.drawImage(pierBack(), 0, PY); grains(u, 'back'); pastePeople(); fistful(u); g.drawImage(pier(), 0, PY);
   g.fillStyle = row(1790, H, [[0, DEEP, 0], [.8, DEEP, .9], [1, DEEP]]); g.fillRect(0, 1790, W, H - 1790);                      // 镜头要从这里沉下去：最底下收成水的颜色
   grains(u, 'water'); const near = list.filter(o => !behind(o)); near.filter(o => o.q.s < 2.4).forEach(o => bird(o.b, o.q, t));
   grains(u, 'air'); near.filter(o => o.q.s >= 2.4).forEach(o => bird(o.b, o.q, t)); grains(u, 'close');
