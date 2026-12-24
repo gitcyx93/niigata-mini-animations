@@ -3,6 +3,14 @@
 // 视觉焦点：近处最大的一只（HERO）。画面里唯一的暖金色是雪底下的稻穗，所以稻茬、屋子、嘴的颜色都压低。
 const HF = 905, VX = 640;                                    // 地平线、田垄收拢的那一点
 const ALARM = 11.6;                                          // 那一声动静
+// 下面这些时刻画面和动作时刻表（文件末尾的 moments）共用，要改只改这里
+const SWEEP = [-.23, .04, .07, .35];                         // 拨一下：开始往右推、推到头、开始收、收回，都从 DIGS 的那一刻算
+const DIP = [-.24, -.1, -.08, 0];                            // 啄一下：抬、抬到顶、开始落、嘴碰到，都从 PECKS 的那一刻算
+const OPEN = .14, SOIL = [0, 0, .5, 1];                      // 坑在每一下的前后多少秒里变大；四下以后露出多少土
+const FLICK = [.06, .8];                                     // 雪粒比 DIGS 早多少飞起，最多飞多久
+const UP = .3, DOWN_T = .7;                                  // 抬头、低头各要多久
+const HERO_UP = ALARM + .06, HERO_DOWN = 12.85;
+const FOOT = [.3, .8], STANCE = .6;                          // 两只脚各从步周的哪里开始；步周里踩着地的那一段
 const HERO = {x: 375, y: 1580, s: 2.2}, HOLE = {x: 822, y: 1588};
 const GOLD = [232, 172, 48], GOLD_D = [176, 112, 26], GOLD_L = [255, 220, 124];
 const COLD = [104, 130, 178];                                // 雪里的影子
@@ -11,12 +19,12 @@ const young = L => Object.assign({}, L, {snow: mix3(L.snow, [128, 126, 132], .78
 
 // -------- 近看的白鸟 --------
 // 原点在脚底，朝右。p = {a 抬头 0–1，dx dy 低头时嘴的位移，walk gait 走步}；lod 2 近处全部羽毛，1 中景，0 远处
-const STEP = 16, CYCLE = STEP * 2 / .6;                       // 半步长、走一个步周身子前进多少
-const DOWN = [[128, -168], [192, -138], [176, -43], 1.02], UP = [[122, -150], [70, -206], [92, -274], .06];
+const STEP = 16, CYCLE = STEP * 2 / STANCE;                       // 半步长、走一个步周身子前进多少
+const DOWN = [[128, -168], [192, -138], [176, -43], 1.02], UP_POSE = [[122, -150], [70, -206], [92, -274], .06], UP_HEAD = UP_POSE[2][0];
 function neckOf(p) {
-  const a = p.a, m = (i, j) => lerp(DOWN[i][j], UP[i][j], a), k = 1 - a;
+  const a = p.a, m = (i, j) => lerp(DOWN[i][j], UP_POSE[i][j], a), k = 1 - a;
   return {b: [52, -92], c: [m(0, 0), m(0, 1) + (p.dy || 0) * .4 * k], d: [m(1, 0) + (p.dx || 0) * .6 * k, m(1, 1) + (p.dy || 0) * .8 * k],
-    h: [m(2, 0) + (p.dx || 0) * k, m(2, 1) + (p.dy || 0) * k], r: lerp(DOWN[3], UP[3], a) + (p.rot || 0) * k};
+    h: [m(2, 0) + (p.dx || 0) * k, m(2, 1) + (p.dy || 0) * k], r: lerp(DOWN[3], UP_POSE[3], a) + (p.rot || 0) * k};
 }
 function swan(L, p, lod) {
   const body = mix3(L.snow, WHITE3, L.young ? .25 : .7), shade = mix3(L.shade, L.snow, .12), deep = mix3(L.shade, COLD, .45);
@@ -29,8 +37,8 @@ function swan(L, p, lod) {
     if (lod && on) { const e = g.createLinearGradient(0, -4, 0, 5.5); e.addColorStop(0, css(snowTop, on)); e.addColorStop(.5, css(mix3(snowTop, snowLow, .4), .75 * on)); e.addColorStop(1, css(snowLow, 0)); g.fillStyle = e; g.beginPath(); g.moveTo(fx - 17, 2);
       for (let i = 0; i <= 12; i++) g.lineTo(fx - 12 + i * 4, 1.2 - 4.2 * rnd(i, 991 + (hx > 0 ? 7 : 0)) * Math.sin(Math.PI * (i + .5) / 13)); g.quadraticCurveTo(fx + 30, 7, fx + 12, 7); g.quadraticCurveTo(fx - 8, 7, fx - 17, 2); g.fill(); } };      // 脚踩下去，边上翻起几撮雪，盖住蹼的下沿
   // walk 是走过的步周数：前六成脚踩着地往后退，后四成抬起来往前迈；gait 是走路的幅度
-  const foot = q => { q -= Math.floor(q); const k = p.gait || 0, v = (q - .6) / .4; return q < .6 ? [k * STEP * (1 - 2 * q / .6), 0] : [k * STEP * (2 * v * v * (3 - 2 * v) - 1), k * 12 * Math.sin(Math.PI * v)]; };
-  const f1 = foot((p.walk || 0) + .3), f2 = foot((p.walk || 0) + .8); leg(8, f1[0], f1[1], '#3b3e4c'); leg(-24, f2[0], f2[1], '#282a34');
+  const foot = q => { q -= Math.floor(q); const k = p.gait || 0, v = (q - STANCE) / .4; return q < STANCE ? [k * STEP * (1 - 2 * q / STANCE), 0] : [k * STEP * (2 * v * v * (3 - 2 * v) - 1), k * 12 * Math.sin(Math.PI * v)]; };
+  const f1 = foot((p.walk || 0) + FOOT[0]), f2 = foot((p.walk || 0) + FOOT[1]); leg(8, f1[0], f1[1], '#3b3e4c'); leg(-24, f2[0], f2[1], '#282a34');
   // 身子
   const trunk = () => { g.beginPath(); g.moveTo(-152, -94); g.bezierCurveTo(-96, -126, -10, -146, 50, -124); g.bezierCurveTo(98, -108, 106, -66, 62, -47); g.bezierCurveTo(14, -32, -62, -36, -104, -62); g.bezierCurveTo(-122, -74, -140, -82, -152, -94); };
   const bg = g.createLinearGradient(0, -136, 0, -34); bg.addColorStop(0, css(body)); bg.addColorStop(.42, css(mix3(body, shade, .28))); bg.addColorStop(1, css(mix3(shade, deep, .5)));
@@ -234,21 +242,22 @@ function stroll(f, t) {
   const k = clamp((t - w[0]) / (w[1] - w[0])), e = lerp(k, k * k * (3 - 2 * k), .6);
   return {x: f.x - f.dir * w[2] * CYCLE * f.s * (1 - e), walk: w[2] * e, gait: pulse(t, w[0], w[0] + .25, w[1] - .25, w[1]), dug: ramp(t, w[1], w[1] + .5)};
 }
-const rise = (t, on, off) => { const k = clamp((t - on) / .3); return easeOut(k) * (1 - ramp(t, off, off + .7)); };
+const rise = (t, on, off) => { const k = clamp((t - on) / UP); return easeOut(k) * (1 - ramp(t, off, off + DOWN_T)); };
 const PECK = 7 * TAU / T;
+const nod = (f, t) => Math.sin(PECK * (1.6 + f.ph) * t + f.ph * 9);      // 大于 0 时嘴抬着，落回 0 就是碰到雪
 function flockPose(f, t, m) {                                // 低头时一下一下地啄；走的时候脖子半抬，跟着步子一点一点
-  const w = Math.sin(PECK * (1.6 + f.ph) * t + f.ph * 9), q = Math.max(0, w);
+  const w = nod(f, t), q = Math.max(0, w);
   return {walk: m.walk, gait: m.gait, a: Math.max(rise(t, ALARM + f.late, f.down), m.gait * (.42 + .035 * Math.sin(TAU * 2 * m.walk))), dy: -13 * q * q, dx: 9 * Math.sin(PECK * .8 * t + f.ph * 20), rot: -.12 * q};
 }
 // 主角：先左右拨雪，再一粒一粒啄，抬头停住，再低下去
 const PECKS = [11.12, 11.45, 13.75, 14.2, 14.7, 15.2, 15.7];
 const DIGS = [9.35, 9.8, 10.25, 10.68];                       // 四下：前两下只有雪，第三下露出第一点金色
-const stage = (t, v) => DIGS.reduce((s, p, i) => s + (v[i] - (i ? v[i - 1] : 0)) * ramp(t, p - .14, p + .14), 0);
+const stage = (t, v) => DIGS.reduce((s, p, i) => s + (v[i] - (i ? v[i - 1] : 0)) * ramp(t, p - OPEN, p + OPEN), 0);
 function heroPose(t) {
   const dig = 1 - ramp(t, 10.76, 10.98); let dy = 0;
-  PECKS.forEach(p => { dy -= 17 * pulse(t, p - .24, p - .1, p - .08, p); });
-  const sw = DIGS.reduce((s, p) => s + pulse(t, p - .23, p + .04, p + .07, p + .35), 0);
-  return {a: rise(t, ALARM + .06, 12.85), dx: dig * (-22 + 44 * sw), dy: dy - dig * 13 * (1 - sw), rot: dig * (-.2 * sw + .08), grain: t > 11.45 && t < 13.5};
+  PECKS.forEach(p => { dy -= 17 * pulse(t, p + DIP[0], p + DIP[1], p + DIP[2], p + DIP[3]); });
+  const sw = DIGS.reduce((s, p) => s + pulse(t, p + SWEEP[0], p + SWEEP[1], p + SWEEP[2], p + SWEEP[3]), 0);
+  return {a: rise(t, HERO_UP, HERO_DOWN), dx: dig * (-22 + 44 * sw), dy: dy - dig * 13 * (1 - sw), rot: dig * (-.2 * sw + .08), grain: t > 11.45 && t < 13.5};
 }
 function lump(x, y, r, L, seed, soft = 0) {                  // 一小块碎雪：有棱角，上面受光；soft 越大越和雪堆融在一起
   const poly = (k, oy) => { g.beginPath(); for (let i = 0; i < 7; i++) { const a = TAU * (i + .6 * rnd(i, seed + 7)) / 7, q = r * k * (.65 + .55 * rnd(i, seed)); g.lineTo(x + Math.cos(a) * q * 1.25, y + oy + Math.sin(a) * q * .72); } g.closePath(); g.fill(); };
@@ -278,7 +287,7 @@ function bank(x, y, rx, ry, hh, L, seed, front) {
   for (let i = 0; i < m; i++) { const k = .06 + .76 * Math.pow(rnd(i, seed + 4), 1.1), q = Math.round(k * n), v = front ? .7 * rnd(i, seed + 5) ** 1.6 : .1 * rnd(i, seed + 5), r = hh * (.1 + .42 * rnd(i, seed + 6) ** 2) * (front ? 1.15 - .7 * k : .6 + .5 * k); lump(lerp(C[q][0], E[q][0], v), lerp(C[q][1], E[q][1], v), r, L, seed + i * 3, .7); }
 }
 function hole(t, L, front) {
-  const o = stage(t, [.46, .7, .88, 1]), so = stage(t, [0, 0, .5, 1]), {x, y} = HOLE, rx = 158 * o, ry = 38 * o, hh = 32 * o; if (o < .01) return;
+  const o = stage(t, [.46, .7, .88, 1]), so = stage(t, SOIL), {x, y} = HOLE, rx = 158 * o, ry = 38 * o, hh = 32 * o; if (o < .01) return;
   if (front) { bank(x, y, rx, ry, hh, L, 81, true);
     for (let i = 0; i < 8; i++) { const a = lerp(-.3, 1.9, rnd(i, 95)), q = 1.2 + .38 * rnd(i, 94), k = ramp(t, DIGS[i % 4], DIGS[i % 4] + .25); if (k > 0) lump(x + Math.cos(a) * rx * q, y + 8 + Math.sin(a) * ry * q * 1.25, (3 + 7 * rnd(i, 96) ** 2) * k, L, i + 96); }
     return; }
@@ -300,17 +309,19 @@ function hole(t, L, front) {
   [[-96, 8, 30], [78, 14, 34], [116, -8, 24]].forEach(([dx, dy, a], i) => { for (let j = 0; j < 9; j++) { const q = rnd(j, i + 140) * 2 - 1; lump(x + dx + a * q, y + dy + 5 * (rnd(j, i + 150) - .5) + 3 * (j / 9), 5 + 9 * (1 - q * q) * (.5 + .5 * rnd(j, i + 160)), L, j + i * 11 + 170, .5); } });
   g.restore();
 }
+const GRAINS = 34, FALL = 640, flickV = (i, d) => -110 - 250 * rnd(i, d + 630), flickY = i => 30 * rnd(i, 5);      // 几粒、往下掉多快、起飞的速度、落到坑心下面多少就算落地
 function flick(t, L) {                                       // 拨雪时甩开的雪粒
-  DIGS.forEach((t0, d) => { const a = t - t0 + .06; if (a < 0 || a > .8) return;
-    for (let i = 0; i < 34; i++) { const vx = 60 + 290 * rnd(i, d + 610), vy = -110 - 250 * rnd(i, d + 630), px = HOLE.x + 5 + 60 * rnd(i, d + 670) + vx * a, py = HOLE.y - 4 + vy * a + 640 * a * a, r = 1.6 + 7.5 * rnd(i, d + 650) ** 3.5; if (py > HOLE.y + 30 * rnd(i, 5)) continue;
+  DIGS.forEach((t0, d) => { const a = t - t0 + FLICK[0]; if (a < 0 || a > FLICK[1]) return;
+    for (let i = 0; i < GRAINS; i++) { const vx = 60 + 290 * rnd(i, d + 610), vy = flickV(i, d), px = HOLE.x + 5 + 60 * rnd(i, d + 670) + vx * a, py = HOLE.y - 4 + vy * a + FALL * a * a, r = 1.6 + 7.5 * rnd(i, d + 650) ** 3.5; if (py > HOLE.y + flickY(i)) continue;
       lump(px, py, r * 1.25, L, i + d * 31); }
  });
 }
 // 那一声动静：右边防风林后面惊起一小队，朝右飞走
+const BIRDS = 6, flushAt = i => ALARM - .5 + i * .09, flushX = (i, a) => [800, 735, 690, 640, 580, 545][i] + 105 * a + 66 * a * a, FLUSH_HZ = FLAP_HZ * 1.15, flushPhase = (i, t) => FLUSH_HZ * t + rnd(i, 77);      // 相位的小数到 .25 翅膀举到最高，到 .75 压到最低
 function startled(t, L) {
-  for (let i = 0; i < 6; i++) { const a = t - (ALARM - .5) - i * .09; if (a < 0 || a > 4) continue;
-    const x = [800, 735, 690, 640, 580, 545][i] + 105 * a + 66 * a * a, y = 860 - [190, 120, 178, 100, 160, 128][i] * (1 - Math.exp(-a * 1.5)) + 14 * (i % 2);
-    g.save(); g.translate(x, y); const s = .21 + .02 * (i % 3); g.scale(s, s); g.rotate(-.42 * Math.exp(-a * 1.3)); swanFly(Object.assign({}, L, {shade: mix3(L.shade, COLD, .4)}), Math.sin(TAU * (FLAP_HZ * 1.15 * t + rnd(i, 77))) * .95, 0, 0); g.restore(); }
+  for (let i = 0; i < BIRDS; i++) { const a = t - (ALARM - .5) - i * .09; if (a < 0 || a > 4) continue;
+    const x = flushX(i, a), y = 860 - [190, 120, 178, 100, 160, 128][i] * (1 - Math.exp(-a * 1.5)) + 14 * (i % 2);
+    g.save(); g.translate(x, y); const s = .21 + .02 * (i % 3); g.scale(s, s); g.rotate(-.42 * Math.exp(-a * 1.3)); swanFly(Object.assign({}, L, {shade: mix3(L.shade, COLD, .4)}), Math.sin(TAU * flushPhase(i, t)) * .95, 0, 0); g.restore(); }
 }
 function shadow(x, y, s) { glowAt(COLD, .62, x - 6 * s, y + 3 * s, 150 * s, 17 * s, 1.2); glowAt([84, 106, 156], .5, x - 8 * s, y + 1 * s, 80 * s, 8 * s, 1.1); }
 
@@ -327,5 +338,40 @@ shot(1, {light: () => DAY, deep: [40, 60, 96], draw(u, t) {
   g.save(); g.translate(HERO.x, HERO.y); g.scale(HERO.s, HERO.s); swan(L, heroPose(t), 2); g.restore();
   hole(t, L, true); flick(t, L);
   MAT.glints(t, [20, 1330, W - 20, 1880], 16, 980, [255, 253, 246]); MAT.glints(t, [20, 1080, W - 20, 1330], 7, 990, [255, 253, 246]);
+}, moments() {                                               // 动作时刻表，给声音用。全部从上面画画用的常量和函数算
+  const E = [], add = (id, what, a, z, more) => E.push(['field_' + id, what, a - CUT[1], z === null ? null : z - CUT[1], more]), r2 = v => +clamp(v).toFixed(2), END = CUT[2];
+  const when = (ok, a, b) => { const o = []; let was = ok(a); for (let k = 1, n = Math.ceil((b - a) * 240); k <= n; k++) { const t = a + (b - a) * k / n, now = ok(t); if (now && !was) { let p = t - (b - a) / n, q = t; for (let i = 0; i < 24; i++) { const m = (p + q) / 2; ok(m) ? q = m : p = m; } o.push(q); } was = now; } return o; };      // 条件从不成立变成立的每一刻
+  const me = {who: '近处的白鸟', near: 1}, pit = Object.assign({x: r2(HOLE.x / W)}, me), head = {who: '近处的白鸟', near: 1, x: r2((HERO.x + UP_HEAD * HERO.s) / W)};
+  DIGS.forEach((p, i) => {
+    add(`dig${i + 1}_push`, `第 ${i + 1} 下拨雪：嘴往右推`, p + SWEEP[0], p + SWEEP[1], pit);
+    add(`dig${i + 1}_back`, `第 ${i + 1} 下拨完，嘴收回来`, p + SWEEP[2], Math.min(p + SWEEP[3], i + 1 < DIGS.length ? DIGS[i + 1] + SWEEP[0] : 1e9), pit);
+    let last = 0; for (let j = 0; j < GRAINS; j++) { const v = flickV(j, i), h = -4 - flickY(j); last = Math.max(last, Math.min(FLICK[1], (-v + Math.sqrt(v * v - 4 * FALL * h)) / (2 * FALL))); }
+    add(`dig${i + 1}_spray`, `第 ${i + 1} 下甩开的雪粒，从飞起到最后一粒落下`, p - FLICK[0], p - FLICK[0] + last, {x: pit.x, near: 1, n: GRAINS});
+  });
+  const soil = DIGS.findIndex((_, i) => SOIL[i] > 0);
+  add('grain_shown', `第 ${soil + 1} 下露出土和第一点稻谷`, when(t => stage(t, SOIL) >= .01, DIGS[soil] - OPEN, DIGS[soil] + OPEN)[0], DIGS[soil] + OPEN, pit);
+  PECKS.filter(p => p < END).forEach((p, i, all) => { const q = all[i + 1], off = q === undefined ? null : p < HERO_UP && q > HERO_UP ? HERO_UP : q + DIP[0];
+    add(`peck${i + 1}_lift`, `近处的白鸟第 ${i + 1} 口：啄之前嘴先抬一点`, p + DIP[0], p + DIP[1], pit); add(`peck${i + 1}`, `近处的白鸟第 ${i + 1} 口：嘴碰到稻谷；止是嘴离开`, p + DIP[3], off, pit); });
+  // 抬头、停住、接着动
+  const ups = FLOCK.map(f => ALARM + f.late).concat(HERO_UP), downs = FLOCK.map(f => f.down).concat(HERO_DOWN), N = ups.length, all = {who: '整群', x: .5, near: .6, n: N};
+  add('alert', '整群一起抬头，从第一只动到最后一只抬到顶', Math.min(...ups), Math.max(...ups) + UP, all);
+  add('hold', '整群抬着头停住，到第一只低头为止', Math.max(...ups) + UP, Math.min(...downs), all);
+  add('resume', '停完接着动：陆续低头，从第一只到最后一只', Math.min(...downs), Math.max(...downs) + DOWN_T, all);
+  add('hero_up', '近处的白鸟抬头', HERO_UP, HERO_UP + UP, head); add('hero_hold', '近处的白鸟抬着头停住', HERO_UP + UP, HERO_DOWN, head); add('hero_down', '近处的白鸟低头', HERO_DOWN, HERO_DOWN + DOWN_T, head);
+  // 中间几只：低着头时嘴碰到雪；走路时脚落地
+  FLOCK.filter(f => f.s > .6).sort((a, b) => a.i - b.i).forEach(f => { const who = f.yg ? '灰色幼鸟' : '白鸟', near = r2(f.s / HERO.s);
+    when(t => nod(f, t) <= 0, CUT[1] + HALF, END).filter(t => { const p = flockPose(f, t, stroll(f, t)); return p.a === 0; }).forEach((t, k) => add(`bird${f.i}_peck${k + 1}`, '中间的鸟低头啄雪，嘴碰到', t, null, {who, near, x: r2((stroll(f, t).x + f.dir * DOWN[2][0] * f.s) / W)})); });
+  FLOCK.filter(f => WALK[f.i]).sort((a, b) => a.i - b.i).forEach(f => { const w = WALK[f.i], who = f.yg ? '灰色幼鸟' : '白鸟', near = r2(f.s / HERO.s), at = [];
+    FOOT.forEach(ph => { const a = Math.floor(ph), z = stroll(f, w[1]).walk + ph; for (let m = a + 1; m <= z; m++) at.push(...when(t => stroll(f, t).walk + ph >= m, w[0], w[1])); if (z - Math.floor(z) > STANCE) at.push(w[1]); });      // 走完时还抬着的那只脚，停下那一刻放下
+    add(`bird${f.i}_walk`, '走几步，从起步到停下', w[0], w[1], {who, near, x: r2(f.x / W), n: at.length});
+    at.sort((a, b) => a - b).forEach((t, k) => add(`bird${f.i}_step${k + 1}`, '走路，脚踩到雪', t, null, {who, near, x: r2(stroll(f, t).x / W)})); });
+  // 惊起的一小队
+  for (let i = 0; i < BIRDS; i++) { const a = flushAt(i), z = when(t => flushX(i, t - a) >= W, a, a + 4)[0], beats = when(t => { const q = flushPhase(i, t) - .25; return q - Math.floor(q) < .5; }, a, z);
+    add(`flush${i + 1}`, '远处惊起的鸟，从树后飞起到身子出画；hz 是每秒扇几下，n 是往下扇了几下', a, z, {who: '惊起的鸟', near: .1, x: r2(flushX(i, 0) / W), xEnd: 1, hz: +FLUSH_HZ.toFixed(3), n: beats.length});
+    if (!i) beats.forEach((t, k) => add(`flush1_flap${k + 1}`, '惊起的第一只往下扇一下，从翅膀最高到最低', t, t + .5 / FLUSH_HZ, {who: '惊起的鸟', near: .1, x: r2(flushX(i, t - a) / W)})); }
+  // 对着画面看过：发生时已经被扫过来的雪杉盖住
+  const HID = ['peck5_lift', 'peck5', 'bird2_peck1', 'bird6_step4', 'bird6_step5', 'bird6_step6'].map(k => 'field_' + k);
+  HID.forEach(id => { if (!E.some(e => e[0] === id)) throw Error(id + ' 不在表里了，重新对画面'); }); E.forEach(e => { if (HID.includes(e[0])) e[4] = Object.assign({}, e[4], {drawn: false}); });
+  return E;
 }});
 })();
