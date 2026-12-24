@@ -369,7 +369,7 @@
     const b = bake(); view3(VIEW); const T7 = P3(tipAt(u)), sag = dent(u) * press(u), push = 1 + .0034 * u; const main = g; g = b.sx;      // 先照原大画在另一张上，最后一起推近：镜头很慢地往前推一点
     // 染匠：站在绸的左边。上身随着往前推慢慢送出去，头跟着笔尖抬起来
     const m = MAN(), q = arm(u, sag), go = clamp((P3(tipAt(u + .12))[0] - 250) / 430, -.6, 1.1), low = clamp((T7[1] - 1400) / 280), body7 = fn => { g.save(); g.translate(-40, 1350 + 12 * low); g.rotate(.016 * go + .022 * low); g.translate(40, -1350); fn(); g.restore(); };
-    cloth(b, u, P3(at(...brushA(u)))[1], () => { body7(() => put(m.to)); const h = heroOf(u); drawPerson(h); view3(VIEW); fist(h, u); }, [[0, 590, 540, 860], [560, 150, 330, 470]]);
+    cloth(b, u, P3(at(...brushA(u)))[1], () => { body7(() => put(m.to)); const h = heroOf(u); drawPerson(h); view3(VIEW); fist(h, u); }, [[0, 590, 540, 860], [560, 150, 330, 620]]);
     g.save(); g.clip(b.path); armShadow(q); g.restore(); put(m.lh);
     body7(() => { const look = P3(tipAt(u - .06)), hr = clamp(.045 - (look[0] - 270) / 430 * .085 - (1500 - look[1]) / 4000, -.1, .07); g.save(); g.translate(150, 720); g.rotate(hr); g.translate(-150, -720); put(m.hd); g.restore(); put(m.co); });
     seg(m.fa, E0, W0, q.el, q.wr, q.k); body7(() => seg(m.sl, [40, 780], E0, [40, 780], [q.el[0] < 130 ? 130 + (q.el[0] - 130) * .22 : q.el[0], q.el[1]], 1)); g.save(); g.translate(q.t[0], q.t[1]); g.rotate(q.rot); g.scale(q.k, q.k); g.translate(-T0[0], -T0[1]); bristle(q.lag, press(u)); put(m.ha); g.restore();
