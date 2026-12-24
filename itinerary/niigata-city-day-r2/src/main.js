@@ -1,9 +1,15 @@
 // ======== 合成。只有总筹划改 ========
 const WIPE_HALF = .42;                       // 遮挡物从进画面到出画面，前后各多少秒
-// 第一次画之前（这时字体已经装好）先把每一镜和每个接缝空画一遍，让背景图都烘焙好，播到接缝时才不会顿一下
-let warmed = false;
-function warmUp() { warmed = true; for (let i = 0; i < CUT.length - 1; i++) { frame(CUT[i] + .01); frame((CUT[i] + CUT[i + 1]) / 2); } frame(T - .3); }
-function render(t) { if (!warmed) warmUp(); frame(t); }
+// 播放前先把全片每半秒空画一格，让背景图都烘焙好，播到接缝时才不会顿一下。
+// 空画在一张看不见的画布上做，这时画面停在第一格；画完才从头开始走时间。逐帧检查和录制（?record）不需要，直接画
+const WARM = .5; let warmAt = params.has('record') ? T : 0, skew = 0, off = null;
+function render(t) {
+  if (warmAt >= T) { if (skew === null) skew = t; return frame(t - skew); }
+  if (!off) { off = document.createElement('canvas'); off.width = W; off.height = H; return frame(0); }
+  const keep = g, t0 = performance.now(); g = off.getContext('2d');
+  try { while (warmAt < T && performance.now() - t0 < 60) { frame(warmAt); warmAt += WARM; } } finally { g = keep; }
+  if (warmAt >= T) { off = null; skew = null; }
+}
 function frame(t) {
   t = ((t % T) + T) % T;
   const c = camFor(t); CAM.x = c.x; CAM.y = c.y; CAM.z = c.z;
