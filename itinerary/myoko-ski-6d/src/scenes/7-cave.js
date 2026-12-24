@@ -1,6 +1,6 @@
 // 第 8 镜：雪洞里烤年糕
 // 静帧：u = 4.6
-// 节拍：年糕鼓起来，夹起来。1.2 秒表面绷紧，2.0 秒「噗」地鼓出来（关键姿势），3.4 秒夹住，3.86 秒丝扯断，4.4 秒吹一口气，5 秒以后只剩炭火、热气、雪和两人相视一笑
+// 节拍：年糕鼓起来，夹起来。1.2 秒表面绷紧，2.0 秒「噗」地鼓出来（关键姿势），3.4 秒夹住，3.86 秒丝扯断，4.4 秒吹一口气，5.3 秒咬下，拉出一条丝，5.9 秒断，然后嚼；6.5 秒以后只剩小动作，洞外雪慢慢大
 (() => {
 // 米。炭炉的圆心在原点，铁丝网面高 GY。人跪在炉子那一边，洞口在右后方。主光只有炭火（从下往上），洞口的暮光只勾一条冷边
 const GY = .4, PR = .185, MO = [.05, GY + .002, -.035], FIRE = [.02, GY - .02, .1];
@@ -105,7 +105,9 @@ function grate(u) {
 const key = (u, ...k) => { if (u <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (u < k[i][0]) return lerp(k[i - 1][1], k[i][1], sm(k[i - 1][0], k[i][0], u)); return k[k.length - 1][1]; };
 // 软的东西跟在后面：f 过去半秒多里怎么动的，按弹簧的样子叠起来，晚一点、过头、再回来
 const drag = (f, u) => { let v = 0; for (let j = 1; j < 14; j++) { const t = j * .055; v -= (f(u - t + .055) - f(u - t)) * Math.exp(-3.2 * t) * Math.cos(7.5 * t - .7); } return v; };
-const POP = 2, GRIP = 3.4, SNAP = 3.86, BLOW = [4.36, 4.94];
+const POP = 2, GRIP = 3.4, SNAP = 3.86, BLOW = [4.36, 4.94], BITE = 5.3, BREAK = 5.9;
+// 嚼：一下一下，间隔和轻重都不一样，越来越轻
+const chew = u => [[6.14, 1], [6.43, .85], [6.78, .7], [7.28, .42], [7.62, .34], [8.16, .3]].reduce((v, [t, a]) => v + a * Math.exp(-Math.pow((u - t) / .085, 2)), 0);
 const hump = u => .9 * sm(1.2, 1.95, u) + .05 * sm(1.6, 1.95, u) * Math.sin(u * 38), puffAt = u => key(u, [1.96, 0], [2.0, .1], [2.13, 1.2], [2.3, .92], [2.48, 1.04], [2.7, 1]) - .03 * sm(4.4, 5, u);
 const fire = u => .5 * Math.sin(u * 7.3) + .3 * Math.sin(u * 12.1 + 1) + .2 * Math.sin(u * 3.1 + 2) + .9 * sm(1.96, 2.04, u) * (1 - sm(2.05, 2.6, u)), breath = (u, s) => Math.sin(u * 1.9 + s), blow = u => sm(BLOW[0], BLOW[0] + .12, u) * (1 - sm(BLOW[1] - .12, BLOW[1] + .08, u));
 
@@ -157,8 +159,8 @@ const heroBody = () => paintTo('hb', [-40, 980, 690, 600], () => {
 });
 // 身子的动：以坐着的地方为轴，斜一斜（lean，正是往右）、长一长（呼吸）。头、肩膀跟着同一个动
 const BASE = 1500, swayPt = (B, [x, y]) => [x + B.lean * (BASE - y), BASE - (BASE - y) * B.sy], sway = (B, fn) => { g.save(); g.transform(1, 0, -B.lean, B.sy, B.lean * BASE, BASE * (1 - B.sy)); fn(); g.restore(); };
-const heroB = u => ({lean: key(u, [.4, -.006], [1.9, .022], [2.02, .024], [2.19, -.062], [2.42, -.05], [2.74, -.052], [3.2, .016], [3.5, .018], [4.0, -.004], [4.2, -.014], [4.46, .012], [4.9, .012], [5.6, 0]) + .0016 * breath(u, .4), sy: 1 + .0035 * breath(u, 0) + .012 * key(u, [4.0, 0], [4.28, 1], [4.8, -.3], [5.3, 0])});
-const heroP = u => [key(u, [.4, -8], [1.9, 4], [2.05, 6], [2.24, -16], [2.46, -8], [2.78, -10], [3.26, 6], [3.9, 0], [4.2, -8], [4.48, 12], [4.88, 12], [5.5, 0]), key(u, [.4, -6], [1.9, 8], [2.05, 10], [2.24, -26], [2.46, -14], [2.78, -16], [3.26, 6], [3.9, 0], [4.2, -10], [4.48, 8], [4.88, 8], [5.5, 0]) + 1.5 * breath(u, -.3)];
+const heroB = u => ({lean: key(u, [.4, -.006], [1.9, .022], [2.02, .024], [2.19, -.062], [2.42, -.05], [2.74, -.052], [3.2, .016], [3.5, .018], [4.0, -.004], [4.2, -.014], [4.46, .012], [4.9, .012], [5.04, .002], [5.27, .03], [5.4, .03], [5.84, -.012], [5.97, -.022], [6.4, 0]) + .0016 * breath(u, .4), sy: 1 + .0035 * breath(u, 0) + .012 * key(u, [4.0, 0], [4.28, 1], [4.8, -.3], [5.3, 0])});
+const heroP = u => [key(u, [.4, -8], [1.9, 4], [2.05, 6], [2.24, -16], [2.46, -8], [2.78, -10], [3.26, 6], [3.9, 0], [4.2, -8], [4.48, 12], [4.88, 12], [5.04, 4], [5.27, 26], [5.4, 26], [5.84, -8], [5.97, -16], [6.35, 0]), key(u, [.4, -6], [1.9, 8], [2.05, 10], [2.24, -26], [2.46, -14], [2.78, -16], [3.26, 6], [3.9, 0], [4.2, -10], [4.48, 8], [4.88, 8], [5.04, -4], [5.27, 14], [5.4, 16], [5.84, -8], [5.97, -14], [6.35, 0]) + 1.2 * chew(u) + 1.5 * breath(u, -.3)];
 const heroAt = u => { const [x, y] = swayPt(heroB(u), [338, 962]), p = heroP(u); return [x + p[0], y + p[1]]; };
 const blink = (u, ...t) => Math.min(...t.map(a => Math.abs(u - a) < .11 ? .05 + sm(.03, .11, Math.abs(u - a)) : 9));
 // 头的样子一秒画 15 次（画一次要好几毫秒），头的位置每帧都走。两个头错开半拍，不在同一帧里画。用哪一格只看时刻，存着的那张只是省得重画
@@ -168,10 +170,24 @@ function face(name, t, [x, y], [w, h, ox, oy], sc, fn) {
   if (S.t !== t) { const old = g, k = S.k; k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, w, h); k.setTransform(sc * z, 0, 0, sc * z, ox, oy); g = k; try { S.v = fn(t); } finally { g = old; } S.t = t; }
   g.drawImage(S.c, x - ox / z, y - oy / z, w / z, h / z); return S.v;
 }
-function heroHead(u) { const p = heroAt(u), q = face('h', beat(u, u > 1.95 && u < 2.55 ? 30 : u < 1.2 || u > 6.6 ? 10 : 15, 0), p, [540, 720, 260, 330], 1.16, heroFace); return [p[0] + q.mouth[0] * 1.16, p[1] + q.mouth[1] * 1.16]; }
+// 把画好的脸往外推：以 (cx, cy) 为中心，一行一行把脸边推出去几像素，上下渐渐归零。轮廓和腮红一起走，所以没有接缝，也没有折点
+function bulge(cx, cy, d) {
+  const c = g.canvas, [t, k] = once('bulge', () => sheet(150, 100)), X = Math.round(cx - 62), Y = Math.round(cy - 46), n = 92; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, 150, 100); k.drawImage(c, X, Y, 150, 100, 0, 0, 150, 100);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(X, Y, 116, n);
+  for (let j = 0; j < n; j++) { const v = (j + Y - cy) / 45, e = 62 - Math.max(0, j + Y - cy) * .45, q = Math.abs(v) < 1 ? d * Math.pow(Math.cos(v * Math.PI / 2), 2) : 0; g.drawImage(t, 0, j, e, 1, X, Y + j, e + q, 1); g.drawImage(t, e, j, 116 - e, 1, X + e + q, Y + j, 116 - e - q, 1); }
+  g.restore();
+}
+function heroHead(u) { const p = heroAt(u), q = face('h', beat(u, u > 1.95 && u < 2.55 || u > 5 && u < 6.05 ? 30 : u < 1.2 || u > 6.6 ? 10 : 15, 0), p, [540, 720, 260, 330], 1.16, heroFace); return [p[0] + q.mouth[0] * 1.16, p[1] + q.mouth[1] * 1.16]; }
 function heroFace(u) {
-  const sw = .42 * Math.tanh(drag(v => heroAt(v)[0], u) / 42), talk = key(u, [5.9, 0], [6.4, 1], [7.5, 1], [8.0, .15]), k = key(u, [1.2, .3], [1.9, .08], [2.0, 0], [2.7, 0], [3.0, .95], [3.5, .75], [4.0, .45], [4.16, 0], [4.94, 0], [5.35, .95], [6.2, .85]), m = key(u, [1.2, .1], [1.9, .1], [2.01, .04], [2.09, .7], [2.16, 1], [2.45, .85], [2.64, .6], [2.74, .05], [3.02, .8], [3.5, .5], [4.0, .25], [4.16, .04], [4.23, .45], [4.36, .66], [4.88, .56], [4.95, .04], [5.35, .7], [6.2, .5]);
-  return HEROINE.head('hero', {yaw: .52 + .2 * talk, pitch: key(u, [2.02, .3], [2.2, .12], [2.7, .16], [3.2, .32], [3.9, .24], [4.4, .26], [5.6, .28]) - .16 * talk, roll: key(u, [.3, .3], [1.9, .36], [2.04, .36], [2.24, .16], [2.7, .2], [3.25, .36], [4.0, .32], [5.6, .33]) - .1 * talk + .006 * breath(u, .8), k, mouth: m, eye: Math.min(key(u, [1.2, 1], [1.9, 1.2], [2.0, 1.2], [2.09, 1.9], [2.6, 1.7], [3.0, 1.15], [4.1, 1], [4.3, .62], [4.86, .58], [5.3, .92]), blink(u, .72, 5.85, 7.62)), round: u > 2.005 && u < 2.75 || u > 4.155 && u < 4.955, brow: key(u, [1.2, 0], [1.9, 3], [2.0, 3], [2.1, 11], [2.6, 9], [3.05, 4], [4.1, 2], [4.35, -1], [4.9, -1], [5.35, 3]), look: [key(u, [3.4, .6], [4.0, .95]) + .05 * talk, key(u, [3.4, .9], [4.0, .75]) - .7 * talk], hat: 1, swing: [.12 + sw, .3 + sw * 1.15], light: GLOW(0)});
+  const sw = .42 * Math.tanh(drag(v => heroAt(v)[0], u) / 42), talk = key(u, [6.75, 0], [7.25, .7], [8.2, .55]), k = key(u, [1.2, .3], [1.9, .08], [2.0, 0], [2.7, 0], [3.0, .95], [3.5, .75], [4.0, .45], [4.16, 0], [4.94, 0], [5.06, .5], [5.22, .5], [5.34, .15], [5.9, .15], [6.12, .9]), m = key(u, [1.2, .1], [1.9, .1], [2.01, .04], [2.09, .7], [2.16, 1], [2.45, .85], [2.64, .6], [2.74, .05], [3.02, .8], [3.5, .5], [4.0, .25], [4.16, .04], [4.23, .45], [4.36, .66], [4.88, .56], [4.95, .04], [5.08, .5], [5.21, 1], [5.27, .9], [5.34, .06], [6, .04]);
+  const pitch = key(u, [2.02, .3], [2.2, .12], [2.7, .16], [3.2, .32], [3.9, .24], [4.4, .26], [5.04, .22], [5.27, .34], [5.4, .34], [5.84, .2], [5.97, .16], [6.4, .26]) - .12 * talk + .008 * chew(u), roll = key(u, [.3, .3], [1.9, .36], [2.04, .36], [2.24, .16], [2.7, .2], [3.25, .36], [4.0, .32], [5.04, .33], [5.27, .38], [5.84, .26], [6.4, .31]) - .08 * talk + .006 * breath(u, .8);
+  const o = HEROINE.head('hero', {yaw: .52 + .2 * talk, pitch, roll, k, mouth: m, eye: Math.min(key(u, [1.2, 1], [1.9, 1.2], [2.0, 1.2], [2.09, 1.9], [2.6, 1.7], [3.0, 1.15], [4.1, 1], [4.3, .62], [4.86, .58], [5.02, 1.1], [5.2, 1], [5.29, .1], [5.5, .1], [5.6, 1.15], [5.9, 1.3], [5.95, 1.5], [6.06, 1.1], [6.16, 0], [7.0, 0], [7.12, .95]), blink(u, .72, 7.95)), round: u > 2.005 && u < 2.75 || u > 4.155 && u < 4.955, brow: key(u, [1.2, 0], [1.9, 3], [2.0, 3], [2.1, 11], [2.6, 9], [3.05, 4], [4.1, 2], [4.35, -1], [4.9, -1], [5.2, 5], [5.34, -1], [5.9, 6], [6.2, 2]), look: [key(u, [3.4, .6], [4.0, .95]) + .05 * talk, key(u, [3.4, .9], [4.0, .75]) - .7 * talk], hat: 1, swing: [.12 + sw, .3 + sw * 1.15], light: GLOW(0)});
+  // 含着一口：嘴抿成小小一弯，往鼓的那边偏一点；远侧的腮从颧骨下鼓出来，嚼的时候上下轻轻动
+  const c = sm(5.97, 6.14, u) * (1 - .4 * sm(7.2, 8.4, u)); if (c > .02) {
+    const S = skinOf(0), [mx, my] = o.mouth, h = chew(u), w = lerp(24, 10.5 - 1.5 * h, c); g.save(); g.translate(mx, my); g.rotate(roll); fE(0, 0, 31, 11, S[0]); ink([[4 * c - w, -2.5], [4 * c, 2.5 + 2 * (1 - c) - h], [4 * c + w, -3.5]], rgbs(M3(M3(PAL.verm, PAL.clothSh, .5), PAL.skinSh, .3)), 4.4); g.restore();
+    bulge(260 + mx * 1.1948 + 80, 330 + my * 1.1948 - 22 + 3 * h, 11 * c * (.86 + .2 * h));
+  }
+  return o;
 }
 // 右臂：从画面左边的肩膀下来，肘弯在身侧，前臂横过身前伸到炉上
 const SH = [58, 1130], EL = [92, 1322], WR = [326, 1284];
@@ -179,9 +195,9 @@ const upperArm = () => paintTo('ua', [-40, 1060, 224, 350], () => { puff([[-18, 
 const foreArm = () => paintTo('fa', [28, 1222, 312, 180], () => { const p = [[56, 1268], [120, 1244], [196, 1234], [270, 1236], [320, 1248], [332, 1284], [322, 1322], [266, 1348], [196, 1372], [124, 1392], [66, 1388], [38, 1350], [36, 1304]]; puff(p, 26, () => { for (const x of [118, 188, 254]) stitch([[x - 6, 1226], [x + 16, 1296], [x + 8, 1392]]); stitch([[304, 1236], [318, 1284], [308, 1336]], 7); }); ink([[44, 1290], [70, 1262], [124, 1242], [196, 1232], [270, 1234], [318, 1246]], YL[2], 7, .9); });
 const stick = (a, b) => { const d = hyp(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, L = (w0, w1, o, c) => fP([[a[0] + nx * (o - w0), a[1] + ny * (o - w0)], [a[0] + nx * (o + w0), a[1] + ny * (o + w0)], [b[0] + nx * (o + w1), b[1] + ny * (o + w1)], [b[0] + nx * (o - w1), b[1] + ny * (o - w1)]], c); L(7, 4.4, 0, mc(PAL.amber, PAL.bark, .5)); L(3.4, 2.2, 2.4, mc(PAL.amber, PAL.emberHi, .55)); };
 const T1 = [506, 1500], T2 = [562, 1436], B1 = [344, 1185], B2 = [335, 1180];
-const farStick = () => paintTo('s2', [200, 1080, 400, 460], () => stick(B2, T2)), handNear = () => paintTo('hn', [200, 1080, 400, 460], () => {
+const farStick = () => paintTo('s2', [200, 1080, 400, 460], () => stick(B2, T2)), nearStick = () => paintTo('s1', [200, 1080, 400, 460], () => stick(B1, T1)), handNear = () => paintTo('hn', [280, 1200, 200, 190], () => {
   // 手背朝我们，拇指在上，四指一根挨一根弯下去，指尖扣住筷子
-  const S = skinOf(0); stick(B1, T1);
+  const S = skinOf(0);
   finger(S, [[340, 1262], [366, 1234], [396, 1226], [424, 1238]], [34, 30, 26, 20]);
   const q = [[310, 1256], [336, 1242], [376, 1240], [420, 1246], [450, 1262], [464, 1290], [460, 1318], [446, 1328], [440, 1346], [424, 1354], [416, 1366], [400, 1368], [388, 1376], [372, 1370], [362, 1340], [340, 1326], [314, 1316]];
   g.strokeStyle = S[3]; g.lineWidth = 3.2; g.stroke(loop(q)); form(q, S[0], () => { form([[300, 1230], [430, 1226], [470, 1262], [420, 1260], [370, 1256], [330, 1268], [300, 1290]], S[2]); });
@@ -189,7 +205,7 @@ const farStick = () => paintTo('s2', [200, 1080, 400, 460], () => stick(B2, T2))
 });
 const seg = (s, A0, B0, A, B) => { g.save(); g.translate(A[0], A[1]); g.rotate(Math.atan2(B[1] - A[1], B[0] - A[0])); g.scale(hyp(B[0] - A[0], B[1] - A[1]) / hyp(B0[0] - A0[0], B0[1] - A0[1]), 1); g.rotate(-Math.atan2(B0[1] - A0[1], B0[0] - A0[0])); g.translate(-A0[0], -A0[1]); put(s); g.restore(); };
 // 手：手腕在哪、手转多少。夹着年糕提起来时手往左收、筷子放平，年糕跟着筷子尖走
-const hand = u => { const j = .4 * breath(u, .2); return {x: WR[0] + key(u, [.3, -92], [1.9, -84], [2.06, -82], [2.26, -112], [2.7, -104], [3.04, -112], [3.38, 0], [3.52, 0], [3.8, -46], [4.14, -142], [4.34, -134]) + j, y: WR[1] + key(u, [.3, -56], [1.9, -50], [2.06, -48], [2.26, -92], [2.7, -80], [3.04, -92], [3.38, 0], [3.52, 3], [3.8, -44], [4.14, -4], [4.34, 4]) + 2.4 * j, r: key(u, [.3, -.08], [2.05, -.06], [2.26, -.2], [2.7, -.16], [3.04, -.2], [3.38, 0], [3.52, 0], [4.12, -.83], [4.34, -.76], [4.6, -.78])}; };
+const hand = u => { const j = .4 * breath(u, .2); return {x: WR[0] + key(u, [.3, -92], [1.9, -84], [2.06, -82], [2.26, -112], [2.7, -104], [3.04, -112], [3.38, 0], [3.52, 0], [3.8, -46], [4.14, -142], [4.34, -134], [4.94, -134], [5.06, -124], [5.27, -246], [5.4, -245], [5.86, -112], [5.96, -98], [6.2, -118]) + j, y: WR[1] + key(u, [.3, -56], [1.9, -50], [2.06, -48], [2.26, -92], [2.7, -80], [3.04, -92], [3.38, 0], [3.52, 3], [3.8, -44], [4.14, -4], [4.34, 4], [4.94, 4], [5.06, 18], [5.27, -130], [5.4, -126], [5.86, 26], [5.96, 44], [6.2, 26]) + 2.4 * j, r: key(u, [.3, -.08], [2.05, -.06], [2.26, -.2], [2.7, -.16], [3.04, -.2], [3.38, 0], [3.52, 0], [4.12, -.83], [4.34, -.76], [4.6, -.78])}; };
 const TM = [(T1[0] + T2[0]) / 2 - WR[0], (T1[1] + T2[1]) / 2 - WR[1]], tipOf = u => { const h = hand(u), c = Math.cos(h.r), n = Math.sin(h.r); return [h.x + TM[0] * c - TM[1] * n, h.y + TM[0] * n + TM[1] * c]; };
 const CK = [606, 1478], cakeAt = u => { if (u < 3.52) return CK; const a = tipOf(u), b = tipOf(3.52); return [CK[0] + a[0] - b[0], CK[1] + a[1] - b[1]]; };
 const inHand = (h, fn) => { g.save(); g.translate(h.x, h.y); g.rotate(h.r); g.translate(-WR[0], -WR[1]); fn(); g.restore(); }, open = u => key(u, [2.9, .02], [3.2, .075], [3.36, .06], [3.44, 0]);
@@ -222,11 +238,11 @@ const CUP = [812, 1052], friendBody = () => paintTo('fr1', [720, 860, 360, 670],
   form([[826, 888], [866, 914], [930, 904], [966, 880], [972, 912], [930, 946], [862, 954], [816, 928]], BL[2], () => { tone([[800, 880], [830, 896], [866, 922], [930, 916], [980, 890], [980, 920], [930, 960], [800, 960]], BL[1], 9); });
 });
 // 朋友比主角晚一点：先一惊，再笑得肩膀抖，杯子跟着晃；后来睁眼看过去，两人相视一笑
-const giggle = u => sm(2.5, 2.75, u) * (1 - sm(3.3, 4.3, u)), friendB = u => ({lean: key(u, [1.3, 0], [1.95, -.012], [2.14, -.012], [2.34, .022], [2.7, .004], [5.8, 0], [6.4, -.01]) + .0014 * breath(u, 2), sy: 1 + .003 * breath(u, 1.6) + key(u, [2.12, 0], [2.3, .014], [2.6, 0]) + .008 * giggle(u) * Math.sin((u - 2.5) * 21)});
+const giggle = u => sm(2.5, 2.75, u) * (1 - sm(3.3, 4.3, u)) + .5 * sm(6.1, 6.25, u) * (1 - sm(6.6, 7.1, u)), shrug = u => Math.exp(-Math.pow((u - 6.26) / .09, 2)) + .75 * Math.exp(-Math.pow((u - 6.56) / .09, 2)), friendB = u => ({lean: key(u, [1.3, 0], [1.95, -.012], [2.14, -.012], [2.34, .022], [2.7, .004], [5.8, 0], [6.4, -.01]) + .0014 * breath(u, 2), sy: 1 + .003 * breath(u, 1.6) + key(u, [2.12, 0], [2.3, .014], [2.6, 0]) + .022 * shrug(u) + .008 * giggle(u) * Math.sin((u - 2.5) * 21)});
 const cupTilt = u => -2.2 * drag(v => friendB(v).lean, u) + .016 * giggle(u) * Math.sin((u - 2.62) * 21), turnCup = (u, [x, y]) => { const a = cupTilt(u), c = Math.cos(a), n = Math.sin(a), X = x - 1010, Y = y - 1000; return swayPt(friendB(u), [1010 + X * c - Y * n, 1000 + X * n + Y * c]); };
 function friendFace(u) {
-  const talk = key(u, [5.7, 0], [6.2, 1]), sh = giggle(u);
-  return HEROINE.head('friend', {yaw: -.5 - .1 * talk, pitch: key(u, [2.12, .2], [2.32, .04], [2.75, .14]) - .05 * talk, roll: -.1 + key(u, [2.14, 0], [2.36, .07], [2.85, -.04], [4.2, 0]) + .02 * sh * Math.sin((u - 2.55) * 21) - .03 * talk, k: key(u, [2.1, .45], [2.24, .2], [2.6, .95], [4.2, .9]), eye: Math.min(key(u, [2.1, 1], [2.22, 1.5], [2.42, 1.2], [2.58, 0], [5.5, 0], [5.7, .95], [6.9, .9], [7.1, 0]), blink(u, 1.05)), mouth: key(u, [2.1, .1], [2.24, .55], [2.45, .4], [2.7, .7], [3.6, .5], [4.4, .25]), look: [-.9, .9 - .75 * talk], brow: key(u, [2.12, 0], [2.26, 7], [2.7, 1]), hat: 1, light: GLOW(1)});
+  const talk = key(u, [5.0, 0], [5.3, .8], [6.2, 1]), sh = giggle(u);
+  return HEROINE.head('friend', {yaw: -.5 - .1 * talk, pitch: key(u, [2.12, .2], [2.32, .04], [2.75, .14]) - .05 * talk, roll: -.1 + key(u, [2.14, 0], [2.36, .07], [2.85, -.04], [4.2, 0]) + .02 * sh * Math.sin((u - 2.55) * 21) - .03 * talk, k: key(u, [2.1, .45], [2.24, .2], [2.6, .95], [4.2, .9], [5.2, .7], [5.9, .6], [6.15, .98], [7.2, .85]), eye: Math.min(key(u, [2.1, 1], [2.22, 1.5], [2.42, 1.2], [2.58, 0], [5.05, 0], [5.2, .95], [5.9, 1.15], [6.02, 1.1], [6.14, 0], [7.2, 0], [7.34, .9]), blink(u, 1.05, 8.05)), mouth: key(u, [2.1, .1], [2.24, .55], [2.45, .4], [2.7, .7], [3.6, .5], [4.4, .25], [5.9, .3], [6.16, .8], [6.8, .6], [7.4, .25]), look: [-.9, .9 - .75 * talk], brow: key(u, [2.12, 0], [2.26, 7], [2.7, 1]), hat: 1, light: GLOW(1)});
 }
 function friend(u) {
   const B = friendB(u); sway(B, () => { put(friendBody()); g.save(); g.translate(1010, 1000); g.rotate(cupTilt(u)); g.translate(-1010, -1000); put(friendArms()); g.restore(); put(friendNeck()); });
@@ -235,9 +251,10 @@ function friend(u) {
 }
 // ---- 年糕 ---- 一块厚方块，烤硬的面上有焦斑；朝我们的上沿裂开，里面的软肉从裂口鼓出一个泡。k 鼓到几成，up 提起几成（夹着左头，右头往下坠）
 const MC = (b = 1) => { b = Math.round(clamp(b) * 12) / 12; return once('mcol' + b, () => ({top: [M3(PAL.paper, PAL.amber, .34), M3(PAL.amber, PAL.skin, .3), M3(PAL.amber, PAL.bark, .42), M3(M3(PAL.bark, PAL.skinSh, .3), PAL.clothSh, .5)].map((c, i, a) => rgbs(M3(c, a[0], (1 - b) * [0, .85, .92, .92][i]))), side: [M3(PAL.paper, PAL.emberHi, .3), M3(M3(PAL.paper, PAL.skin, .6), PAL.amber, .22), M3(M3(PAL.skinSh, PAL.amber, .3), PAL.eve2, .2)].map(rgbs), rice: [M3(PAL.paper, '#FFFFFF', .4), M3(PAL.paper, PAL.skin, .28), M3(M3(PAL.skin, PAL.amber, .3), PAL.paper, .2), M3(PAL.amber, PAL.paper, .3)].map(rgbs)})); };      // b：烤到几成，生的时候斑和面一个色
+const NIB = [[-36, -74, 21], [-13, -86, 21], [12, -101, 20]];      // 三个牙印
 // pre 表面绷起来几成（还没裂），brown 烤到几成，droop 右头往下坠几像素，pull 拉长几像素；shade 是底下的影子还剩几成
-function cake(cx, cy, sc, k, seed, {pre = 0, brown = 1, droop = 0, pull = 0, shade = 1} = {}) {
-  const C = MC(brown), B = p => p.map(([x, y]) => { const t = clamp((x + 100) / 250); return [cx + x * sc + pull * t - droop * .22 * t * t, cy + y * sc + droop * Math.pow(t, 1.7)]; }), F = (p, c, fn) => form(B(p), c, fn), T = (p, c, w) => tone(B(p), c, w * sc), I = (p, c, w, a) => ink(B(p), c, w * sc, a);
+function cake(cx, cy, sc, k, seed, {pre = 0, brown = 1, droop = 0, pull = 0, shade = 1, pinch = 0, bite = 0} = {}) {
+  const C = MC(brown), B = p => p.map(([x, y]) => { const t = clamp((x + 100) / 250); return [cx + x * sc + pull * t - droop * .22 * t * t, cy + y * sc + droop * Math.pow(t, 1.7) + (pinch ? pinch * Math.exp(-Math.pow((x + 88) / 34, 2)) * (y < 20 ? 11 : -7) : 0)]; }), F = (p, c, fn) => form(B(p), c, fn), T = (p, c, w) => tone(B(p), c, w * sc), I = (p, c, w, a) => ink(B(p), c, w * sc, a);
   g.save(); for (let i = 0; i < 4; i++) { g.globalAlpha = .13 * shade; fE(cx + 8 * sc, cy + 62 * sc, (140 + i * 9) * sc, (24 + i * 6) * sc, PAL.night, -.06); } g.restore();
   F([[-146, -6], [-138, -16], [-80, -44], [-66, -48], [66, -52], [82, -48], [142, -20], [150, -10], [150, 34], [142, 42], [-46, 76], [-62, 74], [-140, 40], [-147, 32]], C.side[1], () => {
     T([[-160, -20], [-100, 2], [-58, 20], [-56, 90], [-160, 60]], C.side[2], 8); T([[-50, 30], [40, 20], [120, 4], [130, 24], [40, 46], [-46, 56]], C.side[0], 9);
@@ -247,6 +264,7 @@ function cake(cx, cy, sc, k, seed, {pre = 0, brown = 1, droop = 0, pull = 0, sha
     for (let i = 0; i < 4; i++) { const x = [-92, -28, 30, 92][i] + 20 * (rnd(i, seed) - .5), y = [-10, 2, -30, -16][i] + 10 * (rnd(i, seed + 1) - .5), a = 20 + 20 * rnd(i, seed + 2), b = 6 + 6 * rnd(i, seed + 3); T([[x - a, y + 3], [x - a * .5, y - b], [x + a * .2, y - b * .5], [x + a * .9, y - b], [x + a, y + 1], [x + a * .3, y + b], [x - a * .4, y + b * .6]], C.top[2], 8); if (rnd(i, seed + 4) > .35) T([[x - a * .4, y], [x + a * .1, y - b * .5], [x + a * .4, y + 1], [x, y + b * .5]], C.top[3], 5); }
     I([[-140, -4], [-98, 10], [-60, 26], [-40, 26]], C.top[2], 6, .8); I([[-40, 26], [40, 12], [146, -8]], C.top[2], 5, .7); I([[-56, 30], [-58, 50], [-55, 70]], C.top[1], 6, .7);
   });
+  if (pinch) T([[-124, -14], [-96, -20], [-58, -12], [-64, 0], [-104, -2]], C.top[2], 6);      // 筷子压下去的那道凹
   // 表面先绷起来：底下的气顶着，皮还没破
   if (pre > .02 && k < .3) { const h = y => y * pre; F([[-34, 20], [-30, 4 - h(16)], [-4, -8 - h(40)], [40, -16 - h(54)], [86, -18 - h(42)], [116, -10 - h(18)], [126, 6], [84, 18], [24, 28]], C.top[1], () => { T([[-26, 12], [-16, -4 - h(22)], [10, -12 - h(40)], [44, -18 - h(48)], [84, -18 - h(34)], [96, -8 - h(10)], [40, 0], [0, 10]], C.top[0], 9); T([[4, -10 - h(28)], [30, -16 - h(38)], [56, -16 - h(34)], [40, -10 - h(20)], [16, -6 - h(18)]], C.rice[1], 7); }); }
   if (k < .04) return;
@@ -263,14 +281,16 @@ function cake(cx, cy, sc, k, seed, {pre = 0, brown = 1, droop = 0, pull = 0, sha
   });
   // 前面的壳：被顶开一片，翻着，和泡的皮连在一起
   F([[X(-50), 24], [X(-38), 10], [X(-24), 20], [X(-8), 14], [X(10), 27], [X(30), 18], [X(50), 26], [X(74), 20], [X(92), 32], [X(70), 40], [X(10), 48], [X(-36), 46]], C.top[1], () => T([[X(-54), 38], [X(20), 40], [X(96), 34], [X(96), 60], [X(-40), 60]], C.side[0], 6)); I([[X(-49), 23], [X(-24), 19], [X(10), 26], [X(50), 25], [X(90), 31]], C.top[2], 6, .85);
+  // 咬掉一口：左上角缺一块，断面是软白的
+  if (bite) { const at = (x, y, r, c) => { const [p] = B([[x, y]]); fE(p[0], p[1], r * sc, r * sc, c); }; g.save(); g.globalCompositeOperation = 'source-atop'; for (const [x, y, r] of NIB) at(x + 2, y + 3, r + 9, C.rice[2]); for (const [x, y, r] of NIB) at(x + 1, y + 1, r + 5, C.rice[0]); g.globalCompositeOperation = 'destination-out'; for (const [x, y, r] of NIB) at(x, y, r, '#000'); g.restore(); }
 }
 // 另外几块：各烤各的，先后上色；左前那块边上轻轻鼓一下，左后那块晚些也鼓一点
 const CK2 = [[796, 1470, .42, 7, .6, 6.6], [296, 1478, .62, 11, 0, 5.2], [286, 1560, .7, 5, 1.4, 7.6]], small = (i, b, pre = 0) => { const [x, y, c, sd] = CK2[i]; return paintTo(`ck${i}|${b}|${pre}`, [x - 160 * c | 0, y - 90 * c | 0, 330 * c | 0, 180 * c | 0], () => { plain = 0; cake(x, y, c, 0, sd, {brown: b, pre: pre / 24}); }); };
 const cakes = u => CK2.forEach(([, , , , a, z], i) => { const b = sm(a, z, u), pre = Math.round(24 * (i === 2 ? key(u, [2.75, 0], [3.25, .5], [3.45, .4], [3.7, .44]) : i === 1 ? key(u, [6.0, 0], [6.7, .32], [7.0, .27]) : 0)); put(small(i, .1, pre)); if (b > 0) { g.globalAlpha = b; put(small(i, 1, pre)); g.globalAlpha = 1; } });
 // 主角的那块：样子没变就不重画。各个数先取整，再拿取整后的数去画，所以同一刻总是同一张
 function bigCake(at, ...a) {
-  const q = [200, 60, 12, 2, 2, 24].map((n, i) => Math.round(a[i] * n) / n), id = q.join(), S = once('big', () => { const c = document.createElement('canvas'); c.width = 474; c.height = 340; return {c, k: c.getContext('2d'), id: ''}; }), z = 1.03;
-  if (S.id !== id) { const old = g, k = S.k; k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, 474, 340); k.setTransform(z, 0, 0, z, 190, 170); g = k; try { cake(0, 0, 1, q[0], 3, {pre: q[1], brown: q[2], droop: q[3], pull: q[4], shade: q[5]}); } finally { g = old; } S.id = id; }
+  const q = [200, 60, 12, 2, 2, 24, 8, 1].map((n, i) => Math.round(a[i] * n) / n), id = q.join(), S = once('big', () => { const c = document.createElement('canvas'); c.width = 474; c.height = 340; return {c, k: c.getContext('2d'), id: ''}; }), z = 1.03;
+  if (S.id !== id) { const old = g, k = S.k; k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, 474, 340); k.setTransform(z, 0, 0, z, 190, 170); g = k; try { cake(0, 0, 1, q[0], 3, {pre: q[1], brown: q[2], droop: q[3], pull: q[4], shade: q[5], pinch: q[6], bite: q[7]}); } finally { g = old; } S.id = id; }
   g.drawImage(S.c, at[0] - 190 / z, at[1] - 170 / z, 474 / z, 340 / z);
 }
 // 粘在网上的丝：越拉越细，扯断以后上半截缩回去
@@ -281,6 +301,14 @@ function strings(u, [cx, cy], droop, pull) {
     if (u < tb) { const q = Math.max(1.1, w * Math.exp(-L / 26)), M = [(X + X1) / 2, (a + b) / 2 + L * .06]; g.beginPath(); g.moveTo(X - w, a); g.bezierCurveTo(X - q, a + Math.min(12, L * .3), M[0] - q, M[1], X1 - w * .4, b); g.lineTo(X1 + w * .4, b); g.bezierCurveTo(M[0] + q, M[1], X + q, a + Math.min(12, L * .3), X + w, a); g.fill(); }
     else { const z = u - tb, l = 8 + 58 * Math.exp(-5 * z), k = 1 - sm(.3, 1, z), sx = 16 * Math.sin(z * 13) * Math.exp(-3 * z); if (k > 0) { g.beginPath(); g.moveTo(X - w * k, a); g.quadraticCurveTo(X - 1, a + 8, X + sx, a + l * k + 4); g.quadraticCurveTo(X + 3, a + 8, X + w * k, a); g.fill(); } g.globalAlpha = 1 - sm(.5, 1.25, z); fE(X1, b - 1, w * .42, 3.4, c); g.globalAlpha = 1; }
   }
+}
+// 嘴里到年糕的那条丝：越拉越细，断了各自缩回去
+function thread(u, [mx, my], at, droop, pull) {
+  if (u < BITE + .06 || u > 6.9) return; const t = .34, a = [mx + 9, my + 1], b = [at[0] - 17 + pull * t, at[1] - 60 + droop * .16], c = rgbs(M3(M3(PAL.paper, PAL.skin, .3), PAL.emberHi, .12)), e = rgbs(M3(M3(PAL.paper, PAL.skin, .75), PAL.emberHi, .3));
+  const band = (p, q, w0, wm, w1, sag) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.max(1, hyp(dx, dy)), nx = -dy / L, ny = dx / L, m = [(p[0] + q[0]) / 2 - nx * 0, (p[1] + q[1]) / 2 + sag], P = (o, k) => { g.beginPath(); g.moveTo(p[0] + nx * w0 * k + o, p[1] + ny * w0 * k + o); g.quadraticCurveTo(m[0] + nx * wm * k + o, m[1] + ny * wm * k + o, q[0] + nx * w1 * k + o, q[1] + ny * w1 * k + o); g.lineTo(q[0] - nx * w1 * k + o, q[1] - ny * w1 * k + o); g.quadraticCurveTo(m[0] - nx * wm * k + o, m[1] - ny * wm * k + o, p[0] - nx * w0 * k + o, p[1] - ny * w0 * k + o); g.fill(); }; g.fillStyle = e; P(1.5, 1.12); g.fillStyle = c; P(0, .9); };
+  if (u < BREAK) { const L = hyp(b[0] - a[0], b[1] - a[1]); band(a, b, 2.6 + 6 * Math.exp(-L / 60), 1.3 + 13 * Math.exp(-L / 55), 10 + 8 * Math.exp(-L / 60), 34 * sm(20, 110, L) * (1 - .75 * sm(5.62, 5.88, u))); return; }
+  const z = u - BREAK, l = Math.exp(-13 * z), k = 1 - sm(.12, .5, z), sw = Math.sin(z * 16) * Math.exp(-4 * z); if (l > .14) band(a, [lerp(a[0], b[0], .48 * l), lerp(a[1], b[1], .48 * l) + 6], 4.5, 3, .8, 5);
+  if (k > 0) { const h = 6 + 60 * Math.exp(-7 * z); band([b[0] - 4 + 26 * sw - 10, b[1] - h * k], b, .8, 3, 9 * k, 0); }
 }
 // ---- 洞壁：两个人的大影子 ---- 从炭火那里把人放大投到壁上，头动影子动，火一跳影子也跳。影子里露出的是没照着火的那张壁
 const WALL = () => once('wall', () => ({a: sheet(W / 2.5, H / 2.5), b: sheet(108, 192), t: null}));
@@ -313,13 +341,16 @@ function draw(u) {
   g.drawImage(bakePot(), HB[0], HB[1], HB[2], HB[3]);
   const c = P3([0, GY - .02, 0]); g.globalCompositeOperation = 'lighter'; glowAt(C3(PAL.ember), .34 * fl, c[0], c[1], 460, 170, 1.5); g.globalCompositeOperation = 'source-over';
   const gr = once('gr', () => { const old = g, c = document.createElement('canvas'); c.width = 920; c.height = 290; g = c.getContext('2d'); g.setTransform(1.03, 0, 0, 1.03, -30 * 1.03, -1420 * 1.03); try { grate(0); } finally { g = old; } return c; }); g.drawImage(gr, 30, 1420, 920 / 1.03, 290 / 1.03); cakes(u);
-  const droop = 24 * held + key(u, [3.5, 0], [3.86, 44], [4.12, 4], [4.3, 26], [4.5, 12], [4.75, 18]), pull = key(u, [3.5, 0], [3.84, 52], [3.96, 8], [4.15, 22], [4.4, 12]), h = hand(u);
-  inHand({...h}, () => { g.translate(B2[0], B2[1]); g.rotate(-open(u)); g.translate(-B2[0], -B2[1]); put(farStick()); });
-  strings(u, at, droop, pull); bigCake(at, k, hump(u), .2 + .8 * sm(.2, 3.2, u), droop, pull, 1 - held); heroArm(u, HB1);
+  const droop = 24 * held + key(u, [3.5, 0], [3.86, 44], [4.12, 4], [4.3, 26], [4.5, 12], [4.75, 18], [5.27, 6], [5.4, 4], [5.86, -6], [5.95, 26], [6.12, 10], [6.3, 17]), pull = key(u, [3.5, 0], [3.84, 52], [3.96, 8], [4.15, 22], [4.4, 12]), h = hand(u);
+  const turnStick = (B, a, s) => inHand(h, () => { g.translate(B[0], B[1]); g.rotate(a); g.translate(-B[0], -B[1]); put(s); }), hold = sm(3.3, 3.42, u);
+  turnStick(B1, .11 - .045 * held + open(u), nearStick());                                  // 底下那根：先画，被年糕压住
+  strings(u, at, droop, pull); bigCake(at, k, hump(u), .2 + .8 * sm(.2, 3.2, u), droop, pull, 1 - held, hold, u > BITE ? 1 : 0);
+  turnStick(B2, .12 - open(u) * 1.6, farStick());                                            // 上面那根：压在年糕面上
+  thread(u, mouth, at, droop, pull); heroArm(u, HB1);
   gush(u, 668, 1440); const top = t => { const p = cakeAt(t); return [p[0] + 56, p[1] - 84]; };
-  steam(u, top, 520, 34, 6, .62 * sm(2.05, 2.9, u) + .16 * sm(1.3, 1.9, u) * (1 - sm(1.95, 2.1, u)), 0, blow);
+  steam(u, top, 520, 34, 6, .62 * sm(2.05, 2.9, u) * (1 - .75 * sm(5.0, 5.25, u) * (1 - sm(5.6, 6.3, u))) + .16 * sm(1.3, 1.9, u) * (1 - sm(1.95, 2.1, u)), 0, blow);
   if (blow(u) > .02) { g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 9; i++) { const q = fract(i / 9 + (u - BLOW[0]) * 2.1), r = 10 + 34 * q; glowAt(C3(PAL.half), .16 * blow(u) * sm(0, .15, q) * (1 - q), lerp(mouth[0] + 14, at[0] + 40, q), lerp(mouth[1] + 4, at[1] - 60, q) + 6 * Math.sin(i * 2.3), r, r * .8, 1.6); } g.restore(); }      // 吹出来的那口气
   g.restore(); paperGrain();
 }
-shot(7, {cam: u => [3, 70, -92 + 3 * (u || 0) / DUR[7]], draw, moments: () => [['s8_swell', '年糕表面绷紧，慢慢鼓', 1.2, POP], ['s8_pop', '噗，年糕从裂口鼓出来，热气一冲', POP, POP + .13], ['s8_recoil', '主角往后一缩', 2.02, 2.24, {who: 'hero'}], ['s8_giggle', '朋友笑，杯子一晃', 2.5, 4.3, {who: 'friend'}], ['s8_small', '旁边那块年糕边上轻轻鼓一下', 2.75, 3.25], ['s8_grip', '筷子夹住年糕', GRIP], ['s8_lift', '提起来，拉长', 3.52, 4.14, {who: 'hero'}], ['s8_snap', '粘着网的丝扯断', SNAP], ['s8_blow', '吹一口气', BLOW[0], BLOW[1], {who: 'hero'}], ['s8_smile', '两人相视一笑', 6.4, 7.5], ['s8_snow', '洞外的雪下大', 5.4, 8.2]]});
+shot(7, {cam: u => [3, 70, -92 + 3 * (u || 0) / DUR[7]], draw, moments: () => [['s8_swell', '年糕表面绷紧，慢慢鼓', 1.2, POP], ['s8_pop', '噗，年糕从裂口鼓出来，热气一冲', POP, POP + .13], ['s8_recoil', '主角往后一缩', 2.02, 2.24, {who: 'hero'}], ['s8_giggle', '朋友笑，杯子一晃', 2.5, 4.3, {who: 'friend'}], ['s8_small', '旁边那块年糕边上轻轻鼓一下', 2.75, 3.25], ['s8_grip', '筷子夹住年糕', GRIP], ['s8_lift', '提起来，拉长', 3.52, 4.14, {who: 'hero'}], ['s8_snap', '粘着网的丝扯断', SNAP], ['s8_blow', '吹一口气', BLOW[0], BLOW[1], {who: 'hero'}], ['s8_bite', '咬下一口', BITE, BITE + .06, {who: 'hero'}], ['s8_thread', '年糕拉出一条丝，断了弹回', BITE + .06, BREAK, {who: 'hero'}], ['s8_chew', '鼓着腮帮子嚼，眯眼笑', 6.05, 7.0, {who: 'hero'}], ['s8_laugh', '朋友看着她笑，肩膀耸两下', 6.14, 6.7, {who: 'friend'}], ['s8_smile', '两人相视一笑', 7.1, 8.2], ['s8_snow', '洞外的雪下大', 5.4, 8.2]]});
 })();
