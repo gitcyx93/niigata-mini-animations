@@ -117,7 +117,7 @@
   function rider(r) {
     const e = .4, nx = height.base(r.x - e, r.z) - height.base(r.x + e, r.z), nz = height.base(r.x, r.z - e) - height.base(r.x, r.z + e), k = r.k;
     const hd = Math.atan2(r.dx, r.dz), bk = [-Math.sin(hd), 0, -Math.cos(hd)], out = -k * 1.2;      // 辫子：被风往身后带，再往弯的外侧甩
-    const o = {pose: k >= 0 ? mixPose('tuck', HARD, .25 + .75 * k) : mixPose('tuck', SOFT, .25 - .75 * k), at: [r.x, r.y, r.z], up: [nx, 2 * e, nz], face: hd, sun: SUN, look: [.5, -.1], swing: [bk[0] * .5 + Math.cos(hd) * out, .3, bk[2] * .5 - Math.sin(hd) * out], skinUp: .62, mood: 'smile', height: height.base, tone: {lit: PAL.gold, k: .16, shade: PAL.rose, s: .1}, lod: 0};
+    const o = {pose: k >= 0 ? mixPose('tuck', HARD, .25 + .75 * k) : mixPose('tuck', SOFT, .25 - .75 * k), at: [r.x, r.y, r.z], up: [nx, 2 * e, nz], face: hd, sun: SUN, look: [.5, -.1], swing: [bk[0] * .5 + Math.cos(hd) * out, .3, bk[2] * .5 - Math.sin(hd) * out], skinUp: .62, braidFront: 1, mood: 'smile', height: height.base, tone: {lit: PAL.gold, k: .16, shade: PAL.rose, s: .1}, lod: 0};
     return {shade() {        // 先画在四分之一大的画布上再放大：边是软的，一块块多边形之间也不露缝
       const c = layer('p'), q = personShadow({...o, lod: 2}).path; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 280, 490); c.setTransform(.25, 0, 0, .25, 0, 0); c.fillStyle = LOOK.sh2; c.fill(q); g.globalAlpha = .85; const p = P3([r.x, r.y, r.z]), R = p[3] * 4 + 20, x0 = Math.max(0, (p[0] - p[3] * 1.4) / 4 | 0), y0 = Math.max(0, (p[1] - p[3] * .5) / 4 | 0), w = Math.min(W / 4, (p[0] + R) / 4 | 0) - x0, h = Math.min(H / 4, (p[1] + R) / 4 | 0) - y0; if (w > 0 && h > 0) g.drawImage(c.canvas, x0, y0, w, h, x0 * 4, y0 * 4, w * 4, h * 4); g.globalAlpha = 1;
     }, draw() {

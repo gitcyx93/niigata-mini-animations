@@ -6,7 +6,7 @@
 // swing 辫子往哪甩：一个数，或 [左辫, 右辫]，1 约等于辫梢横着甩出半个头宽；lift 辫梢扬起多少（0 垂着 1 平着飞）
 // light 'sun' | 'fire' | 'lamp'，或 HEROINE.light('fire', {dir, hat, …}) 改几项；small 小到脸不足 90 像素时写 1，笔画加粗
 const HEROINE = (() => {
-  const C = c => Array.isArray(c) ? c : hex(PAL[c] || c).slice(0, 3), M = (a, b, k) => { a = C(a); b = C(b); return [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); }, css = (c, a = 1) => `rgba(${C(c).map(Math.round)},${a})`, D = Math.PI / 180;
+  const C = c => Array.isArray(c) ? c : /^rgb/.test(c) ? c.match(/[\d.]+/g).slice(0, 3).map(Number) : hex(PAL[c] || c).slice(0, 3), M = (a, b, k) => { a = C(a); b = C(b); return [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); }, css = (c, a = 1) => `rgba(${C(c).map(Math.round)},${a})`, D = Math.PI / 180;
 
   // ======== 人 ========  sec：从头顶到下巴一圈圈的 [y, 半宽, 朝前多厚, 朝后多厚]；ex ey 眼的位置，er 眼的半宽半高；by 眉；ny 鼻底；my mw 嘴
   const PEOPLE = {
@@ -23,12 +23,12 @@ const HEROINE = (() => {
   }, made = {}, light = (n, over) => over ? {...light(n), ...over} : made[n] || (made[n] = LIGHT[n]());
 
   // ======== 笔 ========
-  let LW = 1;
+  let LW = 1, FAR = 0;                                                                          // FAR：人很远，省掉细笔，头型不变
   const loop = (p, shut = true) => { const q = new Path2D(), n = p.length, P = i => shut ? p[(i + n) % n] : p[clamp(i, 0, n - 1)]; q.moveTo(p[0][0], p[0][1]); for (let i = 0; i < (shut ? n : n - 1); i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2); q.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); } if (shut) q.closePath(); return q; };
   const form = (p, c, fn) => { const q = p instanceof Path2D ? p : loop(p); g.fillStyle = css(c); g.fill(q); if (fn) { g.save(); g.clip(q); fn(q); g.restore(); } };
   // 一样东西的暗面：形状本身，减去朝光那边挪开的同一个形状，剩下一弯月牙
   const away = (q, L, w, c) => { const n = Math.hypot(...L.dir), b = new Path2D(); b.rect(-4000, -4000, 8000, 8000); b.addPath(q, new DOMMatrix([1, 0, 0, 1, L.dir[0] / n * w, L.dir[1] / n * w])); g.fillStyle = css(c); g.fill(b, 'evenodd'); };
-  function ink(p, c, w, a = 1, ends = .2) {                                                     // 一笔，两头细
+  function ink(p, c, w, a = 1, ends = .2) { if (FAR && w < 5) return;                                                   // 一笔，两头细
     const n = 16, L = [], R = [], P = u => { const f = u * (p.length - 1), i = Math.min(p.length - 2, f | 0), t = f - i, A = p[Math.max(0, i - 1)], B = p[i], E = p[i + 1], F = p[Math.min(p.length - 1, i + 2)]; return [0, 1].map(k => .5 * (2 * B[k] + (E[k] - A[k]) * t + (2 * A[k] - 5 * B[k] + 4 * E[k] - F[k]) * t * t + (3 * B[k] - A[k] - 3 * E[k] + F[k]) * t * t * t)); }; w *= LW;
     for (let i = 0; i <= n; i++) { const u = i / n, q = P(u), r = P(Math.min(1, u + .02)), s = P(Math.max(0, u - .02)), l = Math.hypot(r[0] - s[0], r[1] - s[1]) || 1, h = w / 2 * (ends + (1 - ends) * Math.sin(Math.PI * clamp(u * .92 + .04))); L.push([q[0] - (r[1] - s[1]) / l * h, q[1] + (r[0] - s[0]) / l * h]); R.unshift([q[0] + (r[1] - s[1]) / l * h, q[1] - (r[0] - s[0]) / l * h]); }
     g.save(); g.globalAlpha *= a; g.fillStyle = css(c); g.beginPath(); [...L, ...R].forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); g.restore();
@@ -56,32 +56,57 @@ const HEROINE = (() => {
   }
 
 
-  // ======== 五官 ========
+  // ======== 脸：每个角度手调的样子 ========
+  // 平涂的脸不能把五官贴在球上硬转：一到大侧脸、仰头、低头就挤到边上。这里 0、20、40、60、80 度各画好一张（朝画面右），中间平滑过渡；朝左就翻过来
+  // out 是脸的外形，从额头右边（远侧）顺时针到额头左边；ne fe 近眼、远眼的 x，fw 远眼的宽窄；nx 鼻子 x，bump 鼻头露在轮廓外多少；mx mw 嘴；nb fb 近、远两片腮红的 x，fbw 远的宽窄
+  const TURN = [
+    {out: [[52, -90], [84, -50], [90, 0], [87, 42], [67, 82], [32, 108], [0, 115], [-32, 108], [-67, 82], [-87, 42], [-90, 0], [-84, -50], [-52, -90]], ne: -36, fe: 36, fw: 1, nx: 0, bump: 0, mx: 0, mw: 1, nb: -51, fb: 51, fbw: 1},
+    {out: [[60, -90], [87, -50], [88, 2], [88, 42], [71, 81], [42, 107], [13, 115], [-18, 109], [-56, 84], [-81, 46], [-89, 4], [-86, -50], [-50, -90]], ne: -20, fe: 49, fw: .96, nx: 17, bump: 0, mx: 14, mw: .97, nb: -37, fb: 63, fbw: .8},
+    {out: [[67, -90], [89, -50], [85, 4], [88, 40], [76, 79], [53, 106], [28, 114], [-1, 108], [-39, 86], [-67, 52], [-81, 8], [-83, -50], [-45, -90]], ne: 0, fe: 60, fw: .86, nx: 36, bump: 0, mx: 31, mw: .88, nb: -20, fb: 72, fbw: .5},
+    {out: [[71, -90], [90, -50], [83, 4], [86, 38], [78, 76], [61, 104], [39, 113], [12, 107], [-21, 86], [-49, 54], [-67, 12], [-75, -50], [-39, -90]], ne: 22, fe: 68, fw: .62, nx: 57, bump: 0, mx: 46, mw: .74, nb: 1, fb: 77, fbw: 0},
+    {out: [[74, -90], [90, -50], [82, 2], [83, 40], [80, 74], [69, 102], [50, 112], [24, 105], [-6, 84], [-32, 54], [-50, 14], [-62, -50], [-32, -90]], ne: 44, fe: 76, fw: 0, nx: 82, bump: 1, mx: 68, mw: .56, nb: 21, fb: 82, fbw: 0},
+  ];
+  // 低头、仰头 25 度时，正面那条中线上每样东西往下（往上）挪多少；越靠边挪得越少。下巴的宽度不变，只有下巴尖稍微收、放
+  const NOD = {down: {brow: 18, eye: 19, blush: 17, nose: 18, mouth: 13, chin: -5, cheek: 4}, up: {brow: -17, eye: -19, blush: -18, nose: -22, mouth: -17, chin: -5, cheek: -9}};
+  const mixIn = (a, b, c, d, t) => typeof a === 'number' ? .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t) : a.map((v, i) => mixIn(v, b[i], c[i], d[i], t));
+  const flip = K => ({out: K.out.map(([x, y]) => [-x, y]).reverse(), ne: -K.fe, fe: -K.ne, fw: K.fw, nx: -K.nx, bump: 0, mx: -K.mx, mw: K.mw, nb: -K.fb, fb: -K.nb, fbw: K.fbw});
+  // 这个角度的脸。a 是 |yaw|（弧度），p 是低头（弧度）；返回朝右的那张，sg 是要不要翻
+  function pose(F, yaw, pitch) {
+    const sg = yaw < 0 ? -1 : 1, deg = Math.min(80, Math.abs(yaw) / D), i = Math.min(3, deg / 20 | 0), t = deg / 20 - i, A = i ? TURN[i - 1] : flip(TURN[1]), B = TURN[i], E = TURN[i + 1], G = TURN[Math.min(4, i + 2)], q = {}; for (const n in B) q[n] = mixIn(A[n], B[n], E[n], G[n], t);
+    const n = pitch >= 0 ? NOD.down : NOD.up, v = clamp(Math.abs(pitch) / D / 25, 0, 1.25), wd = F.at0[1] / 91, hy = F.chin0 / 115, away = Math.max(0, Math.abs(yaw) / D - 80) * 1.7;
+    const out = q.out.map(([x, y], j) => [x * wd - away, y > 0 ? (y + (j > 3 && j < 9 ? n.chin * v : j === 3 || j === 9 ? n.cheek * v : j === 4 || j === 8 ? n.cheek * v * .5 : 0)) * hy : y]);
+    const Y = (k, y, x) => y + n[k] * v * Math.sqrt(1 - Math.min(.75, (x / 105) ** 2));
+    return {...q, out, sg, Y, v: pitch < 0 ? -v : v, wd, away, bump: clamp(q.bump), fw: Math.max(0, q.fw), fbw: clamp(q.fbw)};
+  }
+  const SG = (q, p) => q.sg > 0 ? p : p.map(([x, y]) => [-x, y]);
   function features(R, o, L) {
-    const F = R.F, k = o.k, op = o.eye, m = o.mouth, sm = smoother((k - .35) / .4), S = L.skin, INK = M('clothSh', 'skinSh', .08), LINE = M(M('verm', 'clothSh', .5), 'skinSh', .3);
-    g.save(); g.clip(loop(R.wrap(-70, R.chin, 1)));
-    for (const s of [-1, 1]) form(Array.from({length: 10}, (_, i) => { const a = i / 10 * TAU; return R.P(s * (F.ex + 15 + Math.cos(a) * 17), F.ey + 27 - 4 * k + Math.sin(a) * 10); }), M(S[0], L.blush, .3 * (o.flush || 1)));
-    g.restore();
-    for (const s of [-1, 1]) {
-      const E = (x, y) => R.P(s * F.ex + x, F.ey + y, 1), c = E(0, 0), sq = clamp(Math.hypot(E(6, 0)[0] - E(-6, 0)[0], E(6, 0)[1] - E(-6, 0)[1]) / 12, .5, 1), [rx, ry] = F.er, x = c[0] + o.look[0] * 5, y = c[1] + o.look[1] * 4;
-      if (op > .3) { const h = ry * lerp(.42, 1, clamp((op - .3) / .7)); g.fillStyle = css(INK); g.beginPath(); g.ellipse(x, y, rx * Math.max(sq, .72) * LW ** .5, h, 0, 0, TAU); g.fill(); g.fillStyle = css('paper'); g.beginPath(); g.arc(x - 2.2 * sq, y - h * .42, 2.5 * Math.min(1, h / ry + .2), 0, TAU); g.fill(); }
-      else { const w = 14.5, b = lerp(6.5, -9.5, sm); ink([-1, -.5, 0, .5, 1].map(t => E(t * w, b * (1 - t * t) - b * .4)), INK, 6, 1, .55); }      // 闭着是一道往下弯的弧，笑起来往上弯
-      const B = (t, v) => R.P(s * (F.ex + 1 + t * 12), F.by + v - 5 * k - (o.brow || 0), 2); ink([B(-1, 1), B(0, -2.4), B(1, 1.6)], M(INK, S[1], .3), 5.4, 1, .5);
+    const F = R.F, Q0 = R.q, k = o.k, op = o.eye, m = o.mouth, sm = smoother((k - .35) / .4), S = L.skin, INK = M('clothSh', 'skinSh', .08), LINE = M(M('verm', 'clothSh', .5), 'skinSh', .3); if (Q0.away > 34) return;
+    g.save(); g.clip(loop(Q0.out)); g.scale(1, 1); const T = (x, y) => [x * Q0.wd - Q0.away, y];
+    for (const [x, w] of [[Q0.nb, 1], [Q0.fb, Q0.fbw]]) if (w > .05) { const c = T(x, Q0.Y('blush', F.ey + 27 - 4 * k, x)); g.fillStyle = css(M(S[0], L.blush, .3 * (o.flush || 1))); g.beginPath(); g.ellipse(c[0], c[1], 16 * w, 9.5, 0, 0, TAU); g.fill(); }
+    const ex = F.ex / 36, mid = (Q0.ne + Q0.fe) / 2, [rx, ry] = F.er, look = o.look[0] * Q0.sg;
+    for (const [e, sq, s] of [[Q0.ne, 1, -1], [Q0.fe, Q0.fw, 1]]) {
+      if (sq < .06) continue; const x0 = mid + (e - mid) * ex, c = T(x0, Q0.Y('eye', F.ey, x0)), x = c[0] + look * 3.5 * sq, y = c[1] + o.look[1] * 5.5;
+      if (op > .3) { const h = ry * lerp(.42, 1, clamp((op - .3) / .7)) * (op > 1 ? 1 + (op - 1) * .3 : 1), w = rx * Math.min(1, .25 + .75 * sq) * LW ** .5; g.fillStyle = css(INK); g.beginPath(); g.ellipse(x, y, w, h, 0, 0, TAU); g.fill(); g.fillStyle = css('paper'); g.beginPath(); g.arc(x - 2.2 * sq * Q0.sg, y - h * .42, 2.5 * Math.min(1, h / ry + .2) * Math.min(1, sq + .15), 0, TAU); g.fill(); }
+      else { const w = 14.5 * sq, b = lerp(6.5, -9.5, sm); ink([-1, -.5, 0, .5, 1].map(t => [c[0] + t * w, c[1] + b * (1 - t * t) - b * .4]), INK, 6, 1, .55); }      // 闭着是一道往下弯的弧，笑起来往上弯
+      const by = Q0.Y('brow', F.by, x0) - 5 * k - (o.brow || 0), bw = 12 * Math.max(.3, sq); ink([[c[0] - bw + s, by + (s < 0 ? 1.6 : 1)], [c[0] + s, by - 2.4], [c[0] + bw + s, by + (s < 0 ? 1 : 1.6)]], M(INK, S[1], .3), 5.4, 1, .5);
     }
-    { const d = R.yaw > .12 ? 1 : R.yaw < -.12 ? -1 : 0, N = (x, y) => R.P(x, F.ny + y, 8); ink([N(-5 + d * 2, 0), N(d * 2, 2.6), N(5 + d * 2, -.6 * Math.abs(d))], M(S[1], 'skinSh', .5), 4.4, 1, .45); }      // 鼻子只有一小笔影
-    const w = F.mw * (1 + .55 * k) * (1 - .3 * m * (1 - k)), cr = -(6 + 6 * k) * clamp(k * 6), gap = m * lerp(10, 25, k), T = Array.from({length: 13}, (_, i) => i / 6 - 1), Q = (t, v) => R.P(t * w, F.my + v - 2 * k, 3), u = t => cr * t * t, dn = t => u(t) + gap * Math.pow(1 - Math.pow(Math.abs(t), 2.6), .8);
-    if (gap > 3) form(hullless([...T.map(t => Q(t, u(t))), ...T.slice(1, -1).reverse().map(t => Q(t, dn(t)))]), LINE, () => {
-      if (gap > 9) { const c = Q(0, dn(0) + 2); g.fillStyle = css(M('rose', 'verm', .4)); g.beginPath(); g.ellipse(c[0], c[1], w * .62, gap * .36, 0, 0, TAU); g.fill(); if (k > .3) form(hullless([...T.map(t => Q(t, u(t) - 2)), ...T.slice().reverse().map(t => Q(t, u(t) + gap * .3 * (1 - t ** 4)))]), M('paper', S[1], .06)); } });
+    { const x = Q0.nx, y = Q0.Y('nose', F.ny, x), c = T(x, y), a = 1 - clamp(Q0.bump * 1.6); if (a > .02) ink([[c[0] - 5, y], [c[0], y + 2.6], [c[0] + 5, y - .6 * clamp(Q0.nx / 20)]], M(S[1], 'skinSh', .5), 4.4, a, .45); }      // 鼻子只有一小笔影；到全侧才变成轮廓上的小圆鼻头
+    const w = F.mw * Q0.mw * (1 + .4 * k) * (1 - .3 * m * (1 - k)), cr = o.frown ? 6 * o.frown : -(6 + 6 * k) * clamp(k * 6), gap = m * lerp(10, 25, k), Ts = Array.from({length: 13}, (_, i) => i / 6 - 1), my = Q0.Y('mouth', F.my, Q0.mx) - 2 * k, mx = T(Q0.mx, 0)[0], Q = (t, v) => [mx + t * w, my + v], u = t => cr * t * t, dn = t => u(t) + gap * Math.pow(1 - Math.pow(Math.abs(t), 2.6), .8);
+    Q0.mouth = [mx * Q0.sg, my + gap * .4];
+    if (o.round && m > .1) { const h = 17 * m; form(Array.from({length: 12}, (_, i) => [mx + Math.cos(i / 12 * TAU) * w * .78, my + 6 + Math.sin(i / 12 * TAU) * h]), LINE, () => { g.fillStyle = css(M('rose', 'verm', .4)); g.beginPath(); g.ellipse(mx, my + 6 + h * .9, w * .6, h * .6, 0, 0, TAU); g.fill(); }); }      // 惊叫：嘴张成 O
+    else if (gap > 3) form(hullless([...Ts.map(t => Q(t, u(t))), ...Ts.slice(1, -1).reverse().map(t => Q(t, dn(t)))]), LINE, () => {
+      if (gap > 9) { const c = Q(0, dn(0) + 2); g.fillStyle = css(M('rose', 'verm', .4)); g.beginPath(); g.ellipse(c[0], c[1], w * .62, gap * .36, 0, 0, TAU); g.fill(); if (k > .3) form(hullless([...Ts.map(t => Q(t, u(t) - 2)), ...Ts.slice().reverse().map(t => Q(t, u(t) + gap * .3 * (1 - t ** 4)))]), M('paper', S[1], .06)); } });
     else ink([-1, -.5, 0, .5, 1].map(t => Q(t, u(t) - cr * .4)), LINE, 5.2, 1, .35);
+    g.restore();
   }
   const hullless = p => { const q = new Path2D(); p.forEach((a, i) => i ? q.lineTo(a[0], a[1]) : q.moveTo(a[0], a[1])); q.closePath(); return q; };
-  function face(R, o, L) {
-    const S = L.skin, ch = R.chin; form(R.wrap(-70, ch, 1), S[0], () => {
-      if (L.under) { const s = R.yaw > 0 ? -1 : 1; form([[-100, -100], [100, -100], [100, -46], [50, -34], [0, -36], [-50, -34], [-100, -46]].map(([x, y]) => R.az(x * .95, y)), S[1]); form([[60, -90], [66, -50], [70, -8], [70, 20], [64, 44], [54, 64], [44, 84], [40, ch + 6], [90, ch], [120, 60], [120, -90]].map(([a, y]) => { const p = R.az(s * a, y); return a > 85 ? [p[0] + s * 40, p[1]] : p; }), S[1]); }
-      else { const s = L.dir[0] < 0 ? 1 : -1; form([[50, -90], [56, -50], [62, -8], [64, 20], [57, 42], [44, 64], [26, 86], [8, ch - 3], [0, ch + 4], [60, ch + 6], [120, 60], [120, -90]].map(([a, y]) => { const p = R.az(s * a, y); return a > 85 ? [p[0] + s * 40, p[1]] : p; }), S[1]); }
-      if (o.hat) form([...[-100, -50, 0, 50, 100].map(a => R.az(a, brim(a) + 9)), ...[100, 0, -100].map(a => R.az(a, brim(a) - 40))], S[1]);
-    });
+  function face(R, o, L) {                                                                       // 在朝右的那张里画，朝左的话外面已经翻过来；光的方向也跟着翻
+    const S = L.skin, q = R.q, l = {dir: [L.dir[0] * q.sg, L.dir[1]]}, p = loop(q.out); if (q.away > 60) return;
+    if (q.v < 0) form(q.out.map(([x, y], j) => j > 2 && j < 10 ? [x * .97, y - q.v * 9 * clamp((y - 40) / 60)] : [x, y - 6]), S[1]);      // 仰头：下颌底下露出窄窄一条暗面
+    if (q.bump > .02) { const y = q.Y('nose', R.F.ny - 4, 70), x = q.out[3][0] - 1; form([[x - 14, y - 22], [x - 1, y - 13], [x + 8 * q.bump, y - 5], [x + 10 * q.bump, y + 3], [x + 4 * q.bump, y + 9], [x - 12, y + 12]], S[l.dir[0] < 0 && !L.under ? 1 : 0]); }
+    form(p, S[0], () => { away(p, L.under ? {dir: [l.dir[0], .15]} : {dir: [l.dir[0], l.dir[1] * .7]}, 21, S[1]); });
   }
+  const brimShade = (R, o, L) => { if (!o.hat || R.q.away > 34) return; g.save(); g.clip(loop(SG(R.q, R.q.out))); form([...[-100, -50, 0, 50, 100].map(a => R.az(a, brim(a) + 9)), ...[100, 0, -100].map(a => R.az(a, brim(a) - 40))], L.skin[1]); g.restore(); };
   const ear = (R, s, L) => { if (s * R.yaw > .25) return; const S = L.skin, c = (a, y, k = 1.03) => R.az(s * a, y, k, 1), dk = s * L.dir[0] < 0 && !L.under; form([c(82, -2), c(87, -11, 1.06), c(95, -10, 1.1), c(99, 4, 1.11), c(97, 17, 1.07), c(91, 30, 1.03), c(84, 32), c(81, 14)], S[dk ? 1 : 0]); ink([c(95, 14, 1.05), c(96, 2, 1.07), c(90, -3, 1.05)], M(S[1], 'skinSh', dk ? .5 : .15), 5, 1, .6); };
 
   // ======== 帽子、雪镜、毛巾 ========
@@ -89,14 +114,15 @@ const HEROINE = (() => {
   function hat(R, o, L) {
     const [, W0, F0, B0] = R.at(-60), K = L.hat, big = R.F.hair === 'braids', y1 = R.top - 30, dome = (a, y) => { if (y > -70) return R.az(a, y, 1.19, 1); const c = Math.cos(a * D), k = 1.19 * Math.sqrt(Math.max(0, 1 - Math.pow(clamp((-70 - y) / (-70 - y1)), 2.4))); return R.pr(Math.sin(a * D) * W0 * k, y, c * (c > 0 ? F0 : B0) * k); }, A = Array.from({length: 21}, (_, i) => R.lim(-95 - R.yaw / D + i * 9.5)), E = (dy, s) => A.map(a => R.az(a, brim(a) + dy, s));
     if (o.pom !== 0 && big) { const p = R.pr(0, R.top - 66, -20), r = 47; form(Array.from({length: 18}, (_, i) => { const a = i / 18 * TAU, k = r * (i % 2 ? 1.05 : .96); return [p[0] + Math.cos(a) * k, p[1] + Math.sin(a) * k]; }), K[0], q => away(q, L, 22, K[1])); }
-    const P = []; for (let j = 0; j <= 10; j++) for (let i = 0; i < 30; i++) P.push(dome(i * 12 - 180, lerp(Math.min(-54, brim(i * 12 - 180) - 16), y1, j / 10)));
-    const rib = M(K[1], 'sh3', .3); form(round(hull(P), 36), K[0], q => { away(q, L, 44, K[1]); for (const a of [-75, -38, 0, 38, 75]) { const b = R.lim(a); if (b === a) ink([dome(a, -84), dome(a, -122), dome(a, -148)], rib, 4.5, .55, .5); } });
-    const lo = E(3, 1.2), hi = E(-32, 1.22), n = lo.length - 1, cap = (a, b, s) => [[a[0] + s * 5, lerp(a[1], b[1], .25)], [a[0] + s * 5, lerp(a[1], b[1], .75)]];
+    const P = []; for (let j = 0; j <= 10; j++) for (let i = 0; i < 30; i++) P.push(dome(i * 12 - 180, lerp(brim(i * 12 - 180) - 16, y1, j / 10)));
+    const rib = M(K[1], 'sh3', .3), lo = E(3, 1.2), hi = E(-32, 1.22), n = lo.length - 1, cap = (a, b, s) => [[a[0] + s * 5, lerp(a[1], b[1], .25)], [a[0] + s * 5, lerp(a[1], b[1], .75)]];
+    g.save(); g.clip(poly([[lo[0][0] - 40, lo[0][1] - 8], ...lo.map(p => [p[0], p[1] - 8]), [lo[n][0] + 40, lo[n][1] - 8], [400, -500], [-400, -500]])); form(round(hull(P), 36), K[0], q => { away(q, L, 44, K[1]); for (const a of [-75, -38, 0, 38, 75]) { const b = R.lim(a); if (b === a) ink([dome(a, -84), dome(a, -122), dome(a, -148)], rib, 4.5, .55, .5); } });
+    g.restore();
     form([...lo, ...cap(lo[n], hi[n], 1), ...hi.slice().reverse(), ...cap(hi[0], lo[0], -1)], K[0], q => { away(q, {dir: [L.dir[0], 0]}, 34, K[1]); if (L.under) form([...E(-40, 1.25), ...E(-22, 1.2).reverse()], K[1]); for (let a = -108; a <= 108; a += 18) if (R.lim(a) === a) ink([R.az(a, brim(a) - 3, 1.2), R.az(a, brim(a) - 27, 1.22)], rib, 5, .55, .7); });
     if (o.goggles) {
       const G = (a, y, s) => R.az(a, y, s), dk = M('cloth', 'clothSh', .5), gy = -101; for (const s of [-1, 1]) { const p = [40, 60, 80, 100, 120].map(a => s * a); form([...p.map(a => G(a, gy - 11 + Math.abs(a) * .1, 1.21)), ...p.slice().reverse().map(a => G(a, gy + 11 + Math.abs(a) * .1, 1.21))], dk); }
-      const ring = (w, h, s) => [[-w, -2], [-w * .9, -h * .74], [-w * .5, -h], [0, -h], [w * .5, -h], [w * .9, -h * .74], [w, -2], [w * .9, h * .7], [w * .5, h], [w * .14, h * .82], [-w * .14, h * .82], [-w * .5, h], [-w * .9, h * .7]].map(([a, y]) => G(a, gy + y, s));
-      form(ring(58, 31, 1.29), dk); form(ring(50, 23.5, 1.34), M('lampO', 'ember', .3), q => { away(q, L, 13, M('ember', 'verm', .35)); ink([G(-24, gy - 22, 1.34), G(-31, gy, 1.34), G(-36, gy + 18, 1.34)], M('lampO', 'paper', .65), 9, 1, .8); });
+      const ring = (w, h, s) => [[-w, -2], [-w * .9, -h * .74], [-w * .5, -h], [0, -h], [w * .5, -h], [w * .9, -h * .74], [w, -2], [w * .9, h * .7], [w * .5, h], [w * .14, h * .82], [-w * .14, h * .82], [-w * .5, h], [-w * .9, h * .7]].map(([a, y]) => R.az(a, gy + y, s, 1));
+      const shell = (w, h, s) => round(hull(ring(w, h, s)), 30); form(shell(58, 31, 1.29), dk); form(shell(50, 23.5, 1.34), L.lens ? L.lens[0] : M('lampO', 'ember', .3), q => { away(q, L, 13, L.lens ? L.lens[1] : M('ember', 'verm', .35)); ink([G(-24, gy - 22, 1.34), G(-31, gy, 1.34), G(-36, gy + 18, 1.34)], L.lens ? M(L.lens[0], 'paper', .5) : M('lampO', 'paper', .65), 9, 1, .8); });
     }
   }
   function towel(R, L) {                                                                        // 叠成厚厚一方，压在头顶：前面看得见三层，右边是折过去的圆边
@@ -107,12 +133,16 @@ const HEROINE = (() => {
   }
 
   // ======== 头发 ========  几大块，发丝线最多两三根
-  const bunAt = {braids: [0, -108, -172, 58], bob: [0, -100, -168, 44]};
+  const bunAt = {braids: [0, -104, -138, 58], bob: [0, -96, -138, 44]};
+  // 远侧脸颊外面不留头发：正面时脸两边都有头发，越侧越收
+  const farClip = R => { const q = R.q, t = smoother((Math.abs(R.yaw) - .08) / .5); if (t < .01 || q.away > 0) return; const e = (1 - t) * 26 - 1, A = q.out, P = [[A[0][0] + e + 22, A[0][1]]]; for (let i = 1; i < 5; i++) for (let j = 0; j < 6; j++) { const p = mixIn(A[i - 1], A[i], A[i + 1], A[i + 2], j / 6); P.push([p[0] + e, p[1]]); } P.push([A[5][0] + e, A[5][1]]); const all = new Path2D(); all.rect(-500, -500, 1000, 1000); all.addPath(poly(SG(q, [...P, [P[P.length - 1][0], 200], [260, 200], [260, -90]]))); g.clip(all, 'evenodd'); };
   function scalp(R, o, L) {
-    const H = L.hair, top = loop(R.wrap(R.top, 40, y => o.up ? 1.055 + .05 * clamp((20 - y) / 60) : 1.055)), hl = o.up ? -66 : -80, far = s => o.up && s * R.yaw > .1;
-    const E = [[0, hl], [20, hl - 2], [38, hl + 6], [52, hl + 20], [61, hl + 38], [67, -2], [80, 8], [90, 40], [84, 80], [60, R.chin + 30]], side = s => E.map(([a, y], i) => { const p = R.az(s * a, y); return far(s) && i > 3 ? [p[0] + s * 40, p[1]] : p; }), all = new Path2D(); all.rect(-500, -500, 1000, 1000); all.addPath(loop([...side(1), ...side(-1).slice(1).reverse()]));      // 远的那侧，脸颊外面不留头发
-    g.save(); g.clip(all, 'evenodd'); form(top, H[0], q => { away(q, L, 40, H[1]); if (o.up) { const c = R.pr(...bunAt[R.F.hair]); for (const [a, y, b, t] of [[-26, hl - 8, 46, 2], [16, hl - 8, 30, 1], [54, hl + 20, 14, 1]]) { const p = R.az(a, y, 1.08); ink([p, [lerp(p[0], c[0], .35), lerp(p[1], c[1], .35) - b], [lerp(p[0], c[0], .75), lerp(p[1], c[1], .75) - b * .7]], H[t], t === 2 ? 7 : 4, .8, .4); } } }); g.restore();
-    if (o.up) { const s = R.yaw > 0 ? -1 : 1, p = (a, y) => R.az(s * a, y, 1.04); lock([p(63, -40), p(66, -14), p(67, 14), p(62, 38)], 13, H[0], .1); lock([R.az(2 * s, hl - 6, 1.05), R.az(20 * s, hl + 4, 1.06), R.az(36 * s, hl + 28, 1.04)], 13, H[0], .1); }      // 额前、鬓边各掉下来一缕
+    const H = L.hair, q = R.q, top = loop(R.wrap(R.top, 40, y => o.up ? 1.055 + .05 * clamp((20 - y) / 60) : 1.055)), hl = o.up ? -66 : -80, all = new Path2D();
+    if (q.away > 60) { form(top, H[0], z => away(z, L, 40, H[1])); return; }      // 背过去了：整片头发
+    // 发际：额头一道，两鬓贴着脸的外形往里收一点
+    const c = q.out, hx = clamp(q.nx, 0, 60) * .8, y0 = hl + (q.v > 0 ? 14 : 10) * q.v, I = [[c[1][0] - 9 + 9 * clamp(q.nx / 30), -46 + 8 * q.v], [c[2][0] + 14, -4], [c[3][0] + 20, 40], [c[4][0] + 30, 100], [0, 190], [c[8][0] - 10, 100], [c[9][0] + 9, 46], [c[10][0] + 15, 6], [c[11][0] + 20, -40 + 6 * q.v], [hx - 34, y0 + 4], [hx, y0 - 2], [hx + 30, y0 + 4]]; all.rect(-500, -500, 1000, 1000); all.addPath(loop(SG(q, I)));
+    g.save(); farClip(R); g.clip(all, 'evenodd'); form(top, H[0], z => { away(z, L, 40, H[1]); if (o.up) { const c = R.pr(...bunAt[R.F.hair]); for (const [a, y, b, t] of [[-26, hl - 8, 46, 2], [16, hl - 8, 30, 1]]) { const p = R.az(a, y, 1.08); ink([p, [lerp(p[0], c[0], .35), lerp(p[1], c[1], .35) - b], [lerp(p[0], c[0], .75), lerp(p[1], c[1], .75) - b * .7]], H[t], t === 2 ? 7 : 4, .8, .4); } } }); g.restore();
+    if (o.up) { lock(SG(q, [[c[11][0] + 17, -44], [c[10][0] + 17, -10], [c[10][0] + 17, 14], [c[9][0] + 17, 38]]), 13, H[0], .1); lock(SG(q, [[hx + 4, y0 - 4], [hx + 22, y0 + 6], [hx + 34, y0 + 30]]), 13, H[0], .1); }      // 额前、鬓边各掉下来一缕
   }
   function bun(R, o, L) { const H = L.hair, b = bunAt[R.F.hair], c = R.pr(b[0], b[1], b[2]), r = b[3], arc = (q, a0, a1) => Array.from({length: 7}, (_, i) => { const a = lerp(a0, a1, i / 6); return [c[0] + Math.cos(a) * r * 1.06 * q, c[1] + Math.sin(a) * r * .95 * q]; }); form(Array.from({length: 14}, (_, i) => arc(1, i / 14 * TAU, 0)[0]), M(H[0], H[2], .22), q => { away(q, L, 26, H[0]); ink(arc(.55, -2.6, 1.2), H[1], 5, .9, .5); if (L.rim) ink(arc(.95, -1.9, .7), L.rim, 7, .9, .3); }); }
   // 辫子：五节胖鼓鼓的，一节压一节。从耳朵后面出来，跟着头走，往下垂；swing、lift 是动画用的
@@ -125,22 +155,25 @@ const HEROINE = (() => {
   }
   function hairFront(R, o, L) {
     const H = L.hair, dk = s => s * L.dir[0] < 0; if (o.up) return;
-    if (R.F.hair === 'braids') for (const s of [-1, 1]) { const c = H[dk(s) ? 1 : 0]; form([R.P(s * -4, -92, 6), R.P(s * 34, -88, 6), R.az(s * 64, -60, 1.06), R.az(s * 78, -20, 1.07), R.az(s * 84, 20, 1.07), R.az(s * 82, 52, 1.05), R.az(s * 72, 34, 1.05), R.az(s * 62, 4, 1.06), R.P(s * 46, -26, 6), R.P(s * 26, -46, 7), R.P(s * 6, -56, 7)], c); if (!dk(s)) ink([R.P(s * 24, -66, 9), R.P(s * 48, -44, 8), R.az(s * 64, -12, 1.08)], H[2], 6, .8, .3); }
+    const q = R.q, c = q.out; if (q.away > 34) return;
+    if (R.F.hair === 'braids') { g.save(); farClip(R); const hx = clamp(q.nx, 0, 70) * .9, dy = q.v * 11, P = (x, y) => [x, y + dy], near = [P(hx - 4, -96), P(hx - 3, -58), P(hx - 24, -46), P(lerp(hx, c[11][0], .62), -26), [c[10][0] + 21, 2], [c[9][0] + 13, 34], [c[9][0] - 1, 56], [c[10][0] - 8, 24], [c[11][0] - 10, -20], [c[12][0] - 20, -80]], fx = c[2][0], w = 1 - clamp(q.nx / 62), far = [P(hx + 4, -96), P(hx + 3, -58), P(lerp(hx, fx, .32), -46), P(lerp(hx, fx, .64), -26), [fx - 21 * w, 2], [c[3][0] - 10 * w + 3, 34 - 20 * (1 - w)], [c[3][0] + 1, 56 - 40 * (1 - w)], [fx + 8 * w, 20 - 20 * (1 - w)], [c[1][0] + 8 * w + 2, -24], [c[0][0] + 20, -84]];
+      for (const [p, s] of [[near, -1], [far, 1]]) { const d = dk(s * q.sg); form(SG(q, p), H[d ? 1 : 0]); if (!d && s < 0) ink(SG(q, [P(hx - 22, -68), P(lerp(hx, c[11][0], .5), -44), [c[10][0] + 10, -4]]), H[2], 6, .8, .3); } g.restore(); }
     else {
-      for (const s of [-1, 1]) { const Z = (a, y, v) => R.az(s * a, y, v); form([Z(44, -80, 1.05), Z(60, -34, 1.06), Z(68, 6, 1.06), Z(70, 44, 1.06), Z(62, 70, 1.12), Z(52, 88, 1.2), Z(80, 94, 1.3), Z(98, 78, 1.34), Z(104, 40, 1.24), Z(100, -10, 1.17), Z(86, -70, 1.1)], H[dk(s) ? 1 : 0]); }
+      const w = 1 - clamp(q.nx / 62), dy = q.v * 9, X = (n, d, y) => [c[n][0] + d, y + dy], near = [X(12, 6, -92), X(11, 22, -44), X(10, 20, 2), X(9, 15, 42), X(8, 6, 74), X(8, -4, 96), X(9, -20, 88), X(10, -24, 44), X(11, -20, -20), X(12, -30, -80)], far = [X(0, -4, -92), X(1, -22 * w, -44), X(2, -19 * w, 2), X(3, -14 * w, 42), X(4, -5 * w, 72), X(4, 6 * w, 94), X(3, 20 * w, 86), X(2, 22 * w, 44), X(1, 18 * w, -20), X(0, 28, -80)];
+      g.save(); farClip(R); for (const [p, s] of [[near, -1], [far, 1]]) if (s < 0 || w > .12) form(SG(q, p), H[dk(s * q.sg) ? 1 : 0]); g.restore();
       form([R.P(-60, -88, 5), R.P(60, -88, 5), R.az(66, -34, 1.05), R.P(50, -18, 6), R.P(30, -27, 8), R.P(22, -20, 8), R.P(0, -28, 9), R.P(-20, -20, 8), R.P(-30, -27, 8), R.P(-50, -18, 6), R.az(-66, -34, 1.05)], H[0], () => { for (const x of [-18, 26]) ink([R.P(x * .9, -70, 9), R.P(x, -44, 9), R.P(x * 1.1, -26, 9)], H[1], 4, .8, .4); });
     }
   }
 
   // ======== 整个头 ========
   function head(who, o = {}, under, over) {
-    o = {yaw: 0, pitch: 0, roll: 0, k: .3, eye: 1, mouth: 0, look: [0, 0], light: 'sun', swing: 0, ...o}; const F = PEOPLE[who], L = typeof o.light === 'string' ? light(o.light) : o.light, R = rig(F, o.yaw, o.pitch), old = LW, braids = F.hair === 'braids' && !o.up; LW = o.small ? 1.35 : 1;
+    o = {yaw: 0, pitch: 0, roll: 0, k: .3, eye: 1, mouth: 0, look: [0, 0], light: 'sun', swing: 0, ...o}; const F = PEOPLE[who], P0 = o.pitch, L = typeof o.light === 'string' ? light(o.light) : o.light, R = rig(F, o.yaw, clamp(P0, -.6, .6) * .7), old = LW, braids = F.hair === 'braids' && !o.up, tails = braids && o.tails !== 0; LW = o.small ? 1.35 : 1; FAR = o.far; F.at0 = [0, R.at(0)[1]]; F.chin0 = R.chin; R.q = pose(F, o.yaw, P0); const turned = fn => { g.save(); g.scale(R.q.sg, 1); fn(); g.restore(); };
     const T = fn => { g.save(); g.translate(0, 60); g.rotate(o.roll); g.translate(0, -60); fn(); g.restore(); };
-    T(() => { if (o.up) bun(R, o, L); else form(R.wrap(-90, braids ? 58 : R.chin - 16, y => braids ? 1.07 : 1.12 + .1 * clamp((y + 40) / 120)), L.hair[1]); }); under && under(L, R);
-    if (braids) for (const s of [-1, 1]) if (s * o.yaw >= .2) braid(R, o, s, L);
-    T(() => { if (!o.up) form(R.wrap(R.top, 40, 1.04), L.hair[1]); face(R, o, L); features(R, o, L); scalp(R, o, L); if (o.up || braids) for (const s of [-1, 1]) ear(R, s, L); hairFront(R, o, L); if (o.hat) hat(R, o, L); if (o.towel) towel(R, L); });
-    if (braids) for (const s of [-1, 1]) if (s * o.yaw < .2) braid(R, o, s, L);
-    over && over(L, R); LW = old;
+    T(() => { if (o.up) bun(R, o, L); else { g.save(); farClip(R); form(R.wrap(-90, braids ? 58 : R.chin - 22, y => braids ? 1.07 : 1.09 + .07 * clamp((y + 40) / 120)), L.hair[1]); g.restore(); } }); under && under(L, R);
+    if (tails) for (const s of [-1, 1]) if (s * o.yaw >= .2) braid(R, o, s, L);
+    T(() => { if (!o.up) { g.save(); farClip(R); form(R.wrap(R.top, 40, 1.04), L.hair[1]); g.restore(); } turned(() => face(R, o, L)); brimShade(R, o, L); turned(() => features(R, o, L)); scalp(R, o, L); if (o.up && R.q.away < 34) for (const s of [-1, 1]) ear(R, s, L); hairFront(R, o, L); if (o.hat) hat(R, o, L); if (o.towel) towel(R, L); });
+    if (tails) for (const s of [-1, 1]) if (s * o.yaw < .2) braid(R, o, s, L);
+    over && over(L, R); LW = old; FAR = 0; const mp = R.q.mouth || [0, 69], c = Math.cos(o.roll), n = Math.sin(o.roll); return {mouth: [mp[0] * c - (mp[1] - 60) * n, mp[0] * n + (mp[1] - 60) * c + 60]};
   }
   return {head, light, PEOPLE, tools: {M, css, C, form, ink, lock, loop, away}};
 })();

@@ -20,3 +20,23 @@ window.FACES = (whos, only) => {
   whos.forEach((w, r) => (only || [0, 1, 2, 3, 4]).forEach((c, i) => { g.save(); g.translate(i * CW, r * CH); g.beginPath(); g.rect(0, 0, CW - 6, CH - 6); g.clip(); const q = g.createLinearGradient(0, 0, 0, CH); q.addColorStop(0, css(BG[c][0])); q.addColorStop(1, css(c === 2 ? M('skinSh', 'eve2', .45) : c === 3 ? M('clothSh', 'skinSh', .3) : BG[c][1])); g.fillStyle = q; g.fillRect(0, 0, CW, CH); g.translate(CW / 2 - (c === 3 ? 60 : 0), c === 4 ? CH / 2 : c === 3 ? 480 : 565); g.scale(SC, SC); CELL[c](w); g.restore(); }));
   g = old; return cv.toDataURL('image/png');
 };
+
+// 转面表：每行一个低头角度（低 25、平、仰 25，最后一行大笑），每列左右 0、20、40、60、80 度。o 里可以再加穿戴
+window.TURNS = (who, o = {}, yaws = [0, 20, 40, 60, 80], rows = [[25, {}], [0, {}], [-25, {}], [0, {k: 1, eye: 0, mouth: 1}]], z = 1.35) => {
+  const c = document.createElement('canvas'), w = 270 * z, h = 300 * z, old = g; c.width = w * yaws.length; c.height = h * rows.length; const x = c.getContext('2d'); g = x; x.fillStyle = PAL.sh1; x.fillRect(0, 0, c.width, c.height);
+  rows.forEach(([p, e], r) => yaws.forEach((a, i) => { x.save(); x.beginPath(); x.rect(i * w, r * h, w - 3, h - 3); x.clip(); x.translate((i + .5) * w, (r + .56) * h); x.scale(z, z); HEROINE.head(who, {k: .3, yaw: a * Math.PI / 180, pitch: p * Math.PI / 180, ...o, ...e}); x.restore(); }));
+  g = old; return c.toDataURL();
+};
+// 连着 12 格：上面左转到右，中间低头到仰头（转 30 度的脸），下面是朋友左转到右
+window.SWEEP = () => {
+  const c = document.createElement('canvas'), n = 12, w = 260, h = 330, old = g; c.width = n * w; c.height = 3 * h; g = c.getContext('2d'); g.fillStyle = PAL.sh1; g.fillRect(0, 0, c.width, c.height);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1; g.save(); g.beginPath(); g.rect(i * w, r * h, w - 2, h - 2); g.clip(); g.translate((i + .5) * w, (r + .6) * h); g.scale(1.05, 1.05); HEROINE.head(r > 1 ? 'friend' : 'hero', {hat: 1, goggles: r < 2 ? 1 : 0, yaw: r === 1 ? .52 : t * 1.4, pitch: r === 1 ? -t * .5 : 0}); g.restore(); }
+  g = old; return c.toDataURL();
+};
+// 每一镜的脸放大到 600 高
+window.CROPPED = list => {
+  const n = 600, c = document.createElement('canvas'), col = 4, m = list.length + 2, x = c.getContext('2d'), old = g; c.width = col * n; c.height = Math.ceil(m / col) * n; x.imageSmoothingQuality = 'high'; x.fillStyle = PAL.sh1; x.fillRect(0, 0, c.width, c.height); window.NOTEXT = true;
+  for (const [i, o] of [{yaw: .42, pitch: .06, k: .3}, {yaw: .7, k: .3}].entries()) { g = x; g.save(); g.beginPath(); g.rect(i * n, 0, n - 4, n - 4); g.clip(); g.translate((i + .5) * n, 350); g.scale(1.9, 1.9); HEROINE.head('hero', {hat: 1, goggles: 1, ...o}); g.restore(); } g = old;
+  list.forEach(([name, t, cx, cy, s], k) => { render(t); const i = k + 2, X = i % col * n, Y = (i / col | 0) * n; x.drawImage(document.getElementById('c'), cx - s / 2, cy - s / 2, s, s, X, Y, n - 4, n - 4); x.fillStyle = '#c22'; x.font = '26px sans-serif'; x.fillText(name, X + 12, Y + 34); });
+  return c.toDataURL();
+};

@@ -25,11 +25,13 @@
     SLOPE.trees((k, x, z, h) => snowTree(k, x, z, h, {sun, height: base, px: k === 't0' ? 1000 : 480}));
     SLOPE.word('妙', sun, C); SLOPE.word('高', sun, C);
     const q = trackAt(run, k), e = smoother((f - .3) / .52), x = lerp(q.x, P0.x, e), z = lerp(q.z, P0.z, e), y = base(x, z) - .1 * clamp(hit * 8 + 1) * e, P = {sun, height: base};
-    const o = {pose: hit > 0 ? wobbleLeg(f) : f > 0 ? seqPose(SEQ, f) : 'wedge', ...SLOPE.big([x, y, z], 1.3, base), up: [0, .96, -.28], face: lerp(Math.atan2(q.dx, q.dz), FACE, e), sun, noPoles: f > .6, look: [0, -.2]};
+    const o = {pose: hit > 0 ? wobbleLeg(f) : f > 0 ? seqPose(SEQ, f) : 'wedge', ...SLOPE.big([x, y, z], 1.3, base), up: [0, .96, -.28], face: lerp(Math.atan2(q.dx, q.dz), FACE, e), sun, noPoles: f > .6, braidFront: 1, look: [0, -.2]};
     personShadow(o).draw(PAL.sh2, 1);
     // 雪从屁股底下往四周炸开：身后两大团，左右各一股，身前一小圈
     if (hit > 0) { drawPuff([x + .1, y + .2, z + .6], hit, {...P, amount: 1.5, size: .7, spread: 1.4}); for (const [i, s] of [-1, 1].entries()) drawSpray([x + s * .5, y + .1, z + .1], [s * 1.3, .75, .1], hit, {...P, speed: 4.6, dur: .14, amount: 1.1, size: .42, spread: .9, seed: 7 + i}); }
-    const m = drawPerson(o); if (hit > -.1 && m && m.mouth) { const r = .04 * m.scale * smoother((hit + .1) * 8); fE(m.mouth[0], m.mouth[1] + r * .3, r, r * 1.3, PAL.clothSh); fE(m.mouth[0], m.mouth[1] + r * .8, r * .6, r * .55, fMix(PAL.rose, PAL.verm, .35)); }      // 嘴张成 O
+    // 辫子：身子往下掉，辫子留在上面；着地以后甩两下才垂下来
+    { const a = smoother((f - .4) / .4) * (hit > 0 ? Math.exp(-1.5 * hit) * (.72 + .28 * Math.cos(hit * 9)) : 1); if (a > .02) o.swing = {L: [1.5 * a, 1.05 * a, 0], R: [-1.3 * a, 1.2 * a, 0]}; }
+    drawPerson(o);
     if (f > .6) flyPole(f - .6);
     if (hit > 0) for (const [i, s] of [-1.1, -.35, .4, 1.15].entries()) drawSpray([x + s * .5, y, z - .4], [s * .9, .5, -.6], hit, {...P, speed: 3.4 + (i & 1) * .8, dur: .16, amount: .35, size: .17, spread: 1.6, seed: 11 + i});
     SLOPE.lift(u, C);
