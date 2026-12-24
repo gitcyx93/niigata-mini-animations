@@ -2,8 +2,8 @@
 // 从缘侧走进庭园，从大松左边过去，越过矮矮的土墙；墙外一条街，对面就是酒藏，低头从布帘底下进去，里面是第 3 镜开头的高木桶。
 // 全程一台镜头、一套坐标（斋藤家的）。酒藏的 (X, Y, Z) 就是斋藤家的 (X + DX, Y, Z + DZ)
 (() => {
-  const LEN = 4.2, TRIM = .35;                                            // TRIM：车票一收镜头就动，第 2 镜尾巴上不动的那段剪掉
-  const DX = -340, ZT = 1175, ZW = 1200, ZF = 1430, DZ = ZF + 260;      // 酒藏的位置；墙里一排松、土墙、酒藏门面的深度
+  const LEN = 3.2, TRIM = .35;                                            // TRIM：车票一收镜头就动，第 2 镜尾巴上不动的那段剪掉
+  const DX = -340, ZT = 1175, ZW = 1200, ZF = 1340, DZ = ZF + 180;      // 酒藏的位置；墙里一排松、土墙、酒藏门面的深度
   const DW = 128, DH = 226, ZH = ZF - 84;                                  // 门的半宽、高；门口小披檐伸出来的边
   const seg = (s, a, b) => smoother((s - a) / (b - a));
   // ---- 走法 ----
@@ -11,7 +11,7 @@
   const ease = (s, a, b) => { const q = clamp((s - a) / (b - a)); return q * q * (6 - 8 * q + 3 * q * q); };      // 进门后抬高：接着往前的势头，一路慢下来，不另起一次
   const xAt = z => DX * seg(z, -60, 900), Z1 = DZ - 55;
   const zOf = (() => {
-    const N = 840, run = [0], way = [0], v = s => seg(s, 0, .95) * (1 - seg(s, 1.5, LEN + .1)); for (let i = 0; i < N; i++) { run.push(run[i] + v((i + .5) / N * LEN)); const a = lerp(-176, Z1, i / N), b = lerp(-176, Z1, (i + 1) / N); way.push(way[i] + Math.hypot(b - a, xAt(b) - xAt(a))); }
+    const N = 840, run = [0], way = [0], v = s => seg(s, 0, .6) * (1 - seg(s, 1.45, LEN + .1)); for (let i = 0; i < N; i++) { run.push(run[i] + v((i + .5) / N * LEN)); const a = lerp(-176, Z1, i / N), b = lerp(-176, Z1, (i + 1) / N); way.push(way[i] + Math.hypot(b - a, xAt(b) - xAt(a))); }
     const tab = run.map((q, i) => { const want = q / run[N] * way[N]; let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; way[m] <= want ? a = m : b = m; } return lerp(-176, Z1, (a + (want - way[a]) / (way[b] - way[a])) / N); });
     return s => { const q = clamp(s / LEN) * N, i = Math.min(N - 1, Math.floor(q)); return lerp(tab[i], tab[i + 1], q - i); };
   })();
