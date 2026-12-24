@@ -1,4 +1,6 @@
-# 新潟市 古町花街一日游 · 重做（进行中）
+# 新潟市 古町花街一日游 · 重做
+
+成片：[niigata-city-day-r2.html](niigata-city-day-r2.html)，直接打开就能放，48.4 秒，1080×1920。
 
 重做 [旧片](../niigata-city-day/)。怎么拆、谁写哪个文件、合同和进度都在 [PLAN.md](PLAN.md)。
 
