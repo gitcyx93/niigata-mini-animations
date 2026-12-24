@@ -105,8 +105,9 @@
   // 颜色照第 4 镜日落以后的雪地，再压上一样多的夜色，接的地方看不出缝
   const NIGHT = [12, 10, 40], dim = (c, n) => c.map((v, i) => lerp(v, NIGHT[i], .42 * n)), snowAt = (n, k) => dim([[92, 78, 136], [53, 42, 94]][k], n);
   function ground(n) {
-    plane(ZW, (x0, x1) => { const a = Math.max(SHOP, x0 - 10), y = -G; if (x1 < SHOP) return;
-      fR(a, y - 6, x1 - a + 10, 700, lin(0, y - 24, 0, y + 80, wdRgb(snowAt(n, 0)), wdRgb(snowAt(n, 1))));
+    plane(ZW, (x0, x1) => { const a = Math.max(SHOP, x0 - 10), y = -G; if (x1 < SHOP - 150) return; const c = lin(0, y - 24, 0, y + 80, wdRgb(snowAt(n, 0)), wdRgb(snowAt(n, 1)));
+      const B = 150, M = 30; if (x0 < SHOP) for (let i = 0; i < M; i++) { g.globalAlpha = smoother((i + .5) / M); fR(SHOP - B + i * B / M, y + 1, B / M, 700, c); } g.globalAlpha = 1;      // 和河边的雪地颜色不一样，往左一米半慢慢淡过去
+      fR(a, y - 6, x1 - a + 10, 700, c);
       for (let i = 0; i < 14; i++) { const x = SHOP + 40 + i * 47 + 30 * rnd(i, 7); fE(x, y + 14 + 40 * rnd(i, 8), 26 + 34 * rnd(i, 9), 2.2, 'rgba(40,32,86,.22)'); } });
   }
   // 扫到墙脚的雪：一道连着的、高高低低的坡，下面化进街面的颜色里
@@ -137,6 +138,7 @@
     const c = cam(gone), k = FOC / (ZW - c[2]);
     if (!shopPic) { shopPic = document.createElement('canvas'); shopPic.width = W; shopPic.height = H + 2 * M; const keep = g, at0 = [CAM.x, CAM.y, CAM.z]; g = shopPic.getContext('2d'); [CAM.x, CAM.y, CAM.z] = c; try { g.translate(0, M); SCN[4].draw(d + gone, d, CUT[5] - LEN + gone); } finally { g = keep; [CAM.x, CAM.y, CAM.z] = at0; } }
     plane(ZW, () => g.drawImage(shopPic, c[0] - W / 2 / k, -c[1] - (H / 2 + M) / k, W / k, (H + 2 * M) / k));
+    if (SCN[4].shop) SCN[4].shop(d + s, d, t);      // 店面上的篷边、竖幅、灯还在动，每帧叠在定格的图上
   }
   function draw(s, t) {
     const n = smoother(s / 2), half = W / 2 / kZ(ZW), left = CAM.x - half, right = CAM.x + half;
@@ -144,8 +146,8 @@
     if (left < SHOP) { shop4(s, t); 
       // 天黑下来：外面暗，橱窗里的灯不暗，反而显得更亮
       g.save(); g.beginPath(); g.rect(-W, -H, 3 * W, 3 * H); { const k = kZ(ZW); g.rect(SX(124, ZW), SY(-124, ZW), 202 * k, 246 * k); } g.clip('evenodd'); fR(-W, -H, 3 * W, 3 * H, `rgba(12,10,40,${.42 * n})`); g.restore(); lit(217, -240, ZW, 170, [255, 176, 96], .3 * n, 1.6); pool(217, G, ZW - 24, 110, 55, [255, 160, 92], .3 * n); }
+    if (right > SHOP - 150) ground(n);
     if (right > SHOP) {
-      ground(n);
       if (left < X5) fishShop(n, onAt(s, .6), t);
       if (right > X5) { front({u: s - LEN, t, n, on: onAt(s, 1.1), away: 1 - smoother((s - LEN + .5) / .45), inside: right > XW - WIN.w}); }
       feet(n);

@@ -40,7 +40,7 @@ const cloth = (() => {
       const u = i / N, f = fold(u), c = [[x + u * w, y]], edge = 1.02 - .07 * (2 * u - 1) * (2 * u - 1); let X = 0, Y = 0, Zz = 0;
       for (let j = 1; j <= J; j++) { const r = row[j], free = .35 + .65 * r.v, th = r.th * edge + .05 * Math.sin(f * .5 + W0 * (t - late * r.v)) * r.v * flat, a = (r.side + r.amp * sway(late * r.v, u)) * free * 1.4, d = h / J;
         X += d * Math.sin(a); Y += d * Math.cos(th) * Math.cos(a); Zz += d * Math.sin(th);
-        const s = 1 / (1 - clamp(Zz, -60, 110) / 440), wave = r.v * r.v * flat; c.push([x + w / 2 + ((u - .5) * w * (1 - .025 * r.v) + X + .018 * w * Math.cos(f) * r.v) * s, y + Y + (.011 * h * Math.sin(f) + .006 * h * Math.sin(f * .37 + q)) * wave]); }
+        const s = 1 / (1 - clamp(Zz, -60, 110) / 440), wave = r.v * r.v * flat; c.push([x + w / 2 + ((u - .5) * w * (1 - .025 * r.v) + X + .018 * w * Math.cos(f) * r.v) * s, y + Y + (.011 * Math.sin(f) + .006 * Math.sin(f * .37 + q)) * Math.min(h, 1.8 * w) * wave]); }
       P.push(c);
     }
     const E = (i, j) => P[clamp(i, 0, N)][j], along = (j, i0, i1) => { const d = i1 > i0 ? 1 : -1; g.lineTo(...E(i0, j)); for (let i = i0 + d; i !== i1; i += d) { const a = E(i, j), b = E(i + d, j); g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } g.lineTo(...E(i1, j)); };
