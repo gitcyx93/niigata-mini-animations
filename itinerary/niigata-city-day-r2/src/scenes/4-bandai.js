@@ -137,7 +137,7 @@
   function guests(u) {
     const still = u < TOUCH ? u : Math.max(TOUCH, u - HOLD);                                            // 停住的时候呼吸、眨眼也停
     for (const [who, s0, lag] of WHO) {
-      const a = clamp((u - lag) / STOP), b = Math.max(0, u - LEAVE - lag), gone = 150 * (b < .4 ? b * b / .8 : b - .2), went = 190 * (1 - Math.pow(1 - a, 1.7)) - 190 + gone;
+      const a = Math.min(1, (u - lag) / STOP), b = Math.max(0, u - LEAVE - lag), gone = 150 * (b < .4 ? b * b / .8 : b - .2), went = 190 * (1 - Math.pow(1 - a, 1.7)) - 190 + gone;
       const down = smoother((u - STOP + .15 - lag) / .6) * (1 - smoother((u - 3.45 - lag * .5) / .5)), [X, , Z] = P(s0 + went, 34, 0), pic = who === 'g1';
       const o = {pose: pic ? 'photo' : 'stand', ph: went / 70 * Math.PI, go: Math.max(clamp((1 - a) * 2.2), clamp(b * 3)), yaw: lerp(90, pic ? 62 : 50, down), headYaw: lerp(90, 78, down), headPitch: 3 * down, lean: pic ? down * .45 : down, rail: 80, face: down > .5 ? 'smile' : 'calm', t: still + 27.1, tone: [DUSK, .28], shadow: 0};
       if (pic) { o.k = down; o.aim = 0; if (down < .02) o.item = ''; } else o.item = 'bag';
@@ -156,7 +156,7 @@
   function bank(q) {
     const c = RGB([168, 116, 156], [92, 78, 136], q), iron = '#2a2040';
     plane(SHOPZ, (x0, x1) => {
-      g.beginPath(); g.moveTo(x0 - 5, GY - 20); for (let x = Math.floor(x0 / 110) * 110; x <= x1 + 110; x += 110) g.quadraticCurveTo(x + 55, GY - 22 - 5 * rnd(x, 3), x + 110, GY - 19 - 3 * rnd(x + 110, 4)); g.lineTo(x1 + 110, GY + 200); g.lineTo(x0 - 5, GY + 200); g.closePath(); g.fillStyle = vg(GY - 24, GY + 80, css(c), css(RGB(c, [38, 28, 78], .72))); g.fill();
+      g.beginPath(); g.moveTo(x0 - 5, GY - 20); for (let x = Math.floor(x0 / 110) * 110; x <= x1 + 110; x += 110) g.quadraticCurveTo(x + 55, GY - 22 - 5 * rnd(x, 3), x + 110, GY - 19 - 3 * rnd(x + 110, 4)); g.lineTo(x1 + 110, GY + 1200); g.lineTo(x0 - 5, GY + 1200); g.closePath(); g.fillStyle = vg(GY - 24, GY + 80, css(c), css(RGB(c, [38, 28, 78], .72))); g.fill();
       for (let i = 0; i < 9; i++) { const x = -1000 + i * 190 + 80 * rnd(i, 7); fE(x, GY + 12 + 26 * rnd(i, 8), 60 + 50 * rnd(i, 9), 2.4, css([60, 44, 104], .16)); }
       for (let x = Math.floor(x0 / 92) * 92 + 30; x < x1 + 92; x += 92) { if (x > SHOPX - 14) break; fR(x - 4, GY - 66, 8, 52, iron); fE(x, GY - 67, 7, 5, iron); fE(x, GY - 71, 7.5, 4, css(RGB([255, 214, 196], [190, 158, 200], q))); g.strokeStyle = iron; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, GY - 54); g.quadraticCurveTo(x + 46, GY - 30, x + 92, GY - 54); g.stroke(); fE(x, GY - 14, 14, 4, css(c)); } });
     lit(SHOPX + 6, -GY - 14, SHOPZ, 130, [255, 150, 74], .3 + .12 * q, 1.6);
