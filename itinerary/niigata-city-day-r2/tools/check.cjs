@@ -17,6 +17,8 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k)
   }
   if (/shadowBlur/.test(fs.readFileSync(path.join(src, 'type.js'), 'utf8'))) note.push('type.js：用了 shadowBlur。只能给纸做的车票，字不能加');
   const b = await chromium.launch(), p = await b.newPage({viewport: {width: 540, height: 960}}); p.on('pageerror', e => bad.push('页面报错：' + e.message));
+  // 先按观众打开的样子开一遍：有些代码（开播前的预画）只在这时才跑
+  { const v = await b.newPage({viewport: {width: 540, height: 960}}); v.on('pageerror', e => bad.push('正常播放时报错：' + e.message)); await v.goto('file://' + html); await v.waitForFunction('warmAt >= END', null, {timeout: 60000}); await v.waitForTimeout(500); await v.close(); }
   await p.goto('file://' + html + '?record=1'); await p.waitForFunction('window.render', null, {timeout: 15000});
   if (bad.some(x => x.startsWith('页面报错'))) { console.log('不通过：\n- ' + bad.join('\n- ')); await b.close(); process.exit(1); }
   const r = await p.evaluate(only => {

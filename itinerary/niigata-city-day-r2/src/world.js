@@ -494,4 +494,4 @@ function wipe(k, p, t) {
   const st = 12, sw = 96 * Math.sin((p + .22) * 2.5) * Math.exp(-.35 * (p + 1)); for (let y = 0; y < H; y += st) { const u = y / H, dx = -sw * Math.pow(u, 1.7) + 9 * u * Math.sin(u * 5 - p * 6); g.drawImage(im, 0, y / 2, WD_WW / 2, st / 2, x + dx, y, WD_WW, st + .6); }
 }
 // 打开页面以后趁空先烘焙好，免得播到那里顿一下。烘焙只看编号，不影响画出来的样子
-if (!params.has('record')) [() => wdCloudMask('cu'), () => wdCloudMask('st'), ...['shade', 'dawn', 'night'].map(m => () => wdNaeba(m)), ...[3, 4, 5, 6, 7, 8].map(i => () => wdNaebaLit(i)), ...(LINK.includes('wipe') ? WD_WIPE : []).map((f, k) => () => wdSmear(k, WD_WIPE_KN[k], f))].forEach((f, i) => setTimeout(f, 60 + i * 30));
+if (!params.has('record')) [() => wdCloudMask('cu'), () => wdCloudMask('st'), ...['shade', 'dawn', 'night'].map(m => () => wdNaeba(m)), ...[3, 4, 5, 6, 7, 8].map(i => () => wdNaebaLit(i)), ...WD_WIPE.map((f, k) => () => LINK.includes('wipe') && wdSmear(k, WD_WIPE_KN[k], f))].forEach((f, i) => setTimeout(f, 60 + i * 30));
