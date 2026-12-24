@@ -91,7 +91,19 @@ const SLOPE = (() => {
   const height = pillow(bare, Object.values(WORDS).flatMap(o => [-.32, .02].map((k, i) => ({x: o.x + k * o.s * Math.cos(o.ang), z: o.z - k * o.s * Math.sin(o.ang), rx: 2.7, rz: 1.9, h: .24}))));
   const sunAt = h => { const a = (h < 14 ? lerp(-38, 74, (h - 9) / 5) : lerp(74, 122, (h - 14) / 1.5)) * Math.PI / 180, el = (h < 12 ? lerp(18, 34, (h - 9) / 3) : lerp(34, 14, (h - 12) / 3.5)) * Math.PI / 180; return [-Math.sin(a) * Math.cos(el), Math.sin(el), -Math.cos(a) * Math.cos(el)]; };
   const TREES = [['t0', 1.1, .7, 8.7], ['t1', -8.4, 18.5, 6.4], ['t2', -12, 24.5, 7.6], ['t3', -11, 29, 5.6], ['t9', -21, 40, 8]];
-  return {V, height, bare, sunAt, TREES, WORDS,
+  // 快慢：keys 是 [[秒, 值], …]，中间顺着走，不会冲过头。返回 u → 值
+  function curve(K) {
+    const n = K.length, d = K.slice(1).map((k, i) => (k[1] - K[i][1]) / (k[0] - K[i][0])), m = K.map((_, i) => i && i < n - 1 ? d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]) : i ? d[n - 2] : d[0]);
+    return u => { if (u <= K[0][0]) return K[0][1]; if (u >= K[n - 1][0]) return K[n - 1][1]; let i = 0; while (u >= K[i + 1][0]) i++; const h = K[i + 1][0] - K[i][0], t = (u - K[i][0]) / h, q = t * t, c = q * t; return (2 * c - 3 * q + 1) * K[i][1] + (c - 2 * q + t) * h * m[i] + (3 * q - 2 * c) * K[i + 1][1] + (c - q) * h * m[i + 1]; };
+  }
+  // 辫子的惯性：at(u) 是头在世界里的位置，从头算一遍存成表，再按 u 查，所以倒着拖也一样。返回 u → swing（drawPerson 用）
+  //   gain 多敏感，most 最多甩多大，w 荡得多快，z 停得多快
+  function sway(at, d, {gain = 1, most = 1.6, w = 8.5, z = .24} = {}) {
+    const h = 1 / 90, n = Math.ceil(d / h) + 1, P = Array.from({length: n + 2}, (_, i) => at(Math.max(0, (i - 1) * h))), T = [], x = [0, 0, 0], v = [0, 0, 0];
+    for (let i = 0; i < n; i++) { T.push([...x]); const a = [0, 1, 2].map(j => -(P[i + 2][j] - 2 * P[i + 1][j] + P[i][j]) / h / h / 9.8 * gain), l = Math.hypot(...a), k = l > 0 ? most * Math.tanh(l / most) / l : 0; for (let j = 0; j < 3; j++) { v[j] += (w * w * (a[j] * k - x[j]) - 2 * z * w * v[j]) * h; x[j] += v[j] * h; } }
+    return u => { const f = clamp(u / h, 0, n - 1.001), i = f | 0; return T[i].map((q, j) => lerp(q, T[i + 1][j], f - i)); };
+  }
+  return {V, height, bare, sunAt, curve, sway, TREES, WORDS,
     casters: TREES.map(([k, x, z, h]) => ({tree: k, x, z, h})),
     wordCasters: Object.entries(WORDS).map(([c, o]) => ({mask: flat(c), key: 'w' + c, x: o.x, z: o.z, y: o.y, w: o.s, h: o.s, ang: o.ang, deep: o.deep})),
     word(c, sun, colors, key = '') { const s = keep('w' + c + key, () => bakeWord(c, sun, colors, height)); g.drawImage(s.c, s.x, s.y); },
