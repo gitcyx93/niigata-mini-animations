@@ -14,7 +14,7 @@
 //   sit       'seiza' | 'chair' | 0   坐着做这个动作，原点在座面中间，和 eat sip toast photo point wave pour 等都能配。eat、play 默认正坐，其他默认站着
 //   yaw       身体朝向的角度，代替 view：0 正面，90 朝右，180 背面，-90 朝左。转身就让它连续变
 //   headYaw   头朝哪边，同一套角度（最多比身体多转 80 度）；headPitch 抬头的度数，低头为负
-//   face      calm smile wow eat laugh；blink 0–1 闭眼
+//   face      calm smile wow eat laugh；blink 0–1 闭眼（给了就用它，0 就是一直睁着；不写才自动眨）
 //   t         全片时间。给了才有呼吸、眨眼、咀嚼、旗子飘
 //   k         也可以给函数 dt => 数字（dt 秒后的 k，如 dt => kAt(t + dt)）。这样袖子、衣摆会晚一点到。或者另给 kLag：0.15 秒前的 k
 //   ph        任何站着的姿势给了 ph 就边走边做（端菜走、边走边挥手）。go 0–1：步子的大小，停下时收到 0
@@ -47,7 +47,7 @@ const norm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2]
 const lk = s => ease(clamp(s));
 
 // ---- 颜色 ----
-let TONE = null; const memo = {};
+let TONE = null, FINE = true; const memo = {};
 const mx = (a, b, k) => { const key = a + b + k.toFixed(3); if (memo[key]) return memo[key]; const A = hex(a), B = hex(b); return memo[key] = '#' + [0, 1, 2].map(i => Math.round(lerp(A[i], B[i], k)).toString(16).padStart(2, '0')).join(''); };
 const q = c => TONE && c[0] === '#' ? mx(c, TONE[0], TONE[1]) : c;
 const dk = (c, k = .16) => mx(c, '#3a2436', k), lt = (c, k = .14) => mx(c, '#fff4e2', k);
@@ -140,7 +140,7 @@ function hands(o, b, sit, k, yaw, tl) {
       if (item === 'ice') c[1] -= 9 * e;
       h.tilt = lk(ramp(k, .72, 1)) * (item === 'ice' ? 0 : .62); h.it = c; h.gr = 'grip'; h.er = [-.7, -1, 0];
       if (two[item]) { h.r = V(c, [-6.6, -.8, 0]); h.l = V(c, [6.6, -.8, 0]); h.gl = 'grip'; h.el = [.7, -1, 0]; }
-      else { h.r = item === 'lacquer' ? V(c, [-5.8, -.4, 0]) : c.slice(); if (item === 'choko' || item === 'kikichoko' || item === 'lacquer' || !item) { h.l = V(c, [1.5, -4.6, 0]); h.gl = 'under'; h.el = [1, -.7, -.1]; } } break; }
+      else { h.r = item === 'lacquer' ? V(c, [-5.8, -.4, 0]) : c.slice(); if (o.one || item === 'choko' || item === 'kikichoko') { const f = clamp(abs(sin(yaw * D2R)) * 1.6); h.er = [lerp(-.35, -.1, f), -1, lerp(-.1, -.5, f)]; } else if (item === 'lacquer' || !item) { h.l = V(c, [1.5, -4.6, 0]); h.gl = 'under'; h.el = [1, -.7, -.1]; } } break; }
     case 'toast': { const c0 = o.from ? tl(o.from, 26) : [-8, py + 23, 25], qk = clamp(Math.abs(sin(yaw * D2R)) * 1.7), c1 = [lerp(-19, 7, qk), b.sc[1] + lerp(15, 9, qk), b.sc[2] + lerp(34, 45, qk)]; h.r = V(VM(c0, c1, e), [0, 0, sin(Math.PI * e) * 3]); h.gr = 'grip'; h.er = [-.9, -1, 0]; h.it = h.r.slice(); break; }
     case 'pour': { const c = [-5, py + 30 + 5 * e, 35]; h.r = V(c, [-2, 2, 0]); h.l = V(c, [6, -3, 3]); h.gr = 'grip'; h.gl = 'under'; h.er = [-1, -.45, 0]; h.el = [.9, -.8, 0]; h.tilt = 1.9 * e; h.it = h.r.slice(); break; }
     case 'carry': { const y = py + 27; h.r = [-15, y - 2, 22]; h.l = [15, y - 2, 22]; h.gr = h.gl = 'under'; h.it = [0, y, 24]; h.er = [-.7, -1, -.6]; h.el = [.7, -1, -.6]; break; }
@@ -163,7 +163,7 @@ function solve(who, o0, lagK) {
   const tl = (xy, z) => { const X = xy[0] / s, Y = xy[1] / s, d = z * ct; return [X * ct - d * st, -Y + d * tilt, X * st + d * ct]; };      // 屏幕上的点放回身体坐标，深度 d 不变
   const walk = !sit && o.ph !== undefined && o.pose !== 'play', go = o.go === undefined ? 1 : o.go, kph = c.kim ? 3 : 1, ph = (o.ph || 0) * kph; let py = sit === 'seiza' ? 19 : sit === 'chair' ? 10 : 78;
   if (walk) py -= c.kim ? .5 * go : go * (1.2 + 4.6 * Math.pow(abs(cos(ph)), 2.2)); if (o.t !== undefined) py += 0;
-  const o2 = o.to ? {...o, item: undefined, k: undefined, ...o.to} : null, mix = o2 ? lk(o.mix || 0) : 0, k2 = o2 ? kOf(o2.k, 0) : 0; if (o2 && o2.item === undefined) o2.item = o.item;
+  const o2 = o.to ? {...o, item: undefined, k: undefined, ...o.to} : null, mix = o2 ? lk(o.mix || 0) : 0, k2 = o2 ? kOf(o2.k, 0) : 0; if (o2 && o2.item === undefined) o2.item = o.item; if (o2) o2.one = o.pose === 'toast' && !two[o2.item];      // 碰完杯接着喝：还是那一只手
   let sp = spine(o, sit, k); if (o2) { const b = spine(o2, sit, k2); for (const i in sp) sp[i] = lerp(sp[i], b[i], mix); }
   if (walk) { sp.lean += .05 * go * (c.kim ? .6 : 1); sp.twist += .1 * sin(ph + Math.PI / 2) * go / kph; }
   if (o.headPitch !== undefined) sp.hp = o.headPitch * D2R + sp.lean * .55; if (o.headYaw !== undefined) { const r = clamp(wrap(o.headYaw - yaw), -80, 80); sp.hy = r * D2R; sp.twist += r * D2R * .22; }
@@ -248,11 +248,12 @@ function headFig(R) {
     const run = []; for (let j = 0; j < N - best; j++) { const p = L[(bi + best + j) % N]; if (p[2] >= 0) run.push(p); else { const d = hypot(p[0], p[1]); run.push([p[0] / d, p[1] / d]); } }
     const A = run[run.length - 1], Bq = run[0], a0 = atan2(A[1], A[0]), mid = atan2(-pole[1], pole[0]), pos = x => ((x % TAU) + TAU) % TAU; let a1 = pos(atan2(Bq[1], Bq[0]) - a0); if (pos(mid - a0) > a1) a1 -= TAU; S.poly(run.map(p => X(p)).concat(ring(a0, a0 + a1))).fill(col, sh); };
   const blobs = [], blob = (x, y, z, rx, ry, col, rr = 0) => { const p = off(x, y, z); blobs.push([p[2], () => { const S = new Shape(), pts = [], a0 = roll + rr; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, X = cos(a) * rx, Y = sin(a) * ry; pts.push([p[0] + X * cos(a0) - Y * sin(a0), p[1] + X * sin(a0) + Y * cos(a0)]); } S.poly(pts).fill(col); }]); };
+  const scalp = (x, y, z, rx, ry) => { blob(x, y, z, rx, ry, H); blobs[blobs.length - 1][0] = -20; };      // 头发的厚度：永远在脸后面，低头也不压住额头
   const sc = abs(fz);      // 正对时为 1，侧面为 0
   if (c.style === 'bob') { blobs.push([-fz * 4 - .8, () => { const a = off(0, 3, -2.5), l = off(-9.5, -9, -3), r = off(9.5, -9, -3), k = off(0, -9, -9); new Shape().hull([[a[0], a[1], 15.4], [l[0], l[1], 6.6], [r[0], r[1], 6.6], [k[0], k[1], 6.4]]).fill(H); }]); }
-  if (c.style === 'short') blob(1, 8, -1, 14.6, 10.4, H);
-  if (c.style === 'long') blob(0, 3, -3, 15.6, 14.4, H);
-  if (c.style === 'bun') { if (c.wear.kind === 'kimono') blob(0, 11, -11, 7.6, 7, H); else blob(0, 18.5, -5, 7.4, 6.6, H); blob(0, 2, -2, 15.4, 14.6, H); }
+  if (c.style === 'short') scalp(1, 8, -1, 14.6, 10.4);
+  if (c.style === 'long') scalp(0, 3, -3, 15.6, 14.4);
+  if (c.style === 'bun') { if (c.wear.kind === 'kimono') blob(0, 11, -11, 7.6, 7, H); else blob(0, 18.5, -5, 7.4, 6.6, H); scalp(0, 2, -2, 15.4, 14.6); }
   if (c.style === 'geiko') { blob(-13, 1.5, -2, 6 + 3 * (1 - sc), 10, H, .18 * sc); blob(13, 1.5, -2, 6 + 3 * (1 - sc), 10, H, -.18 * sc); blob(0, -2, -11.5, 6.5 + 4 * sc, 9, H); blob(0, 14, -1, 12.5 - 1.5 * (1 - sc), 8, H); blob(0, 20.5, -5, 8.4 + 2 * (1 - sc), 5.4, H); }
   // 顺序：后面的发团、脸、头发、前面的发团、五官
   const ord = blobs.sort((a, b) => a[0] - b[0]); for (const x of ord) if (x[0] < 0) x[1]();
@@ -262,7 +263,7 @@ function headFig(R) {
   // 五官
   const side = clamp(1 - abs(fz) * 1.25), vis = p => clamp((p[2] - .06) / .2), face = o.face || 'calm', ink = '#4a3230';
   if (fz > -.65) {
-    const brow = face === 'wow' ? 5 : face === 'laugh' || face === 'smile' ? 1.5 : 0, t = o.t, auto = t === undefined ? 0 : (() => { const f = fract(t / 3.7 + c.s * 7.3 + (o.seed || 0) * .37); return f > .965 ? 1 : 0; })(), blink = max(o.blink || 0, auto);
+    const brow = face === 'wow' ? 5 : face === 'laugh' || face === 'smile' ? 1.5 : 0, t = o.t, auto = t === undefined ? 0 : (() => { const f = fract(t / 3.7 + c.s * 7.3 + (o.seed || 0) * .37); return f > .965 ? 1 : 0; })(), blink = o.blink !== undefined ? o.blink : auto;
     for (const s of [-1, 1]) {
       const w = lon => { const p = at(lon, 0); return max(.25, sqrt(max(0, 1 - Math.pow((p[0] - C[0]) / HR, 2)))); };
       const ck = at(s * 37, -21); if (ck[2] > .05) { g.globalAlpha = vis(ck) * (c.geiko ? .3 : c.cheek ? .5 : .3) * (face === 'calm' ? .75 : 1); el(ck[0], ck[1], 3.3 * w(s * 37), 2.1, '#ee8d7c', roll); g.globalAlpha = 1; }
@@ -285,7 +286,9 @@ function headFig(R) {
       g.restore(); } }
   if (c.style === 'geiko' && fz < .4) { const n = at(180, -48); if (n[2] > .1) el(n[0], n[1] + 2, 4.5, 5, c.skin); }
   capOn(HAIRLINE[c.style], HR + (c.style === 'geiko' ? .9 : .8), H); ear(-1); ear(1);
-  { const p = at(-30, 58, HR + .5), p2 = at(28, 60, HR + .5), pm = at(0, 66, HR + .5); if (!hat && min(p[2], p2[2]) > .05) curve(p, [pm[0] * 2 - (p[0] + p2[0]) / 2, pm[1] * 2 - (p[1] + p2[1]) / 2], p2, lt(H, .16), 1.6); }
+  { const p = at(-30, 58, HR + .5), p2 = at(28, 60, HR + .5), pm = at(0, 66, HR + .5); if (!hat && (!FINE || c.style === 'geiko') && min(p[2], p2[2]) > .05) curve(p, [pm[0] * 2 - (p[0] + p2[0]) / 2, pm[1] * 2 - (p[1] + p2[1]) / 2], p2, lt(H, .16), 1.6); }
+  if (FINE && !hat && c.style !== 'geiko') { const fn = HAIRLINE[c.style]; for (const [lo, w, up] of [[-58, .9, 54], [-30, 1.3, 58], [0, .8, 52], [24, 1.2, 57], [52, .9, 53], [128, 1, 52], [165, 1.2, 54], [-150, 1.1, 53]]) { const a = [], b = []; for (let i = 0; i <= 10; i++) { const u = i / 10, l = lo * lerp(.8, 1, u), lat = lerp(max(up, fn(lo) + 14), fn(lo) + 5, u), h = sin(Math.PI * u) * w / cos(lat * D2R), v = at(l - h, lat, HR + .8), z = at(l + h, lat, HR + .8); if (v[2] > .08) { a.push(v); b.unshift(z); } } if (a.length > 5) new Shape().poly(a.concat(b)).fill(dk(H, .22), .2); }
+    for (const [l0, l1, la, h, arc] of [[-52, 12, 57, 6, 6]]) { const up = [], lo = []; for (let i = 0; i <= 12; i++) { const u = i / 12, l = lerp(l0, l1, u), w = sin(Math.PI * u) * h / 2, m = la + arc * sin(Math.PI * u); const a = at(l, m + w, HR + .9), b = at(l, m - w, HR + .9); if (b[2] > .12) { up.push(a); lo.unshift(b); } } if (up.length > 4) { g.globalAlpha = .42; new Shape().poly(up.concat(lo)).fill(lt(H, .24), .2); g.globalAlpha = 1; } } }
   if (c.glasses) { for (const s of [-1, 1]) { const e = at(s * (22 + 14 * side), -4, HR + .6); if (e[2] > .08) { const W = max(.28, sqrt(max(0, 1 - Math.pow((e[0] - C[0]) / HR / 1.04, 2)))); g.save(); g.translate(e[0], e[1]); g.rotate(roll); g.fillStyle = 'rgba(255,255,255,.16)'; g.strokeStyle = q('#6b5348'); g.lineWidth = .95; g.beginPath(); g.ellipse(0, 0, 4.5 * W, 4.3, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); } const arm = [38, 55, 72, 86].map(l => at(s * l, -3, HR + .7)).filter(p => p[2] > 0); if (arm.length > 1) line(arm, '#6b5348', .9); } const br = [-8, 0, 8].map(l => at(l, -2, HR + 1)); if (br[1][2] > .25) line(br, '#6b5348', .9); }
   for (const x of ord) if (x[0] >= 0) x[1]();
   if (hat === 'beanie') { capOn(() => 24, HR + 2, c.hatc); { const p = off(0, 13.2, -2), S = new Shape(), pt = []; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, X = cos(a) * 14.6, Y = sin(a) * 8.8; pt.push([p[0] + X * cos(roll) - Y * sin(roll), p[1] + X * sin(roll) + Y * cos(roll)]); } const arc = []; for (let l = -180; l <= 180; l += 6) { const v = at(l, 27, HR + 2); if (v[2] > -.05) arc.push(v); } const pu = rot([0, 1, 0]), ux = pu[0] * 60, uy = -Math.max(.3, pu[1]) * 60; if (arc.length > 2) { arc.sort((a, b) => (a[0] - b[0]) * -uy - (b[1] - a[1]) * -ux); const e0 = arc[0], e1 = arc[arc.length - 1], ex = [(e1[0] - e0[0]) * .2, (e1[1] - e0[1]) * .2]; g.save(); g.beginPath(); g.moveTo(e0[0] - ex[0], e0[1] - ex[1]); for (const v of arc) g.lineTo(v[0], v[1]); g.lineTo(e1[0] + ex[0], e1[1] + ex[1]); g.lineTo(e1[0] + ex[0] * 2 + ux, e1[1] + ex[1] * 2 + uy); g.lineTo(e0[0] - ex[0] * 2 + ux, e0[1] - ex[1] * 2 + uy); g.closePath(); g.clip(); } if (p[2] < 12) S.poly(pt).fill(c.hatc); if (arc.length > 2) g.restore(); } const ring = []; for (let l = -180; l <= 180; l += 6) ring.push(at(l, 25, HR + 2)); const vb = []; let cur = []; for (const p of ring) { if (p[2] > -.12) cur.push(p); else { if (cur.length > 1) vb.push(cur); cur = []; } } if (cur.length > 1) vb.push(cur); const s0 = g.lineCap; for (const v of vb) { line(v, dk(c.hatc, .12), 7.6); } for (let l = -180; l < 180; l += 13) { const a = at(l, 34, HR + 2.2), z = at(l, 17, HR + 2.2); if (a[2] > .1 && z[2] > .1) line([a, z], lt(c.hatc, .12), .8); }
@@ -303,7 +306,7 @@ function person(who, o = {}) {
   // 晚到的袖子和衣摆
   let lagR = null; const kl = o.kLag !== undefined ? o.kLag : typeof o.k === 'function' ? o.k(-.14) : null; if (kl !== null && !(o.to && o.mix > 0)) lagR = solve(who, {...o, k: kl}, kl);
   const P2 = p => { const v = P(p); return v; }, rP = (p, r) => { const v = P(p); return [v[0], v[1], r]; };
-  g.save(); g.scale(s, s);
+  g.save(); g.scale(s, s); { const m = g.getTransform(); FINE = hypot(m.a, m.b) > 2.6; }      // 一厘米占几个像素：够大才画指缝、发丝
   // 影子
   if (o.shadow !== 0) { const a = o.shadow === undefined ? .2 : o.shadow, f = sit === 'chair' ? null : 1; if (f) { const cx = P([0, 0, sit ? 6 : (L.A[2] + Q.A[2]) / 2])[0]; g.globalAlpha = a; const G = sit ? 34 : 25 + abs(L.A[2] - Q.A[2]) * .32 * abs(st); g.drawImage(radialSprite([58, 40, 62], .9), cx - G, -G * .17, G * 2, G * .34); g.globalAlpha = 1; } }
   const fat = c.stout ? 1.22 : 1, w = c.w, X = b.X, F = b.F, Pz = [sin(0), 0, 1];
@@ -343,37 +346,50 @@ function person(who, o = {}) {
   // 手臂
   const slR = kim ? 0 : kind === 'puffer' ? [8, 7.8, 6.4] : kind === 'coat' ? [7, 6.6, 6] : kind === 'happi' || kind === 'samue' ? [7.2, 7.2, 7] : [6.7, 6, 5.1];
   const bodyShape = tube(A);
+  // 垂直于手臂的一圈，画到屏幕上
+  const ell2 = (p, d, r) => { const e = P(p), f = P(V(p, d, 9)), a = atan2(f[1] - e[1], f[0] - e[0]), rx = clamp(r * abs(dep(d)), .35, r * .55), o = []; for (let i = 0; i < 32; i++) { const t = i / 32 * TAU, x = cos(t) * rx, y = sin(t) * r; o.push([e[0] + x * cos(a) - y * sin(a), e[1] + x * sin(a) + y * cos(a)]); } return o; };
   const armFig = (side, frontal) => {
     const a = side < 0 ? R.ar : R.al, S0 = side < 0 ? b.sr : b.sl, gr = side < 0 ? h.gr : h.gl, E = a.mid, H = a.end, dir = norm(V(H, E, -1)), wr = V(H, dir, -4.6), col = frontal ? W.c : dk(W.c, .1), S0b = V(S0, b.ub, -1);
     if (frontal && !kim) { g.save(); g.clip(bodyShape.p); g.translate(1.5, 2.6); g.globalAlpha = .13; const S = limb([rP(S0b, slR[0]), rP(E, slR[1]), rP(wr, slR[2])]); g.fillStyle = q('#3a2436'); g.fill(S.p); g.restore(); }
-    const palm = P(H), wp = P(wr), da = atan2(palm[1] - P(E)[1], palm[0] - P(E)[0]);
-    const skin = c.skin, hnd = () => handBase(palm, da, gr, skin, side, frontal);
+    const palm = P(H), wp = P(wr), w0 = [wp[0] - palm[0], wp[1] - palm[1]], pe = P(E), da = hypot(...w0) > 1.2 ? atan2(-w0[1], -w0[0]) : atan2(palm[1] - pe[1], palm[0] - pe[0]), near = dep(dir) > .08;
+    const skin = c.skin, hnd = () => handBase(palm, da, gr, skin, side, w0);
     if (kim) { sleeve(side, S0b, E, wr, H, frontal, hnd); }
-    else if (kind === 'happi' || kind === 'samue') { const mid = VM(E, wr, kind === 'happi' ? .45 : .6); limb([rP(E, 5), rP(wr, 4.3)]).fill(kind === 'happi' ? W.under : skin, .6); hnd(); limb([rP(S0b, 8.2), rP(E, 8.4), rP(mid, 8)]).fill(col); const v = V(mid, dir, .2), n = P(v), m2 = P(V(mid, dir, -2.4)); band(n, m2, 8, W.trim); }
-    else { hnd(); limb([rP(S0b, slR[0]), rP(E, slR[1]), rP(wr, slR[2])]).fill(col, .6); if (kind === 'knit' || kind === 'puffer' || kind === 'cardi') band(P(V(wr, dir, 1.6)), P(V(wr, dir, -1.6)), slR[2] - .1, W.trim); else band(P(V(wr, dir, 1.4)), P(V(wr, dir, .2)), slR[2] - .2, kind === 'blazer' ? W.gold ? W.trim : W.collar : W.trim);
-      if (kind === 'puffer') for (const u of [.35, .72]) { const a0 = VM(S0b, E, u), a1 = VM(E, wr, u); for (const [p, d] of [[a0, norm(V(E, S0b, -1))], [a1, dir]]) { const v = P(p), v2 = P(V(p, d, 4)), n = hypot(v2[0] - v[0], v2[1] - v[1]); if (n > 2) { const nx = -(v2[1] - v[1]) / n, ny = (v2[0] - v[0]) / n; curve([v[0] - nx * 6.4, v[1] - ny * 6.4], [v[0] + (v2[0] - v[0]) / n * 2, v[1] + (v2[1] - v[1]) / n * 2], [v[0] + nx * 6.4, v[1] + ny * 6.4], dk(W.c, .15), .8); } } } }
+    else { const wide = kind === 'happi' || kind === 'samue', end = wide ? VM(E, wr, kind === 'happi' ? .5 : .62) : V(wr, dir, 1.2), r = wide ? 7.4 : slR[2], cc = kind === 'happi' || kind === 'samue' ? W.trim : kind === 'blazer' ? W.gold ? W.trim : W.collar : W.trim, wd = kind === 'coat' || kind === 'blazer' ? 1.5 : wide ? 2 : 3;
+      const hand = () => { if (wide) limb([rP(near ? end : E, 4.7), rP(wr, 3.9)]).fill(kind === 'happi' ? W.under : skin, .6); hnd(); };
+      if (!near) hand(); limb([rP(S0b, slR[0]), rP(E, slR[1]), rP(V(end, dir, -r * .75), r)]).fill(col, .6); new Shape().poly(hullPts(ell2(V(end, dir, -r * .75), dir, r).concat(ell2(V(end, dir, -wd), dir, r)))).fill(dk(col, .05), .5);
+      if (kind === 'puffer') for (const u of [.35, .72]) { const a0 = VM(S0b, E, u), a1 = VM(E, wr, u); for (const [p, d] of [[a0, norm(V(E, S0b, -1))], [a1, dir]]) { const v = P(p), v2 = P(V(p, d, 4)), n = hypot(v2[0] - v[0], v2[1] - v[1]); if (n > 2) { const nx = -(v2[1] - v[1]) / n, ny = (v2[0] - v[0]) / n; curve([v[0] - nx * 6.4, v[1] - ny * 6.4], [v[0] + (v2[0] - v[0]) / n * 2, v[1] + (v2[1] - v[1]) / n * 2], [v[0] + nx * 6.4, v[1] + ny * 6.4], dk(W.c, .15), .8); } } }
+      cuff(end, dir, r, wd, cc); if (near) hand(); }
     // 手里的东西，再盖上手指
     const fnR = side < 0 ? o.hold : o.holdL, it = side < 0 ? o.item : o.itemL !== undefined ? o.itemL : o.pose === 'eat' && !o.holdL ? 'rice' : 0, info = {k: R.k, tilt: 0, sx: abs(ct), back: abs(R.yaw) > 95, t: o.t, c: o.bagc || (who === 'g1' ? '#e8eef0' : who === 'g0' ? '#f7efe0' : '#f0dcd0'), c2: who === 'g1' ? '#4f9c98' : who === 'g0' ? '#d9604a' : '#8a5468', swing: walk ? sin(ph * 1 + side) * .1 * go : 0};
     const put = (p, fn, dx, dy) => { const v = P(p); g.save(); g.translate(v[0], v[1]); g.scale(1 / s, 1 / s); fn(); g.restore(); };
     if (side < 0) {
-      if (h.cd) { const tip = P(h.tip), d0 = P(V(h.tip, h.cd, -23)), n = norm([-(tip[1] - d0[1]), tip[0] - d0[0], 0]); if (o.food) put(h.tip, () => o.food(info)); line([[d0[0] + n[0] * 1.1, d0[1] + n[1] * 1.1], [tip[0] + n[0] * .5, tip[1] + n[1] * .5]], '#8a3a30', .95); line([[d0[0] - n[0] * 1.1, d0[1] - n[1] * 1.1], [tip[0] - n[0] * .5, tip[1] - n[1] * .5]], '#a5493a', .95); fingers(palm, da, gr, skin); return; }
-      if (gr === 'bachi') { const v = palm; g.save(); g.translate(v[0], v[1]); g.rotate(.35); shp('M-1.2-5L1.2-5L1.4 3L6 11L-6 11L-1.4 3Z', '#f6ecd8'); g.restore(); fingers(palm, da, 'grip', skin); return; }
-      if (o.pose === 'dance') { const e = lk(R.k), a = lerp(.9, -.42, e) * Math.sign(ct || 1); g.save(); g.translate(palm[0], palm[1]); const sq = max(.3, abs(ct)); g.scale(lerp(1, sq, .8), 1); g.rotate(a); fanFig(31, o.fan === undefined ? 1 : o.fan); g.restore(); fingers(palm, da, 'grip', skin); return; }
+      if (h.cd) { const tip = P(h.tip), d0 = P(V(h.tip, h.cd, -23)), n = norm([-(tip[1] - d0[1]), tip[0] - d0[0], 0]); if (o.food) put(h.tip, () => o.food(info)); line([[d0[0] + n[0] * 1.1, d0[1] + n[1] * 1.1], [tip[0] + n[0] * .5, tip[1] + n[1] * .5]], '#8a3a30', .95); line([[d0[0] - n[0] * 1.1, d0[1] - n[1] * 1.1], [tip[0] - n[0] * .5, tip[1] - n[1] * .5]], '#a5493a', .95); fingers(palm, da, gr, skin, w0); return; }
+      if (gr === 'bachi') { const v = palm; g.save(); g.translate(v[0], v[1]); g.rotate(.35); shp('M-1.2-5L1.2-5L1.4 3L6 11L-6 11L-1.4 3Z', '#f6ecd8'); g.restore(); fingers(palm, da, 'grip', skin, w0); return; }
+      if (o.pose === 'dance') { const e = lk(R.k), a = lerp(.9, -.42, e) * Math.sign(ct || 1); g.save(); g.translate(palm[0], palm[1]); const sq = max(.3, abs(ct)); g.scale(lerp(1, sq, .8), 1); g.rotate(a); fanFig(31, o.fan === undefined ? 1 : o.fan); g.restore(); fingers(palm, da, 'grip', skin, w0); return; }
       if (!two[it] && !(o.pose === 'carry')) { const at = h.it && o.pose !== 'photo' ? h.it : o.pose === 'photo' && h.it ? h.it : H; if (fnR || ITEM[it]) { info.tilt = tiltOf(R); put(at, () => { if (fnR) fnR(info); else { g.rotate(info.tilt); ITEM[it](info); } }); } }
     } else if (fnR || ITEM[it]) put(gr === 'under' ? V(H, [0, 4.5, 0]) : H, () => fnR ? fnR(info) : ITEM[it](info));
-    fingers(palm, da, gr, skin);
+    fingers(palm, da, gr, skin, w0);
   };
+  // 旧的袖口：和服用
   function band(p, p2, r, col) { const n = hypot(p[0] - p2[0], p[1] - p2[1]), a = n > .05 ? atan2(p[1] - p2[1], p[0] - p2[0]) : 0; el((p[0] + p2[0]) / 2, (p[1] + p2[1]) / 2, max(1.5, n * .8), r, col, a); }
-  function handBase(p, a, gr, skin, side) { g.save(); g.translate(p[0], p[1]); g.rotate(a); const sk = dk(skin, .03); el(-3.4, 0, 4, 3, sk);
-    if (gr === 'point') { el(-.6, 0, 4.2, 3.8, sk); line([[1, -1.3], [9.5, -1.6]], sk, 2.7); el(1.2, 1.4, 2.4, 2, dk(skin, .1)); }
-    else if (gr === 'open') { el(0, 0, 4.4, 4.3, sk); for (let i = 0; i < 4; i++) { const w = -.42 + i * .28; line([[2, sin(w) * 5.5], [8 - abs(i - 1.4) * .7, sin(w) * 10]], sk, 2.35); } line([[-1, 3.4 * -side], [3, 6.8 * -side]], sk, 2.4); }
-    else if (gr === 'sleeve') { el(-1, 0, 4, 3.2, sk); line([[1, -.8], [6.4, .2]], sk, 2.3); line([[1, 1], [5.6, 1.7]], sk, 2.1); }
-    else if (gr === 'flat' || gr === 'under') { el(0, 0, 4.8, 3.4, sk); }
-    else if (gr === 'rest') { el(.2, 0, 4.7, 3.7, sk); el(1.2, -2.5 * side * (ct >= 0 ? 1 : -1), 2.6, 1.5, dk(skin, .07), .3); }
-    else el(0, 0, 4.4, 4, sk); g.restore(); }
-  function fingers(p, a, gr, skin) { if (!/grip|chop|fist|under/.test(gr)) return; g.save(); g.translate(p[0], p[1]); const sk = lt(skin, .1);
-    if (gr === 'under') { g.translate(0, .6); for (let i = 0; i < 3; i++) el(-2.8 + i * 2.7, .3, 1.5, 1.9, sk); }
-    else { g.rotate(gr === 'chop' ? a : a); for (let i = 0; i < 4; i++) el(2.2 - abs(i - 1.5) * .3, -3.1 + i * 2.05, 2.1, 1.25, i % 2 ? sk : dk(sk, .03)); } g.restore(); }
+  // 袖口：一圈有宽度的布。朝着镜头时看得见里面的暗，手从里面出来
+  function cuff(at, dir, r, wd, col) { const e = P(at), b0 = P(V(at, dir, -wd)), z = dep(dir), f = P(V(at, dir, 9)), a = atan2(f[1] - e[1], f[0] - e[0]), rx = clamp(r * abs(z), .35, r * .55), pts = [], ring = (c, k) => { const o = []; for (let i = 0; i < 32; i++) { const t = i / 32 * TAU, x = cos(t) * rx * k, y = sin(t) * r * k; o.push([c[0] + x * cos(a) - y * sin(a), c[1] + x * sin(a) + y * cos(a)]); } return o; };
+    new Shape().poly(hullPts(ring(e, 1).concat(ring(b0, 1.02)))).fill(col, .7); if (z > .08) { new Shape().poly(ring(e, .97)).fill(lt(col, .12), .3); new Shape().poly(ring(e, .85)).fill(dk(W.c, .34), .5); } }
+  // 手。局部：原点手心，x 顺着前臂朝指尖。w 是手腕相对手心的位置。整只手一个轮廓，指缝是画上去的细线，画得很小时省掉
+  function handBase(p, a, gr, skin, side, w) { g.save(); g.translate(p[0], p[1]); const sk = dk(skin, .03), th = side * (ct >= 0 ? 1 : -1);
+    if (gr === 'under' || gr === 'flat') { new Shape().hull([[w[0], w[1], 3], [w[0] * .3, 1.4 + w[1] * .3, 3.2]]).hull([[-2.6, 1.6, 2.7], [2.6, 1.6, 2.7]]).fill(sk, .4); if (gr === 'flat' && FINE) for (const x of [-1.6, .5, 2.6]) line([[x, .2], [x + .3, 2.6]], dk(skin, .2), .4); g.restore(); return; }
+    g.rotate(a); const palm = (x, r) => new Shape().hull([[-4.9, 0, 2.9], [x, 0, r]]).fill(sk, .4);
+    if (gr === 'point') { palm(-.2, 3.7); line([[1, -1.4], [9.6, -1.7]], sk, 2.7); if (FINE) for (const y of [.2, 1.9]) line([[.6, y], [3, y + .1]], dk(skin, .2), .45); line([[-2, 2.4 * th], [1.6, 1.4 * th]], dk(skin, .09), 2); }
+    else if (gr === 'open') { palm(0, 4.2); for (let i = 0; i < 4; i++) { const v = -.42 + i * .28; line([[2, sin(v) * 5.5], [8 - abs(i - 1.4) * .7, sin(v) * 10]], sk, 2.35); } line([[-1, 3.4 * -side], [3, 6.8 * -side]], sk, 2.4); if (FINE) curve([-1.6, 2.2], [.4, .6], [1.2, -2.4], dk(skin, .12), .45); }
+    else if (gr === 'sleeve') { el(-3.4, 0, 4, 3, sk); el(-1, 0, 4, 3.2, sk); line([[1, -.8], [6.4, .2]], sk, 2.3); line([[1, 1], [5.6, 1.7]], sk, 2.1); }
+    else if (gr === 'rest') { new Shape().hull([[-4.9, 0, 2.7], [-.4, 0, 3.4]]).hull([[-.4, 0, 3.4], [2.3, .2, 2.4]]).fill(sk, .4); line([[-1.8, -2.3 * th], [1, -2.8 * th]], dk(skin, .07), 2); if (FINE) for (const y of [-1, .5, 1.9]) line([[1.2, y], [3.9, y * .85 + .1]], dk(skin, .18), .4); }
+    else palm(.4, 3.9);
+    g.restore(); }
+  // 握着东西的手：盖在东西前面，从手腕一直连到指尖
+  function fingers(p, a, gr, skin, w) { if (!/grip|chop|fist|under/.test(gr)) return; g.save(); g.translate(p[0], p[1]); const sk = lt(skin, .06), gap = dk(skin, .24);
+    if (gr === 'under') { const S = new Shape(); if (w) S.hull([[w[0], w[1], 2.8], [w[0] * .2, 2.4 + w[1] * .2, 2.4]]); S.hull([[-2.9, 2.2, 1.8], [2.9, 2.2, 1.8]]); for (let i = 0; i < 4; i++) S.hull([[-3.3 + i * 2.2, 2, 1.35], [-3.5 + i * 2.3, -.7 + abs(i - 1.4) * .35, 1.2]]); S.fill(sk, .35); if (FINE) for (let i = 0; i < 3; i++) line([[-2.3 + i * 2.25, -.5], [-2.2 + i * 2.2, 2.2]], gap, .42); }
+    else { g.rotate(a); g.translate(-.5, 0); g.scale(.86, .86); const S = new Shape().hull([[-5.4, 0, 2.7], [-1.8, 0, 3.6]]); for (let i = 0; i < 4; i++) S.hull([[-1.4, -2.9 + i * 1.95, 1.2], [2.5 - abs(i - 1.3) * .5, -3.1 + i * 2.05, 1.25]]); S.fill(sk, .35); if (FINE) for (let i = 0; i < 3; i++) line([[-.3, -2.05 + i * 2], [2.8 - abs(i - 1) * .3, -2.1 + i * 2.05]], gap, .42); }
+    g.restore(); }
   function sleeve(side, S0, E, wr, H, frontal, hnd) {
     const D = W.sleeve, col = frontal ? W.c : dk(W.c, .12), a = P(S0), e = P(E), v = P(wr), la = lagR ? (side < 0 ? lagR.ar : lagR.al) : null, lv = la ? lagR.P(la.end) : P(H), dx = la ? clamp((lv[0] - P(H)[0]) * .8, -16, 16) : 0, dy = la ? clamp((lv[1] - P(H)[1]) * .45, -9, 9) : 0; b.sw = side > 0 ? dx * .3 : b.sw;
     const hz = clamp(abs(v[0] - e[0]) / 14 + max(0, e[1] - v[1]) / 20), up = max(0, e[1] - v[1]) / LO, dl = D * lerp(.42, 1, hz), n = (() => { const l = hypot(v[0] - e[0], v[1] - e[1]) || 1; return [-(v[1] - e[1]) / l, (v[0] - e[0]) / l]; })(), sg = n[1] >= 0 ? 1 : -1;
@@ -436,8 +452,8 @@ function person(who, o = {}) {
       }
     if (kind === 'blazer') { patchPts([[.2, -50], [.2, 50], [2.9, 4], [2.9, -4]], W.collar); if (c.tie) { const u = who === 'hotel'; if (u) { patchPts([[.5, -9], [.5, 9], [2.7, 5], [2.7, -5]], c.tie); } } seam(A, along(2.9, 2, nA, 2, 8), d1, 1.1, .2); for (const d of [-1, 1]) patchPts([[.3, d * 56], [.9, d * 66], [1.9, d * 40], [2.9, d * 3], [1.2, d * 24]], lt(c0, .1)); for (const u of [3.4, 4.4]) { const p = on(A, u, -6, .3); if (p[2] > .3) el(p[0], p[1], 1.5 * p[2], 1.5, W.gold ? W.trim : dk(c0, .4)); } if (W.gold) seam(A, along(nA - .1, -180, nA - .1, 180, 40), dk(c0, .2), 1.4, 0); }
     if (kind === 'happi' || kind === 'samue') { patchPts([[.1, -60], [.1, 60], [3, 8], [3, -8]], W.under); if (kind === 'happi') { patchPts([[2, -14], [2, 14], [nA, 12], [nA, -12]], W.under); }
-      for (const d of [-1, 1]) { const pts = kind === 'happi' ? along(.25, d * 78, 2.4, d * 22, 7).concat(along(2.6, d * 20, nA, d * 17, 6)) : along(.25, d * 78, 3.1, d > 0 ? -12 : 14, 9); seam(A, pts, kind === 'happi' ? W.trim : dk(c0, .25), kind === 'happi' ? 4.4 : 4, .3); if (kind === 'happi') seam(A, pts, c0, 1, .4); }
-      seam(A, along(.4, 78, .4, 282, 14), kind === 'happi' ? W.trim : dk(c0, .25), 4.2, .3);
+      for (const d of [-1, 1]) { const pts = kind === 'happi' ? along(.6, d * 42, 2.4, d * 22, 7).concat(along(2.6, d * 20, nA, d * 17, 6)) : along(.7, d * 66, 3.1, d > 0 ? -12 : 14, 9); seam(A, pts, kind === 'happi' ? W.trim : dk(c0, .25), kind === 'happi' ? 4.4 : 4, .3); if (kind === 'happi') seam(A, pts, c0, 1, .4); }
+      { const k = [{...lerpR(A, 0), a: 7.6, b: 7.6}, {...lerpR(A, .75), a: 10.6, b: 9.4}]; k[0].p = V(k[0].p, b.ub, 1.6); tube(k).fill(kind === 'happi' ? W.trim : dk(c0, .25), .6); patchPts([[.0, -34], [.0, 34], [1.5, 20], [1.5, -20]], W.under); }
       if (kind === 'happi') { seam(A, along(nA - .28, 18, nA - .28, 342, 40), W.trim, 2.6, .1); const p = on(A, 3, 180, .4); if (p[2] > .15) { g.save(); g.translate(p[0], p[1]); g.scale(p[2], 1); el(0, 0, 9, 9, W.trim); el(0, 0, 6.8, 6.8, c0); el(0, 0, 3, 3, W.trim); g.restore(); } const sash = along(4.9, -180, 4.9, 180, 40); seam(A, sash, dk(c0, .3), 3, .3); }
       if (W.apron && !(sit && 0)) { patch(A, 4.2, nA, -85, 85, W.apron, .6); seam(A, along(4.25, -180, 4.25, 180, 40), dk(W.apron, .12), 2.6, .4); const p = on(A, 4.4, -20, .8); if (p[2] > .2) { line([p, [p[0] - 1.5, p[1] + 9]], dk(W.apron, .12), 1.8); line([p, [p[0] + 2, p[1] + 7.5]], dk(W.apron, .12), 1.8); } } }
     if (c.tie && who === 'guide') { const col = [{...lerpR(A, 0), a: 8.8, b: 8.6}, {...lerpR(A, .55), a: 9.8, b: 9.4}]; col[0].p = V(col[0].p, b.ub, 1.6); tube(col).fill(c.tie); const p = on(A, .9, -10, 2); if (p[2] > .1) { limb([[p[0], p[1], 2.6], [p[0] - 4, p[1] + 7, 2.8]]).fill(c.tie); limb([[p[0], p[1], 2.4], [p[0] + 3.4, p[1] + 6, 2.6]]).fill(dk(c.tie, .1)); el(p[0], p[1], 2.4, 2.2, lt(c.tie, .1)); } }
