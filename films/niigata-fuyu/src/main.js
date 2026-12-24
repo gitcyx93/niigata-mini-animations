@@ -57,5 +57,6 @@ function drawText(t) {
       return [Math.round(lerp(a, b, easeOut(clamp((t - t0) / (t1 - t0))))).toLocaleString('en-US'), 136, TYPE.gold, 400, -3, str]; });
     if (parts.length) line(parts, HEAD_Y); h.sub.forEach((str, j) => text(str, W / 2, HEAD_Y + 72 + 58 * j, 42, WHITE, 500, 'center', 1)); }); });
 }
-document.fonts.ready.then(() => setTimeout(() => { const L = SCN[1].light(14); grove(1200, mix3(L.dark, [18, 32, 44], .5), L); }, 0));      // 先画好，播到那里不会顿
+document.fonts.ready.then(() => setTimeout(() => { const L = SCN[1].light(14); grove(1200, mix3(L.dark, [18, 32, 44], .5), L);
+  [28, 20, 10].forEach((x, i) => setTimeout(() => paint(bufA.getContext('2d'), sceneAt(x), x), 60 * (i + 1))); }, 0));      // 各场不动的贴图也先画一遍      // 先画好，播到那里不会顿
 boot(render);
