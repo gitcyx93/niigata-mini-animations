@@ -1,5 +1,6 @@
 // 第 6 镜 → 第 7 镜：水纹拉长，变成白绸上的弯线（1.1 秒）
-// 贯穿的东西：水面上那几道长弧。镜头往水面压下去，隧道口和人从四边退出画；弧还在原地拉长，同时水在一道水纹的边上变成白绸；
+// 贯穿的东西：水面上那几道长弧。镜头往水面压下去，隧道口和人从四边退出画；弧还在原地拉长。
+//   山的倒影被水纹横着拉成越来越细的丝，颜色退进白里，剩下倒影里那片暖白的天，天就成了绸；
 //   镜头再抬到绸的角度，弧弯成绸上那束 S 线，匠人、绷架、后面的主角从四边进来。
 // 弧和 S 线都是按两镜自己的镜头投影出来的，中间一点一点对着走：近的一头对近的一头，远的对远的。
 (() => {
@@ -8,14 +9,17 @@
   const dur = () => CUT[K + 1] - CUT[K] - GAP[K], dur7 = () => CUT[K + 2] - CUT[K + 1] - (GAP[K + 1] || 0);
   // ---- 第 7 镜的第一格，存成图 ----
   const store = {}, canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-  const shotOf = (key, fn) => { if (!store[key]) { const c = canvas(), old = g; g = c.getContext('2d'); try { g.save(); fn(); g.restore(); } finally { g = old; } store[key] = c; } return store[key]; };
+  // 两镜自己都在最后盖一层纸纹。存图的时候把那一层拦下来，等镜头变换都做完了再盖，纸纹就不会跟着图放大、变软
+  const paper = () => { if (!store.paper) { const old = g; g = {save() {}, restore() {}, setTransform() {}, drawImage: c => { store.paper = c; }}; try { paperGrain(); } finally { g = old; } } return store.paper; };
+  const bare = (c, fn) => { const x = c.getContext('2d', {willReadFrequently: false}), P = paper(), old = g; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage = function (im, ...a) { if (im !== P) CanvasRenderingContext2D.prototype.drawImage.call(this, im, ...a); }; g = x; try { x.save(); fn(); x.restore(); } finally { g = old; delete x.drawImage; } return c; };
+  const shotOf = (key, fn) => store[key] || (store[key] = bare(canvas(), fn));
   const silk = () => shotOf('silk', () => SCN[K + 1].draw(0, dur7(), CUT[K + 1]));
   // 同一格，绸上的花和线先拿掉，只剩一匹空绸：绸的范围里，不是红、不是手、不是深色的地方都换成绸的底色
   const plain = () => shotOf('plain', () => {
     const m = canvas(), x = m.getContext('2d'), c0 = [250, 246, 238];
-    x.fill(sheet([1, 0, 0, 1, 0, 0])); const M = x.getImageData(0, 0, W, H).data; g.drawImage(silk(), 0, 0); const im = g.getImageData(0, 0, W, H), d = im.data;
-    for (let n = 0; n < d.length; n += 4) { if (!M[n + 3]) continue; const warm = d[n] - d[n + 2], l = d[n] * .3 + d[n + 1] * .6 + d[n + 2] * .1, k = M[n + 3] / 255 * sst(62, 40, warm) * sst(95, 125, l); for (let e = 0; e < 3; e++) d[n + e] += (c0[e] - d[n + e]) * k; }
-    g.putImageData(im, 0, 0); });
+    x.fill(sheet([1, 0, 0, 1, 0, 0])); const M = x.getImageData(0, 0, W, H).data; g.drawImage(silk(), 0, 0); const im = g.getImageData(0, 0, W, H), d = im.data, fi = new ImageData(new Uint8ClampedArray(d), W, H), F = fi.data; for (let n = 3; n < F.length; n += 4) F[n] = 0;
+    for (let n = 0; n < d.length; n += 4) { if (!M[n + 3]) continue; const warm = d[n] - d[n + 2], l = d[n] * .3 + d[n + 1] * .6 + d[n + 2] * .1, k = M[n + 3] / 255 * sst(62, 40, warm) * sst(95, 125, l) * ((n / 4 % W) < 750 && n / 4 / W > 600 && n / 4 / W < 685 && l < 152 ? 0 : 1); if (n / 4 % W < 760 && n / 4 / W < 960 && n / 4 / W > 600) F[n + 3] = l < 152 && n / 4 / W < 685 || warm > 45 && n / 4 % W < 530 ? 255 * sst(.5, 1, M[n + 3] / 255) : 0; for (let e = 0; e < 3; e++) d[n + e] += (c0[e] - d[n + e]) * k; }
+    g.putImageData(im, 0, 0); store.fore = canvas(); store.fore.getContext('2d').putImageData(fi, 0, 0); });      // fore：压在绸上的手和靴子，软影和线画完再盖回去
 
   // ---- 弧：和 5-tunnel.js 里 slopes 的那股长波同一个式子，解出每道波峰离指尖多远 ----
   const V6 = {eye: [.02, .66, 0], at: [-.8, .28, 9], fov: 56}, TOUCH = [-.3, 0, 2.62];
@@ -24,8 +28,8 @@
     view3(V6);
     for (let n = n0, k = 0; k < 40 && out.length < 6; n++, k++) {
       const r = Math.exp((n * TAU + Math.PI / 2 - .6 + w) / 52 / long) - 1; if (r < .5) continue;
-      const p = [], q = []; for (let i = 0; i <= 160; i++) { const a = Math.PI * (1.02 - 1.04 * i / 160), s = P3([TOUCH[0] + r * Math.cos(a), 0, TOUCH[2] + r * Math.sin(a)]); if (s[0] > 430 && s[0] < 1130) q.push(s); }
-      if (q.length < 2) continue; for (let i = 0; i <= N; i++) { const f = i / N * (q.length - 1), j = Math.min(q.length - 2, f | 0); p.push([lerp(q[j][0], q[j + 1][0], f - j), lerp(q[j][1], q[j + 1][1], f - j)]); }
+      const p = [], q = []; for (let i = 0; i <= 160; i++) { const a = Math.PI * (1.02 - 1.04 * i / 160), s = P3([TOUCH[0] + r * Math.cos(a), 0, TOUCH[2] + r * Math.sin(a)]); if (s[0] > 380 && s[0] < 1180) q.push(s); }
+      if (q.length < 2) continue; for (let i = 0, j = 0; i <= N; i++) { const x = lerp(440, 1120, i / N); while (j < q.length - 2 && q[j + 1][0] < x) j++; const f = (x - q[j][0]) / (q[j + 1][0] - q[j][0] || 1); p.push([x, lerp(q[j][1], q[j + 1][1], f)]); }
       out.push(p);
     }
     return out.reverse();                 // 远的在前
@@ -47,26 +51,61 @@
   const F7 = [520, 1300], up = s => { const b = smoother(clamp((s - .24) / (LEN - .24))), r = 1 - b, z = Math.exp(1.1 * r); return mat([lerp(560, F7[0], b), lerp(1000, F7[1], b)], F7, z, z * (1 + .1 * r), .62 * r * r); };
   const pool = m => { const p = new Path2D(), put = (x, y) => { const q = on(m, [x, y]); p.lineTo(q[0], q[1]); }; for (const q of [[468, 1212], [462, 1160], [440, 1125], [548, 1012], [560, 990]]) put(...q); put(1030, 988); for (let i = 0; i <= 48; i++) { const a = i / 60 * Math.PI; put(708 + 325 * Math.cos(a), 988 + 316 * Math.sin(a)); } put(500, 1236); p.closePath(); return p; };
 
+  // ---- 倒影化成白 ----  只算水里那半个圆：山的倒影横着拉长，被水纹切成一层层越来越细的丝，丝也慢慢淡掉；天本来就是暖白，不动
+  const BX = 430, BY = 980, BW = 620, BH = 340, NT = Float32Array.from({length: 4096}, (_, i) => rnd(i, 5.7)), WHITE = [250, 246, 238];
+  const n1 = v => { const i = Math.floor(v), f = v - i, q = f * f * (3 - 2 * f); return NT[i & 4095] * (1 - q) + NT[i + 1 & 4095] * q; };
+  const area = () => { if (store.area) return store.area; const c = canvas(), x = c.getContext('2d'), m = new Float32Array(BW * BH); x.fill(pool([1, 0, 0, 1, 0, 0])); const a = x.getImageData(BX, BY, BW, BH).data;
+    for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const px = i + BX, py = j + BY, e = Math.hypot((px - 708) / 325, (py - 988) / 316); m[j * BW + i] = a[(j * BW + i) * 4 + 3] / 255 * sst(1.0, .9, e + .05 * (n1(py * .22) - .5)) * sst(986, 1000, py); }
+    const t = store.thread = new Float32Array(BW * BH); for (let j = 0; j < BH; j++) { const row = n1((j + 40) * .16 * (1 + .6 * (1 - j / BH)) + 11) * .62 + n1(j * .5 + 90) * .38; for (let i = 0; i < BW; i++) t[j * BW + i] = row + .3 * (n1(i * .012 + j * .37 + 700) - .5); }
+    return store.area = m; };
+  function melt(src, p, s) {      // p：0 原样，1 全白
+    const live = src === store.tmp, key = live ? 'px0' : 'px1', px = !live && store[key] || src.getContext('2d').getImageData(BX, BY, BW, BH).data; if (!live) store[key] = px;
+    const o = store.melt || (store.melt = document.createElement('canvas')); if (!store.mi) { o.width = BW; o.height = BH; store.mi = o.getContext('2d').createImageData(BW, BH); }
+    const d = store.mi.data, m = area(), th = store.thread, pull = 1 / (1 + 3.2 * p), cx = 735 - BX;
+    for (let j = 0, n = 0; j < BH; j++) {
+      const sway = (n1(j * .09 + s * 2.2 + 300) - .5) * 60 * p;
+      for (let i = 0; i < BW; i++, n += 4) {
+        const w = m[j * BW + i]; if (w <= 0) { d[n + 3] = 0; continue; }
+        const q = p * w, x = cx + (i - cx) * lerp(1, pull, w) + sway * w, a = clamp(x, 0, BW - 1) | 0, k = (j * BW + a) * 4, t = th[j * BW + i], wipe = sst(t - .1, t + .06, q * 1.25 - .1), f = Math.max(wipe, .75 * q * q);
+        d[n] = px[k] + (WHITE[0] - px[k]) * f; d[n + 1] = px[k + 1] + (WHITE[1] - px[k + 1]) * f; d[n + 2] = px[k + 2] + (WHITE[2] - px[k + 2]) * f; d[n + 3] = 255 * w;
+      }
+    }
+    o.getContext('2d').putImageData(store.mi, 0, 0); return o;
+  }
+
   function draw(s) {
     const d = dur();
     if (s <= 0) return SCN[K].draw(d, d, CUT[K] + d);
     if (s >= LEN) return SCN[K + 1].draw(0, dur7(), CUT[K + 1]);
-    const m5 = down(s), m7 = up(s), wet = s < FULL, inside = wet && pool(m5);
-    if (wet) {      // 第 6 镜接着往下演 0.1 秒，推快了就用最后那一格往前推
-      let t; if (s < HOLD) { SCN[K].draw(d + s, d, CUT[K] + d); t = store.tmp || (store.tmp = canvas()); const x = t.getContext('2d'); x.drawImage(g.canvas, 0, 0); } else t = shotOf('last', () => SCN[K].draw(d + HOLD, d, CUT[K] + d));
-      g.save(); g.setTransform(...m5); g.drawImage(t, 0, 0); g.restore();
+    const m5 = down(s), m7 = up(s), wet = s < FULL, inside = wet ? pool(m5) : sheet(m7);
+    if (wet) {      // 第 6 镜接着往下演 0.1 秒，推快了就用最后那一格往前推。刚起步只放大一点点，不做平滑，钢板的颗粒才不会一下子变软
+      const t = s < HOLD ? bare(store.tmp || (store.tmp = canvas()), () => { g.clearRect(0, 0, W, H); SCN[K].draw(d + s, d, CUT[K] + d); }) : shotOf('last', () => SCN[K].draw(d + HOLD, d, CUT[K] + d));
+      const p = sst(.03, .4, s); g.save(); g.setTransform(...m5); g.imageSmoothingEnabled = s > .12; g.drawImage(t, 0, 0); g.imageSmoothingEnabled = true; if (p > 0) g.drawImage(melt(t, p, s), BX, BY); g.restore();
     } else { g.fillStyle = PAL.eve2; g.fillRect(0, 0, W, H); }
-    // 倒影里的颜色退成白绸：从那片白天开始，沿着水纹一层层往外，只在水里的半个圆里长，圆随着镜头铺满画面
-    const grow = clamp((s - .08) / .28);
-    if (grow > 0) {
-      g.save(); if (wet) { g.clip(inside); const c = on(m5, [735, 1200]), z = Math.hypot(m5[0], m5[1]), r = 420 * grow * z, p = new Path2D(); if (grow < 1) { for (let i = 0; i <= 160; i++) { const a = i / 160 * TAU; p.lineTo(c[0] + Math.cos(a) * r * (1.1 + .1 * Math.sin(Math.sin(a) * 14 - s * 12)), c[1] + Math.sin(a) * r * .8); } g.clip(p); } }
-      g.setTransform(...m7); g.drawImage(plain(), 0, 0); const k = sst(.66, .98, s); if (k > 0) { g.globalAlpha = k; g.drawImage(silk(), 0, 0); } g.restore();
-    }
+    // 水已经全白了，换成绸：先是一匹空的，线到了位，花的线稿才显出来
+    const on7 = sst(.36, .45, s);
+    if (on7 > 0) { g.save(); if (wet) g.clip(inside); g.globalAlpha = on7; g.setTransform(...m7); g.drawImage(plain(), 0, 0); const k = sst(.66, .98, s); if (k > 0) { g.globalAlpha = k; g.drawImage(silk(), 0, 0); } g.restore(); }
     // 那六道线：从弧走到弯线
     const e = smoother(clamp((s - .16) / .56)), show = sst(0, .12, s) * (1 - sst(LEN - .32, LEN - .06, s)), P = arcs(d + Math.min(s, HOLD) + Math.max(0, s - HOLD) * .4), Q = curves(), z = Math.hypot(m7[0], m7[1]), z5 = Math.hypot(m5[0], m5[1]);
-    g.save(); g.clip(wet ? inside : sheet(m7)); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = mixc(hex(PAL.steel2), hex(PAL.sh2), sst(.08, .4, s)); g.globalAlpha = show * lerp(.45, .95, sst(.1, .4, s));
-    for (let i = 0; i < 6; i++) { const p = P[Math.min(i, P.length - 1)], q = Q[i]; g.lineWidth = lerp(Math.min(22, 7 * z5), 2.3 * z, e); g.beginPath(); for (let j = 0; j <= N; j++) { const a = on(m5, p[j]), b = on(m7, q[j]); g.lineTo(lerp(a[0], b[0], e), lerp(a[1], b[1], e)); } g.stroke(); }
-    g.restore();
+    // 六道线当成一束：每个点上，这一束横着指向哪、各线在束里排第几，两头各记一份再对着走。束转方向，次序不变，线和线不会交叉
+    const frame = S => S[0].map((_, j) => [0, 1].map(k => S.reduce((a, l) => a + l[j][k], 0) / 6)), across = S => S[0].map((v, j) => Math.atan2(S[5][j][1] - v[1], S[5][j][0] - v[0]));
+    const SA = Q.map((_, i) => P[Math.min(i, P.length - 1)].map(v => on(m5, v))), SB = Q.map(q => q.map(v => on(m7, v))), CA = frame(SA), CB = frame(SB), TA = across(SA), TB = across(SB), CC = CA.map((v, j) => [lerp(v[0], CB[j][0], e), lerp(v[1], CB[j][1], e)]), TC = TA.map((a, j) => a + Math.atan2(Math.sin(TB[j] - a), Math.cos(TB[j] - a)) * e);
+    const L = Q.map((_, i) => CC.map((c, j) => { const f = (S, C, T) => { const x = S[i][j][0] - C[j][0], y = S[i][j][1] - C[j][1]; const p = Math.cos(T[j]), q = Math.sin(T[j]); return [x * p + y * q, y * p - x * q]; }, a = f(SA, CA, TA), b = f(SB, CB, TB), u = lerp(a[0], b[0], e), v = lerp(a[1], b[1], e), t = [Math.cos(TC[j]), Math.sin(TC[j])]; return [c[0] + u * t[0] - v * t[1], c[1] + u * t[1] + v * t[0]]; }));
+    g.save(); g.clip(inside); if (wet && on7 > 0) g.clip(sheet(m7)); g.lineCap = g.lineJoin = 'round';
+    // 绸的起伏：每道线下面一片软影，跟着线弯；一道斜的柔光从左下滑到右上
+    const body = sst(.2, .4, s) * (1 - sst(.68, .98, s));
+    if (body > 0) {      // 在四分之一大的小图上叠好，再一次盖上去
+      const gap = lerp(300, 120 * z / 1.6, e), c = store.soft || (store.soft = Object.assign(document.createElement('canvas'), {width: W / 4, height: H / 4})), x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); x.setTransform(.25, 0, 0, .25, 0, 0); x.strokeStyle = PAL.sh1; x.lineCap = x.lineJoin = 'round';
+      for (const i of [0, 2, 3, 5]) for (let h = 0; h < 7; h++) { x.globalAlpha = .062 * (i % 3 ? .8 : 1); x.lineWidth = gap * (1 - h * .135); x.beginPath(); for (let j = 0; j <= N; j += 2) x.lineTo(L[i][j][0] + gap * .16, L[i][j][1] + gap * (.5 - .04 * h)); x.stroke(); }
+      const l = lerp(-500, 1500, clamp((s - .28) / .6)), G = x.createLinearGradient(l - 260, 1100, l + 260, 760); G.addColorStop(0, 'rgba(255,253,246,0)'); G.addColorStop(.5, 'rgba(255,253,246,.85)'); G.addColorStop(1, 'rgba(255,253,246,0)'); x.globalAlpha = 1; x.fillStyle = G; x.fillRect(0, 0, W, H);
+      g.globalAlpha = body; g.drawImage(c, 0, 0, W, H);
+    }
+    g.fillStyle = mixc(hex(PAL.steel2), hex(PAL.sh2), sst(.08, .4, s)); g.globalAlpha = show * lerp(.45, .95, sst(.1, .4, s));
+    L.forEach((p, i) => {      // 近处粗、远处细，手挤的线有轻有重
+      const w0 = lerp(Math.min(24, 7 * z5) * lerp(.55, 1.35, i / 5), 2.5 * z, e), A1 = [], B1 = []; for (let j = 0; j <= N; j++) { const a = p[Math.max(0, j - 1)], b = p[Math.min(N, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = w0 / 2 * lerp(1.5, .45, j / N) * (.72 + .56 * n1(j * .17 + i * 37)), nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w; A1.push([p[j][0] + nx, p[j][1] + ny]); B1.push([p[j][0] - nx, p[j][1] - ny]); }
+      const side = S => { g.lineTo(S[0][0], S[0][1]); for (let j = 1; j < N; j++) g.quadraticCurveTo(S[j][0], S[j][1], (S[j][0] + S[j + 1][0]) / 2, (S[j][1] + S[j + 1][1]) / 2); g.lineTo(S[N][0], S[N][1]); }; g.beginPath(); side(A1); side(B1.reverse()); g.fill(); });
+    if (on7 > 0) { g.globalAlpha = on7; g.setTransform(...m7); g.drawImage(store.fore, 340, 600, 420, 360, 340, 600, 420, 360); }
+    g.restore(); paperGrain();
   }
   link(K, {len: LEN, cam: s => { const a = SCN[K].cam(dur(), dur()), b = SCN[K + 1].cam(0, dur7()), k = smoother(s / LEN); return a.map((v, i) => lerp(v, b[i], k)); }, draw,
     moments: () => [['l5_dive', '镜头往水面压下去', 0, .5], ['l5_turn', '水面变成白绸', .3], ['l5_rise', '镜头抬到绸的角度，匠人进画', .5, LEN]]});
