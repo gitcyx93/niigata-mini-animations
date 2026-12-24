@@ -2,14 +2,15 @@
 // 一间剖开的座敷，正午。前半：近处一张朱漆膳占画面下半；后半：镜头往前推、往上抬，落在金屏风前。
 // 尺寸都是厘米。HZ 是视平线在画面上的高度：镜头抬头低头，靠整幅画面上下平移（移轴），竖线始终是直的。
 (() => {
-  const MOVE = [2.3, 6.75];                                               // 唯一一次镜头运动的起止（进入本镜后的秒数）
+  const HEAD = .75;                                                         // 镜头进屋时动作已经开始：这一镜的 u 都从 .75 算起
+  const MOVE = [2.05, 6.25];                                              // 唯一一次镜头运动的起止（进入本镜后的秒数）
   const BACK = 700, CEIL = 252, SCR = {z: 628, w: 49, h: 168, n: 6, fold: 15};
   // 站位：[X, Z]
   const AT = {g0: [-95, 456], g1: [94, 456], g2: [-131, 500], A: [-60, 520], B: [60, 520], jikata: [0, 596]};
   const go = u => smoother(ramp(u, ...MOVE));
   const HZ0 = u => lerp(660, 640, go(u)); let hz = 660;
-  const own = u => { const m = go(u); return [0, lerp(86, 150, m), 147 + 5 * (1 - (1 - ramp(u, 0, MOVE[1])) ** 2) + 115 * m]; };
-  const path = t => { const u = t - CUT[1]; return t > DOOR.GO ? DOOR.cam(t, own(u), HZ0(u)) : {x: 0, y: own(u)[1], z: own(u)[2], hz: HZ0(u)}; };
+  const own = u => { const m = go(u); return [0, lerp(86, 150, m), 147 + 5 * (1 - (1 - ramp(u, HEAD, MOVE[1])) ** 2) + 115 * m]; };
+  const path = t => { const u = t - CUT[1] + HEAD; return t > DOOR.GO ? DOOR.cam(t, own(u), HZ0(u)) : {x: 0, y: own(u)[1], z: own(u)[2], hz: HZ0(u)}; };
 
   // ---- 时间：每个动作几成。起因是三味线的第一拨：碗里起涟漪，热气往上走，客人先后回头，镜头抬起来 ----
   const mv = (u, a, b) => smoother(ramp(u, a, b));
@@ -17,10 +18,10 @@
   const beats = [0, .62, 1.24, 1.7, 2.15, 2.75, 3.35, 3.8, 4.25, 4.7, 5.3, 5.9, 6.35, 6.8, 7.4].map(b => PLUCK + b);
   const pluck = u => { let k = 0; for (const b of beats) k = Math.max(k, u < b ? mv(u, b - .26, b - .1) * (1 - ramp(u, b - .06, b)) : 0); return 1 - k; };         // 拨子抬起，落下
   const bite = u => mv(u, .75, 1.35) * (1 - mv(u, 1.75, 2.2)) + .42 * mv(u, 2.35, 2.85);               // 第一口吃下去；第二块夹到一半，忘了
-  const turn = {g0: u => mv(u, 2.75, 3.5), g1: u => mv(u, 3.55, 4.95), g2: u => mv(u, 4.2, 5.2)};      // 三个人先后回头
-  const FAN = [5.65, 6.75, 7.7, 8.8];                                        // 开始举，举到，开始放，放下
-  const spin = (u, s) => mv(u, 4.4 + s, 5.65 + s);
-  const lift = u => .1 * mv(u, 3.7, 4.3) * (1 - mv(u, 4.4, 5.2)) + mv(u, FAN[0], FAN[1]) * (1 - .8 * mv(u, FAN[2], FAN[3]));      // 袖子先动一下，转身，再举
+  const turn = {g0: u => mv(u, 2.6, 3.35), g1: u => mv(u, 3.1, 4.5), g2: u => mv(u, 3.7, 4.7)};      // 三个人先后回头
+  const FAN = [5.15, 6.25, 6.9, 8];                                        // 开始举，举到，开始放，放下
+  const spin = (u, s) => mv(u, 3.9 + s, 5.15 + s);
+  const lift = u => .1 * mv(u, 3.2, 3.8) * (1 - mv(u, 3.9, 4.7)) + mv(u, FAN[0], FAN[1]) * (1 - .8 * mv(u, FAN[2], FAN[3]));      // 袖子先动一下，转身，再举
   let now = 0;                                                               // 这一帧的 u，每次 draw 开头给
 
   // ---- 离屏烘焙 ----
@@ -240,7 +241,7 @@
     gEll(X, Z, 30, 11, 'rgba(70,12,8,.36)');
     const body = (u, t) => person(who, {pose: 'dance', yaw: 180 * (1 - spin(u, lag)), k: dt => lift(u + dt - lag), fan: 1, face: 'calm', t, shadow: 0});
     // 前半段一直背对着站：存成图
-    if (u < 3.5) stand(X, 1.3, Z, () => { const im = bake('back' + who, 640, 960, () => { g.scale(4.5, 4.5); g.translate(71, 200); body(0, CUT[1] + 3.5); }); g.drawImage(im, -71, -200, 640 / 4.5, 960 / 4.5); }, a);
+    if (u < 3.1) stand(X, 1.3, Z, () => { const im = bake('back' + who, 640, 960, () => { g.scale(4.5, 4.5); g.translate(71, 200); body(0, CUT[1] + 3.1); }); g.drawImage(im, -71, -200, 640 / 4.5, 960 / 4.5); }, a);
     else stand(X, 1.3, Z, () => body(u, t), a);
   }
   const morsel = c => () => { fP([[-3.4, -.6], [0, -2, 3.4, -.4], [3.6, 2.2], [0, 1.2, -3.2, 2]], c); fP([[-2.6, .4], [0, -.7, 2.8, .7]], 'rgba(255,240,230,.7)', 1, .45); };
@@ -253,8 +254,8 @@
 
   shot(1, {
     cam: u => { const c = path(CUT[1] + u); return [c.x, c.y, c.z]; },
-    path, draw: (u, d, t) => draw(u, t, path(t).hz),
-    inside: draw,                                                        // 从街上隔着窗看进来时用：inside(u, t, 视平线)
+    path, draw: (u, d, t) => draw(u + HEAD, t, path(t).hz),
+    inside: (u, t, hz) => draw(u + HEAD, t, hz),                                                        // 从街上隔着窗看进来时用：inside(u, t, 视平线)
   });
   function draw(u, t, eye) {
       now = u; hz = eye; g.translate(0, hz - H / 2);

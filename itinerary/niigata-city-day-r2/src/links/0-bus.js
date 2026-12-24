@@ -1,22 +1,22 @@
 // ======== 0→1 坐巴士到古町 ========
-// 一台镜头跟着巴士往右走：酒店和雪山滑出去，换成雪盖的田，再进老街；车在一家料理屋前停下，三位起身下车，镜头从车顶上过去，
-// 二楼的纸窗这时才拉开，进窗。同一批人不会车里、楼上同时看见。车速最高约每小时 75 公里，往前走全程只有一次。
+// 一台镜头跟着巴士往右走：酒店和雪山滑出去，换成雪盖的田，再进老街；车在一家料理屋前停下，镜头升到二楼窗前，微微仰着，
+// 等车出了画，纸窗拉开，镜头一口气跟进去，一边俯下来，落到膳前。同一批人不会车里、楼上同时看见。车速最高约每小时 75 公里，往前走全程只有一次。
 // 坐标用第 0 镜的世界。第 1 镜的座敷摆在这个世界里：(X, Y, Z) = 座敷的 (x + D, y + FL, z + F)。
 (() => {
-  const LEN = 6.1, STOP = 4.2, F = 1330, FL = 330, TOWN = 3500, D = TOWN + 1665;             // F：街边那排房子的门面有多深；FL：二楼的地板多高；D：窗的正中；STOP：车第几秒停稳
+  const LEN = 5.6, STOP = 4.2, F = 1330, FL = 330, TOWN = 3500, D = TOWN + 1665;             // F：街边那排房子的门面有多深；FL：二楼的地板多高；D：窗的正中；STOP：车第几秒停稳
   const WIN = {x: 165, y0: 18, y1: 214};                                   // 二楼的窗，用座敷的坐标
   const rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const S0 = () => SCN[0], mv = (s, a, b) => smoother((s - a) / (b - a));
   // 车开了多远：慢慢起步，匀着开，慢慢停。速度积分成一张表
   const RUN = (() => { const n = 640, v = s => mv(s, 0, 1.5) * (1 - mv(s, STOP - 1.7, STOP)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return lerp(a[i], a[i + 1], x - i) / a[n]; }; })();
   const busX = s => lerp(S0().BUS.X, D + 250, RUN(s));
-  // 往前走：按离屏风（窗里 7 米）还有多远、一秒缩短几成来算，看的人觉得的快慢才是匀的。坐车时只微微靠近，车快停了才往前走，到膳前正好停下
-  const GOZ = (() => { const n = 640, v = s => (.13 * mv(s, .8, 2.4) + .87 * mv(s, 2.7, 4.3)) * (1 - mv(s, 4.5, LEN)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); const R = F + 700, d0 = R + 486, d1 = R - F - 147; return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return R - d0 * Math.pow(d1 / d0, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
+  // 往前走分两口气：车停下时已经升到窗前，慢慢靠近，等窗拉开；窗开到能过人，一口气冲进去，落到膳前收住。按离屏风（窗里 7 米）还有多远、一秒缩短几成来算，看的人觉得的快慢才是匀的。全程只往前一次，中间不停死
+  const GOZ = (() => { const n = 640, v = s => (.09 * mv(s, .8, 2.4) + .2 * mv(s, 2.5, 3.6) + .67 * mv(s, 4.2, 4.65)) * (1 - mv(s, 4.65, LEN)), a = [0]; for (let i = 1; i <= n; i++) a.push(a[i - 1] + v((i - .5) / 100)); const R = F + 700, d0 = R + 486, d1 = R - F - 147; return s => { const x = clamp(s * 100, 0, n - 1), i = Math.floor(x); return R - d0 * Math.pow(d1 / d0, lerp(a[i], a[i + 1], x - i) / a[n]); }; })();
   const eye = s => { const x0 = S0().BUS.X; return {
     x: busX(s) - x0 - (D + 250 - x0 - D) * mv(s, .5, 3.7),
-    y: lerp(360, FL + 86, mv(s, 2.8, 5.4)),
+    y: lerp(360, FL + 136, mv(s, 2.5, 4.4)) - 50 * mv(s, 4.55, LEN),
     z: GOZ(s),
-    hz: H / 2 - 300 * mv(s, 3, 5.7)}; };
+    hz: H / 2 + 130 * mv(s, 2.7, 4) - 430 * mv(s, 4.2, 5.45)}; };
 
   // ---- 一间老街上的房子：两层，瓦顶压雪。w 宽，h 檐高，门面朝着街 ----
   const WALLS = [['#cdbb9c', '#5a4636'], ['#8c6d52', '#46342a'], ['#d9d2c4', '#4d4038'], ['#6f5745', '#3a2c25'], ['#b9a182', '#54402f']];
@@ -72,7 +72,7 @@
     // 门面。座敷先画，隔着窗才看得见
     const s = now, e = eye(s);
     if (see(D - 520, D + 520, F) && F - CAM.z > 30) {
-      const k = mv(s, 4.38, 5.1), hx = [D - WIN.x, D + WIN.x, FL + WIN.y0, FL + WIN.y1, F];
+      const k = mv(s, 4.05, 4.55), hx = [D - WIN.x, D + WIN.x, FL + WIN.y0, FL + WIN.y1, F];
       if (k > .002) hole(...hx, () => room(s, e));
       hole(...hx, () => { plane(F, () => { g.translate(D, -FL); shoji(k); }); });
       plane(F, () => { g.translate(D, 0); b('inn', -530, 530, -850, 30, 1.5, inn); });
@@ -93,12 +93,13 @@
   }
 
   link(0, {
-    len: LEN, place: 2.9, quiet: [4, 5.1], hour: s => lerp(HOUR[0][1], HOUR[1][0], mv(s, .2, 3.8)),
+    len: LEN, place: 2.9, quiet: [3.7, 4.8], hour: s => lerp(HOUR[0][1], HOUR[1][0], mv(s, .2, 3.8)),
     cam: s => { const e = eye(s); return s >= LEN ? SCN[1].cam(0) : [e.x, e.y, e.z]; },
     draw(s, t) {
       now = s; const e = eye(s); g.translate(0, e.hz - H / 2);
       if (F - CAM.z <= 30) return room(s, e);                              // 已经进了窗
       S0().stage({h: hourAt(t), t, busX: busX(s), people: s < 1.6 ? S0().am(DUR[0] + s).people : [], road, seats: mv(s, 0, .5), up: s > STOP - .1 ? i => mv(s, STOP - .05 + i * .13, STOP + .4 + i * .13) : null, spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * mv(s, 2.4, 3.8)});
+      const top = Math.ceil(e.hz - H / 2); if (top > 0) { const c = g.canvas, q = c.width / W; g.drawImage(c, 0, (top + 3) * q, c.width, 1, 0, -top, W, top + 4); }      // 仰看二楼时天空不够高，把最上面一行往上补
     },
     busX, eye, D, F, FL,
     house, farm, bars, rr,                                             // 给第 5→6 段夜里用

@@ -2,9 +2,9 @@
 // 镜头先看高处的木桶，再往右、往下、往前，落到柜台上的一只杯子。只走一次，不回头
 (() => {
   // ---- 时刻（进入这一镜后的秒数）----
-  const MOVE = [3.1, 4.7];                         // 镜头从桶前落到柜台
-  const POUR = [4.7, 5.6], DROP = 5.61;             // 酒从瓶口出来、断掉；最后一滴离开瓶口
-  const LIFT = [5.95, 6.95], DOWN = [7.5, 8.5];    // 客人把杯子端到嘴边；喝完放低
+  const MOVE = [2.5, 4.1];                         // 镜头从桶前落到柜台
+  const POUR = [3.85, 4.75], DROP = 4.76;             // 酒从瓶口出来、断掉；最后一滴离开瓶口
+  const LIFT = [5, 6], DOWN = [6.3, 7.3];    // 客人把杯子端到嘴边；喝完放低
   // ---- 位置（厘米）----
   const ZT = 157, TOP = 92;                        // 柜台的深度（台面正中）、台面的高度
   const ZC = 177, CX = 396, BASE = 99, Z0 = 198;   // 客人捧着的杯子：深度、横向位置、斟酒时杯底的高度；捧杯的客人站在哪
@@ -139,7 +139,7 @@
     quad([[-180, DECK, 478], [98, DECK, 478], [98, DECK, 420], [-180, DECK, 420]], '#b98658'); plane(420, () => { fR(-180, -DECK, 278, 9, '#8d6040'); for (let i = 0; i < 3; i++) { fR(98 + i * 20, -DECK + 17 + i * 16, 24, 6, '#a87850'); } });
   }
   // 讲完，讲解的人把手转向右边的柜台，红毛衣跟着看过去，镜头再动身
-  const LOOK = [.4, 1.6], TURN = [2.1, 3], STEP = 26, MORE = 16, FOLK = (() => {                  // 讲解的人抬手指着桶，三位客人仰头看
+  const LOOK = [-.2, 1], TURN = [1.5, 2.4], STEP = 26, MORE = 16, FOLK = (() => {                  // 讲解的人抬手指着桶，三位客人仰头看
     const up = v => smoother(ramp(v, .3, .95)), look = v => 10 + 20 * smoother(ramp(v, .55, 1.15));
     return [[-122, 4, 'g2', v => ({pose: 'photo', view: 'qb', aim: 34, k: up(v - .1), indoor: 1})], [-68, 0, 'g0', (v, w) => ({pose: 'stand', view: 'qb', headYaw: lerp(78, 92, w), headPitch: lerp(look(v), 2, w), indoor: 1})],
       [-16, 6, 'g1', v => ({pose: 'stand', view: 'qb', headYaw: 82, headPitch: look(v - .12), indoor: 1})], [52, 0, 'kuramoto', (v, w) => ({pose: 'point', view: 'q', aim: lerp(48, 6, w), headYaw: lerp(4, 30, w), headPitch: 6, face: 'smile', k: d => up(v + d)})]];

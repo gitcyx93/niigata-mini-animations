@@ -7,9 +7,9 @@
   const Z0 = 258;                                              // 推近以后镜头停在这里
   const ZB = 800, ZC = 662, ZM = 726;                          // 后墙、吧台、老板
   // 这一镜的节拍（进入这一镜后的秒数）。先有导游举杯，别人跟上；碰一次，停住，再喝
-  const BEAT = {lead: .7, follow: [1.02, .94, 1.12], hit: 1.95, hold: 2.72};
+  const BEAT = {lead: .15, follow: [.47, .39, .57], hit: 1.4, hold: 1.95};
   // 黄开衫喝完，把杯子放下，拿筷子去夹一片刺身：放杯、手收到桌下、伸出去、夹住、提起来
-  const PICK = {cup: 3.97, hide: 4.2, out: 4.9, grip: 5.08, up: 5.75};
+  const PICK = {cup: 3.12, hide: 3.35, out: 4.05, grip: 4.23, up: 4.9};
   const WARM = [255, 206, 134], STEAM = [255, 238, 214];
 
   // 四个人：x、y、z 是座面，yaw 朝中间转多少，in 是碰杯时往中间探多少，meet 是碰杯时杯子中心在世界里的位置（都换算到 ZT 这个深度），rest 是平时端着杯子的位置（局部厘米）
@@ -17,10 +17,10 @@
   const ZT = 540;
   // seed 只管自己眨眼的时刻，挑过的：碰杯那两秒谁都不眨
   const SEAT = [
-    {who: 'g0', seed: 7, x: -67, in: 17.5, y: -3, z: 534, yaw: 64, meet: [-10.2, 66], rest: [17, -47], sip: [3.2, 4.0]},
-    {who: 'g1', seed: 5, x: -33, y: 7, z: 556, yaw: 24, meet: [-5.4, 77], rest: [9, -44], sip: [3.62, 4.4]},
-    {who: 'g2', seed: 17, x: 32, y: 11, z: 556, yaw: 24, flip: 1, meet: [5.4, 77], rest: [9, -44], sip: [2.84, 3.42]},
-    {who: 'guide', seed: 22, x: 67, in: 14.5, y: -5, z: 534, yaw: 64, flip: 1, meet: [9.6, 66], rest: [17, -47], sip: [4.04, 4.8]},
+    {who: 'g0', seed: 7, x: -67, in: 17.5, y: -3, z: 534, yaw: 64, meet: [-10.2, 66], rest: [17, -47], sip: [2.3, 3.1]},
+    {who: 'g1', seed: 5, x: -33, y: 7, z: 556, yaw: 24, meet: [-5.4, 77], rest: [9, -44], sip: [2.66, 3.45]},
+    {who: 'g2', seed: 17, x: 32, y: 11, z: 556, yaw: 24, flip: 1, meet: [5.4, 77], rest: [9, -44], sip: [2, 2.58]},
+    {who: 'guide', seed: 22, x: 67, in: 14.5, y: -5, z: 534, yaw: 64, flip: 1, meet: [9.6, 66], rest: [17, -47], sip: [3, 3.75]},
   ];
 
   // ---- 小工具 ----
@@ -108,7 +108,7 @@
   function counter(t, u) {
     const f = flare(u);
     // 翻串的手一下一下，不是一直晃；听见碰杯，抬头笑
-    const cyc = fract(t / 1.7), turn = smoother(ramp(cyc, 0, .18)) * (1 - smoother(ramp(cyc, .3, .5))), look = smoother(ramp(u, BEAT.hit - .1, BEAT.hit + .3)) * (1 - smoother(ramp(u, 4.4, 5)));
+    const cyc = fract(t / 1.7), turn = smoother(ramp(cyc, 0, .18)) * (1 - smoother(ramp(cyc, .3, .5))), look = smoother(ramp(u, BEAT.hit - .1, BEAT.hit + .3)) * (1 - smoother(ramp(u, 3.5, 4.1)));
     stand(66, 0, ZM, () => person('taisho', {pose: 'stand', yaw: 0, headYaw: -14 * look, headPitch: lerp(-14, 3, look), face: look > .4 ? 'smile' : 'calm', t, indoor: 1, item: '', reach: [-15 + turn * 2, -108 - turn * 5], reachL: [17, -107]}));
     // 台面和台上的东西
     quad([[-420, 98, ZC], [420, 98, ZC], [420, 98, ZC + 44], [-420, 98, ZC + 44]], '#a3622f');
@@ -285,7 +285,7 @@
     h = h.map((v, k) => lerp(lerp(v, lip[k], sip), low[k], dn));
     const happy = smoother(ramp(u, s.sip[1] + .1, s.sip[1] + .5)), sake = u < s.sip[0] + .4 ? 1 : lerp(1, .3, ramp(u, s.sip[0] + .4, s.sip[1]));
     const lean = .1 * up * near * (1 - sip), wob = u > BEAT.hit ? Math.exp(-(u - BEAT.hit) * 3) * Math.sin((u - BEAT.hit) * 22) * .5 : 0;
-    const look = i === 2 ? 0 : smoother(ramp(u, 4.72 + [.12, 0, 0, .3][i], 5.15 + [.12, 0, 0, .3][i]));
+    const look = i === 2 ? 0 : smoother(ramp(u, 3.8 + [.12, 0, 0, .3][i], 4.23 + [.12, 0, 0, .3][i]));
     if (i === 2 && u > PICK.hide) return reachOut(u, t, base);
     if (i === 2 && u > PICK.cup) { const q = smoother(ramp(u, PICK.cup + .03, PICK.hide)); h = h.map((v, k) => lerp(v, [16, 8][k], q)); }
     const o = {...base, pose: 'toast', k: up * (1 - sip), to: {pose: 'sip', k: 1}, mix: drink, reach: h,
@@ -293,7 +293,7 @@
       headYaw: lerp(lerp(s.yaw > 40 ? 32 : 16, 10, happy), [52, 44, 0, 50][i], look), headPitch: lerp(lerp(6 * up * (1 - sip), i === 0 ? 9 : 2, happy), -13, look),
       hold: i === 2 && u > PICK.cup ? () => {} : f => { g.rotate(lerp(lean, f.tilt, drink)); g.translate(0, 6); cup(t + i, 0, sake, wob); }};
     // 红毛衣那位喝完，闭上眼，停一会儿
-    const shut = i === 0 ? smoother(ramp(u, s.sip[1] - .3, s.sip[1] - .1)) * (1 - smoother(ramp(u, 4.75, 4.95))) : drink > .9 ? .8 : 0;
+    const shut = i === 0 ? smoother(ramp(u, s.sip[1] - .3, s.sip[1] - .1)) * (1 - smoother(ramp(u, 3.85, 4.05))) : drink > .9 ? .8 : 0;
     if (shut > 0) o.blink = shut;
     return o;
   }
@@ -338,7 +338,7 @@
     far = away; try { inside(u, t); } finally { far = 0; }
   }
   function inside(u, t) {
-    const close = smoother(ramp(u, 1.3, BEAT.hit)) * (1 - smoother(ramp(u, BEAT.hold, BEAT.hold + .6))), hit = u - BEAT.hit, glint = hit > 0 ? Math.exp(-hit * 3.2) : 0;
+    const close = smoother(ramp(u, .75, BEAT.hit)) * (1 - smoother(ramp(u, BEAT.hold, BEAT.hold + .6))), hit = u - BEAT.hit, glint = hit > 0 ? Math.exp(-hit * 3.2) : 0;
     const glow = () => lit(0, 80, ZT, 46 + 8 * glint, [255, 214, 140], close * .3 + .3 * glint, 1.5);
     const spark = () => lit(0, 73, ZT, 15, [255, 236, 190], .45 * glint, 1.6);
     plane(ZB, () => bake('wall', -460, -360, 460, 10, 2.4, wallArt));
