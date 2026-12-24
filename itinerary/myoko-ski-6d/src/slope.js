@@ -13,34 +13,38 @@ const SLOPE = (() => {
   const V = {eye: [5.5, 14.2, -6.8], at: [1.0, 8.5, 12], fov: 52};
   const bare = slopeSnow(17, 12, {roll: 1.15});
   // -------- 字 --------
-  // 每一笔是一段段有宽度的条：[x0, y0, x1, y1, 粗]，字框 100 × 100，y 向上
+  // 字形取自思源黑体（简体，粗细 720，OFL 许可），存成轮廓，不用等字体加载，哪台机器都一样。原字框 100 × 100，y 向下，基线在 0
   const INK = {
-    妙: [[25, 97, 17, 66, 10], [17, 68, 8, 41, 10], [8, 43, 43, 7, 10], [37, 71, 31, 41, 9.5], [32, 43, 19, 20, 9.5], [21, 22, 2, 3, 9], [0, 67, 47, 72, 9.5],
-      [74, 98, 74, 43, 10.5], [61, 80, 51, 55, 9], [87, 82, 98, 58, 9], [95, 45, 82, 24, 10], [84, 26, 49, 2, 9.5]],
-    高: [[50, 100, 50, 84, 11], [3, 84, 97, 84, 9.5], [26, 73.5, 74, 73.5, 7.5], [26, 56.5, 74, 56.5, 7.5], [29.5, 77, 29.5, 53, 8], [70.5, 77, 70.5, 53, 8],
-      [7, 46, 93, 46, 9], [11.5, 50, 11.5, -4, 9.5], [88.5, 50, 88.5, -4, 9.5], [32, 31, 68, 31, 7.5], [32, 10, 68, 10, 7.5], [35.5, 34, 35.5, 6, 8], [64.5, 34, 64.5, 6, 8]],
+    妙: 'M47.7 -67.8L58.9 -65.7Q58.2 -60.1 57 -54.2Q55.9 -48.4 54.5 -43.2Q53 -37.9 51.4 -34Q50.3 -34.8 48.3 -35.7Q46.4 -36.6 44.5 -37.5Q42.6 -38.4 41.1 -38.9Q42.7 -42.5 44 -47.3Q45.3 -52 46.2 -57.4Q47.1 -62.7 47.7 -67.8ZM76.4 -66.7L87 -70.2Q89.3 -65.8 91.2 -60.9Q93.2 -56 94.7 -51.3Q96.3 -46.5 97.1 -42.7L85.8 -38.7Q85.2 -42.5 83.7 -47.3Q82.2 -52.2 80.3 -57.3Q78.5 -62.3 76.4 -66.7ZM82.6 -35.7L94.1 -32.4Q90 -20.5 82.9 -12.5Q75.8 -4.5 65.7 0.5Q55.5 5.5 42 8.5Q41.1 5.9 39.3 2.7Q37.5 -0.5 35.6 -2.6Q47.8 -4.7 57 -8.6Q66.2 -12.5 72.6 -19.1Q78.9 -25.6 82.6 -35.7ZM62.2 -84.9L73.9 -84.9L73.9 -22.9L62.2 -22.9ZM3.8 -65.2L32.5 -65.2L32.5 -53.9L3.8 -53.9ZM30.2 -65.2L32.2 -65.2L34.2 -65.5L41.4 -64.2Q40.3 -44.7 36.6 -30.7Q33 -16.6 26.4 -6.9Q19.9 2.7 10 8.8Q8.9 6.6 6.9 3.7Q4.8 0.9 2.9 -0.8Q11.3 -5.2 17.1 -13.8Q22.8 -22.4 26.1 -34.9Q29.3 -47.3 30.2 -63ZM4.8 -30.2L12.2 -37.9Q15.9 -35.2 20.2 -32Q24.4 -28.8 28.7 -25.4Q32.9 -22 36.6 -18.9Q40.3 -15.7 42.8 -13.1L34.7 -4Q32.3 -6.6 28.8 -10Q25.3 -13.3 21.1 -16.9Q16.9 -20.4 12.7 -23.9Q8.5 -27.3 4.8 -30.2ZM4.8 -30.2Q6.5 -35.5 8.1 -42.1Q9.8 -48.6 11.3 -55.9Q12.7 -63.3 13.9 -70.6Q15.1 -77.9 15.6 -84.6L27.5 -83.9Q26.6 -76.7 25.2 -69Q23.8 -61.2 22.2 -53.5Q20.6 -45.9 18.8 -38.8Q17 -31.8 15.2 -26Z',
+    高: 'M5.4 -75.8L94.2 -75.8L94.2 -65.5L5.4 -65.5ZM30.9 -53.5L30.9 -48.3L69.5 -48.3L69.5 -53.5ZM18.7 -61.7L82.5 -61.7L82.5 -40.1L18.7 -40.1ZM8.2 -36.2L88.4 -36.2L88.4 -26.2L20.1 -26.2L20.1 9L8.2 9ZM79.6 -36.2L92 -36.2L92 -2.2Q92 1.9 90.9 3.8Q89.7 5.8 86.8 6.9Q84 7.9 80 8.1Q75.9 8.3 70.6 8.2Q70.2 6.2 69.1 3.7Q68 1.2 67 -0.7Q69 -0.6 71.2 -0.5Q73.5 -0.4 75.3 -0.5Q77.1 -0.5 77.6 -0.5Q79.6 -0.5 79.6 -2.2ZM41.6 -82.7L54.2 -85.7Q55.6 -82.6 57.1 -78.7Q58.6 -74.9 59.4 -72.3L46 -68.6Q45.4 -71.3 44.1 -75.3Q42.8 -79.3 41.6 -82.7ZM34.1 -22.7L71.3 -22.7L71.3 -0.2L34.1 -0.2L34.1 -8.6L60.5 -8.6L60.5 -14.2L34.1 -14.2ZM27.4 -22.7L38.8 -22.7L38.8 3.9L27.4 3.9Z',
   };
-  const WORDS = {妙: {x: -1.9, z: 26, s: 7.4, ang: .42, deep: 1.15}, 高: {x: -1.3, z: 12.3, s: 6, ang: .4, deep: .95}};
+  const WORDS = {妙: {x: -3.3, z: 24.5, s: 7.7, ang: .36, deep: 1.25}, 高: {x: -1.35, z: 12.6, s: 5.9, ang: .36, deep: 1}};
   for (const c in WORDS) WORDS[c].y = bare(WORDS[c].x, WORDS[c].z) - .1;
-  const seg = (p, x, y) => { const dx = p[2] - p[0], dy = p[3] - p[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, X = x - (p[0] + p[2]) / 2, Y = y - (p[1] + p[3]) / 2, a = Math.abs(X * ux + Y * uy) - l / 2, b = Math.abs(Y * ux - X * uy) - p[4] / 2; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(0, Math.max(a, b)); };
   const N = 260, LO = -20, SP = 140;          // 距离图：字框外多留 20
-  const field = c => keep('f' + c, () => { const a = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let d = 1e9; const x = LO + i / (N - 1) * SP, y = LO + j / (N - 1) * SP; for (const p of INK[c]) d = Math.min(d, seg(p, x, y)); a[j * N + i] = d; } return a; });
+  // 点阵里每一点离最近的 on 有多远（格）
+  function edt(on) { const f = new Float32Array(N * N), v = new Int32Array(N), z = new Float32Array(N + 1), d = new Float32Array(N); for (let i = 0; i < N * N; i++) f[i] = on[i] ? 0 : 1e8; const line = (o, st) => { let k = 0; v[0] = 0; z[0] = -1e9; z[1] = 1e9; for (let i = 0; i < N; i++) d[i] = f[o + i * st]; for (let q = 1; q < N; q++) { let s; do { const r = v[k]; s = (d[q] + q * q - d[r] - r * r) / (2 * q - 2 * r); } while (s <= z[k] && --k > -1); v[++k] = q; z[k] = s; z[k + 1] = 1e9; } k = 0; for (let q = 0; q < N; q++) { while (z[k + 1] < q) k++; f[o + q * st] = (q - v[k]) ** 2 + d[v[k]]; } }; for (let i = 0; i < N; i++) line(i, N); for (let j = 0; j < N; j++) line(j * N, 1); return f.map(Math.sqrt); }
+  const inv = a => a.map(v => v ? 0 : 1), signed = on => { const a = edt(on), b = edt(inv(on)), k = SP / (N - 1); return a.map((v, i) => (v > 0 ? v - .5 : .5 - b[i]) * k); };
+  const drawInk = (c, w, lo, sp) => { const q = document.createElement('canvas'); q.width = q.height = w; const x = q.getContext('2d'), k = w / sp; x.setTransform(k, 0, 0, k, -lo * k, w - (9.5 + 1 - lo) * k); x.scale(1, 100 / 97); x.fill(new Path2D(INK[c])); return q; };
+  // join：先胖 join 再瘦回来，靠得近的笔画就连上，尖角也圆了
+  const field = (c, join) => keep('f' + c + join, () => { const d = drawInk(c, N, LO, SP).getContext('2d').getImageData(0, 0, N, N).data, on = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) on[(N - 1 - j) * N + i] = d[(j * N + i) * 4 + 3] > 127 ? 1 : 0; const k = SP / (N - 1), fat = edt(on).map(v => v * k < join ? 1 : 0), back = edt(inv(fat)); let a = signed(back.map(v => v * k > join ? 1 : 0)); for (let n = 0; n < 3; n++) for (const st of [1, N]) a = a.map((v, i) => i < 2 * st || i >= N * N - 2 * st ? v : (a[i - 2 * st] + 2 * a[i - st] + 2 * v + 2 * a[i + st] + a[i + 2 * st]) / 8); return a; });      // 抹平点阵的台阶
   const samp = (a, x, y) => { let u = clamp((x - LO) / SP) * (N - 1.001), v = clamp((y - LO) / SP) * (N - 1.001); const i = u | 0, j = v | 0; u -= i; v -= j; const n = j * N + i; return (a[n] * (1 - u) + a[n + 1] * u) * (1 - v) + (a[n + N] * (1 - u) + a[n + N + 1] * u) * v; };
   const h3 = (i, j, k) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 2147483648 - 1; };
   const n3 = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w); const L = (a, b, t) => a + (b - a) * t; return L(L(L(h3(i, j, k), h3(i + 1, j, k), u), L(h3(i, j + 1, k), h3(i + 1, j + 1, k), u), v), L(L(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), L(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w); };
   const smin = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * .25; };
   // 一个字的实体（局部米：u 横、v 高、w 厚）：砖缝、塌边、顶上一层软雪
   function solid(c, o) {
-    const F = field(c), k = o.s / 100, R = .16, row = .62;
-    return (u, v, w, fine) => {
-      const x = u / k + 50, y = v / k, lump = .11 * n3(u * .9 + 3, v * .9, w * .9 + o.z) + (fine ? .035 * n3(u * 3.1, v * 3.1, w * 3.1) : 0);
-      let d2 = samp(F, x, y) * k; if (d2 > 1.2) return Math.max(d2, Math.abs(w) - o.deep / 2) - .35;
-      const box = (d, t) => { const a = d + R, b = Math.abs(w) - t + R; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(0, Math.max(a, b)) - R; };
-      let d = box(d2, o.deep / 2) - lump;
-      if (fine) { const j = Math.floor(v / row), fy = Math.abs(v / row - j - .5), q = (u + w * .8) / 1.05 + (j & 1) * .5 + .2 * h3(j, 7, 1), fx = Math.abs(q - Math.floor(q) - .5); d += .05 * Math.max(clamp((fy - .455) / .045), clamp((fx - .47) / .03)) * (.35 + .65 * clamp(n3(u * .7, v * .7 + 9, w * .7) + .6)); }
-      const cap = box(samp(F, x, y - .27 / k) * k + .02 + .06 * n3(u * 1.7, 4, w * 1.7), o.deep / 2 + .07) - lump * .6;      // 顶上的软雪
-      return smin(d, cap, .2);
+    const F = field(c, .9), F2 = field(c, 5), k = o.s / 100, R = .13, row = .62, half = o.deep / 2;
+    const S = (u, v, w, fine) => {
+      const x = u / k + 50, y = v / k, lump = .07 * n3(u * .9 + 3, v * .9, w * .9 + o.z) + (fine ? .025 * n3(u * 3.1, v * 3.1, w * 3.1) : 0);
+      const e2 = samp(F2, x, y) * k; if (e2 > 1.2) return Math.max(e2, Math.abs(w) - half) - .35;
+      const d2 = samp(F, x, y) * k, box = (d, w0, t) => { const a = d + R, b = Math.abs(w - w0) - t + R; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(0, Math.max(a, b)) - R; };
+      let d = box(d2, 0, half) - lump;
+      if (fine) { const j = Math.floor(v / row), fy = Math.abs(v / row - j - .5), q = (u + w * .8) / 1.05 + (j & 1) * .5 + .2 * h3(j, 7, 1), fx = Math.abs(q - Math.floor(q) - .5); d += .035 * Math.max(clamp((fy - .455) / .045), clamp((fx - .47) / .03)) * (.2 + .6 * clamp(n3(u * .7, v * .7 + 9, w * .7) + .5)); }
+      const cap = box(samp(F, x, y - .2 / k) * k + .04 + .05 * n3(u * 1.7, 4, w * 1.7), 0, half + .05) - lump * .6;      // 顶上的软雪
+      const web = box(e2 + .06, half * .45, half * .5) - lump;                                                            // 笔画之间靠后填的一层雪，把悬空的点托住
+      return Math.min(smin(d, cap, .16), web);
     };
+    S.rim = (u, v) => samp(F, u / k + 50, v / k) * k; return S;
   }
   const press = (t, gr, C) => { t = Math.min(3.999, Math.max(0, t)); const k = t | 0, f = t - k; let b = (f - .5) / .42 + .5 + gr * .55; b = clamp(b) * .84 + f * .16; return [0, 1, 2].map(i => C[k][i] + (C[k + 1][i] - C[k][i]) * b); };
   // 把一个实体照现在的镜头画成雪：o {x, y, z, ang}，S(u, v, w, 细) 是离表面几米，box [横半宽, 底, 顶, 半厚]
@@ -59,14 +63,14 @@ const SLOPE = (() => {
       let lam = dot(nn, ls), sh = 1; if (lam > 0) { let s = .1; for (let n = 0; n < 26 && s < 9; n++) { const q = S(p[0] + nn[0] * .05 + ls[0] * s, p[1] + nn[1] * .05 + ls[1] * s, p[2] + nn[2] * .05 + ls[2] * s, false); sh = Math.min(sh, q / s * 14); if (sh < .02) { sh = 0; break; } s += Math.max(.06, q * .85); } }
       let ao = 0; for (const s of [.15, .4, .9]) ao += Math.max(0, s - S(p[0] + nn[0] * s, p[1] + nn[1] * s, p[2] + nn[2] * s, false)) / s / 3;
       const L = clamp(lam * 2.1) * clamp(sh), skyl = .5 + .5 * nn[1], bounce = clamp(1 - gy / 1.6) * .35;      // 背光处：朝天的亮，靠近雪地的被雪地映亮
-      const shadeT = 3.3 - skyl * 1.0 - bounce + ao * .75, litT = .62 * (1 - clamp(lam * 1.35)) + ao * .5 + .34 * (1 - Math.abs(nn[1])), tone = shadeT + (litT - shadeT) * L, gr = h3(x0 + i, y0 + j, 5);
+      const shadeT = 3.3 - skyl * 1.0 - bounce + ao * .75, litT = .62 * (1 - clamp(lam * 1.35)) + ao * .5 + .48 * (1 - Math.abs(nn[1])), tone = shadeT + (litT - shadeT) * L, gr = h3(x0 + i, y0 + j, 5);
       const col = press(tone, gr * .6, C), a = clamp((gy + .02) / .1), n = (j * w + i) * 4; im.data[n] = col[0]; im.data[n + 1] = col[1]; im.data[n + 2] = col[2]; im.data[n + 3] = 255 * a;
     }
     x.putImageData(im, 0, 0); return {c: cv2, x: x0, y: y0};
   }
   const bakeWord = (c, sun, colors, height) => { const o = WORDS[c]; return bakeSolid(o, solid(c, o), [.6 * o.s, -.08 * o.s, 1.12 * o.s, 1.2], sun, colors, height); };
   // -------- 缆椅 --------
-  const LX = z => 5.2, LH = 7.2, GAP = 11;
+  const LX = z => 5.95, LH = 7.2, GAP = 11;
   const cable = z => { const n = Math.floor((z + 4) / 26), k = (z + 4) / 26 - n, a = -4 + n * 26; return lerp(bare(LX(a), a), bare(LX(a + 26), a + 26), k) + LH + 1.6 - 3.2 * k * (1 - k); };
   // riders(i) 返回这张椅子上坐谁 [角色, …]；ride(who, at) 由镜头自己画人
   function lift(u, C, seats) {
@@ -83,15 +87,17 @@ const SLOPE = (() => {
     for (let z = 78; z > -4; z -= 2) list.push([z, () => ln([LX(z), cable(z), z], [LX(z - 2), cable(z - 2), z - 2], .045, sd)]);
     list.sort((a, b) => b[0] - a[0]).forEach(q => q[1]());
   }
-  const flat = c => keep('m' + c, () => { const q = document.createElement('canvas'); q.width = q.height = 320; const x = q.getContext('2d'); x.lineCap = 'butt'; for (const p of INK[c]) { x.lineWidth = p[4] * 3.2; x.beginPath(); x.moveTo(p[0] * 3.2, 320 - p[1] * 3.2); x.lineTo(p[2] * 3.2, 320 - p[3] * 3.2); x.stroke(); } return q; });
+  const flat = c => keep('m' + c, () => drawInk(c, 320, 0, 100));
   const height = pillow(bare, Object.values(WORDS).flatMap(o => [-.32, .02].map((k, i) => ({x: o.x + k * o.s * Math.cos(o.ang), z: o.z - k * o.s * Math.sin(o.ang), rx: 2.7, rz: 1.9, h: .24}))));
   const sunAt = h => { const a = (h < 14 ? lerp(-38, 74, (h - 9) / 5) : lerp(74, 122, (h - 14) / 1.5)) * Math.PI / 180, el = (h < 12 ? lerp(18, 34, (h - 9) / 3) : lerp(34, 14, (h - 12) / 3.5)) * Math.PI / 180; return [-Math.sin(a) * Math.cos(el), Math.sin(el), -Math.cos(a) * Math.cos(el)]; };
-  const TREES = [['t0', 1.1, .7, 8.7], ['t1', -8.4, 18.5, 6.4], ['t2', -12, 24.5, 7.6], ['t3', -11, 29, 5.6], ['t5', 13.5, 34, 8.5], ['t9', -21, 40, 8]];
+  const TREES = [['t0', 1.1, .7, 8.7], ['t1', -8.4, 18.5, 6.4], ['t2', -12, 24.5, 7.6], ['t3', -11, 29, 5.6], ['t9', -21, 40, 8]];
   return {V, height, bare, sunAt, TREES, WORDS,
     casters: TREES.map(([k, x, z, h]) => ({tree: k, x, z, h})),
     wordCasters: Object.entries(WORDS).map(([c, o]) => ({mask: flat(c), key: 'w' + c, x: o.x, z: o.z, y: o.y, w: o.s, h: o.s, ang: o.ang, deep: o.deep})),
     word(c, sun, colors, key = '') { const s = keep('w' + c + key, () => bakeWord(c, sun, colors, height)); g.drawImage(s.c, s.x, s.y); },
     lift,
+    // 把人画大 s 倍：沿着视线往镜头挪，画面上脚的位置不变。返回 {at, height}，交给 drawPerson 和 personShadow
+    big(at, s, h) { const e = V.eye; return {at: at.map((v, i) => e[i] + (v - e[i]) / s), height: (x, z) => e[1] + (h(e[0] + (x - e[0]) * s, e[2] + (z - e[2]) * s) - e[1]) / s}; },
     trees(draw) { [...TREES].sort((a, b) => b[2] - a[2]).forEach(t => draw(...t)); },
   };
 })();
