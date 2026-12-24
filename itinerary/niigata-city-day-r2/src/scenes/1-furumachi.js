@@ -15,7 +15,7 @@
   const beats = [0, .62, 1.24, 1.7, 2.15, 2.75, 3.35, 3.8, 4.25, 4.7, 5.3, 5.9, 6.35, 6.8, 7.4].map(b => PLUCK + b);
   const pluck = u => { let k = 0; for (const b of beats) k = Math.max(k, u < b ? mv(u, b - .26, b - .1) * (1 - ramp(u, b - .06, b)) : 0); return 1 - k; };         // 拨子抬起，落下
   const bite = u => mv(u, .75, 1.35) * (1 - mv(u, 1.75, 2.2)) + .42 * mv(u, 2.35, 2.85);               // 第一口吃下去；第二块夹到一半，忘了
-  const turn = {g0: u => mv(u, 2.75, 3.5), g1: u => mv(u, 3.25, 4.05), g2: u => mv(u, 3.8, 4.6)};      // 三个人先后回头
+  const turn = {g0: u => mv(u, 2.75, 3.5), g1: u => mv(u, 3.55, 4.95), g2: u => mv(u, 4.2, 5.2)};      // 三个人先后回头
   const FAN = [5.65, 6.75, 7.7, 8.8];                                        // 开始举，举到，开始放，放下
   const spin = (u, s) => mv(u, 4.4 + s, 5.65 + s);
   const lift = u => .1 * mv(u, 3.7, 4.3) * (1 - mv(u, 4.4, 5.2)) + mv(u, FAN[0], FAN[1]) * (1 - .8 * mv(u, FAN[2], FAN[3]));      // 袖子先动一下，转身，再举
@@ -272,8 +272,8 @@
       dancer('geikoA', u, t); dancer('geikoB', u, t);
       guest('g2', u, t); zen(-108, 496, .5);
       guest('g0', u, t); guest('g1', u, t);
-      zen(-62, 425, .56); zen(68, 425, .56);
-      steam(-52, 18, 419, t, 2, .6, .7); steam(78, 18, 419, t, 4, .6, .7);
+      zen(-80, 379, .53); zen(60, 379, .53);
+      steam(-71, 17, 373, t, 2, .6, .7); steam(69, 17, 373, t, 4, .6, .7);
       hibachi(76, 352, t); sakeSet(-52, 339);
       const up = mv(u, PLUCK, PLUCK + 1.1);
       const near = 1 - mv(u, 3.1, 3.9); zen(0, 238, 1); if (near > 0) { steam(16.5, 27, 227, t, 1, .9 * near, .85, up); steam(19, 27, 249, t, 3, .75 * near, .8, up); }
