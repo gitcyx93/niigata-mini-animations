@@ -89,12 +89,13 @@
   const card = (key, x0, w, h, q, fn) => { const im = bake(key, Math.ceil(w * q), Math.ceil((h + 40) * q), () => { g.scale(q, q); g.translate(-x0, h); fn(); }); g.drawImage(im, x0, -h, w, h + 40); };
   function garden(t, X0, X1, snow) {
     hole(X0, X1, 0, 212, BACK, () => {
-      flat(() => sky(hourAt(t)));
+      { const im = bake('sora', W, H, () => sky(12.2)); flat(() => g.drawImage(im, 0, 0)); }
       plane(1240, () => { B(-2200, -80, 600, 92, '#c9d4e4'); card('sugi', -1000, 1150, 460, 1.2, () => { for (let i = 0; i < 8; i++) cedarK(-950 + i * 142, -60, 250 + 90 * rnd(i, 3), i, '#48687a'); }); });
       quad([[-2600, 0, 1240], [700, 0, 1240], [500, 0, BACK], [-1600, 0, BACK]], '#eef3fa');
       plane(985, () => card('kaki', -900, 920, 240, 1.6, () => { for (let x = -900; x < 20; x += 13) B(x, 0, x + 11, 82 + 3 * rnd(x), x % 3 ? '#8b7350' : '#7c6646'); B(-900, 58, 20, 62, '#4e3e2c'); snowK(-900, 20, -82, 15, 4); pineK(-385, 6, 205, 3); pineK(-256, 6, 150, 8); }));
       stand(-226, 0, 860, () => { fP([[-15, 0], [-9, -10], [9, -10], [15, 0]], '#7d848c'); fR(-6, -48, 12, 40, '#8f969d'); fR(-15, -54, 30, 7, '#7d848c'); fR(-11, -73, 22, 19, '#8f969d'); fR(-6, -70, 12, 13, '#4c4a4a'); fP([[-23, -73], [0, -91], [23, -73]], '#7d848c'); snowK(-22, 22, -77, 16, 5); });
       plane(840, () => driftK(-900, 60, 0, 26, 7));
+      plane(BACK, () => B(X0, 0, X1, 212, 'rgba(224,232,240,.24)'));       // 雪地的反光隔着玻璃，把外面往后推，不抢屏风
       if (snow) flat(() => snowing(t, hourAt(t)));
     });
     // 玻璃拉门的框：一扇一扇，下半截是木板
