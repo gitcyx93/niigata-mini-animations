@@ -10,7 +10,8 @@ const pulse = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const young = L => Object.assign({}, L, {snow: mix3(L.snow, [128, 126, 132], .78), shade: mix3(L.shade, [96, 98, 112], .6), young: true});
 
 // -------- 近看的白鸟 --------
-// 原点在脚底，朝右。p = {a 抬头 0–1，dx dy 低头时嘴的位移，step 走步}；lod 2 近处全部羽毛，1 中景，0 远处
+// 原点在脚底，朝右。p = {a 抬头 0–1，dx dy 低头时嘴的位移，walk gait 走步}；lod 2 近处全部羽毛，1 中景，0 远处
+const STEP = 16, CYCLE = STEP * 2 / .6;                       // 半步长、走一个步周身子前进多少
 const DOWN = [[128, -168], [192, -138], [176, -43], 1.02], UP = [[122, -150], [70, -206], [92, -274], .06];
 function neckOf(p) {
   const a = p.a, m = (i, j) => lerp(DOWN[i][j], UP[i][j], a), k = 1 - a;
@@ -21,10 +22,12 @@ function swan(L, p, lod) {
   const body = mix3(L.snow, WHITE3, L.young ? .25 : .7), shade = mix3(L.shade, L.snow, .12), deep = mix3(L.shade, COLD, .45);
   g.lineCap = 'round'; g.lineJoin = 'round';
   // 腿
-  const leg = (hx, a, c) => { const fx = hx + a, up = Math.max(0, a) * .5; g.strokeStyle = g.fillStyle = c; g.lineWidth = 8.5;
-    g.beginPath(); g.moveTo(hx, -46); g.lineTo(lerp(hx, fx, .5) - 3, -24 - up); g.lineTo(fx, -4 - up); g.stroke();
-    g.beginPath(); g.moveTo(fx - 7, -up + 1); g.lineTo(fx + 27, 2 - up); g.lineTo(fx + 3, -11 - up); g.closePath(); g.fill(); };
-  const st = 13 * Math.sin(p.step || 0); leg(8, -st, '#3b3e4c'); leg(-24, st, '#282a34');
+  const leg = (hx, a, up, c) => { const fx = hx + a; g.strokeStyle = g.fillStyle = c; g.lineWidth = 8.5;
+    g.beginPath(); g.moveTo(hx, -46); g.lineTo(lerp(hx, fx, .5) - 3 + up * .3, -24 - up * .8); g.lineTo(fx, -4 - up); g.stroke();
+    g.beginPath(); g.moveTo(fx - 7, -up + 1); g.lineTo(fx + 27, 2 - up * .7); g.lineTo(fx + 3, -11 - up); g.closePath(); g.fill(); };
+  // walk 是走过的步周数：前六成脚踩着地往后退，后四成抬起来往前迈；gait 是走路的幅度
+  const foot = q => { q -= Math.floor(q); const k = p.gait || 0, v = (q - .6) / .4; return q < .6 ? [k * STEP * (1 - 2 * q / .6), 0] : [k * STEP * (2 * v * v * (3 - 2 * v) - 1), k * 12 * Math.sin(Math.PI * v)]; };
+  const f1 = foot((p.walk || 0) + .3), f2 = foot((p.walk || 0) + .8); leg(8, f1[0], f1[1], '#3b3e4c'); leg(-24, f2[0], f2[1], '#282a34');
   // 身子
   const trunk = () => { g.beginPath(); g.moveTo(-152, -94); g.bezierCurveTo(-96, -126, -10, -146, 50, -124); g.bezierCurveTo(98, -108, 106, -66, 62, -47); g.bezierCurveTo(14, -32, -62, -36, -104, -62); g.bezierCurveTo(-122, -74, -140, -82, -152, -94); };
   const bg = g.createLinearGradient(0, -136, 0, -34); bg.addColorStop(0, css(body)); bg.addColorStop(.42, css(mix3(body, shade, .28))); bg.addColorStop(1, css(mix3(shade, deep, .5)));
@@ -146,46 +149,77 @@ function ground(L) {
 const SC = y => .0032 * (y - HF);
 const FLOCK = [[962, 1258, -1, 0], [165, 1262, 1, 1], [392, 1118, 1, 0], [800, 1078, 1, 1], [985, 1046, -1, 0], [70, 1094, 1, 0], [255, 1052, 1, 0], [690, 1034, -1, 0], [452, 1022, 1, 1], [860, 1010, 1, 0], [130, 1006, -1, 0], [345, 992, 1, 0], [600, 984, 1, 0], [1010, 986, -1, 1], [760, 972, -1, 0], [215, 966, 1, 0], [505, 960, -1, 0], [905, 954, 1, 0], [40, 962, 1, 0], [660, 950, 1, 0]]
   .map(([x, y, dir, yg], i) => ({x, y, dir, yg, s: SC(y), i, ph: rnd(i, 134), late: .16 * rnd(i, 138), down: 12.72 + 1.05 * rnd(i, 139)})).sort((a, b) => a.y - b.y);
+// 中景三只走几步再低头。编号 → [开始, 结束, 几个步周, 几时低头]；走到的地方就是 FLOCK 里写的位置
+const WALK = {2: [9.3, 11.0, 2], 3: [10.0, 11.35, 1.5], 6: [13.35, 15.4, 2.5, 12.75]};
+FLOCK.forEach(f => { if (WALK[f.i] && WALK[f.i][3]) f.down = WALK[f.i][3]; });
+function stroll(f, t) {
+  const w = WALK[f.i]; if (!w) return {x: f.x, walk: 0, gait: 0, dug: 1};
+  const k = clamp((t - w[0]) / (w[1] - w[0])), e = lerp(k, k * k * (3 - 2 * k), .6);
+  return {x: f.x - f.dir * w[2] * CYCLE * f.s * (1 - e), walk: w[2] * e, gait: pulse(t, w[0], w[0] + .25, w[1] - .25, w[1]), dug: ramp(t, w[1], w[1] + .5)};
+}
 const rise = (t, on, off) => { const k = clamp((t - on) / .3); return easeOut(k) * (1 - ramp(t, off, off + .7)); };
 const PECK = 7 * TAU / T;
-function flockPose(f, t) {                                   // 低头时一下一下地啄；偶尔走两步
+function flockPose(f, t, m) {                                // 低头时一下一下地啄；走的时候脖子半抬，跟着步子一点一点
   const w = Math.sin(PECK * (1.6 + f.ph) * t + f.ph * 9), q = Math.max(0, w);
-  return {a: rise(t, ALARM + f.late, f.down), dy: -13 * q * q, dx: 9 * Math.sin(PECK * .8 * t + f.ph * 20), rot: -.12 * q};
+  return {walk: m.walk, gait: m.gait, a: Math.max(rise(t, ALARM + f.late, f.down), m.gait * (.42 + .035 * Math.sin(TAU * 2 * m.walk))), dy: -13 * q * q, dx: 9 * Math.sin(PECK * .8 * t + f.ph * 20), rot: -.12 * q};
 }
 // 主角：先左右拨雪，再一粒一粒啄，抬头停住，再低下去
-const PECKS = [10.55, 10.95, 11.35, 13.75, 14.2, 14.7, 15.2, 15.7];
-const DIGS = [7.6, 8.05, 8.5, 8.95, 9.4, 9.85];
+const PECKS = [11.12, 11.45, 13.75, 14.2, 14.7, 15.2, 15.7];
+const DIGS = [9.35, 9.8, 10.25, 10.68];                       // 四下：前两下只有雪，第三下露出第一点金色
+const stage = (t, v) => DIGS.reduce((s, p, i) => s + (v[i] - (i ? v[i - 1] : 0)) * ramp(t, p - .12, p + .1), 0);
 function heroPose(t) {
-  const dig = 1 - ramp(t, 10.02, 10.35); let dy = 0;
+  const dig = 1 - ramp(t, 10.76, 10.98); let dy = 0;
   PECKS.forEach(p => { dy -= 17 * pulse(t, p - .24, p - .1, p - .08, p); });
   const sw = DIGS.reduce((s, p) => s + pulse(t, p - .18, p + .02, p + .08, p + .34), 0);
-  return {a: rise(t, ALARM + .06, 12.85), dx: dig * (-14 + 25 * sw), dy: dy - dig * 5 * (1 - sw), rot: dig * (-.16 * sw + .06), grain: t > 11.35 && t < 13.5};
+  return {a: rise(t, ALARM + .06, 12.85), dx: dig * (-22 + 44 * sw), dy: dy - dig * 13 * (1 - sw), rot: dig * (-.2 * sw + .08), grain: t > 11.45 && t < 13.5};
 }
-function lump(x, y, r, L, seed) {                            // 拨出来的一块雪
-  g.fillStyle = css(mix3(L.shade, L.snow, .25)); g.beginPath(); for (let i = 0; i < 9; i++) { const a = TAU * i / 9, q = r * (.8 + .35 * rnd(i, seed)); g.lineTo(x + Math.cos(a) * q * 1.25, y + Math.sin(a) * q * .75); } g.closePath(); g.fill();
-  g.fillStyle = css(mix3(L.snow, WHITE3, .6)); g.beginPath(); g.ellipse(x - r * .15, y - r * .22, r * .95, r * .46, -.1, 0, TAU); g.fill();
+function lump(x, y, r, L, seed, soft = 0) {                  // 一小块碎雪：有棱角，上面受光；soft 越大越和雪堆融在一起
+  const poly = (k, oy) => { g.beginPath(); for (let i = 0; i < 7; i++) { const a = TAU * (i + .6 * rnd(i, seed + 7)) / 7, q = r * k * (.65 + .55 * rnd(i, seed)); g.lineTo(x + Math.cos(a) * q * 1.25, y + oy + Math.sin(a) * q * .72); } g.closePath(); g.fill(); };
+  g.fillStyle = css(mix3(L.shade, L.snow, .3 + .5 * soft)); poly(1, 0); g.fillStyle = css(mix3(L.snow, WHITE3, .5)); poly(.84, -r * .17);
+}
+// 嘴推开的雪连成一道堆，几乎都堆在右边，左边只剩薄薄一层。front：近的一侧，看到外坡，挡住坑沿；否则是远的一侧，看到背光的里坡
+function bank(x, y, rx, ry, hh, L, seed, front) {
+  const n = 64, C = [], E = [];
+  for (let i = 0; i <= n; i++) {
+    const k = i / n, a = front ? lerp(-.5, Math.PI + .1, k) : lerp(Math.PI * .92, Math.PI * 2.1, k), c = Math.cos(a), s = Math.sin(a), w = ramp(k, 0, .16) * (1 - ramp(k, .72, 1));
+    const h = hh * w * (.3 + .75 * vnoise(k * 7, seed) + .5 * (vnoise(k * 31, seed + 1) - .3)) * (.75 + .75 * c);
+    const cx = x + c * rx * 1.02, cy = y + s * ry - h, out = (.1 + .3 * vnoise(k * 11, seed + 2)) * (.95 - .3 * c);
+    C.push([cx, cy]);
+    E.push(front ? [lerp(cx, x + c * rx * (1.02 + out), w), lerp(cy, y + s * ry * (1 + out) + hh * (.25 + .5 * vnoise(k * 14, seed + 3)), w)] : [x + c * rx * (.9 + .1 * vnoise(k * 13, seed + 2)), y + s * ry * (.55 + .5 * vnoise(k * 15, seed + 3))]);
+  }
+  const top = mix3(L.snow, WHITE3, .7), low = mix3(L.snow, L.shade, .4), wall = mix3(L.shade, COLD, .25);
+  if (front) glowAt(COLD, .4, x + rx * .25, y + ry * 1.2 + hh * .4, rx * 1.15, ry * .8 + hh * .3, 1.2);
+  const bg = front ? g.createLinearGradient(0, y - hh * .5, 0, y + ry * 1.25 + hh * .6) : g.createLinearGradient(0, y - ry - hh * .8, 0, y - ry * .5);
+  bg.addColorStop(0, css(top)); bg.addColorStop(front ? .45 : .25, css(mix3(top, front ? low : wall, front ? .2 : .35))); if (front) bg.addColorStop(.7, css(low, .85)); bg.addColorStop(1, css(front ? low : wall, front ? 0 : 1));
+  g.fillStyle = bg; g.beginPath(); C.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1]); g.closePath(); g.fill();
+  // 堆上叠着的雪团：大小差很多，和堆子颜色接近，把轮廓咬碎
+  const m = front ? 46 : 26;
+  for (let i = 0; i < m; i++) { const k = .06 + .76 * Math.pow(rnd(i, seed + 4), 1.1), q = Math.round(k * n), v = front ? .7 * rnd(i, seed + 5) ** 1.6 : .1 * rnd(i, seed + 5), r = hh * (.1 + .42 * rnd(i, seed + 6) ** 2) * (front ? 1.15 - .7 * k : .6 + .5 * k); lump(lerp(C[q][0], E[q][0], v), lerp(C[q][1], E[q][1], v), r, L, seed + i * 3, .7); }
 }
 function hole(t, L, front) {
-  const o = .4 + .6 * ramp(t, 8.7, 10), rx = 158 * o, ry = 38 * o, {x, y} = HOLE;
-  if (!front) {
-    glowAt([255, 250, 244], .8, x, y - 4, rx * 1.5, ry * 1.9, 1);
-    const pit = m => { g.beginPath(); for (let i = 0; i <= 26; i++) { const a = TAU * i / 26, q = m * (.9 + .2 * vnoise((i % 26) * .9, 81)); g.lineTo(x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q); } g.closePath(); };
-    g.fillStyle = css([132, 154, 196]); pit(1); g.fill(); g.save(); pit(1); g.clip();
-    const pg = g.createLinearGradient(0, y - ry, 0, y + ry); pg.addColorStop(0, css([92, 98, 122])); pg.addColorStop(.5, css([104, 98, 104])); pg.addColorStop(1, css([150, 160, 188])); g.fillStyle = pg; g.beginPath(); g.ellipse(x, y + 4, rx * .92, ry * .82, 0, 0, TAU); g.fill();
-    for (let i = 0; i < 26; i++) { const px = x + (rnd(i, 82) - .5) * 290, py = y + (rnd(i, 83) - .5) * 60; g.strokeStyle = css([152, 136, 116], .7); g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 34 * (rnd(i, 84) - .3), py + 9 * (rnd(i, 85) - .5)); g.stroke(); }
-    // 散在土上的谷粒：啄一下少一粒
-    for (let i = 0; i < 26; i++) { const px = x + (rnd(i, 86) - .5) * 250, py = y + 6 + (rnd(i, 87) - .5) * 44; if (i < PECKS.length && t > PECKS[i]) continue; rice(i < PECKS.length ? x - 12 + 36 * (rnd(i, 86) - .5) : px, py, 1.35, rnd(i, 88) * 3); }
-    g.restore();
-    const k = ramp(t, 8.9, 10);                             // 稻穗从雪里露出来，嘴碰到时跟着颤一下
-    let tr = 0; PECKS.concat(DIGS).forEach(p => { const a = t - p; if (a > 0 && a < .7) tr += .09 * Math.exp(-a * 6) * Math.sin(a * 34); });
-        ear(x + 34, y + 22, 150 * (.55 + .45 * k), -.62 + tr, 1, 1.7, 91); ear(x + 4, y + 24, 128 * (.4 + .6 * k), -.3 + tr, .75, 1.55, 92); ear(x - 46, y + 18, 118 * k + 6, -2.5 - tr, -1.2, 1.5, 93);
-  } else for (let i = 0; i < 17; i++) {                       // 前沿的雪，挡住嘴尖
-    const a = lerp(-.12, Math.PI + .12, (i + .5) / 17), r = (8 + 21 * rnd(i, 95) ** 1.5) * (.55 + .45 * o); lump(x + Math.cos(a) * rx * 1.04, y + 7 + Math.sin(a) * ry * 1.05 + 8 * (rnd(i, 94) - .5), r, L, i + 96); }
+  const o = stage(t, [.46, .7, .88, 1]), so = stage(t, [0, 0, .5, 1]), {x, y} = HOLE, rx = 158 * o, ry = 38 * o, hh = 32 * o; if (o < .01) return;
+  if (front) { bank(x, y, rx, ry, hh, L, 81, true);
+    for (let i = 0; i < 8; i++) { const a = lerp(-.3, 1.9, rnd(i, 95)), q = 1.2 + .38 * rnd(i, 94), k = ramp(t, DIGS[i % 4], DIGS[i % 4] + .25); if (k > 0) lump(x + Math.cos(a) * rx * q, y + 8 + Math.sin(a) * ry * q * 1.25, (3 + 7 * rnd(i, 96) ** 2) * k, L, i + 96); }
+    return; }
+  const oval = (kx, ky, sd, oy = 0) => { g.beginPath(); for (let i = 0; i < 40; i++) { const a = TAU * i / 40, q = .86 + .26 * vnoise(2 + 1.6 * Math.cos(a), sd) + .1 * Math.sin(a * 3 + sd); g.lineTo(x + Math.cos(a) * kx * q, y + oy + Math.sin(a) * ky * q); } g.closePath(); };
+  const pg = g.createLinearGradient(0, y - ry, 0, y + ry); pg.addColorStop(0, css([126, 150, 196])); pg.addColorStop(1, css([176, 194, 226])); g.fillStyle = pg; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();      // 坑里先是一层蓝影里的雪
+  bank(x, y, rx, ry, hh, L, 85, false);
+  if (so < .01) return;
+  g.save(); oval(138 * so, 30 * so, 82, 2); g.clip();        // 雪拨到哪里，土和稻谷就露到哪里
+  const eg = g.createLinearGradient(0, y - 32, 0, y + 32); eg.addColorStop(0, css([82, 84, 104])); eg.addColorStop(1, css([124, 114, 116])); g.fillStyle = eg; g.fillRect(x - 200, y - 60, 400, 120);
+  for (let i = 0; i < 22; i++) { const px = x + (rnd(i, 82) - .5) * 270, py = y + (rnd(i, 83) - .5) * 56; g.strokeStyle = css([152, 136, 116], .6); g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 34 * (rnd(i, 84) - .3), py + 9 * (rnd(i, 85) - .5)); g.stroke(); }
+  let tr = 0; PECKS.concat(DIGS).forEach(p => { const a = t - p; if (a > 0 && a < .7) tr += .05 * Math.exp(-a * 6) * Math.sin(a * 34); });      // 嘴碰到时稻穗颤一下
+  ear(x - 8, y - 14, 150, .1 + tr, .28, 1.6, 91); ear(x - 26, y + 16, 118, -2.86 - tr, -.5, 1.45, 93);
+  for (let i = 0; i < 15; i++) { if (i < PECKS.length && t > PECKS[i]) continue; const near = i < PECKS.length; rice(x + (near ? 44 : 230) * (rnd(i, 86) - .5), y + 5 + (rnd(i, 87) - .5) * 40, 1.35, rnd(i, 88) * 3); }      // 散在土上的谷粒：啄一下少一粒
+  // 还压在稻穗上的雪
+  [[-96, 8, 30], [78, 14, 34], [116, -8, 24]].forEach(([dx, dy, a], i) => { for (let j = 0; j < 9; j++) { const q = rnd(j, i + 140) * 2 - 1; lump(x + dx + a * q, y + dy + 5 * (rnd(j, i + 150) - .5) + 3 * (j / 9), 5 + 9 * (1 - q * q) * (.5 + .5 * rnd(j, i + 160)), L, j + i * 11 + 170, .5); } });
+  g.restore();
 }
 function flick(t, L) {                                       // 拨雪时甩开的雪粒
   DIGS.forEach((t0, d) => { const a = t - t0 + .06; if (a < 0 || a > .8) return;
-    for (let i = 0; i < 16; i++) { const vx = 90 + 300 * rnd(i, d + 610), vy = -170 - 250 * rnd(i, d + 630), px = HOLE.x + 20 + vx * a, py = HOLE.y - 6 + vy * a + 640 * a * a, r = (3 + 8 * rnd(i, d + 650) ** 2) * 1.2; if (py > HOLE.y + 26 * rnd(i, 5)) continue;
-      g.fillStyle = css(mix3(L.shade, L.snow, .35)); g.beginPath(); g.arc(px + 1, py + 2, r, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, r * .86, 0, TAU); g.fill(); } });
+    for (let i = 0; i < 34; i++) { const vx = 60 + 290 * rnd(i, d + 610), vy = -110 - 250 * rnd(i, d + 630), px = HOLE.x + 5 + 60 * rnd(i, d + 670) + vx * a, py = HOLE.y - 4 + vy * a + 640 * a * a, r = 1.6 + 7.5 * rnd(i, d + 650) ** 3.5; if (py > HOLE.y + 30 * rnd(i, 5)) continue;
+      lump(px, py, r * 1.25, L, i + d * 31); }
+ });
 }
 // 那一声动静：右边防风林后面惊起一小队，朝右飞走
 function startled(t, L) {
@@ -198,10 +232,10 @@ function shadow(x, y, s) { glowAt(COLD, .62, x - 6 * s, y + 3 * s, 150 * s, 17 *
 shot(1, {light: () => DAY, deep: [40, 60, 96], draw(u, t) {
   const L = DAY, Y = young(L);
   ground(L); drawSky(L, t); g.drawImage(BACK, 0, 0); startled(t, L); g.drawImage(BASE, 0, 0);
-  FLOCK.forEach(f => { shadow(f.x, f.y, f.s);
-    if (f.s > .6) { const px = f.x + f.dir * 206 * f.s, py = f.y + 3 * f.s; glowAt([255, 251, 246], .8, px, py, 60 * f.s, 15 * f.s, 1); g.fillStyle = css([126, 146, 188]); g.beginPath(); g.ellipse(px, py, 32 * f.s, 7 * f.s, 0, 0, TAU); g.fill();      // 各自刨开的小坑
-      for (let i = 0; i < 5; i++) lump(px + (rnd(i, f.i + 20) - .5) * 74 * f.s, py + (6 + 5 * rnd(i, f.i)) * f.s, (4 + 5 * rnd(i, f.i + 3)) * f.s, L, i + f.i * 9); }
-    g.save(); g.translate(f.x, f.y); g.scale(f.s * f.dir, f.s); swan(f.yg ? Y : L, flockPose(f, t), f.s > .9 ? 2 : f.s > .3 ? 1 : 0); g.restore(); });
+  FLOCK.forEach(f => { const m = stroll(f, t), s = f.s, px = f.x + f.dir * 206 * s, py = f.y + 3 * s, pit = s > .6 && m.dug > .01; shadow(m.x, f.y, s);
+    if (pit) { const k = m.dug * s; g.fillStyle = css([134, 156, 200]); g.beginPath(); g.ellipse(px, py, 34 * k, 8 * k, 0, 0, TAU); g.fill(); bank(px, py, 34 * k, 8 * k, 7 * k, L, f.i * 9 + 300, false); }      // 各自刨开的小坑
+    g.save(); g.translate(m.x, f.y - m.gait * 2 * s * Math.abs(Math.sin(TAU * m.walk))); g.scale(s * f.dir, s); swan(f.yg ? Y : L, flockPose(f, t, m), s > .9 ? 2 : s > .3 ? 1 : 0); g.restore();
+    if (pit) bank(px, py, 34 * m.dug * s, 8 * m.dug * s, 7 * m.dug * s, L, f.i * 9 + 305, true); });
   shadow(HERO.x, HERO.y, HERO.s); glowAt(COLD, .3, HERO.x + 330, HERO.y - 4, 150, 24, 1.3);
   hole(t, L, false);
   g.save(); g.translate(HERO.x, HERO.y); g.scale(HERO.s, HERO.s); swan(L, heroPose(t), 2); g.restore();
