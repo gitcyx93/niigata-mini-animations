@@ -1,9 +1,9 @@
 // ======== 字 ========
 // 写什么在 trip.js，这里只管长什么样、放哪、什么时候进出。
-// 一站一块，最多三行：几号（46，中黑）、大字（96，粗）、补一句（46，中黑）。左边对齐 x 80，除非那里有人。两种墨：亮底用暮蓝，暗底用纸白。不加影、不描边、不垫底。
+// 一站一块，最多三行：几号（46，中黑）、大字（88，粗）、补一句（46，中黑）。左边对齐 x 80，除非那里有人；第一行顶不高过 y 120，上面留给小红书的顶栏。两种墨：亮底用暮蓝，暗底用纸白。不加影、不描边、不垫底。
 // 进出场各借这一镜里正在发生的事：
 //   片头  和「妙高」一起从雪里显出来；镜头开始推近时散掉
-//   第 1 镜  雪粉落下，字留在「高」的影子里，跟着雪坡一起推近；天黑时影子漫过来盖住
+//   第 1 镜  片头散干净了才出，写在「高」的影子里，跟着雪坡一起推近；天黑时影子漫过来盖住
 //   第 2 镜  三盏灯从远到近亮，三行跟着一行一行亮；沉进黑水时碎成波纹
 //   第 3 镜  灯影的波纹平下来就是字；指尖的水圈传到时晃一晃；热气漫上来化掉
 //   第 4 镜  留在雪上；夜里新雪盖掉「30」，早上露出「31」
@@ -54,44 +54,46 @@ const drawType = (() => {
 
   // -------- 版面和时刻 --------
   // 一行：s 字，x、y 基线，size、wt，ink 墨色，a 开始显、b 显完、c 开始退、d 退完（全片秒），look(t, r) 返回 {ps, rgb, wave, pin}
-  const rows = [], WHEN = [46, 500], NAME = [96, 700], NOTE = [46, 500];
+  const rows = [], WHEN = [46, 500], NAME = [88, 700], NOTE = [46, 500];
   const add = (s, [size, wt], x, y, ink, a, b, c, d, look) => { if (s) rows.push({s, size, wt, x, y, ink, a, b, c, d, look, get w() { return bake(this).w; }}); };
   const plain = (fi, fo, ei, eo) => (t, r) => ({ps: [[clamp((t - r.a) / (r.b - r.a)), fi, ei], [1 - clamp((t - r.c) / (r.d - r.c)), fo, eo]]});
   const S = STOPS;
 
-  // 片头。片尾最后半秒就开始显，绕回来第一格已经是全的
-  { const a = at(8) - .5, look = plain(F.snow, F.snow); add(TITLE.when, WHEN, 86, 92, DARK, a, at(8) - .06, 3.55, 3.95, look); add(TITLE.name, [128, 700], 82, 228, DARK, a, at(8) - .03, 3.55, 3.95, look); }
-  // 第 1 镜：字贴在雪坡上，照第 1 镜自己的推近一起放大。推近的快慢抄自 scenes/0-first.js 的 zoom，那边改了这里跟着改
-  { const zoom = SLOPE.curve([[3, 1], [4, 1.075], [5.2, 1.21], [6, 1.25]], true), pin = t => t < 3 ? 1 : zoom(t), x = 576, c = end(0), look = (t, r) => ({...plain(F.snow, null)(t, r), pin: [1080, 1720, pin(t)]});
-    add(S[0].when, [42, 500], x, 1092, DARK, 2.8, 3.2, c + .08, c + .34, look); add(S[0].name, [70, 700], x, 1168, DARK, 2.85, 3.25, c + .08, c + .34, look); add(S[0].note, [40, 500], x, 1226, DARK, 2.9, 3.3, c + .08, c + .34, look); }
+  // 片头、第 1 镜：字贴在雪坡上，照第 1 镜自己的推近一起放大。推近的快慢抄自 scenes/0-first.js 的 zoom，那边改了这里跟着改
+  const zoom = SLOPE.curve([[3, 1], [4, 1.075], [5.2, 1.21], [6, 1.25]], true), pin = t => [1080, 1720, t < 3 || t > at(8) - 1 && t < at(8) + 3 ? 1 : zoom(t % T)];
+  // 片尾最后半秒就开始显，绕回来第一格已经是全的。夹在顶栏和「妙」之间，只有 150 像素高
+  { const a = at(8) - .5, look = (t, r) => ({...plain(F.snow, F.snow)(t, r), pin: pin(t)}); add(TITLE.when, WHEN, 84, 160, DARK, a, at(8) - .06, 3.3, 3.58, look); add(TITLE.name, [94, 800], 80, 252, DARK, a, at(8) - .03, 3.3, 3.58, look); }
+  // 片头退完才出；影子盖住雪坡以后退，那时雪坡正要往下走（links/0-dusk.js 的 up）
+  { const x = 576, c = end(0) + .22, look = (t, r) => ({...plain(F.snow, null)(t, r), pin: pin(Math.min(t, 6)), dy: H * smoother(clamp((t - end(0) - .26) / .66))});
+    add(S[0].when, WHEN, x, 1118, DARK, 3.6, 3.95, c, c + .2, look); add(S[0].name, [54, 700], x, 1188, DARK, 3.62, 3.98, c, c + .2, look); }
   // 第 2 镜：灯在路上第 .74、.86、.98 秒亮（links/0-dusk.js 的 ON），远的青、中间粉、近的橙
   { const on = [.74, .86, .98].map(v => end(0) + v + .06), c = end(1) - .02, lamp = k => (t, r) => { const s = t - r.a, q = clamp((t - r.c) / (r.d - r.c)); return {ps: [[clamp(s / .05) * (1 - .55 * Math.exp(-(((s - .12) / .035) ** 2)))], [1 - q]], rgb: k.map((v, i) => lerp(v, LITE[i], sst(.15, .8, s))), wave: 26 * q * q}; };
-    add(S[1].when, WHEN, L, 84, LITE, on[0], on[0] + .2, c, c + .3, lamp(col('lampC'))); add(S[1].name, NAME, L, 186, LITE, on[1], on[1] + .2, c, c + .3, lamp(col('lampP'))); add(S[1].note, NOTE, L, 252, LITE, on[2], on[2] + .2, c, c + .3, lamp(col('lampO'))); }
+    add(S[1].when, WHEN, L, 160, LITE, on[0], on[0] + .2, c, c + .3, lamp(col('lampC'))); add(S[1].name, NAME, L, 252, LITE, on[1], on[1] + .2, c, c + .3, lamp(col('lampP'))); add(S[1].note, NOTE, L, 314, LITE, on[2], on[2] + .2, c, c + .3, lamp(col('lampO'))); }
   // 第 3 镜：黑水上。指尖的水圈大约 15.2 秒传到这里
   { const a = at(2) - .22, c = end(2) - .06, x = 250, look = (t, r) => { const k = clamp((t - r.a) / (r.b - r.a)), ring = Math.exp(-(((t - 15.55 - (r.y - 1250) / 420) / .38) ** 2)); return {ps: [[ease(k)], [1 - clamp((t - r.c) / (r.d - r.c)), F.steam, .4]], rgb: col('amber').map((v, i) => lerp(v, LITE[i], sst(.3, 1, k))), wave: 34 * (1 - k) ** 2 + .7 + 4 * ring}; };
     add(S[2].when, WHEN, x, 1200, LITE, a, a + .55, c, c + .34, look); add(S[2].name, NAME, x, 1308, LITE, a + .06, a + .65, c, c + .34, look); add(S[2].note, NOTE, x, 1382, LITE, a + .12, a + .72, c, c + .34, look); }
-  // 第 4 镜：左上角那块没人滑过的雪。夜里换日子；镜头抬起来时跟着雪坡往下走
-  { const a = at(3) + .35, c = end(3), tilt = t => 330 * clamp((t - c) / .25) ** 2, NIGHT = col('water'), dim = t => { const k = sst(20.3, 20.6, t) * (1 - sst(20.95, 21.3, t)); return DARK.map((v, i) => lerp(v, NIGHT[i], k)); };      // 天黑那一下雪也暗了，墨跟着暗，才读得出
+  // 第 4 镜：左上角那块没人滑过的雪。夜里换日子，补一句这时才出：头一天那里还有个灰衣服的人；镜头抬起来时跟着雪坡往下走
+  { const a = at(3) + .85, c = end(3), tilt = t => 330 * clamp((t - c) / .25) ** 2, NIGHT = col('water'), dim = t => { const k = sst(20.3, 20.6, t) * (1 - sst(20.95, 21.3, t)); return DARK.map((v, i) => lerp(v, NIGHT[i], k)); };      // 天黑那一下雪也暗了，墨跟着暗，才读得出
     const look = (t, r) => ({...plain(F.snow, F.snow)(t, r), dy: tilt(t), rgb: dim(t)}), turn = (t, r) => ({...plain(F.snow, F.cover)(t, r), dy: tilt(t), rgb: dim(t)});
     const A = S[3].when, B = S[3].then || A; let i = 0, j = 0; while (i < A.length && A[i] === B[i]) i++; while (j < A.length - i && A[A.length - 1 - j] === B[B.length - 1 - j]) j++;      // 前后两个日子只换不一样的那几个字
-    const w = s => s ? measure(s, ...WHEN, 0, 'latin') : 0, x1 = L + w(A.slice(0, i)), slot = Math.max(w(A.slice(i, A.length - j)), w(B.slice(i, B.length - j))), mid = s => x1 + (slot - w(s)) / 2, y = 70, o = [a, a + .45, c, c + .2];
+    const w = s => s ? measure(s, ...WHEN, 0, 'latin') : 0, x1 = L + w(A.slice(0, i)), slot = Math.max(w(A.slice(i, A.length - j)), w(B.slice(i, B.length - j))), mid = s => x1 + (slot - w(s)) / 2, y = 160, o = [a, a + .45, c, c + .2];
     add(A.slice(0, i), WHEN, L, y, DARK, ...o, look); add(A.slice(A.length - j), WHEN, x1 + slot, y, DARK, ...o, look);
     { const p = A.slice(i, A.length - j), q = B.slice(i, B.length - j); add(p, WHEN, mid(p), y, DARK, a, a + .45, 20.55, 20.85, turn); add(q, WHEN, mid(q), y, DARK, 20.95, 21.35, c, c + .2, look); }
-    add(S[3].name, NAME, L, 166, DARK, ...o, look); add(S[3].note, NOTE, L, 224, DARK, ...o, look); }
+    add(S[3].name, [84, 700], L, 246, DARK, ...o, look); add(S[3].note, NOTE, L, 306, DARK, 20.95, 21.35, c, c + .2, look); }
   // 第 5 镜：雪墙的前沿从左下往右上扑，30.1 秒到山顶那么高
   { const a = at(4) - .12, wall = (t, r) => { const s = t - 30.1, y0 = 330 - 1000 * s - 7000 * s * Math.abs(s); const f = Object.defineProperty((x, y, i) => (y0 + .75 * x - y) / 240 + .5 - FINE[i] * .5, 'name', {value: 'wall' + t}); return {ps: [[clamp((t - r.a) / (r.b - r.a)), F.sun], ...(t > r.c ? [[1, (x, y, i) => 1.25 - clamp(f(x, y, i)) * 1.25]] : [])], tag: t}; };
-    add(S[4].when, WHEN, L, 84, DARK, a, a + .5, 29.95, 30.5, wall); add(S[4].name, NAME, L, 186, DARK, a + .05, a + .6, 29.95, 30.5, wall); add(S[4].note, NOTE, L, 252, DARK, a + .1, a + .7, 29.95, 30.5, wall); }
+    add(S[4].when, WHEN, L, 160, DARK, a, a + .5, 29.95, 30.5, wall); add(S[4].name, NAME, L, 250, DARK, a + .05, a + .6, 29.95, 30.5, wall); add(S[4].note, NOTE, L, 308, DARK, a + .1, a + .7, 29.95, 30.5, wall); }
   // 第 6 镜
   { const a = at(5) - .12, c = end(5), look = (t, r) => { const q = clamp((t - r.c) / (r.d - r.c)); return {ps: [[clamp((t - r.a) / (r.b - r.a)), F.hole], [1 - q]], wave: 22 * q * q}; };
-    add(S[5].when, WHEN, L, 84, LITE, a, a + .45, c, c + .24, look); add(S[5].name, NAME, L, 186, LITE, a, a + .45, c, c + .24, look); add(S[5].note, NOTE, L, 252, LITE, a, a + .45, c, c + .24, look); }
+    add(S[5].when, WHEN, L, 160, LITE, a, a + .45, c, c + .24, look); add(S[5].name, NAME, L, 256, LITE, a, a + .45, c, c + .24, look); add(S[5].note, NOTE, L, 322, LITE, a, a + .45, c, c + .24, look); }
   // 第 7 镜
   { const a = at(6) - .08, c = end(6), look = (t, r) => ({...plain(F.bleed, null, .2)(t, r), dy: -190 * clamp((t - c) / .2) ** 1.6});
-    add(S[6].when, WHEN, L, 70, LITE, a, a + .5, c, c + .2, look); add(S[6].name, NAME, L, 170, LITE, a + .06, a + .7, c, c + .2, look); add(S[6].note, NOTE, L, 236, LITE, a + .12, a + .8, c, c + .2, look); }
+    add(S[6].when, WHEN, L, 160, LITE, a, a + .5, c, c + .2, look); add(S[6].name, [80, 700], L, 242, LITE, a + .06, a + .7, c, c + .2, look); add(S[6].note, NOTE, L, 298, LITE, a + .12, a + .8, c, c + .2, look); }
   // 第 8 镜：先说在哪，年糕「噗」地鼓出来（进镜 2 秒）换成价格，嚼的时候补上人数和集合。推出洞口时（进镜 8.5 秒）一起散成雪
   { const a = at(7) - .47, pop = at(7) + 2, c = at(7) + 8.5, o = [c, c + .28], ember = (t, r) => { const k = clamp((t - r.a) / (r.b - r.a)); return {ps: [[k, F.bleed, .5], [1 - clamp((t - r.c) / (r.d - r.c)), F.snow]], rgb: col('ember').map((v, i) => lerp(v, LITE[i], sst(.45, 1, k))), pin: t > c ? [665, 1000, 1 + .5 * ((t - c) / .28) ** 2] : null}; };
-    add(S[7].when, WHEN, L, 84, LITE, a, a + .5, pop - .12, pop + .06, ember); add(S[7].name, NAME, L, 186, LITE, a + .05, a + .6, pop - .12, pop + .06, ember);
-    add(PRICE.when, WHEN, L, 84, LITE, pop + .06, pop + .4, ...o, ember); add(PRICE.name, [128, 700], L - 4, 214, LITE, pop + .1, pop + .5, ...o, ember); add(PRICE.note, NOTE, L, 290, LITE, pop + .3, pop + .8, ...o, ember);
-    RULES.forEach((s, i) => add(s, NOTE, L, 386 + i * 66, LITE, pop + 3.05 + i * .12, pop + 3.55 + i * .12, ...o, ember)); }
+    add(S[7].when, WHEN, L, 160, LITE, a, a + .5, pop - .12, pop + .06, ember); add(S[7].name, NAME, L, 256, LITE, a + .05, a + .6, pop - .12, pop + .06, ember);
+    add(PRICE.when, WHEN, L, 160, LITE, pop + .06, pop + .4, ...o, ember); add(PRICE.name, [128, 700], L - 4, 286, LITE, pop + .1, pop + .5, ...o, ember); add(PRICE.note, NOTE, L, 356, LITE, pop + .3, pop + .8, ...o, ember);
+    RULES.forEach((s, i) => add(s, NOTE, L, 438 + i * 62, LITE, pop + 3.05 + i * .12, pop + 3.55 + i * .12, ...o, ember)); }
 
   // 跨过片尾的那几行（a 在片尾、c 在片头）：绕回来以后把时刻往后挪一整圈
   const local = (r, t) => { if (r.a <= r.c) return t >= r.a && t < r.d ? [t, r] : null; return t >= r.a ? [t, {...r, w: r.w, c: r.c + T, d: r.d + T}] : t < r.d ? [t + T, {...r, w: r.w, c: r.c + T, d: r.d + T}] : null; };
