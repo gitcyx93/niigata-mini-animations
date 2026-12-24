@@ -293,6 +293,9 @@ function wdMiniTree(v, col) {
       g.fillStyle = col[1]; g.beginPath(); g.moveTo(1, y - up); g.quadraticCurveTo(w * .45, y - 5, w * .94, y + 1 + tilt); g.quadraticCurveTo(w * .5, y - 3, w * .14, y - 5); g.closePath(); g.fill();
       g.fillStyle = col[2]; g.beginPath(); g.moveTo(-1, y - up); g.quadraticCurveTo(-w * .4, y - 5, -w * .8, y + 1 - tilt); g.quadraticCurveTo(-w * .5, y - 4, -w * .2, y - 7); g.closePath(); g.fill(); } });
 }
+// 晨光照在雪上的颜色，按这张图里的位置：主峰顶上是最亮的暖金，往下变成玫瑰红。
+// 玫瑰红那一段压着片名，和旁边影子里的雪一样深，靠颜色而不是亮度分出来，白字的对比度才不变；右边那座山整个暗一档
+function wdDawn(ix, iy) { const X = ix - 180, Y = iy + 192, c = wdLerp([255, 224, 178], [255, 190, 142], wdStep(Y, 225, 290)), rose = wdLerp([170, 98, 116], [152, 98, 134], wdStep(Y, 330, 540)); return wdLerp(c, X > 884 ? [184, 122, 134] : rose, X > 884 ? 1 : wdStep(Y + .12 * Math.max(0, 650 - X), 278, 312)); }
 // mode：shade 太阳还没照到，dawn 全照到，day 白天，night 夜场
 function wdNaeba(mode) {
   const S = WD_NAEBA;
@@ -303,10 +306,10 @@ function wdNaeba(mode) {
     for (let k = 0; k < S.w * S.h; k++) {
       const c = M.pix[k]; if (c < 0) continue; const i = c % M.gx, j = c / M.gx | 0, X = S.x0 + i * 2, Z = M.zmin + j * 2, alt = clamp(M.Hm[c] / 740), r = M.run[c]; let l = M.lit[c];
       if (mode === 'shade') l *= .55; if (mode === 'night') l = l * .7;
-      const hi = mode === 'dawn' ? wdLerp([255, 216, 178], P[1], alt) : P[1]; let q = wdLerp(wdLerp(P[0], P[1], mode === 'dawn' ? 0 : .12 * alt), hi, l);
+      const sun = mode === 'dawn' ? wdDawn(k % S.w, k / S.w) : null, hi = sun || P[1]; let q = wdLerp(wdLerp(P[0], P[1], mode === 'dawn' ? 0 : .12 * alt), hi, l);
       const fo = (1 - wdStep(alt, .3, .72)) * wdStep(r, 0, 10); q = wdLerp(q, mode === 'day' ? [150, 178, 216] : P[0], .45 * fo);                     // 林子里的雪暗一点
       const rock = wdStep(M.steep[c] + (wdFbm(X / 14, Z / 14, 3) - .5) * 1.5, 1.35, 1.75) * wdStep(alt, .45, .8) * .5; q = wdLerp(q, wdLerp(P[0], [40, 44, 66], .5), rock);
-      if (r < 6) { const e = 1 - wdStep(r, -3, 5), f = mode === 'night' ? [[64, 82, 138], [140, 151, 192]] : [wdLerp(P[0], P[1], mode === 'dawn' ? .28 : .3), P[2]], cor = Math.sin(r * 1.5) * 3; q = wdLerp(q, wdLerp(f[0], f[1], mode === 'night' ? (.55 + .3 * lerp(l, .4, 1 - wdStep(Z, 0, 160))) * lerp(.3, 1, wdStep(k / S.w, 330, 460)) : lerp(.55 + .45 * l, .85, 1 - wdStep(Z, 0, 130))).map(v => v + cor), e); }
+      if (r < 6) { const e = 1 - wdStep(r, -3, 5), f = mode === 'night' ? [[64, 82, 138], [140, 151, 192]] : [sun ? P[0] : wdLerp(P[0], P[1], .3), sun ? wdLerp(sun, [255, 236, 210], Z > 560 && k / S.w < 100 ? .16 : .03) : P[2]], cor = Math.sin(r * 1.5) * 3; q = wdLerp(q, wdLerp(f[0], f[1], mode === 'night' ? (.55 + .3 * lerp(l, .4, 1 - wdStep(Z, 0, 160))) * lerp(.3, 1, wdStep(k / S.w, 330, 460)) : lerp(.55 + .45 * l, .85, 1 - wdStep(Z, 0, 130))).map(v => v + cor), e); }
       const n = (wdNoise(X / 3, Z / 3) - .5) * 5; for (let b = 0; b < 3; b++) d[k * 4 + b] = q[b] + n; d[k * 4 + 3] = 255;
     }
     g.putImageData(im, 0, 0);
@@ -318,7 +321,7 @@ function wdNaeba(mode) {
       if (rnd(i, 63) > (1 - wdStep(alt, .3, .8)) * wdStep(wdFbm(x / 85, z / 85, 3), .26, .5)) continue; const y = M.sy(x, z), py = clamp(Math.round(y), 0, S.h - 1), v = M.pix[py * S.w + clamp(Math.round(x - S.x0), 0, S.w - 1)]; if (v < 0 || Math.abs((v / M.gx | 0) - gj) > 9) continue; tr.push([z, x, y, i, M.lit[c]]); }
     tr.sort((a, b) => b[0] - a[0]);
     const cool = {shade: P[3], dawn: ['#34466e', '#8f9ccb', '#6f82b6'], day: ['#29455a', '#c3d6ee', '#9bb6da'], night: P[3]}[mode];
-    tr.forEach(([z, x, y, i, l]) => { const h = lerp(46, 17, clamp(z / 760)) * (.7 + .6 * rnd(i, 64)), q = h / 66; g.drawImage(wdMiniTree(i % 6, l > .45 ? P[3] : cool), x - S.x0 - 24 * q, y - 70 * q + 2, 48 * q, 72 * q); });
+    tr.forEach(([z, x, y, i, l]) => { const h = lerp(46, 17, clamp(z / 760)) * (.7 + .6 * rnd(i, 64)), q = h / 66; g.drawImage(wdMiniTree(i % 6, l > .45 ? (mode === 'dawn' && y > 118 ? ['#3b4263', '#a8728a', '#70749f'] : P[3]) : cool), x - S.x0 - 24 * q, y - 70 * q + 2, 48 * q, 72 * q); });
     if (mode === 'night') lamps.forEach(([x, z]) => { const y = M.sy(x, z), X = x - S.x0; g.fillStyle = '#0c1428'; g.fillRect(X - .8, y - 17, 1.6, 17); g.globalCompositeOperation = 'lighter'; glowAt([255, 214, 160], .7, X, y - 17, 17, 17, 1.8); g.globalCompositeOperation = 'source-over'; fC(X, y - 17, 2.1, '#fff4de'); });
     // 缆车：支架和钢索
     const [a, b] = wdLift(); g.strokeStyle = mode === 'night' ? 'rgba(10,16,34,.9)' : 'rgba(48,58,92,.75)'; g.lineWidth = 1.3; [0, 7].forEach(o => { g.beginPath(); a.forEach(([x, y], i) => i ? g.lineTo(x + o, y) : g.moveTo(x + o, y)); g.stroke(); });
@@ -328,13 +331,14 @@ function wdNaeba(mode) {
   });
 }
 // 晨光照到第几段（0–8，8 是早上能照到的全部），连着没照到的地方一起烘焙成一张。
-// 光从画面右边来：先是山顶尖，再从右侧的山肩往下漫。画面里 x 80–864、y 300–560（base = 1092 时）一直留在影子里，那里放片名
+// 光从画面右边来：主峰朝右的整面坡先亮，明暗的界线从山顶斜着往右下爬；右边那座山只亮一个头
 const WD_LIT = 8;
 function wdNaebaLit(i) {
   if (i <= 0) return wdNaeba('shade'); const S = WD_NAEBA;
   return wdBake('naeba-lit' + i, S.w, S.h, 1, () => {
     const up = i / WD_LIT, w = S.w / 4, h = S.h / 4, m = document.createElement('canvas'); m.width = w; m.height = h; const q = m.getContext('2d'), im = q.createImageData(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = x * 4 - 180, Y = y * 4 + 192, n = (wdFbm(x / 14, y / 14, 3) - .5) * 2 * (1 - .9 * wdStep(Y, 800, 930)), tip = up > .1 ? 1 - wdStep(Y + Math.abs(n) * 60 + Math.abs(X - 660) * .1, 226 + 58 * clamp((up - .1) / .3), 270 + 40 * clamp((up - .1) / .3)) : 0, e = 300 + 800 * clamp((up - .16) / .8), side = wdStep(X + n * 34 + Math.max(0, Y - 600) * 1.15 * up, 890, 960) * (1 - wdStep(Y + n * 60 - (X - 900) * .5, e - 110, e + 50)); im.data[(y * w + x) * 4 + 3] = 255 * Math.max(tip, side); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = x * 4 - 180, Y = y * 4 + 192, n = (wdFbm(x / 14, y / 14, 3) - .5) * 2 * (1 - .9 * wdStep(Y, 800, 930)), q1 = clamp((up - .12) / .25), q2 = clamp((up - .37) / .63), e = 205 + 215 * q1 + 150 * q2,
+      tip = (1 - wdStep(Y - (X - 650) * .28 + n * 46, e - 16, e + 16)) * wdStep(X + n * 14, 540, 600) * (1 - wdStep(X + n * 44 + Math.max(0, Y - 400) * .7, 846, 912)), side = wdStep(X + n * 20, 884, 916) * (1 - wdStep(Y + n * 40, 320 + 70 * q1 + 40 * q2, 350 + 80 * q1 + 60 * q2)) * .8; im.data[(y * w + x) * 4 + 3] = 255 * Math.max(tip, side); }
     q.putImageData(im, 0, 0); q.globalCompositeOperation = 'source-over';
     const c = document.createElement('canvas'); c.width = S.w; c.height = S.h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, S.w, S.h); x.globalCompositeOperation = 'source-in'; x.drawImage(wdNaeba('dawn'), 0, 0);
     g.drawImage(wdNaeba('shade'), 0, 0); g.drawImage(c, 0, 0);
