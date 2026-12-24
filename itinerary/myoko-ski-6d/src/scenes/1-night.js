@@ -8,7 +8,7 @@
   const rgbS = c => `rgb(${c.map(v => v | 0).join(',')})`;
   const store = {}, keep = (k, f) => store[k] || (store[k] = f());
   const SUN = norm([-.5, .7, .3]), C = snowLook('night');                     // 夜里的底光：很弱的一点天光
-  const hill = keep('hill', () => pillow(slopeSnow(7, 7, {crest: 52, roll: 1.15}), [{x: 6.5, z: 9, rx: 3, rz: 1.6, h: .5}, {x: 5.5, z: 19, rx: 3, rz: 1.8, h: .25}, {x: 3.6, z: 25, rx: 1.3, rz: 1, h: .45}, {x: 3.6, z: 47, rx: 1.3, rz: 1, h: .5}, {x: -6, z: 9.9, rx: .62, rz: .5, h: .24}, {x: 5.6, z: 20, rx: .6, rz: .5, h: .24}, {x: -5.75, z: 31, rx: .7, rz: .6, h: .28}]));
+  const hill = keep('hill', () => pillow(slopeSnow(7, 7, {crest: 52, roll: 1.15}), [{x: 6.5, z: 9, rx: 3, rz: 1.6, h: .5}, {x: 5.5, z: 19, rx: 3, rz: 1.8, h: .25}, {x: 3.6, z: 25, rx: 1.3, rz: 1, h: .45}, {x: 3.6, z: 47, rx: 1.3, rz: 1, h: .5}, {x: -6, z: 9.9, rx: .62, rz: .5, h: .24}, {x: -5.75, z: 31, rx: .7, rz: .6, h: .28}]));
   const EYE = [0, hill(0, 0) + 8.75, 0], VIEW = {eye: EYE, at: [-1.75, EYE[1] - 5.1, 10], fov: 69, roll: -2};
   const LAMP = [[-4.3, 9.4, PAL.lampO, 4.4, 15, 1.35], [2.6, 19.5, PAL.lampP, 5, 17, 1.15], [-4.6, 31, PAL.lampC, 4.8, 21, 1.25]];
   const lights = LAMP.map(([x, z, c, up, reach, power]) => lampPool(x, z, c, {height: hill, up, reach, power})), lampAt = i => [LAMP[i][0], hill(LAMP[i][0], LAMP[i][1]) + LAMP[i][3], LAMP[i][1]];
@@ -38,7 +38,13 @@
     }
     tower(t1[0], t1[1], t1[2], PAL.lampP, .45); rope(10, 25);
   }
+  function towerLamp() {                                                     // 近处那根缆车柱半腰伸出一根短臂，挑着粉灯，朝雪道低着头
+    const [x, z] = LINE[1], c = LAMP[1][2], y = hill(x, z) + 5.6, hd = [x - 1.15, y, z - .7], p = P3(hd), k = p[3] * 1.25, glow = (a, q, f) => { g.globalCompositeOperation = 'lighter'; glowAt(rgb(c), a, p[0], p[1] + .1 * k, q * k, q * k, f); g.globalCompositeOperation = 'source-over'; };
+    glow(.55, 2.4, 2.4); rod([x, y + .15, z], hd, .06, mx(NB, c, .3), 3); rod([x, y - .7, z], [x - .7, y + .02, z - .4], .035, mx(NB, c, .2), 2);
+    g.save(); g.translate(p[0], p[1]); g.rotate(.3); fE(0, .12 * k, .29 * k, .13 * k, mx(c, PAL.paper, .75)); fE(0, 0, .32 * k, .15 * k, mx(NB, c, .3)); fE(-.02 * k, -.07 * k, .25 * k, .09 * k, mx(PAL.sh1, PAL.sh2, .5)); g.restore(); glow(.45, .75, 1.8);
+  }
   function lampPost(i) {                                                     // 灯杆立在光的外侧，灯头朝雪道低着
+    if (i === 1) return;                                                     // 粉灯不立杆，装在缆车柱上，见 towerLamp
     const [lx, lz, c] = LAMP[i], z = lz + [.5, .5, 0][i], dir = i === 1 ? -1 : 1, x = lx - dir * [1.7, 3, 1.15][i], y0 = hill(x, z), y1 = lampAt(i)[1], hd = [x + dir * .55, y1, z - .1], p = P3(hd), k = p[3], glow = (a, r, f) => { g.globalCompositeOperation = 'lighter'; glowAt(rgb(c), a, p[0], p[1] + .08 * k, r * k, r * k, f); g.globalCompositeOperation = 'source-over'; };
     glow(.5, 2.3, 2.4); rod([x, y0 - .1, z], [x, y1 + .1, z], .065, mx(NB, c, .1), 2); rod([x, y1 + .05, z], hd, .045, NB, 2);
     g.save(); g.translate(p[0], p[1]); g.rotate(dir * .3); fE(0, .1 * k, .27 * k, .11 * k, mx(c, PAL.paper, .75)); fE(0, 0, .31 * k, .15 * k, mx(NB, c, .25)); fE(-.02 * k, -.07 * k, .25 * k, .1 * k, mx(PAL.sh2, PAL.night2, .25)); fE(-.05 * k, -.1 * k, .17 * k, .06 * k, PAL.sh1); g.restore(); glow(.38, .7, 1.8);
@@ -143,8 +149,27 @@
     }
     g.globalAlpha = 1;
   }
+  // 板边甩出来的雪：每一粒从板的内刃出发，往弯的外侧飞，按抛物线落。近板处密、成片，越远越散；快的拉成短线。朝灯那面橙，背灯和贴地的发紫
+  const GRAIN = [mx(PAL.lampO, PAL.paper, .9), mx(PAL.lampO, PAL.paper, .6), mx(PAL.lampO, PAL.paper, .25), PAL.lampO, mx(mx(PAL.lampO, PAL.night2, .28), PAL.lampP, .15)];
+  const GSH = mx(PAL.lampO, PAL.night2, .42);
+  function edgeSnow(u) {
+    const n = 1900, life = .62, D = [], blob = (c, x, y, rx, ry, a) => { g.globalAlpha = a; g.drawImage(dot1(c), x - rx, y - ry, rx * 2, ry * 2); };
+    for (let i = 0; i < n; i++) {
+      const a = fract(rnd(i, 21) + u / life) * life, e = trackAt(RUN, runAt(u - a)), amt = clamp(Math.abs(e.turn) * 9); if (rnd(i, 22) > amt) continue;
+      const sd = e.turn > 0 ? -1 : 1, ox = e.dz * sd, oz = -e.dx * sd, l = rnd(i, 23) * 1.5 - .75, sheet = .5 + .5 * Math.sin(l * 9 + 2 * Math.floor(rnd(i, 30) * 3)), sp = (1.4 + 4 * rnd(i, 24) ** 1.1) * (.75 + .35 * sheet), vy = (.8 + 1.6 * rnd(i, 25)) * (.7 + .5 * sheet), back = .9 + .9 * rnd(i, 26);
+      const vx = ox * sp + e.dx * back, vz = oz * sp + e.dz * back, y0 = hill(e.x, e.z) + .05, at = b => [e.x + e.dx * l + ox * .16 + vx * b, y0 + vy * b - 4.9 * b * b, e.z + e.dz * l + oz * .16 + vz * b];
+      const w = at(a), gy = hill(w[0], w[2]), up = w[1] - gy; if (up < .01) continue; const p = P3(w), k = p[3], big = rnd(i, 27), out = sp * a / 1.8, q = rnd(i, 28) * .7 + clamp(out) * .75, c = up < .12 && rnd(i, 29) < .2 ? 4 : q < .45 ? 0 : q < .75 ? 1 : q < 1.05 ? 2 : 3;
+      D.push([p, k, big, c, a / life, i, P3(at(Math.max(0, a - .02)))]);
+      if (i % 2) { const h = P3([w[0] + .5 * up, gy + .01, w[2] - .15]); blob(GSH, h[0], h[1], .06 * k, .028 * k, .3); }
+    }
+    for (const [p, k, , c, f, i] of D) if (i % 5 === 0) blob(GRAIN[Math.min(2, c)], p[0], p[1], (.07 + .12 * f) * k, (.05 + .07 * f) * k, .34 * (1 - f * .8));      // 细得看不清的雪雾，只贴着板边
+    for (const [p, k, big, c, f, i, o] of D) {
+      const r = Math.max(1.3, (.011 + .03 * big ** 6) * (1.15 - f * .4) * k); if (i % 4) { blob(GRAIN[c], p[0], p[1], r, r, .95); continue; }
+      const m = Math.hypot(p[0] - o[0], p[1] - o[1]) || 1, t = Math.min(m, r * 4) / m; g.globalAlpha = .8; g.strokeStyle = GRAIN[c]; g.lineWidth = r * .9; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + (o[0] - p[0]) * t, p[1] + (o[1] - p[1]) * t); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
   const far = [[-3.2, 29, 'carveR', 'skierB', 2.6], [1.2, 40, 'carveL', 'skierA', 3.5]];
-  const LITSNOW = {paper: mx(PAL.lampO, PAL.paper, .92), half: mx(PAL.lampO, PAL.paper, .62), sh1: PAL.lampO, sh2: mx(PAL.lampO, PAL.night2, .4), sh3: mx(PAL.lampO, PAL.night2, .65)};
 
   function draw(u) {
     view3(V0);
@@ -158,9 +183,9 @@
     things.push([q.z, () => {
       const o = {pose: mixPose(mixPose('carveR', 'carveL', clamp(.5 - q.turn * 4)), 'stand', .35), who: 'skierA', at, up: upAt(q.x, q.z), face: Math.atan2(q.dx, q.dz), sun: norm(toL), height: hill, tone: {lit: PAL.clothSh, k: .55, shade: PAL.night, s: .5}};
       personShadow(o).draw(mx(PAL.night2, PAL.lampO, .08), .95, .04); const body = () => { g.save(); g.translate(-3, -1); drawPerson({...o, tone: {lit: PAL.lampO, k: .85, shade: PAL.lampO, s: .8}}); g.restore(); drawPerson(o); }     /* 朝灯那边露出一道橙边 */;
-      const s = q.turn > 0 ? -1 : 1                        /* 雪往弯的外侧甩 */, back = b => { const e = trackAt(RUN, runAt(u - .5 + b)); return [e.x, hill(e.x, e.z) + .06, e.z]; };
-      drawSpray(back, [q.dz * s * .9 + q.dx * .2, .8, -q.dx * s * .9 + q.dz * .2], .5, {speed: 5, dur: .5, amount: 1.7, size: .2, sun: norm(toL), backlit: true, height: hill, colors: LITSNOW}); body();
+      edgeSnow(u); body();
     }]);
+    things.push([LINE[1][1] - .5, towerLamp]);
     things.sort((a, b) => b[0] - a[0]).forEach(t => t[1]());
     flurry(u); legs(u);
     paperGrain();
