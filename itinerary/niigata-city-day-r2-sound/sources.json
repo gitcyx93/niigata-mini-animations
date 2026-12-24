@@ -774,5 +774,85 @@
   "page": "https://www.flowmusic.app/",
   "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
   "prompt": "Solo Japanese shamisen, one real player, nothing else. Bright, crisp bachi plectrum strokes hitting the skin, sawari buzz, very close and dry studio recording, no reverb. A lively, festive zashiki tune for a geisha dance in minor pentatonic, moderate tempo, clearly separated single notes with a few hajiki pull-offs and slides, about 30 seconds. No other instruments, no drums, no flute, no vocals, no kakegoe."
+ },
+ "music:trio": {
+  "title": "冬日三重奏：钢琴、低音提琴、刷鼓（Flow）",
+  "author": "AI 生成",
+  "id": "trio",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "This is a light and cheerful swinging jazz piece composed in a bright major key with a warm, natural, and intimate studio production, containing no vocals. The track is performed by an acoustic jazz piano trio led by felt-soft acoustic piano playing a memorable, swinging melodic theme with plenty of breathing room between phrases. The rhythm section features a bouncy, walking plucked upright bass and a crisp, swinging drum kit played with brushed snare and gentle ride cymbal accents. The piece's dynamic structure moves swiftly from an immediate presentation of the main theme into playful improvisational variations, a lively bridge, and a tight restatement of the head with a definitive ending. The production is clean, warm, and polished, featuring a focused, centered mix with close mic placement and an organic room acoustic that feels uncluttered and open."
+ },
+ "music:shami-e": {
+  "title": "三味线整句：轻快，留白，能浮在爵士上（Flow 生成）",
+  "author": "AI 生成",
+  "id": "music:shami-e",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "This is a playful and light traditional Japanese folk festival tune performed on a solo shamisen, composed in F major pentatonic with a gentle swing feel at 100 BPM. The piece features a single shamisen played with bright, crisp bachi plectrum strikes, delivering strong rhythmic downstrokes, delicate grace notes, and clean percussive attacks. Clear, brief rests separate the melodic phrases, establishing an energetic yet bouncy, swinging lilt. The track is purely instrumental, highlighting the natural acoustic resonance, dynamic attack, and subtle string buzz of the instrument. The production is clean, dry, and intimate, captured as a close, focused studio recording with natural presence."
+ },
+ "music:shami-d": {
+  "title": "三味线整句：暖，好记的座敷曲（Flow 生成）",
+  "author": "AI 生成",
+  "id": "music:shami-d",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "This is a warm, cheerful, and festive traditional Japanese zashiki party piece composed in the F major pentatonic scale (F, G, A, C, D) tuned to A440, performed at a steady tempo of 100 BPM with gentle swing eighth notes. The piece is a pure solo performance featuring an authentic Japanese shamisen played by a single musician, starting immediately with crisp, percussive bachi plectrum strikes against the skin and strings. The melodic phrasing is bright and lively, filled with rhythmic downstrokes on the beat, delicate ornamentation, subtle grace notes, and brief breathing rests between melodic phrases. The structure maintains a continuous, spirited celebratory groove across its brief duration. The production is clean, intimate, and dry, captured with a close-mic studio recording that emphasizes string resonance and plectrum snap within a focused, centered mix."
+ },
+ "music:shami-f": {
+  "title": "三味线整句：疏朗的舞伴奏（Flow 生成）",
+  "author": "AI 生成",
+  "id": "music:shami-f",
+  "page": "https://www.flowmusic.app/",
+  "license": "Google 服务条款：Google 不主张生成内容的所有权；官方页面没有明写可否商用，商用待核对",
+  "prompt": "This is an elegant, relaxed, and sunny traditional Japanese piece performed as a solo shamisen dance accompaniment in F major pentatonic with a gentle swing eighth-note feel. The solo shamisen features bright, crisp bachi plectrum strikes with clear on-the-beat attacks, delicate grace notes, and thoughtful short rests between melodic phrases. The track maintains an airy, spacious arrangement with room to breathe, completely focused on the singular instrument's resonance and rhythmic cadence. The piece carries a warm, joyful, and serene major-key mood with a dynamic flow between lively rhythmic motifs and reflective phrasing. The production is clean, dry, and intimate, presenting a close-mic studio recording with a focused, centered image and natural acoustic presence."
+ },
+ "250878": {
+  "title": "After drink sound Equalized.wav",
+  "author": "soundsbydori33",
+  "id": "250878",
+  "page": "https://freesound.org/s/250878/",
+  "license": "CC0 1.0（Freesound 原页面核对过；用的是网站的高质量试听文件）",
+  "downloaded": "2026-12-24"
+ },
+ "377736": {
+  "title": "Girl sighs",
+  "author": "BlueSiren",
+  "id": "377736",
+  "page": "https://freesound.org/s/377736/",
+  "license": "CC0 1.0（Freesound 原页面核对过；用的是网站的高质量试听文件）",
+  "downloaded": "2026-12-24"
+ },
+ "811803": {
+  "title": "I drank water",
+  "author": "Elona_11",
+  "id": "811803",
+  "page": "https://freesound.org/s/811803/",
+  "license": "CC0 1.0（Freesound 原页面核对过；用的是网站的高质量试听文件）",
+  "downloaded": "2026-12-24"
+ },
+ "801137": {
+  "title": "Relief - Ahhh",
+  "author": "Sadiquecat",
+  "id": "801137",
+  "page": "https://freesound.org/s/801137/",
+  "license": "CC0 1.0（Freesound 原页面核对过；用的是网站的高质量试听文件）",
+  "downloaded": "2026-12-24"
+ },
+ "194808": {
+  "title": "Sip of coffee, swallow then \"ah\"",
+  "author": "odditonic",
+  "id": "194808",
+  "page": "https://freesound.org/s/194808/",
+  "license": "CC0 1.0（Freesound 原页面核对过；用的是网站的高质量试听文件）",
+  "downloaded": "2026-12-24"
+ },
+ "489447": {
+  "title": "Satisfied 3.m4a",
+  "author": "lukewarm61801",
+  "id": "489447",
+  "page": "https://freesound.org/s/489447/",
+  "license": "CC0 1.0（Freesound 原页面核对过；用的是网站的高质量试听文件）",
+  "downloaded": "2026-12-24"
  }
 }
