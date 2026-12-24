@@ -78,7 +78,8 @@
     else m.o.pose = calm(i === 2 ? mixPose(p, 'wedge', .4 + .12 * wob) : p);
     // 辫子晚一点才跟上：弯往哪边压，它就往外甩，还拖在身后
     const go = i === 4 ? 1 - .45 * smoother((u - 5.2) / .8) : 1, out = -(i === 1 ? .7 * Math.sin((v - .13) * 9.5) : 1.05 * t); m.o.swing = [q.dz * out - q.dx * .6 * go, .3 * go, -q.dx * out - q.dz * .6 * go];
-    m.spray = () => { const s = Math.sign(q.turn) || 1, a = i === 1 ? .35 : i === 2 ? .5 : lerp(.35, .8, clamp(Math.abs(q.turn) * 2.2)); drawSpray([q.x, m.y + .05, q.z], [-q.dz * s * .8 - q.dx * .5, .5, q.dx * s * .8 - q.dz * .5], .35, {speed: 4.4, dur: .5, amount: a, size: i < 3 ? .28 : .36, sun: d.sun, height, colors: d.colors}); };
+    // 雪粉的小图按颜色存：一趟只用一套颜色，不然天色一变就每帧重做
+    m.spray = () => { const s = Math.sign(q.turn) || 1, a = i === 1 ? .35 : i === 2 ? .5 : lerp(.35, .8, clamp(Math.abs(q.turn) * 2.2)); drawSpray([q.x, m.y + .05, q.z], [-q.dz * s * .8 - q.dx * .5, .5, q.dx * s * .8 - q.dz * .5], .35, {speed: 4.4, dur: .5, amount: a, size: i < 3 ? .28 : .36, sun: d.sun, height, colors: LOOKS[i % 2 ? 1 : 2]}); };
     return m;
   }
   shot(3, {cam: () => [550, 1420, -680],
