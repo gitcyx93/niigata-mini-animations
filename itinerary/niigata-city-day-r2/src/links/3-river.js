@@ -6,7 +6,8 @@
   const Z = 227, Z1 = 251, XW = 520, X0 = 546, X1 = 654, HT = 206;                                      // 墙的里外两面；墙的左头；门洞的左右和高
   const CE = 516, TOP = 92, ZF = 184, ZB = 130;                                                       // 柜台到这里为止；台面的高度和前后沿
   const tiltAt = s => TILT * (1 - sm(s, 0, LEN * .9));
-  const cam = s => [lerp(A[0], E[0], sm(s, 0, 1.8)), lerp(A[1], E[1], sm(s, .5, LEN)), lerp(A[2], E[2], sm(s, .25, LEN))];
+  const go = (s, a, b) => { const q = clamp((s - a) / (b - a)); return q * q * (6 - 8 * q + 3 * q * q); };      // 起步利落、收尾柔：三分之一处最快，后面一路慢下来
+  const cam = s => [lerp(A[0], E[0], go(s, 0, 1.8)), lerp(A[1], E[1], go(s, .4, LEN)), lerp(A[2], E[2], go(s, .35, LEN))];
   const across = (x0, x1, st) => { const l = g.createLinearGradient(x0, 0, x1, 0); st.forEach(([p, c]) => l.addColorStop(p, c)); return l; };
   const wood = (x0, x1, y0, y1) => { g.fillStyle = across(x0, x1, [[0, '#4a3231'], [.5, '#7d563d'], [.85, '#a3754f'], [1, '#5a3d30']]); g.fillRect(x0, y0, x1 - x0, y1 - y0); };
   const P = (X, Y, z) => { const q = Math.max(z, CAM.z + 30); return [SX(X, q), SY(Y, q)]; };
