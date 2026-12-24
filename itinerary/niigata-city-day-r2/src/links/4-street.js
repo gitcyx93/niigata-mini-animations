@@ -42,7 +42,7 @@
       fR(8, -78, w - 16, 78, dark); boards(8, w - 8, -70, 0, 19, .5); fR(4, -84, w - 8, 9, RGB([150, 96, 84], [170, 110, 74], lamp)); 
       for (let i = 0; i < 4; i++) { const x = 13 + i * 39; box(x, -96, 35, 14, 1.5, '#8a5b3c'); fE(x + 17.5, -96, 16, 4, '#e6eef2'); for (let k = 0; k < 3; k++) fP([[x + 5, -98 - k * 2], [x + 17, -104 - k * 2, x + 30, -98 - k * 2], [x + 17, -95 - k * 2, x + 5, -98 - k * 2]], i % 2 ? '#cf5a3e' : '#8fa0ae'); }
       // 横杆和鱼
-      fR(6, -256, w - 12, 5, '#3a2224'); for (let i = 0; i < 6; i++) salmon(27 + i * 25, -246, 92 + 10 * rnd(i, 22), Math.sin(t * 1.3 + i * .9) * .012, i);
+      fR(6, -256, w - 12, 5, '#3a2224'); for (let i = 0; i < 6; i++) salmon(27 + i * 25, -246, 92 + 10 * rnd(i, 22), hang(t, i, 60, .035), i);
       roofK(-2, w + 2, -300, 74, {c: '#2a2836', th: 17, seed: 5, eave: 10});
       for (const x of [48, 132]) { fR(x - .7, -290, 1.4, 16, '#1d1220'); fP([[x - 9, -266], [x, -278], [x + 9, -266]], '#2b2030'); fE(x, -265, 6, 5, RGB([120, 84, 82], [255, 232, 176], on)); }
       box(w / 2 - 27, -356, 54, 48, 2, '#3a221c'); box(w / 2 - 24, -353, 48, 42, 1.5, RGB([150, 108, 84], [238, 206, 150], on)); word('鮭', w / 2, -332, 34, '#4a1f18', 800);
@@ -53,20 +53,21 @@
 
   // ---- 居酒屋的门面 ----
   function redLantern(X, Y, Z, on, t, seed) {
-    stand(X, Y, Z, () => { g.translate(0, -44); g.rotate(Math.sin(t * 1.15 + seed) * .025); g.translate(0, 44); const rx = 17, ry = 27;
+    stand(X, Y, Z, () => { g.translate(0, -44); g.rotate(hang(t, seed + 5, 48, .04)); g.translate(0, 44); const rx = 17, ry = 27;
       fR(-.8, -ry - 26, 1.6, 26, '#160b10'); g.save(); g.beginPath(); g.moveTo(-rx * .6, -ry); g.bezierCurveTo(-rx * 1.15, -ry * .7, -rx * 1.15, ry * .7, -rx * .6, ry); g.lineTo(rx * .6, ry); g.bezierCurveTo(rx * 1.15, ry * .7, rx * 1.15, -ry * .7, rx * .6, -ry); g.closePath(); g.clip();
       fR(-rx * 1.2, -ry, rx * 2.4, ry * 2, lin(-rx, 0, rx, 0, RGB([84, 26, 40], [160, 38, 24], on), RGB([140, 48, 54], [240, 98, 58], on), RGB([84, 26, 40], [160, 38, 24], on))); if (on > 0) glowAt([255, 206, 120], .6 * on, 0, 4, rx, ry * .8, 1.5);
       for (let i = 1; i < 9; i++) { g.strokeStyle = 'rgba(80,14,10,.4)'; g.lineWidth = .8; g.beginPath(); g.ellipse(0, lerp(-ry, ry, i / 9) - 1, rx * 1.1, 2, 0, 0, Math.PI); g.stroke(); } g.restore();
       box(-rx * .66, -ry - 3, rx * 1.32, 5, 1, '#1d0f12'); box(-rx * .62, ry - 2, rx * 1.24, 5, 1, '#1d0f12'); word('酒', 0, 0, 23, '#26100e', 800); });
     lit(X, Y, Z, 82, [255, 96, 52], .5 * on, 1.7);
   }
-  // 一幅染了字的蓝布帘，下半截是散开的，轻轻摆
+  // 一排染了字的蓝布帘，一幅一个字
+  const dyed = {}, ink = c => c ? dyed[c] = dyed[c] || ((w, h) => word(c, w / 2, h * .5, Math.min(w, h) * .62, '#f4ecdc', 700)) : undefined;
   function noren(x0, x1, y, h, words, t, seed) {
     const n = words.length, w = (x1 - x0) / n; fR(x0 - 5, y - 4, x1 - x0 + 10, 3.4, '#a97a48');
-    words.forEach((s, i) => { const x = x0 + i * w, a = Math.sin(t * 1.4 + seed + i * .8) * 1.6; g.fillStyle = lin(x, 0, x + w, 0, '#22365e', '#2f4a7c', '#22365e'); g.beginPath(); g.moveTo(x + .4, y - 2); g.lineTo(x + w - .4, y - 2); g.quadraticCurveTo(x + w - .4, y + h * .6, x + w - .8 + a, y + h); g.quadraticCurveTo(x + w / 2 + a, y + h + 1.6, x + .8 + a, y + h); g.quadraticCurveTo(x + .4, y + h * .6, x + .4, y - 2); g.fill(); if (s) word(s, x + w / 2 + a * .4, y + h * .5, Math.min(w, h) * .62, '#f4ecdc', 700); });
+    words.forEach((c, i) => cloth(x0 + i * w + .4, y - 2, w - .8, h + 2, {t, seed: seed + i, wind: .3, cols: ['#1a2a4c', '#26406f', '#385690'], paint: ink(c)}));
   }
   // 窗洞盖满整个画面了，墙就不用画
-  const covered = (X, Y, Z) => { const m = g.getTransform(), k = kZ(Z) * m.a, cx = m.a * SX(X, Z) + m.e, y = h => m.d * SY(Y + h, Z) + m.f; return cx - WIN.w * k < 0 && cx + WIN.w * k > W && y(WIN.y1 - 26) < 0 && y(WIN.y0) > H; };
+  const covered = (X, Y, Z) => { const m = g.getTransform(), k = kZ(Z) * m.a, cx = m.a * SX(X, Z) + m.e, y = h => m.d * SY(Y + h, Z) + m.f; return cx - WIN.w * k < 0 && cx + WIN.w * k > W && y(WIN.y1 - 30) < 0 && y(WIN.y0) > H; };
   // 整个门面连同窗里的屋子。X 是窗正中，Y 是街面，Z 是墙；u 是第 5 镜的秒数（没到是负的），away 见 5-izakaya 的 world；
   // n 天黑了几成，on 灯亮了几成。移轴和放大由外面定，画之前设好。没到的部分、街面不归它画
   function front({X = XW, Y = G, Z = ZW, u, t, n = 1, on = 1, away = 1, inside = true}) {
@@ -83,7 +84,7 @@
       const {w, y0, y1} = WIN;
       fR(-w - 7, -y1 - 7, 2 * w + 14, y1 - y0 + 14, post); fR(-w - 11, -y0, 2 * w + 22, 8, '#6d432c'); fR(-w - 11, -y0, 2 * w + 22, 1.6, RGB([190, 128, 112], [226, 150, 90], on));
       // 右边墙上：几块手写的木牌；墙脚叠着空酒箱
-      ['おでん', '熱燗', '寒ぶり'].forEach((s, i) => { const x = 164 + i * 21; box(x - 8, -238, 16, 66, 1, RGB([150, 108, 88], [206, 152, 94], n)); [...s].forEach((c, j) => word(c, x, -228 + j * 18 + (3 - s.length) * 8, 13, '#381a14', 700)); });
+      ['おでん', '熱燗', '寒ぶり'].forEach((s, i) => { const x = 164 + i * 21; g.save(); g.translate(x, -241); g.rotate(hang(t, i + 9, 34, .03)); fC(0, 0, 1.3, post); box(-8, 3, 16, 66, 1, RGB([150, 108, 88], [206, 152, 94], n)); [...s].forEach((c, j) => word(c, 0, 13 + j * 18 + (3 - s.length) * 8, 13, '#381a14', 700)); g.restore(); });
       for (const [x, y, c] of [[156, 0, '#8c3f3a'], [156, -34, '#4a6a70'], [206, 0, '#a5783c']]) { box(x, y - 33, 48, 32, 2, c); for (let i = 0; i < 3; i++) box(x + 5 + i * 14, y - 27, 10, 14, 1.5, 'rgba(20,10,18,.45)'); fR(x, y - 33, 48, 2, 'rgba(255,220,180,.25)'); }
     });
     // 窗里：第 5 镜的屋子
@@ -92,7 +93,7 @@
     if (full) return;
     at(X, Z, () => { const {w, y0, y1} = WIN;
       for (const d of [-1, 1]) { const a = d < 0 ? -w : w - 26; fR(a, -y1, 26, y1 - y0, 'rgba(40,20,16,.35)'); for (let i = 0; i < 4; i++) fR(a + i * 7.8, -y1, 2.6, y1 - y0, '#472a20'); for (const y of [.33, .66]) fR(a, -lerp(y0, y1, y), 26, 2.4, '#472a20'); }      // 推开的格子窗
-      noren(-w, w, -y1 + 2, 27, ['', '居', '酒', '屋', ''], t, 0); noren(-161, -107, -258, 54, ['', ''], t, 2);
+      noren(-w, w, -y1 + 2, 27, ['', '居', '酒', '屋', ''], t, 60); noren(-161, -107, -258, 54, ['', ''], t, 70);
     });
     // 檐子伸出来，雪压着；檐下两盏红灯笼，一左一右
     at(X, Z - 26, () => roofK(L + 6, R, -334, 40, {c: '#2a2430', th: 18, seed: 9, eave: 10}));
@@ -120,8 +121,9 @@
   const A = .6, B2 = 1.75, soft = (x, w) => { const p = clamp(x / w); return w * (p * p * p - p * p * p * p / 2) + Math.max(0, x - w); };      // 速度按 smoothstep 从 0 升到 1 之后走过的路
   const along = s => (soft(s, A) - soft(s - (WALK - B2), B2)) / (WALK - B2 / 2 - A / 2);
   const inP = s => clamp((s - IN) / (LEN - IN)), lensP = s => smoother((s - IN - .1) / (LEN - IN - .1));
+  const shore = () => { const d = CUT[5] - CUT[4] - GAP[4]; return SCN[4].cam(d, d); };      // 第 4 镜最后停在哪里
   function cam(s) {
-    const a = SCN[4].cam(1, 1), c = SCN[5].cam(0, 1), end = [c[0] + XW, c[1] + G + LIFT, c[2] - ZI + ZW], p = inP(s), v = SCN[5].speed * (LEN - IN) / 3;
+    const a = shore(), c = SCN[5].cam(0, 1), end = [c[0] + XW, c[1] + G + LIFT, c[2] - ZI + ZW], p = inP(s), v = SCN[5].vin ? 0 : SCN[5].speed * (LEN - IN) / 3;
     return [lerp(a[0], end[0], along(s)), lerp(a[1], end[1], smoother(p)), a[2] + (end[2] - a[2] - v) * smoother(p) + v * p * p * p];
   }
   function lens(p) { const L = SCN[5].lens, z = lerp(1, L.zoom, p); g.translate(W / 2, lerp(H / 2, L.hz, p)); g.scale(z, z); g.translate(-W / 2, -H / 2); }
@@ -129,7 +131,7 @@
   // 河和桥出了画面以后，第 4 镜只剩那间店，全在一个平面上：就用刚好看不见河的那一刻画的一张图，不用每帧把整条河再画一遍
   let shopPic = null, gone = 0;
   function shop4(s, t) {
-    const d = CUT[5] - CUT[4] - GAP[4], M = 40, half = W / 2 / (FOC / (ZW - SCN[4].cam(1, 1)[2]));
+    const d = CUT[5] - CUT[4] - GAP[4], M = 40, half = W / 2 / (FOC / (ZW - shore()[2]));
     if (!gone) { let a = 0, b = WALK; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (cam(m)[0] - half < 114) a = m; else b = m; } gone = b; }
     if (s < gone) { g.save(); SCN[4].draw(d + s, d, t); g.restore(); return; }
     const c = cam(gone), k = FOC / (ZW - c[2]);
