@@ -236,6 +236,7 @@
     // 一直在慢慢往前漂，越来越慢；同时一点点往右挪，正好接上往右走的路。头尾的速度就是 vin、vout，中间没有停住的时候
     vin: [0, 0, 18], vout: [8, 0, 0],
     cam: (u, d) => { const q = u / d, a = q * q * (3 - 2 * q); return [10 * a + 8 * d * q * q * (q - 1), -178, -240 + 34 * a + 18 * d * q * (1 - q) * (1 - q)]; },
+    shop: (u0, d, t) => { const u = u0 + HEAD; shop(u, dusk(u0, d), t); },      // 只画店面：去居酒屋的路上，河出了画面以后用
     draw: (u0, d, t) => {
       const u = u0 + HEAD, h = hourAt(t), q = dusk(u0, d), sun = [386, SUNY + 22 * (u - TOUCH), 60];
       dayEnd(q, sun, t); ridge(q); city(u, q);
