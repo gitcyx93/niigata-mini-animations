@@ -259,11 +259,11 @@
   };
 
   // ======== 染匠 ======== 六十来岁。头、上身、手臂自己画，照静帧的位置画好存起来；动的时候前臂和手跟着刷子尖走
-  // 和主角同一画法：每样东西只有亮、暗两档，不起颗粒。d 是皱纹和嘴的线
-  const SKA = fMix(PAL.skin, PAL.paper, .1), SKB = fMix(PAL.skin, PAL.skinSh, .62), INA = fMix(PAL.eve2, PAL.cloth2, .4), INB = fMix(PAL.eve2, PAL.clothSh, .4), HRA = fMix(PAL.paper, PAL.half, .75), HRB = fMix(PAL.half, PAL.cloth2, .36);
-  const SK = {hi: SKA, a: SKA, b: SKB, c: SKB, d: fMix(PAL.skinSh, PAL.clothSh, .4)}, IN = {hi: INA, a: INA, b: INB, c: INB}, HR = {hi: HRA, a: HRA, b: HRB, c: HRB};
+  const SK = {hi: fMix(PAL.skin, PAL.paper, .38), a: fMix(PAL.skin, PAL.skinSh, .2), b: fMix(PAL.skin, PAL.skinSh, .72), c: fMix(PAL.skinSh, PAL.bark, .32), d: fMix(PAL.skinSh, PAL.clothSh, .55)};
+  const IN = {hi: fMix(PAL.eve, PAL.cloth2, .4), a: fMix(PAL.eve2, PAL.cloth2, .34), b: fMix(PAL.eve2, PAL.cloth, .5), c: fMix(PAL.eve2, PAL.clothSh, .75)}, HR = {hi: fMix(PAL.paper, PAL.half, .4), a: fMix(PAL.half, PAL.cloth2, .22), b: fMix(PAL.half, PAL.cloth2, .55), c: fMix(PAL.cloth2, PAL.cloth, .35)};
   const soft = (p, shut = true) => { const q = new Path2D(), n = p.length, P = i => shut ? p[(i + n) % n] : p[clamp(i, 0, n - 1)]; q.moveTo(p[0][0], p[0][1]); for (let i = 0; i < (shut ? n : n - 1); i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2); q.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); } if (shut) q.closePath(); return q; };
-  const tn = (p, c) => { g.fillStyle = c; g.fill(soft(p)); };       // 一块暗面，边是干净的
+  const dots = {}, speck = c => dots[c] || (dots[c] = (() => { const k = canvas(128, 128), x = k.getContext('2d'); x.fillStyle = c; for (let i = 0; i < 5200; i++) x.fillRect(rnd(i, 1) * 128 | 0, rnd(i, 2) * 128 | 0, 1.6, 1.6); return x.createPattern(k, 'repeat'); })());
+  const tn = (p, c, w = 13) => { const q = soft(p); g.fillStyle = c; g.fill(q); g.strokeStyle = speck(c); g.lineWidth = w; g.lineJoin = 'round'; g.stroke(q); };       // 一块明暗，边上是颗粒
   const body = (p, c, fn) => { const q = soft(p); g.save(); g.fillStyle = c; g.fill(q); g.clip(q); fn(); g.restore(); };
   const ink = (p, c, w, a = 1) => {                                                             // 一笔：两头细中间粗
     const n = 14, o = [], P = u => { const f = u * (p.length - 1), i = Math.min(p.length - 2, f | 0), t = f - i, A = p[Math.max(0, i - 1)], B = p[i], C = p[i + 1], D = p[Math.min(p.length - 1, i + 2)]; return [0, 1].map(k => .5 * (2 * B[k] + (C[k] - A[k]) * t + (2 * A[k] - 5 * B[k] + 4 * C[k] - D[k]) * t * t + (3 * B[k] - A[k] - 3 * C[k] + D[k]) * t * t * t)); };
@@ -276,21 +276,45 @@
     const e = p[n - 1], f = p[n - 2], l = Math.hypot(e[0] - f[0], e[1] - f[1]), d = [(e[0] - f[0]) / l, (e[1] - f[1]) / l], tip = [e[0] + d[0] * w[n - 1] * .45, e[1] + d[1] * w[n - 1] * .45], shp = [...O[0], tip, ...O[1]];
     const grow = soft(shp); g.strokeStyle = SK.c; g.lineWidth = 2.6; g.stroke(grow);
     body(shp, base, () => { tn([...O[0].map(q => q), tip, ...p.slice().reverse().map((q, i) => [lerp(q[0], O[0][n - 1 - i][0], .25), lerp(q[1], O[0][n - 1 - i][1], .25)])], dark, 5);
-    });
+      for (let i = 1; i < n - 1; i++) { const a = O[0][i], b = O[1][n - 1 - i]; ink([[lerp(b[0], a[0], .05), lerp(b[1], a[1], .05)], [lerp(a[0], b[0], .5) + d[0] * 2, lerp(a[1], b[1], .5) + d[1] * 2]], SK.c, 2.2, .75); fE(lerp(b[0], a[0], .28), lerp(b[1], a[1], .28) - 2, w[i] * .16, w[i] * .12, SK.hi); }
+      if (nail) { g.save(); g.translate(e[0] - d[0] * 1 - d[1] * -nail * 3, e[1] - d[1] * 1 + d[0] * -nail * 3); g.rotate(Math.atan2(d[1], d[0])); fE(0, 0, w[n - 1] * .36, w[n - 1] * .27, fMix(PAL.skin, PAL.paper, .5)); g.restore(); } });
   }
-  function head() {                                                                             // 六十来岁：花白短发、老花镜，皱纹只留三笔；抿着嘴看笔尖
-    g.save(); g.translate(228, 594); g.rotate(.33); g.scale(1.08, 1.08);
-    body([[-84, 20], [-20, 60], [34, 112], [30, 160], [-6, 196], [-60, 196], [-100, 150], [-100, 80]], SK.b, () => 0);
-    body([[-62, -70], [-10, -104], [48, -96], [82, -62], [92, -16], [92, 30], [92, 62], [86, 92], [70, 120], [46, 132], [18, 128], [-18, 112], [-46, 82], [-62, 40]], SK.a, () => { tn([[-90, -60], [-30, -50], [-16, 10], [-14, 52], [10, 88], [44, 112], [84, 118], [60, 160], [-60, 150], [-100, 60]], SK.b); fE(8, 76, 19, 11, css(C3(PAL.rose), .4)); });
-    body([[64, 4], [78, 22], [98, 52], [104, 68], [94, 80], [76, 80], [62, 74], [58, 58]], SK.a, () => tn([[52, 68], [80, 72], [110, 66], [100, 94], [54, 92]], SK.b)); ink([[62, 62], [60, 74], [68, 80]], SK.d, 3.4, .7);
-    ink([[16, -44], [44, -52], [78, -46]], SK.d, 4, .55); ink([[-6, 16], [-16, 20], [-24, 30]], SK.d, 4, .6); ink([[48, 80], [36, 94], [36, 112]], SK.d, 4.4, .75);      // 抬头纹、眼角、鼻唇沟，各一笔
-    ink([[50, 101], [64, 105], [83, 100]], SK.d, 5);                                             // 抿着的嘴
-    for (const [x, w] of [[34, 13], [87, 9]]) { fE(x + 3, 41, 5, 6, PAL.clothSh); fR(x - w, 30, w * 2, 8, SK.a); ink([[x - w, 39], [x - 2, 37], [x + w, 38]], PAL.clothSh, 5); }      // 垂着的眼皮，底下露一点眼珠
-    ink([[4, 10], [24, -6], [50, -4]], HR.a, 15); ink([[74, -5], [86, -8], [97, 0]], HR.a, 13);         // 花白的浓眉
-    body([[60, -96], [40, -84], [14, -78], [0, -56], [-14, -34], [-20, 4], [-28, 34], [-42, 38], [-50, 8], [-60, 14], [-66, 56], [-84, 62], [-104, 24], [-112, -30], [-94, -86], [-52, -122], [4, -130], [46, -114]], HR.a, () => { tn([[-140, -90], [-90, -60], [-70, 0], [-50, 20], [-50, 90], [-140, 90]], HR.b); ink([[24, -112], [-20, -104], [-50, -76]], HR.b, 5, .8); ink([[0, -90], [-30, -72], [-44, -44]], HR.b, 5, .8); });
-    body([[-60, 10], [-47, 0], [-33, 9], [-32, 32], [-41, 52], [-54, 55], [-63, 36]], SK.a, () => 0); ink([[-54, 18], [-44, 12], [-42, 32]], SK.b, 6);
-    const lens = (x, y, rx, ry) => { fE(x, y, rx, ry, css(C3(PAL.half), .22), -.04); g.strokeStyle = PAL.cloth; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, rx, ry, -.04, 0, TAU); g.stroke(); };      // 老花镜，滑到鼻梁中间
-    ink([[4, 40], [-20, 34], [-46, 18]], PAL.cloth, 6); lens(33, 42, 28, 20); lens(90, 41, 14, 18); ink([[60, 40], [69, 34], [78, 38]], PAL.cloth, 6.5);
+  function head(wink) {                                                                         // wink：眨眼那一下，上眼皮盖到底
+    g.save(); g.translate(232, 600); g.rotate(.33); g.scale(1.02, 1.02);
+    // 脖子：颈后一块斜方肌，前面有筋
+    body([[-84, 20], [-20, 60], [34, 112], [30, 160], [-6, 196], [-60, 196], [-100, 150], [-100, 80]], SK.b, () => { tn([[-20, 70], [44, 110], [40, 200], [-30, 215], [-46, 130]], SK.c); ink([[-52, 100], [-34, 150], [-26, 205]], SK.d, 4, .5); ink([[-10, 128], [-4, 160], [-8, 200]], SK.d, 3, .4); });
+    const FACE = [[-62, -70], [-10, -104], [48, -92], [82, -58], [94, -16], [90, 6], [97, 32], [94, 62], [84, 92], [72, 120], [48, 134], [20, 130], [-18, 112], [-46, 82], [-62, 40]];
+    body(FACE, SK.a, () => {
+      tn([[-80, -40], [-28, -50], [-14, 0], [-22, 44], [4, 84], [34, 112], [60, 150], [-40, 160], [-90, 80]], SK.b);                       // 侧脸背光
+      tn([[-90, 40], [-40, 62], [-8, 98], [34, 124], [30, 150], [-60, 140]], SK.c, 9);                                                    // 下巴底下
+      tn([[2, 2], [30, -2], [50, 8], [52, 30], [30, 38], [6, 28]], SK.b, 7); tn([[70, 4], [94, 0], [98, 26], [76, 30]], SK.b, 5);          // 眼窝
+      tn([[14, -84], [54, -86], [80, -50], [84, -26], [52, -30], [20, -44]], SK.hi, 9); tn([[14, 50], [36, 50], [40, 66], [22, 74]], SK.hi, 7); fE(4, 70, 20, 11, css(C3(PAL.rose), .35), .5);
+      tn([[40, 96], [30, 80], [40, 74], [50, 88]], SK.b, 6);                                                                              // 脸颊凹下去的一块
+      for (const [y, a, b, w] of [[-62, 8, 74, 3], [-48, 0, 84, 3.6], [-34, 6, 86, 3]]) ink([[a, y + 4], [lerp(a, b, .35), y - 3], [lerp(a, b, .7), y + 1], [b, y - 1]], SK.c, w, .85);     // 抬头纹
+      ink([[60, -18], [62, -8], [59, 0]], SK.c, 2.6, .8);
+    });
+    // 鼻子
+    body([[60, 0], [72, 8], [84, 34], [101, 60], [103, 72], [92, 81], [76, 82], [62, 80], [55, 68], [62, 50], [60, 24]], SK.a, () => { tn([[52, 62], [66, 66], [84, 76], [104, 74], [92, 94], [56, 92]], SK.b, 6); tn([[72, 10], [80, 30], [94, 58], [86, 58], [74, 34]], SK.hi, 5); });
+    ink([[58, 66], [54, 76], [62, 83]], SK.c, 3); ink([[74, 81], [82, 83], [90, 80]], SK.d, 3.4, .8);
+    ink([[50, 74], [40, 86], [35, 102], [38, 116]], SK.c, 4.6);                      // 鼻唇沟
+    // 嘴：抿着
+    ink([[48, 104], [58, 101], [70, 103], [84, 99]], SK.d, 4.2); ink([[46, 102], [44, 107]], SK.d, 2.6, .8); ink([[56, 111], [66, 113], [76, 110]], SK.c, 3, .8); ink([[52, 122], [62, 120], [70, 122]], SK.c, 2.6, .6);
+    // 眼：半垂，往下看笔尖。上眼皮盖下来，只露一点眼珠
+    const eye = (x0, x1, y, h, ix) => { const M = (x0 + x1) / 2; body([[x0, y - 1], [M, y - h], [x1, y - 1], [M + 2, y + 6]], SK.a, () => 0); if (!wink) { g.save(); g.clip(soft([[x0, y + 5], [M, y + 6], [x1, y - 1], [M + 4, y + 14]])); fR(x0, y - 4, x1 - x0, 24, HR.hi); fE(ix, y + 10, 5.4, 6, PAL.clothSh); g.restore(); } ink(wink ? [[x0 - 3, y + 7], [M, y + 13], [x1 + 1, y + 2]] : [[x0 - 3, y + 6], [M, y + 6.5], [x1 + 1, y - 2]], PAL.clothSh, 4); ink([[x0 - 1, y - h + 8], [M, y - h - 1], [x1 - 1, y - h - 1]], SK.c, 2.8); ink([[x0 + 3, y + 15], [M, y + 20], [x1 - 2, y + 14]], SK.c, 2.4, .75); };
+    eye(10, 46, 21, 11, 33); eye(74, 94, 19, 9, 87);
+    for (const [dx, dy] of [[-17, -8], [-20, 2], [-17, 12]]) ink([[5, 20 + dy * .25], [5 + dx * .5, 20 + dy * .7], [5 + dx, 20 + dy * 1.2]], SK.c, 2.8, .9);
+    // 眉：花白，毛茬往外撇
+    const brow = (p, n, s) => { ink(p, HR.a, 10); for (let i = 0; i < n; i++) { const u = i / (n - 1) * (p.length - 1), k = Math.min(p.length - 2, u | 0), x = lerp(p[k][0], p[k + 1][0], u - k), y = lerp(p[k][1], p[k + 1][1], u - k); ink([[x, y + 4], [x - s * 5, y - 3 - 3 * rnd(i, 3)]], i % 3 ? HR.hi : HR.c, 2.4); } }; brow([[-2, 8], [14, -5], [34, -11], [50, -10]], 13, 1); brow([[72, -11], [83, -13], [95, -6]], 7, -1);
+    // 头发：花白短发，鬓角更白，额角退上去
+    const HAIR = [[60, -92], [44, -86], [22, -80], [8, -60], [-10, -46], [-20, -18], [-22, 8], [-30, 30], [-40, 36], [-48, 8], [-60, 12], [-66, 56], [-84, 62], [-104, 24], [-112, -30], [-94, -82], [-52, -116], [2, -124], [42, -110]];
+    body(HAIR, HR.b, () => { tn([[-120, -50], [-84, -30], [-74, 30], [-60, 70], [-120, 80]], HR.c); tn([[-64, -104], [0, -118], [54, -96], [10, -84], [-24, -70], [-60, -72]], HR.a); tn([[-28, -20], [-16, -20], [-26, 34], [-46, 40], [-46, 0]], HR.hi, 6);
+      for (let i = 0; i < 230; i++) { const x = -112 + 170 * rnd(i, 21), y = -122 + 185 * rnd(i, 22), a = Math.atan2(y + 10, x + 20) + Math.PI / 2 + .5 * (rnd(i, 23) - .5), l = 7 + 7 * rnd(i, 24); ink([[x, y], [x - Math.cos(a) * l, y - Math.sin(a) * l]], [HR.hi, HR.a, HR.c, PAL.cloth2][i % 4], 2.3, .8); } });
+    for (let i = 0; i < 24; i++) { const u = i / 23, x = u < .5 ? lerp(56, 8, u * 2) : lerp(8, -22, u * 2 - 1), y = u < .5 ? lerp(-90, -62, Math.pow(u * 2, 1.6)) : lerp(-62, 0, u * 2 - 1); ink([[x - 5, y - 4], [x + 4 + 3 * rnd(i, 5), y + 3 * rnd(i, 6)]], i % 2 ? HR.a : HR.hi, 2.4); }
+    // 耳朵
+    body([[-58, 10], [-46, 2], [-34, 10], [-34, 32], [-42, 50], [-54, 54], [-62, 36]], SK.a, () => { tn([[-54, 14], [-42, 14], [-42, 34], [-52, 42]], SK.c, 5); }); ink([[-57, 14], [-46, 7], [-38, 16], [-40, 32]], SK.b, 4);
+    // 老花镜，滑到鼻梁中间
+    const lens = (x, y, rx, ry) => { fE(x, y, rx, ry, css(C3(PAL.half), .2), -.04); g.strokeStyle = PAL.cloth; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y, rx, ry, -.04, 0, TAU); g.stroke(); g.save(); g.beginPath(); g.ellipse(x, y, rx - 2, ry - 2, 0, 0, TAU); g.clip(); fP([[x + rx * .2, y - ry], [x + rx * .55, y - ry], [x - rx * .1, y + ry], [x - rx * .45, y + ry]], css(PAPER, .22)); g.restore(); };
+    ink([[4, 42], [-20, 34], [-46, 18]], PAL.cloth, 5.5); lens(33, 45, 28, 18); lens(90, 43, 13, 17); ink([[60, 42], [69, 36], [78, 40]], PAL.cloth, 6);
     g.restore();
   }
   function torso() {
@@ -335,7 +359,7 @@
   }
   // 刷毛：压在绸上会弯，毛尖拖在后面；lag 是拖多少像素，pr 压得多实
   const bristle = (lag, pr) => { const at7 = (u, o = 0) => [lerp(T0[0], 516, u) + o * .944, lerp(T0[1], 903, u) + o * -.33], d = lag, w = 1 + .28 * pr, P = [at7(.08, -17), at7(.08, 17), [at7(.04, 17 * w)[0] - d * .35, at7(.04, 17 * w)[1]], [at7(.004, 11 * w)[0] - d, at7(.004, 11 * w)[1]], [at7(-.008, 0)[0] - d, at7(-.008, 0)[1]], [at7(.012, -13 * w)[0] - d, at7(.012, -13 * w)[1]], [at7(.04, -17 * w)[0] - d * .35, at7(.04, -17 * w)[1]]]; fP(P, PAL.verm); fP([P[0], at7(.08, -7), [at7(.004, -3)[0] - d, at7(.004, -3)[1]], P[5], P[6]], css(mx(V, DK, .25))); };
-  let man = null; const MAN = () => man || (man = {to: sprite(-60, 600, 560, 820, torso), lh: sprite(380, 820, 160, 130, leftHand), hd: sprite(-60, 400, 520, 480, head), co: sprite(-60, 600, 320, 300, collar), sl: sprite(-60, 680, 330, 380, sleeve), fa: sprite(130, 900, 410, 190, forearm), ha: sprite(470, 890, 180, 340, hand)});
+  let man = null; const MAN = () => man || (man = {to: sprite(-60, 600, 560, 820, torso), lh: sprite(380, 820, 160, 130, leftHand), hd: sprite(-60, 400, 520, 480, () => head()), hw: sprite(-60, 400, 520, 480, () => head(1)), co: sprite(-60, 600, 320, 300, collar), sl: sprite(-60, 680, 330, 380, sleeve), fa: sprite(130, 900, 410, 190, forearm), ha: sprite(470, 890, 180, 340, hand)});
   // 照骨节放：A0→B0 这一段搬到 A→B，横着放大 k
   const seg = (s, A0, B0, A, B, k) => { g.save(); g.translate(A[0], A[1]); g.rotate(Math.atan2(B[1] - A[1], B[0] - A[0])); g.scale(Math.hypot(B[0] - A[0], B[1] - A[1]) / Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), k); g.rotate(-Math.atan2(B0[1] - A0[1], B0[0] - A0[0])); g.translate(-A0[0], -A0[1]); put(s); g.restore(); };
   let K0 = 0; function arm(u, sag) {                                                            // 刷子尖在画面哪里 → 手、腕、肘。肩先动，肘跟着，腕和手最后
@@ -371,7 +395,7 @@
     const m = MAN(), q = arm(u, sag), go = clamp((P3(tipAt(u + .12))[0] - 250) / 430, -.6, 1.1), low = clamp((T7[1] - 1400) / 280), body7 = fn => { g.save(); g.translate(-40, 1350 + 12 * low); g.rotate(.016 * go + .022 * low); g.translate(40, -1350); fn(); g.restore(); };
     cloth(b, u, P3(at(...brushA(u)))[1], () => { body7(() => put(m.to)); const h = heroOf(u); drawPerson(h); view3(VIEW); fist(h, u); }, [[0, 590, 540, 860], [560, 150, 330, 620]]);
     g.save(); g.clip(b.path); armShadow(q); g.restore(); put(m.lh);
-    body7(() => { const look = P3(tipAt(u - .06)), hr = clamp(.045 - (look[0] - 270) / 430 * .085 - (1500 - look[1]) / 4000, -.1, .07); g.save(); g.translate(150, 720); g.rotate(hr); g.translate(-150, -720); put(m.hd); g.restore(); put(m.co); });
+    body7(() => { const look = P3(tipAt(u - .06)), hr = clamp(.045 - (look[0] - 270) / 430 * .085 - (1500 - look[1]) / 4000, -.1, .07); g.save(); g.translate(150, 720); g.rotate(hr); g.translate(-150, -720); put([1.02, 4.32].some(t => u > t && u < t + .11) ? m.hw : m.hd); g.restore(); put(m.co); });
     seg(m.fa, E0, W0, q.el, q.wr, q.k); body7(() => seg(m.sl, [40, 780], E0, [40, 780], [q.el[0] < 130 ? 130 + (q.el[0] - 130) * .22 : q.el[0], q.el[1]], 1)); g.save(); g.translate(q.t[0], q.t[1]); g.rotate(q.rot); g.scale(q.k, q.k); g.translate(-T0[0], -T0[1]); bristle(q.lag, press(u)); put(m.ha); g.restore();
     g = main; g.save(); g.translate(620, 1050); g.scale(push, push); g.translate(-620, -1050); g.drawImage(b.stage, 0, 0); g.restore(); paperGrain();
   }
