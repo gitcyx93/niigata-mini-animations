@@ -2,8 +2,8 @@
 """从简体版页面生成繁体版（台湾用词），再嵌入繁体字体。
 
 简体是唯一的原稿：改文字只改简体版，然后重新跑这个脚本，不要直接改生成的繁体版。
-  python3 viz/tools/make-tw.py viz/summer/nagaoka-hanabi-a.html
-  → viz/summer/nagaoka-hanabi-a-tw.html
+  python3 tools/make-tw.py films/nagaoka-hanabi/nagaoka-hanabi.html
+  → films/nagaoka-hanabi/nagaoka-hanabi-tw.html
 
 转换用 OpenCC 的 s2twp（简体 → 台湾正体，含常用词替换），之后再套用下面的 FIXES：
 OpenCC 会转错的专有名词，以及它不处理的两岸用词差异。每次生成后要人工看一遍输出的文字清单。
@@ -39,7 +39,7 @@ def main(src):
     html = opencc.OpenCC('s2twp').convert(html)
     for a, b in list(FIXES.items()) + FONT_SWAP:
         html = html.replace(a, b)
-    html = html.replace('<script>', '<script>\n// 由 viz/tools/make-tw.py 从简体版自动生成，不要直接修改', 1)
+    html = html.replace('<script>', '<script>\n// 由 tools/make-tw.py 从简体版自动生成，不要直接修改', 1)
     out.write_text(html, encoding='utf-8')
     subprocess.run([sys.executable, str(Path(__file__).with_name('embed-font.py')), str(out)], check=True)
     # 列出画面上的中文，方便人工检查两岸用词

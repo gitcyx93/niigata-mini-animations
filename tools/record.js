@@ -1,5 +1,5 @@
-// 把 viz/ 里的循环动画逐帧录成 MP4。
-// 用法：node viz/tools/record.js <页面.html> <输出.mp4> [秒数，默认一个循环] [fps，默认 30]
+// 把仓库里的循环动画逐帧录成 MP4。
+// 用法：node tools/record.js <页面.html> <输出.mp4> [秒数，默认一个循环] [fps，默认 30]
 // 页面需要提供 window.render(t) 和 window.LOOP_SECONDS，并支持 ?record 参数。
 // 页面里定义了 START（视频从第几秒开始）时，从那一秒开始录一整圈。
 const { chromium } = require('playwright');

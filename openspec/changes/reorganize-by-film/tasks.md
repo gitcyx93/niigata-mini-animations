@@ -2,28 +2,28 @@
 
 ## 1. 准备
 
-- [ ] 1.1 在开发分支上把 `main` 拉到最新，对它打附注标签 `archive/pre-reorganize-2026-12`。说明里列出主要旧路径和取回命令（`git show <标签>:<路径>`）。推送标签后，用 `git ls-remote --tags origin` 能看到它
-- [ ] 1.2 记录基线：对 7 个现行 HTML（弥彦简 / 繁 / 英、汤泽简 / 繁 / 日、高田简 / 繁、长冈简 / 繁）和行程动画，运行 `viz/tools/inspect-animation.cjs`，把像素哈希存到 scratchpad（临时目录），供后面比对
-- [ ] 1.3 把生成链需要的依赖装到 scratchpad 的独立目录，版本按各脚本头部注明的固定版本：`@fontsource-variable/noto-sans-sc|tc|jp`、`@fontsource-variable/sora`、`opencc-js`、`three`、`esbuild`。用 `NODE_PATH` 指过去，确认 `node -e "require('esbuild')"` 等能成功
+- [x] 1.1 在开发分支上把 `main` 拉到最新，对它打附注标签 `archive/pre-reorganize-2026-12`（指向 `828dbcf`），说明里列出主要旧路径和取回命令。实际情况：本会话的 git 代理只允许推送开发分支，推送标签被拒（HTTP 403），标签只在本地；改为在根 README 和 `docs/MIGRATION.md` 里记录提交 `828dbcf`。不改历史，这个提交会一直留在 `main` 上，可以照样从它取回
+- [x] 1.2 记录基线：对 7 个现行 HTML（弥彦简 / 繁 / 英、汤泽简 / 繁 / 日、高田简 / 繁、长冈简 / 繁）和行程动画，运行 `viz/tools/inspect-animation.cjs`，把像素哈希存到 scratchpad（临时目录），供后面比对
+- [x] 1.3 把生成链需要的依赖装到 scratchpad 的独立目录，版本按各脚本头部注明的固定版本：`@fontsource-variable/noto-sans-sc|tc|jp`、`@fontsource-variable/sora`、`opencc-js`、`three`、`esbuild`。用 `NODE_PATH` 指过去，确认 `node -e "require('esbuild')"` 等能成功
 
 ## 2. 通用工具与公共代码
 
-- [ ] 2.1 把 `viz/common/series.js` 移到 `common/series.js`；把 `inspect-animation.cjs`、`check.js`、`record.js`、`embed-font.py`、`make-tw.py`、`make-copy-tw.cjs` 移到 `tools/`；把 `reference/licenses/` 移到 `licenses/`。用 `git status` 确认这些都被识别为重命名
-- [ ] 2.2 改 `embed-font.py`：一是公共代码的定位方式，二是页面里对 `series.js` 相对路径的匹配，改成兼容 `../../common/series.js`。另外把各工具注释和用法说明里的 `viz/...` 示例路径改掉。在改后的 `tools/` 里搜索 `viz/`，结果必须为空
-- [ ] 2.3 改 `itinerary/niigata-city-day/build.sh`，让它调用 `tools/embed-font.py`。运行 `bash itinerary/niigata-city-day/build.sh`，生成的 HTML 的像素哈希要和 1.2 的基线一致
-- [ ] 2.4 更新 `docs/AI_INSPECTION.md` 里的工具路径，照文档里的命令对行程动画实际跑一遍，必须成功
+- [x] 2.1 把 `viz/common/series.js` 移到 `common/series.js`；把 `inspect-animation.cjs`、`check.js`、`record.js`、`embed-font.py`、`make-tw.py`、`make-copy-tw.cjs` 移到 `tools/`；把 `reference/licenses/` 移到 `licenses/`。用 `git status` 确认这些都被识别为重命名
+- [x] 2.2 改 `embed-font.py`：一是公共代码的定位方式，二是页面里对 `series.js` 相对路径的匹配，改成兼容 `../../common/series.js`。另外把各工具注释和用法说明里的 `viz/...` 示例路径改掉。在改后的 `tools/` 里搜索 `viz/`，结果必须为空
+- [x] 2.3 改 `itinerary/niigata-city-day/build.sh`，让它调用 `tools/embed-font.py`。运行 `bash itinerary/niigata-city-day/build.sh`，生成的 HTML 的像素哈希要和 1.2 的基线一致
+- [x] 2.4 更新 `docs/AI_INSPECTION.md` 里的工具路径，照文档里的命令对行程动画实际跑一遍，必须成功
 
 ## 3. 长冈花火
 
-- [ ] 3.1 把 `viz/summer/nagaoka-hanabi-a.html` 移到 `films/nagaoka-hanabi/nagaoka-hanabi.html`，用 `tools/make-tw.py` 重新生成 `nagaoka-hanabi-tw.html`。两个文件的像素哈希必须和基线一致
-- [ ] 3.2 按设计决定 5，对 `output/summer/nagaoka-hanabi-简体.mp4` 和 `-繁體.mp4` 做三个时刻的帧比对。一致的移到 `films/nagaoka-hanabi/release/`，不一致的删除，把比对结果记下来留给 PR 说明
-- [ ] 3.3 把 `output/summer/nagaoka-hanabi-文案.md` 移到 `release/`，确认它对 `data/SOURCES.md` 的引用路径仍然有效
-- [ ] 3.4 写 `films/nagaoka-hanabi/README.md`：现行版是什么、怎么生成语言版、要点（从 `stories/nagaoka.md` 及相关记录提炼，不引用主人原话）。照 README 里的生成命令跑一遍，必须成功
+- [x] 3.1 把 `viz/summer/nagaoka-hanabi-a.html` 移到 `films/nagaoka-hanabi/nagaoka-hanabi.html`，繁体版移到 `nagaoka-hanabi-tw.html`，两个文件的像素哈希都和基线一致。实施时发现：原繁体版落后于简体原稿（旁白、烟花分层、公共代码都是旧的），重新生成会改变发布出去的繁体画面，所以按原样搬过去，没有重新生成，并在作品 README 的“已知问题”里写明
+- [x] 3.2 按设计决定 5，对 `output/summer/nagaoka-hanabi-简体.mp4` 和 `-繁體.mp4` 做三个时刻的帧比对。一致的移到 `films/nagaoka-hanabi/release/`，不一致的删除，把比对结果记下来留给 PR 说明
+- [x] 3.3 把 `output/summer/nagaoka-hanabi-文案.md` 移到 `release/`，确认它对 `data/SOURCES.md` 的引用路径仍然有效
+- [x] 3.4 写 `films/nagaoka-hanabi/README.md`：现行版是什么、怎么生成语言版、要点（从 `stories/nagaoka.md` 及相关记录提炼，不引用主人原话）。照 README 里的生成命令跑一遍，必须成功
 
 ## 4. 高田夜樱
 
-- [ ] 4.1 把 `viz/spring/takada-yozakura-v2.html` 移到 `films/takada-yozakura/takada-yozakura.html`，重新生成 `takada-yozakura-tw.html`。像素哈希必须和基线一致
-- [ ] 4.2 写 `films/takada-yozakura/README.md`，要点从 `stories/takada.md`、`reference/takada-dedup/` 的结论提炼，并注明“暂无成片”。照 README 里的命令跑一遍，必须成功
+- [x] 4.1 把 `viz/spring/takada-yozakura-v2.html` 移到 `films/takada-yozakura/takada-yozakura.html`，繁体版移到 `takada-yozakura-tw.html`，像素哈希都和基线一致。这一集的繁体版由 `tools/make-copy-tw.cjs` 生成，在副本上重新生成，结果和现有简体、繁体都逐字节一致
+- [x] 4.2 写 `films/takada-yozakura/README.md`，要点从 `stories/takada.md`、`reference/takada-dedup/` 的结论提炼，并注明“暂无成片”。照 README 里的命令跑一遍，必须成功
 
 ## 5. 越后汤泽雪国
 

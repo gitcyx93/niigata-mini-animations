@@ -1,7 +1,7 @@
 # 长冈花火 发布文案
 
-视频：`nagaoka-hanabi-简体.mp4`（小红书）、`nagaoka-hanabi-繁體.mp4`（Facebook、Instagram）。
-事实出处见 `data/SOURCES.md`「长冈花火」一节。
+视频：`nagaoka-hanabi-繁體.mp4`（Facebook、Instagram）。简体版的旧成片落后于现行画面，已删除；需要时用 `tools/record.js` 从 `films/nagaoka-hanabi/nagaoka-hanabi.html` 重新导出（小红书）。
+事实出处见仓库根目录 `data/SOURCES.md`「长冈花火」一节。
 
 ---
 

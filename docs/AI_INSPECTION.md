@@ -1,16 +1,18 @@
 # AI 动画检查：先读运行状态，再看关键帧
 
-`viz/tools/inspect-animation.cjs` 是一个只读的采样检查入口。它使用独立的无头 Chromium，打开已有 HTML 的 `?record=1` 模式，调用现有 `render(t)`，输出 JSON。它不修改作品、内嵌字体、构建脚本或视频。
+`tools/inspect-animation.cjs` 是一个只读的采样检查入口。它使用独立的无头 Chromium，打开已有 HTML 的 `?record=1` 模式，调用现有 `render(t)`，输出 JSON。它不修改作品、内嵌字体、构建脚本或视频。
 
 ## 使用
 
 需要 Node.js 22+、可解析的 `playwright` 包和对应 Chromium。已有工具环境可以继续使用；自选浏览器用 `BROWSER_EXE` 指定。以下命令从仓库根目录运行：
 
 ```sh
-node viz/tools/inspect-animation.cjs --help
-node viz/tools/inspect-animation.cjs viz/autumn/yahiko-v25.html --out /tmp/yahiko-inspection.json
-node viz/tools/inspect-animation.cjs viz/winter/yuzawa-yukiguni.html --times 0,3.3,4.5,6.5,8.69,13,19.96 --out /tmp/yuzawa-inspection.json
-node viz/tools/inspect-animation.cjs viz/autumn/yahiko-v25.html --compare viz/autumn/yahiko-v24.html --out /tmp/yahiko-comparison.json
+node tools/inspect-animation.cjs --help
+node tools/inspect-animation.cjs itinerary/niigata-city-day/niigata-city-day.html --out /tmp/city-day-inspection.json
+node tools/inspect-animation.cjs films/yuzawa-yukiguni/yuzawa-yukiguni.html --times 0,3.3,4.5,6.5,8.69,13,19.96 --out /tmp/yuzawa-inspection.json
+# 和上一次提交的版本比较：先把旧版取到临时文件
+git show HEAD~1:films/yahiko/yahiko.html > /tmp/yahiko-before.html
+node tools/inspect-animation.cjs films/yahiko/yahiko.html --compare /tmp/yahiko-before.html --out /tmp/yahiko-comparison.json
 ```
 
 可选环境变量：
@@ -63,7 +65,7 @@ node viz/tools/inspect-animation.cjs viz/autumn/yahiko-v25.html --compare viz/au
 声音、连续播放和视觉判断仍使用原有专项工具：
 
 - 环境音代码遇到 `?record` 会跳过声音控制器。因此检查有声 HTML 的画面不能证明声音能播、拖动同步正确或无声画是否偏移；需要无 `record` 的正常播放页与 `YahikoSound.getState()`。
-- `check-yahiko-sound.cjs`、`check-yahiko-v31.cjs` 和汤泽专项检查已有媒体时钟、播放/重播、接地、边界等断言，应保留。
+- 弥彦 `films/yahiko/tools/` 里的循环检查另有断言，改弥彦时一起跑。汤泽、高田以前那些逐轮的专项检查只对当时那一轮有效，已经删除。
 - 检查器没有执行实时完整播放，也没有进行艺术评价或严格的离线依赖验证。这些范围明确记录在 `scope` 中。
 
 ## 下一步应该补什么

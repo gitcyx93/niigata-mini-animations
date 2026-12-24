@@ -1,5 +1,5 @@
 // 改完页面后的检查：一条命令跑完，只输出几行结果。
-// 用法：NODE_PATH=/opt/node22/lib/node_modules node viz/tools/check.js <页面.html> [选项]
+// 用法：NODE_PATH=/opt/node22/lib/node_modules node tools/check.js <页面.html> [选项]
 //   --strip <输出.png>   全片缩略图（每 0.5 秒一格），用来看节奏、构图和文字
 //   --at <秒,秒,...>     另外输出这几个时刻的全尺寸截图（<输出>-<秒>.png，和 --strip 一起用）
 //   --compare <旧.html>  逐像素对比两个页面（改了 series.js 后，确认其他集没被改到）

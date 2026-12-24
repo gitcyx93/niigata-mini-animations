@@ -7,4 +7,4 @@ FILES="cam kit fig fig_more furumachi izakaya stops snowcaps trip main"
 TMP=$(mktemp --suffix=.js); for f in $FILES; do cat $f.js; done > $TMP; node --check $TMP; rm $TMP
 OUT=../niigata-city-day.html
 { cat head.html; for f in $FILES; do echo "<script>"; cat $f.js; echo "</script>"; done; echo "</body>"; echo "</html>"; } > $OUT
-cd ../../.. && python3 viz/tools/embed-font.py itinerary/niigata-city-day/niigata-city-day.html | tail -1
+cd ../../.. && python3 tools/embed-font.py itinerary/niigata-city-day/niigata-city-day.html | tail -1

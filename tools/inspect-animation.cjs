@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path');
 const crypto = require('node:crypto'), {spawnSync} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 const MAX_SAMPLES = 60, VIEWPORT = {width: 1080, height: 1920};
-const HELP = `Usage: node viz/tools/inspect-animation.cjs <page.html> [options]
+const HELP = `Usage: node tools/inspect-animation.cjs <page.html> [options]
   --times 0,3.2,10       Explicit sample times in seconds (0 <= t < duration)
   --out report.json     Save JSON; otherwise write JSON to stdout
   --compare old.html    Compare full RGBA hashes at shared sampled times

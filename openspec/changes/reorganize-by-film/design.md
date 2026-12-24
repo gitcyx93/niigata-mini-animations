@@ -80,7 +80,8 @@ films/<作品>/
 只有被两部及以上作品使用、或者对任意页面都适用的工具才进 `tools/`：`inspect-animation.cjs`、`check.js`、`record.js`、`embed-font.py`、`make-tw.py`、`make-copy-tw.cjs`。其余按作品分：
 - 弥彦：`build-yahiko-v38-audio.cjs`、`build-yahiko-v38-locales.cjs`、`check-yahiko-v38-loop.cjs`、`preview-yahiko-v38.cjs`、`record-yahiko-v38-social.cjs`、`embed-yahiko-fonts.cjs` → `films/yahiko/tools/`，去掉文件名里的 `yahiko-v38`。
 - 汤泽：`build-yuzawa-ski3d.cjs`、`make-yuzawa-ja.cjs`、`ambient-winter.py` → `films/yuzawa-yukiguni/tools/`。
-- 只服务旧版本的脚本全部删除。基线放在 `reference/` 里、针对某一轮的检查（`check-takada-dedup.cjs`、`check-yuzawa-*.cjs`、`check-copy-pages.cjs` 等）也删除：它们的基线随 `reference/` 一起删掉，剩下的通用检查由 `inspect-animation.cjs` 和 `check.js` 覆盖。
+- 只服务旧版本的脚本全部删除。针对某一轮的检查也删除，包括 `check-takada-dedup.cjs`、`check-yuzawa-ski3d|sns|visual.cjs`、`check-copy-pages.cjs`：它们断言“与某个固定旧提交相比文字、样式、时间不变”，后续几轮修改之后，在现行文件上已经全部失败（用仓库原版脚本、原路径验证过）。通用检查由 `inspect-animation.cjs` 和 `check.js` 覆盖。
+- 实施记录：曾一度改为保留这 4 个检查，依据是它们“运行通过”。后来查明那是假阳性：脚本默认的浏览器路径 `/usr/bin/chromium` 不存在时，它们不报错、直接以退出码 0 结束。换成可用的浏览器后，4 个都失败，所以回到原决定。
 
 ### 9. 数据目录
 `data/zh/`、`data/ja/` 是统计看板的图表数据，当前树里没有任何作品或脚本读取，原仓库 `niigata-data-archive` 里还有一份，所以删除。`data/SOURCES.md`、`data/facts.json`、`data/raw/` 是文案的事实出处（长冈文案引用了 `SOURCES.md`），保留不动。

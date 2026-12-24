@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""生成可以单独打开的页面：嵌入系列公共代码（viz/common/series.js），再把用到的字体裁剪后嵌进 HTML。
+"""生成可以单独打开的页面：嵌入系列公共代码（common/series.js），再把用到的字体裁剪后嵌进 HTML。
 
-1. 公共代码：页面里写 <script src="../common/series.js"></script>（或者已经嵌过的 /*SERIES-START*/ … /*SERIES-END*/），
+1. 公共代码：页面里写 <script src="../../common/series.js"></script>（或者已经嵌过的 /*SERIES-START*/ … /*SERIES-END*/），
    脚本把它换成 series.js 当前的内容。这样一个 HTML 文件就能单独打开、单独发给别人（不嵌的话单独打开是黑屏）。
    公共代码只改 series.js，改完对每一集重新跑一次这个脚本。
 2. 字体：
@@ -11,7 +11,7 @@
 脚本会把占位内容替换成 `const FONT_DATA = [[字体名, 字重, unicodeRange, base64], ...];`，
 页面再用 FontFace 加载。改了页面里的文字之后要重新跑一次，新加的字才会有字形。
 
-用法：python3 viz/tools/embed-font.py viz/summer/nagaoka-hanabi-a.html
+用法：python3 tools/embed-font.py films/nagaoka-hanabi/nagaoka-hanabi.html
 依赖：pip install fonttools brotli；字体从 npm 下载（都是 SIL Open Font License 1.1）。
 """
 import base64, io, os, re, subprocess, sys, tarfile
@@ -92,8 +92,8 @@ SERIES = Path(__file__).resolve().parent.parent / 'common' / 'series.js'
 
 def inline_series(html):
     js = SERIES.read_text(encoding='utf-8')
-    block = '<script>\n/*SERIES-START 系列公共代码，由 viz/tools/embed-font.py 从 viz/common/series.js 嵌入，不要在这里改*/\n' + js + '/*SERIES-END*/\n</script>'
-    html = re.sub(r'<script src="\.\./common/series\.js"></script>', lambda _: block, html)
+    block = '<script>\n/*SERIES-START 系列公共代码，由 tools/embed-font.py 从 common/series.js 嵌入，不要在这里改*/\n' + js + '/*SERIES-END*/\n</script>'
+    html = re.sub(r'<script src="(?:\.\./)+common/series\.js"></script>', lambda _: block, html)
     return re.sub(r'<script>\n/\*SERIES-START.*?/\*SERIES-END\*/\n</script>', lambda _: block, html, flags=re.S)
 
 
