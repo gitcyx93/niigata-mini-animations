@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- snow.js 的样张。直接打开看；?n=0 白天俯视、1 逆光仰视、2 夜里灯照、3 近看雪堆和轨迹、4 山。也可以当用法抄 -->
+<!-- snow.js 的样张。直接打开看；?n=0 白天俯视、1 逆光仰视、2 夜里灯照、3 近看雪堆和轨迹、4 山、5 太阳扫过一天（自己动，或 &k=0~1 停在一刻）。也可以当用法抄 -->
 <html lang="zh-CN"><meta charset="utf-8"><style>body{margin:0;background:#333}canvas{height:100vh;display:block;margin:auto}</style>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script src="../../../viz/common/series.js"></script><script>const T = 8;</script>
@@ -7,6 +7,7 @@
 <script>
 const sky = (a, b) => { const q = g.createLinearGradient(0, 0, 0, 900); q.addColorStop(0, a); q.addColorStop(1, b); fR(0, 0, W, H, q); };
 const dude = (x, z, height, c = PAL.hero) => { const a = P3([x, height(x, z), z]), k = a[3]; fE(a[0], a[1] - .45 * k, .16 * k, .45 * k, PAL.cloth); fE(a[0], a[1] - 1.05 * k, .27 * k, .36 * k, c); fC(a[0], a[1] - 1.53 * k, .15 * k, PAL.paper); };
+const sky2 = () => { const q = g.createLinearGradient(0, 960, 0, 1920); q.addColorStop(0, mixc(hex(PAL.skyHi), hex(PAL.rose), .35)); q.addColorStop(1, PAL.gold); fR(0, 960, W, 960, q); };
 const DEMO = [
   (() => {                                                   // 0 白天：高处斜着看一面坡
     const V = {eye: [-6, 25, -9], at: [1, 5.5, 26], fov: 44}, sun = [.95, .62, .75], height = slopeSnow(13, 2, {groom: [[6.5, 11.5]]});
@@ -16,20 +17,24 @@ const DEMO = [
   (() => {                                                   // 1 逆光：坡下往上看
     const V = {eye: [0, .75, 0], at: [.3, 4, 14], fov: 56}, sun = [.42, .42, .9], C = snowLook('gold'), height = pillow(slopeSnow(11, 5, {crest: 70}), [{x: -3, z: 6, rx: 2.2, rz: 1.5, h: .5}]);
     const tr = [[1, 60], [-5, 48], [4, 36], [-4, 25], [3, 15], [2.4, 9.5], [.2, 7.4]], F = [['c', -7.5, 24, 7.5], ['d', 7.8, 20, 8], ['e', 9.6, 26, 9]];
-    return t => { view3(V); sky(mixc(hex(PAL.skyHi), hex(PAL.rose), .35), mixc(hex(PAL.gold), hex(PAL.paper), .3)); const p = P3([.42 * 900, .42 * 900, .9 * 900]); g.drawImage(bakeMountain('m1', {sun, colors: C, h: 760}), 0, 400); glowAt(hex(PAL.gold), .9, p[0], p[1], 620, 620, 2.2); glowAt([255, 252, 240], 1, p[0], p[1], 120, 120, 1);
+    return t => { view3(V); sky(mixc(hex(PAL.skyHi), hex(PAL.rose), .35), mixc(hex(PAL.gold), hex(PAL.paper), .3)); const p = P3([.42 * 900, .42 * 900, .9 * 900]); g.drawImage(bakeMountain('m1', {sun, colors: C, w: 1500}), -260, 640); glowAt(hex(PAL.gold), .9, p[0], p[1], 620, 620, 2.2); glowAt([255, 252, 240], 1, p[0], p[1], 120, 120, 1);
       g.drawImage(bakeSnow('d1', {view: V, height, sun, colors: C, sheen: [PAL.gold, .7], casters: F.map(([k, x, z, h]) => ({tree: k, x, z, h})), tracks: [{points: tr}]}), 0, 0, W, H); F.sort((a, b) => b[2] - a[2]).forEach(([k, x, z, h]) => snowTree(k, x, z, h, {sun, height, colors: C}));
       const pos = b => { const q = trackAt(tr, .9 + .1 * Math.min(1, b / .6)); return [q.x, height(q.x, q.z) + .05, q.z]; }; dude(.2, 7.4, height); drawSpray(pos, [-.75, .95, -.3], .1 + t * .12, {speed: 9, dur: .6, amount: 3, sun, height, colors: C}); };
   })(),
   (() => {                                                   // 2 夜滑：缆椅上往下看
     const V = {eye: [0, 11, 0], at: [1, 1, 17], fov: 54}, sun = [-.5, .7, .3], C = snowLook('night'), height = slopeSnow(9, 7), F = [['n1', -6.5, 27, 7], ['n2', 8.5, 21, 6.5], ['n3', 10, 29, 8]];
     const lights = [lampPool(-3.5, 13, PAL.lampO, {height, up: 5, reach: 15, power: 1.1}), lampPool(5, 24, PAL.lampP, {height, up: 5, reach: 15}), lampPool(-4, 37, PAL.lampC, {height, up: 5, reach: 17})], tr = [[2, 48], [-4, 38], [3, 28], [-3.5, 18], [0, 11]];
-    return t => { view3(V); fR(0, 0, W, H, PAL.night); g.drawImage(bakeSnow('d2', {view: V, height, sun, colors: C, lights, casters: [...F.map(([k, x, z, h]) => ({tree: k, x, z, h})), {x: -2.5, z: 16, w: .55, h: 1.7}]}), 0, 0, W, H); drawTrack(tr, {sun, height, colors: C, upto: .8}); F.sort((a, b) => b[2] - a[2]).forEach(([k, x, z, h]) => snowTree(k, x, z, h, {sun, height, colors: C, lights})); dude(-2.5, 16, height, PAL.cloth2); snowfall(t, {loop: 8, wind: .4}); };
+    return t => { view3(V); fR(0, 0, W, H, PAL.night); g.drawImage(bakeSnow('d2', {view: V, height, sun, colors: C, lights, casters: [...F.map(([k, x, z, h]) => ({tree: k, x, z, h})), {x: -2.5, z: 16, w: .55, h: 1.7}]}), 0, 0, W, H); drawTrack(tr, {sun, height, colors: C, lights, upto: .8}); drawTrack([[-9, 24, 1], [-5, 18, 1], [-2, 13, 1], [1, 9.5, 1]], {sun, height, colors: C, lights}); F.sort((a, b) => b[2] - a[2]).forEach(([k, x, z, h]) => snowTree(k, x, z, h, {sun, height, colors: C, lights})); dude(-2.5, 16, height, PAL.cloth2); snowfall(t, {loop: 8, wind: .4}); };
   })(),
   (() => {                                                   // 3 近看：雪堆边、轨迹、树
     const V = {eye: [0, 3, -1.5], at: [0, 1.3, 7], fov: 58}, sun = [-.9, .42, .35], height = snowBank(pillow(slopeSnow(5, 9, {crest: 30}), [{x: 1.6, z: 5, rx: 1.1, rz: .8, h: .45}, {x: -1.3, z: 7.2, rx: .9, h: -.35}]), {z: 10.5, h: 1.1, soft: 1}), tr = [[-2.5, 11, 0], [.8, 8.5, 0], [-.6, 6, .6], [.2, 3.4, 1]];
     return t => { view3(V); sky(PAL.skyHi, PAL.sky); g.drawImage(bakeSnow('d3', {view: V, height, sun, casters: [{tree: 'k', x: -3.4, z: 13, h: 5}, {bare: 'q', x: 2.5, z: 12, h: 4}, {x: 1.6, z: 8, w: .5, h: 1.7}]}), 0, 0, W, H); drawTrack(tr, {sun, height}); snowTree('k', -3.4, 13, 5, {sun, height, px: 900}); bareTree('q', 2.5, 12, 4, {sun, height}); dude(1.6, 8, height, PAL.cloth2); drawSpray([-.4, height(-.4, 5) + .05, 5], [1, .9, .1], .35, {sun, height}); };
   })(),
-  t => { sky(PAL.skyHi, PAL.sky); g.drawImage(bakeMountain('m0'), 0, 300); g.drawImage(bakeMountain('m2', {sun: [.6, .4, .3], colors: 'gold'}), 0, 1090); },
+  t => { sky(PAL.skyHi, PAL.sky); g.drawImage(bakeMountain('m0'), 0, 180); g.drawImage(bakeMountain('m3', {w: 1600}), -300, 560); sky2(); g.drawImage(bakeMountain('m2', {sun: [.6, .4, .75], colors: 'gold'}), 0, 1180); g.drawImage(bakeMountain('m4', {w: 1600, sun: [.6, .4, .75], colors: 'gold'}), -300, 1440); },
+  (() => {                                                   // 5 太阳扫过一天
+    const V = {eye: [-6, 25, -9], at: [1, 5.5, 26], fov: 44}, height = slopeSnow(13, 2, {groom: [[6.5, 11.5]]}), trees = [['a', 6, 37, 8], ['b', 9.5, 27, 6.5], ['c', -9, 44, 9]], sm = [[4, 64], [-.5, 54], [4.5, 44], [.5, 34], [5, 24], [1.5, 15]];
+    return t => { const k = params.has('k') ? +params.get('k') : t / T, d = drawDay('d5', k, {view: V, height, casters: trees.map(([k, x, z, h]) => ({tree: k, x, z, h}))}); view3(V); drawTrack(sm, {...d, height, upto: k}); const q = trackAt(sm, k); castShadow(q.x, q.z, {...d, height}); [...trees].sort((a, b) => b[2] - a[2]).forEach(([k, x, z, h]) => d.tree(k, x, z, h)); dude(q.x, q.z, height); };
+  })(),
 ];
 function render(t) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); DEMO[+params.get('n') || 0](t); paperGrain(); }
 if (!params.has('still')) { const f = () => { render(performance.now() / 1000 % T); requestAnimationFrame(f); }; f(); }
