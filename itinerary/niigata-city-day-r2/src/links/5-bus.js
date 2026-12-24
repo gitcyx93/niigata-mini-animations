@@ -22,11 +22,10 @@
   // ---- 夜里的老街。白天的画法压成夜色，再把亮着的窗、门、灯笼点上 ----
   const dusk = a => { g.globalCompositeOperation = 'source-atop'; fR(-2000, -2000, 6000, 4000, `rgba(13,17,48,${a})`); g.globalCompositeOperation = 'source-over'; };
   function house(w, h, seed) {
-    const {rr, bars} = LNK[0], mid = -h * .5, dx = seed % 2 ? w * .58 : w * .12, dw = w * .3, lx = seed % 2 ? w * .5 : w * .52, uh = h * .5 - 92, wood = '#24182a';
+    const {bars} = LNK[0], mid = -h * .5, dx = seed % 2 ? w * .58 : w * .12, dw = w * .3, uh = h * .5 - 92, wood = '#24182a';
     LNK[0].house(w, h, seed); dusk(.62); roofK(-10, w + 10, mid + 20, 34, {seed: seed + 3, th: 17}); roofK(-16, w + 16, -h, 96, {seed, th: 30}); driftK(-6, w * .5, 0, 26, seed);
     if (seed % 3) { fR(28, -h + 44, w - 56, uh, seed % 3 === 1 ? '#c98d52' : '#8a5f48'); g.fillStyle = vg(-h + 44, -h + 44 + uh, 'rgba(70,34,40,.5)', 'rgba(255,214,140,.25)'); g.fillRect(28, -h + 44, w - 56, uh); bars(28, w - 30, -h + 44, -h + 44 + uh, 15, wood); fR(28, -h + 42 + uh / 2, w - 56, 4, wood); }
     fR(dx, mid + 106, dw, -mid - 106, '#e2a55c'); g.fillStyle = vg(mid + 106, 0, 'rgba(255,232,170,.35)', 'rgba(120,56,40,.45)'); g.fillRect(dx, mid + 106, dw, -mid - 106); for (const q of [0, .5, .98]) fR(dx + dw * q, mid + 42, 5, -mid - 42, wood);
-    rr(lx, mid + 52, 24, 40, 7, '#ffdf9e'); fR(lx + 3, mid + 47, 18, 6, wood); fR(lx + 3, mid + 91, 18, 5, wood);
   }
   const lampX = (w, seed) => (seed % 2 ? w * .5 : w * .52) + 12;
   function farm(sd) { LNK[0].farm(sd); dusk(.6); roofK(-14, 434, -166, 150, {seed: sd, th: 40}); driftK(-40, 460, 6, 40, sd); for (const i of [1, 3]) { fR(24 + i * 80, -128, 52, 74, '#f0b566'); fR(24 + i * 80 + 25, -128, 3, 74, '#3a2a34'); } }
@@ -56,7 +55,7 @@
     for (const [x, sd, Z] of [[END - 500, 1, 2500]]) if (see(x - 60, x + 560, Z)) { plane(Z, () => { g.translate(x, 0); b('nfarm' + sd, -60, 560, -430, 24, .7, () => farm(sd)); }); lit(x + 230, 90, Z, 260, [255, 178, 92], .3); }
     // 街上的房子
     if (see(D - 330, D + 480, F)) izakaya();
-    for (const [x, w, h, sd] of ROW) if (see(x - 60, x + w + 60, F)) { plane(F, () => { g.translate(x, 0); b('nhouse' + sd + w, -40, w + 40, -h - 170, 24, 1.1, () => house(w, h, sd)); });
+    for (const [x, w, h, sd] of ROW) if (see(x - 60, x + w + 60, F)) { plane(F, () => { g.translate(x, 0); b('nhouse' + sd + w, -40, w + 40, -h - 170, 24, 1.1, () => house(w, h, sd)); LNK[0].soft(w, h, sd, clock, 1, .2); });
       lit(x + lampX(w, sd), h * .5 - 72, F, 120, [255, 180, 96], .5); gGlow(x + w * (sd % 2 ? .73 : .27), F - 60, 170, 70, [255, 170, 92], .4); }
     if (see(D - 700, END + 60, 1295)) plane(1295, () => { for (let n = 0; n < 3; n++) { g.save(); g.translate(D - 340 + n * 560, 0); b('nkerb', -290, 290, -60, 24, .8, () => driftK(-270, 270, 4, 36, 12)); g.restore(); } });
     // 路灯，过了街口还有一盏；再往后只有电线杆
@@ -66,9 +65,10 @@
   // 门面把整个画面都挡住了，天和山就不用画
   const walled = () => { const r = W / 2 / kZ(F); return CAM.x - r > D - 160 && CAM.x + r < D + 320 && CAM.y + (H / 2 + 200) / kZ(F) < 590; };
 
+  let pin = null;
   link(5, {
     len: LEN, trim: TRIM, place: 1.9, quiet: [.3, 1.4],                        // 出窗时布帘上有字，地名先收起来
-    cam: s => { if (s <= 0) { const c = SCN[5].cam(DUR[5], DUR[5]); return [D + c[0], c[1] + LNK[4].at.LIFT, F - LNK[4].at.ZI + c[2]]; } if (s >= LEN) return SCN[6].cam(0, DUR[6]); const e = eye(s); return [e.x, e.y, e.z]; },
+    cam: s => (pin = pin || pinned(5, s => { const e = eye(s); return [e.x, e.y, e.z]; }, [D, LNK[4].at.LIFT, F - LNK[4].at.ZI]))(s),
     draw(s, t) {
       now = s; clock = t; g.save(); LNK[4].lens(1 - mv(s, .1, 1.7));
       if (F - CAM.z < 200) izakaya();

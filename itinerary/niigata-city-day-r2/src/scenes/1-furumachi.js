@@ -3,25 +3,28 @@
 // 尺寸都是厘米。HZ 是视平线在画面上的高度：镜头抬头低头，靠整幅画面上下平移（移轴），竖线始终是直的。
 (() => {
   const HEAD = .75;                                                         // 镜头进屋时动作已经开始：这一镜的 u 都从 .75 算起
-  const MOVE = [2.05, 6.25];                                              // 唯一一次镜头运动的起止（进入本镜后的秒数）
+  const MOVE = [HEAD, 4.75], DRIFT = {z: 9, z0: 24, y: 7};                        // 镜头从膳上抬向艺伎的起止；一头一尾都带着慢慢的漂移（厘米每秒），没有停死的一刻
   const BACK = 700, CEIL = 252, SCR = {z: 628, w: 49, h: 168, n: 6, fold: 15};
   // 站位：[X, Z]
   const AT = {g0: [-95, 456], g1: [94, 456], g2: [-131, 500], A: [-60, 520], B: [60, 520], jikata: [0, 596]};
   const go = u => smoother(ramp(u, ...MOVE));
   const HZ0 = u => lerp(660, 640, go(u)); let hz = 660;
-  const own = u => { const m = go(u); return [0, lerp(86, 150, m), 147 + 5 * (1 - (1 - ramp(u, HEAD, MOVE[1])) ** 2) + 115 * m]; };
+  const own = u => { const m = go(u), v = u - HEAD, q = 1 - ramp(u, ...MOVE); return [0, lerp(86, 150, m) + DRIFT.y * v * q * q, 147 + 84 * m + (DRIFT.z + (DRIFT.z0 - DRIFT.z) * q * q) * v]; };
   const path = t => { const u = t - CUT[1] + HEAD; return t > DOOR.GO ? DOOR.cam(t, own(u), HZ0(u)) : {x: 0, y: own(u)[1], z: own(u)[2], hz: HZ0(u)}; };
 
   // ---- 时间：每个动作几成。起因是三味线的第一拨：碗里起涟漪，热气往上走，客人先后回头，镜头抬起来 ----
   const mv = (u, a, b) => smoother(ramp(u, a, b));
-  const PLUCK = 2.05;                                                       // 第一拨
+  const PLUCK = 1.25;                                                       // 第一拨
   const beats = [0, .62, 1.24, 1.7, 2.15, 2.75, 3.35, 3.8, 4.25, 4.7, 5.3, 5.9, 6.35, 6.8, 7.4].map(b => PLUCK + b);
   const pluck = u => { let k = 0; for (const b of beats) k = Math.max(k, u < b ? mv(u, b - .26, b - .1) * (1 - ramp(u, b - .06, b)) : 0); return 1 - k; };         // 拨子抬起，落下
-  const bite = u => mv(u, .75, 1.35) * (1 - mv(u, 1.75, 2.2)) + .42 * mv(u, 2.35, 2.85);               // 第一口吃下去；第二块夹到一半，忘了
-  const turn = {g0: u => mv(u, 2.6, 3.35), g1: u => mv(u, 3.1, 4.5), g2: u => mv(u, 3.7, 4.7)};      // 三个人先后回头
-  const FAN = [5.15, 6.25, 6.9, 8];                                        // 开始举，举到，开始放，放下
-  const spin = (u, s) => mv(u, 3.9 + s, 5.15 + s);
-  const lift = u => .1 * mv(u, 3.2, 3.8) * (1 - mv(u, 3.9, 4.7)) + mv(u, FAN[0], FAN[1]) * (1 - .8 * mv(u, FAN[2], FAN[3]));      // 袖子先动一下，转身，再举
+  const bite = u => mv(u, .75, 1.35) * (1 - mv(u, 1.75, 2.2)) + .42 * mv(u, 2.15, 2.65);               // 第一口吃下去；第二块夹到一半，忘了
+  const turn = {g0: u => mv(u, 2.1, 2.85), g1: u => mv(u, 2.4, 3.8), g2: u => mv(u, 2.8, 3.8)};      // 三个人先后回头
+  const FAN = [3.6, 4.7, 5.35, 6.45];                                      // 开始举，快合拢，合拢，放下。后一段越走越慢地经过，不停
+  const spin = (u, s) => mv(u, 2.65 + s, 3.9 + s);
+  const lift = u => .1 * mv(u, 1.95, 2.55) * (1 - mv(u, 2.65, 3.45)) + (.84 * mv(u, FAN[0], FAN[1]) + .16 * mv(u, FAN[1] - .45, FAN[2] + .1)) * (1 - .8 * mv(u, FAN[2], FAN[3]));      // 袖子先动一下，转身，再举
+  // 软的东西：挂在弹簧上跟着 f 走，晚半拍到，过一点头，再荡回来。先算成一张表，同一时刻永远同一个值
+  const soft = (f, w, z) => { const n = 200, a = [f(0)]; let x = a[0], v = 0; for (let i = 1; i < 10 * n; i++) { v += (w * w * (f(i / n) - x) - 2 * z * w * v) / n; x += v / n; a.push(x); } return u => { const q = clamp(u * n, 0, a.length - 2), i = Math.floor(q); return lerp(a[i], a[i + 1], q - i); }; };
+  const liftS = soft(lift, 5, .32), spinS = soft(u => spin(u, 0), 5, .26), pluckS = soft(pluck, 10, .35);
   let now = 0;                                                               // 这一帧的 u，每次 draw 开头给
 
   // ---- 离屏烘焙 ----
@@ -211,10 +214,14 @@
     // 筷子搁在筷枕上
     if (hi) { const L = -16, z = -19.6, q = (x, y, zz) => [X + x * s, f + y, Z + zz * s]; quad([q(-9, .1, z - .7), q(17.6, .1, z - .9), q(17.6, .1, z + .1), q(-9, .1, z + .3)], 'rgba(60,8,4,.4)'); at(X - 9.5 * s, f, Z + z * s, r => { fE(0, 0, 1.4, 1.5, '#dfeaf0'); fE(0, -.4, 1.2, 1, '#fff'); }); for (const e of [0, 1.3]) { quad([q(-14, 1.6, z + .1 + e), q(17, .7, z - .6 + e), q(17, .7, z + .5 + e), q(-14, 1.6, z + .45 + e)], '#2a1613'); quad([q(8, 1, z - .38 + e), q(17, .72, z - .5 + e), q(17, .72, z + .5 + e), q(8, 1, z + .42 + e)], '#d9a54a'); } }
   }
-  // 热气：从碗口一缕缕升起来，慢慢散开
+  // 热气：两缕，从碗口升起来。每一缕是一条往上走的波：越高摆得越开，散得越宽，也越淡；粗细浓淡不匀，到顶就断开
   function steam(X, h, Z, t, seed, a = 1, s = 1, up = 0) {
-    if (Z - CAM.z < 40) return; const k = kZ(Z) * s, x = SX(X, Z), y = SY(h, Z);
-    const n = s < .82 ? 12 : 20; for (let i = 0; i < n; i++) { const p = fract(t * .23 + i / n + seed * .37), w = i % 2 ? 1 : -1, sx = Math.sin(p * 5.2 + seed + w * .8 + t * .35) * (1 + 3.4 * p) + w * 1.3; glowAt([255, 248, 238], a * (1 + .5 * up) * 6.3 / n * Math.sin(p * Math.PI) ** 1.3 * (1 - p * .4), x + (sx - up * 11 * p * p) * k, y - p * (25 + 16 * up) * k, (1.5 + 3.4 * p) * k, (3.6 + 4.6 * p) * k, 1.5); }
+    if (Z - CAM.z < 40) return; const k = kZ(Z) * s, x = SX(X, Z), y = SY(h, Z), n = s < .82 ? 8 : 20, top = 27 + 12 * up;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) {
+      const p = fract(t * .2 + (i + .5 * j) / n + seed * .37), T1 = t * 1.25 + seed * 2.1 + j * 2.6, A = .8 + 8 * p;
+      const sx = (j ? 1.8 : -1.8) * (1 + 2.2 * p) + A * Math.sin(p * 6.4 - T1) + .5 * A * Math.sin(p * 3.3 - t * .7 + seed + j) - 6 * up * p * p, puff = .72 + .28 * Math.sin(p * 9 - T1 * 1.7 + j);
+      glowAt([255, 248, 238], a * (1 + .4 * up) * 8.5 / n * Math.min(1, p * 6) * (1 - p) ** 1.1 * puff, x + sx * k, y - p * top * (1 + .12 * j) * k, (1.3 + 4.6 * p) * k, (2.2 + 3.6 * p) * k, 1.5);
+    }
   }
   // 火钵：青花瓷的大钵，灰里埋着红炭，上面坐一把铁壶
   function hibachi(X, Z, t) {
@@ -236,13 +243,26 @@
 
   // ======== 演的人和看的人 ========
   // A、B 左右相反，两把扇子往中间举，合成一处
+  // 腰带垂在身后的那截：上头跟着腰转，下头晚半拍荡过去
+  function tail(a, yaw, dk) {
+    const q = yaw * Math.PI / 180, x = -13 * Math.sin(q), w = 9.5 * Math.max(.34, Math.abs(Math.cos(q))), s = clamp(dk * 34, -13, 13), y0 = -90, y1 = -52 - Math.abs(s) * .35, c = a ? ['#c4453f', '#94282a', '#f0d49a'] : ['#96527a', '#6b3250', '#f0d49a'];
+    const L = (d, y) => { const p = (y - y0) / (y1 - y0); return [x + d * w * (1 + .06 * p) + s * p * p, y - d * s * .12 * p]; }, side = d => { const m = L(d, (y0 + y1) / 2), e = L(d, y1); return [m[0] - s * .08, m[1], ...e]; };
+    const l = side(-1), r = side(1), p0 = L(-1, y0), p1 = L(1, y0);
+    fP([p0, l, [l[2] + w, l[3] + 1.6 - s * .06, r[2], r[3]], [r[0], r[1], p1[0], p1[1]]], lg(0, y0, 0, y1, c[1], c[0]));
+    for (const y of [y1 - 7, y1 - 4.4]) { const m = L(-.98, y), n = L(.98, y); fP([m, [(m[0] + n[0]) / 2, (m[1] + n[1]) / 2 + 1, n[0], n[1]]], c[2], 1, .9); }
+  }
   function dancer(who, u, t) {
     const a = who === 'geikoA', [X, Z] = AT[a ? 'A' : 'B'], lag = a ? 0 : .07;
     gEll(X, Z, 30, 11, 'rgba(70,12,8,.36)');
-    const body = (u, t) => person(who, {pose: 'dance', yaw: 180 * (1 - spin(u, lag)), k: dt => lift(u + dt - lag), fan: 1, face: 'calm', t, shadow: 0});
-    // 前半段一直背对着站：存成图
-    if (u < 3.1) stand(X, 1.3, Z, () => { const im = bake('back' + who, 640, 960, () => { g.scale(4.5, 4.5); g.translate(71, 200); body(0, CUT[1] + 3.1); }); g.drawImage(im, -71, -200, 640 / 4.5, 960 / 4.5); }, a);
-    else stand(X, 1.3, Z, () => body(u, t), a);
+    const v = u - lag, k = lift(v), dk = liftS(v) - k + 1.2 * (spinS(v) - spin(v, 0)), yaw = 180 * (1 - spin(u, lag));
+    const body = t => person(who, {pose: 'dance', yaw, k, kLag: clamp(k + dk), fan: 1, face: 'calm', t, shadow: 0});
+    const back = Math.cos(yaw * Math.PI / 180) < -.2;
+    stand(X, 1.3, Z, () => {
+      if (!back) tail(a, yaw, dk);
+      // 还没动的时候一直背对着站：存成图
+      if (u < 1.9) g.drawImage(bake('back' + who, 640, 960, () => { g.scale(4.5, 4.5); g.translate(71, 200); body(CUT[1] + 1.9); }), -71, -200, 640 / 4.5, 960 / 4.5); else body(t);
+      if (back) tail(a, yaw, dk);
+    }, a);
   }
   const morsel = c => () => { fP([[-3.4, -.6], [0, -2, 3.4, -.4], [3.6, 2.2], [0, 1.2, -3.2, 2]], c); fP([[-2.6, .4], [0, -.7, 2.8, .7]], 'rgba(255,240,230,.7)', 1, .45); };
   function guest(who, u, t) {
@@ -254,16 +274,14 @@
 
   shot(1, {
     cam: u => { const c = path(CUT[1] + u); return [c.x, c.y, c.z]; },
+    vin: [0, DRIFT.y, DRIFT.z0],                                                                     // 落到膳前时已经在往上抬、往前走
     path, draw: (u, d, t) => draw(u + HEAD, t, path(t).hz),
     inside: (u, t, hz) => draw(u + HEAD, t, hz),                                                        // 从街上隔着窗看进来时用：inside(u, t, 视平线)
   });
   function draw(u, t, eye) {
       now = u; hz = eye; g.translate(0, hz - H / 2);
-      // 镜头停稳以后屋子不再动：画一次存成底图，每帧只补门外的雪
-      if (u >= MOVE[1] && t < DOOR.GO) {
-        const im = bake('still', W, H, () => { g.translate(0, hz - H / 2); room(t, false); byobu(); }); flat(() => g.drawImage(im, 0, 0)); next(t, {only: 'snow'});
-      } else { room(t); byobu(); }
-      const k = ['jikata', {pose: 'play', yaw: 0, k: pluck(u), ph: u > PLUCK ? (u - PLUCK) * 2.6 : 0, t}]; plane(AT.jikata[1], () => { g.translate(AT.jikata[0], -1.3); person(...k); });
+      room(t); byobu();
+      const k = ['jikata', {pose: 'play', yaw: 0, k: pluck(u), kLag: clamp(pluckS(u)), ph: u > PLUCK ? (u - PLUCK) * 2.6 : 0, t}]; plane(AT.jikata[1], () => { g.translate(AT.jikata[0], -1.3); person(...k); });
       hibachi(187, 604, t);
       dancer('geikoA', u, t); dancer('geikoB', u, t);
       guest('g2', u, t); zen(-108, 496, .5);
@@ -272,6 +290,6 @@
       steam(-78, 17, 405, t, 2, .6, .7); steam(90, 17, 405, t, 4, .6, .7);
       sakeSet(-52, 339);
       const up = mv(u, PLUCK, PLUCK + 1.1);
-      const near = 1 - mv(u, 3.1, 3.9); zen(0, 238, 1); if (near > 0) { steam(16.5, 27, 227, t, 1, .9 * near, .85, up); steam(19, 27, 249, t, 3, .75 * near, .8, up); }
+      const near = 1 - mv(u, 2.3, 3.1); zen(0, 238, 1); if (near > 0) { steam(16.5, 27, 227, t, 1, .9 * near, .85, up); steam(19, 27, 249, t, 3, .75 * near, .8, up); }
   }
 })();

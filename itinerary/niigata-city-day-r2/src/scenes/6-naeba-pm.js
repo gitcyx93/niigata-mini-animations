@@ -2,7 +2,7 @@
 // 布景和机位用第 0 镜的（SCN[0].stage）。车一停，三位客人和导游一起从车头后面出来，站定；导游鞠躬、红帽客人挥手、酒店的人鞠躬，前后叠着做（停住）。
 // 票和片名在车进站时就出了。最后 1.1 秒从夜里走到清晨，人已经是第 0 镜第一帧的样子
 (() => {
-  const {stage, am, at, len, walked, turn, staff, NOSE, START, SPOT, BUS, CY, Z0, PUSH} = SCN[0], DAWN = 1.1;
+  const {stage, am, at, len, walked, turn, staff, NOSE, START, SPOT, BUS, drift, driftV} = SCN[0], DAWN = 1.1;
   // 天亮时每 .05 秒走到几点。是量了整幅画面的平均亮度反推的：亮度匀着往上走，钟点自己有快有慢（夜色只在 4.8–6.6 点退去）；
   // 最后 .25 秒慢下来走 6.4–7.2 点，让山尖一点点染上光
   const CLOCK = [lerp(...HOUR[6], 1 - DAWN / DUR[6]), 28.959, 29.106, 29.217, 29.307, 29.389, 29.463, 29.538, 29.614, 29.685, 29.758, 29.831, 29.906, 29.981, 30.058, 30.15, 30.247, 30.38, 30.544, 30.708, 30.872, 31.036, 31.2];
@@ -25,7 +25,7 @@
   let ready = false;
   shot(6, {
     people,                                                    // 给第 5→6 段：u 是负的，人已经在下车
-    cam: (u, d) => [0, CY, Z0 + PUSH * (1 - smoother(u / d))],
+    cam: (u, d) => drift(u - d), vin: driftV(-DUR[6]),
     draw: (u, d, t) => {
       const s = clamp((u - d + DAWN) / DAWN) * (CLOCK.length - 1), i = Math.min(CLOCK.length - 2, Math.floor(s)), h = s > 0 ? lerp(CLOCK[i], CLOCK[i + 1], s - i) : hourAt(t), tt = t - T;      // tt 到结尾正好是 0，和片头接上
       if (s > 0 && !ready) { ready = true; for (let k = 0; k <= Math.ceil((7.2 - 6.35) / 2.3 * WD_LIT); k++) wdNaebaLit(k); }      // 天亮要用的几张雪山，开播前空画到这里时一次画好，播放时不顿
