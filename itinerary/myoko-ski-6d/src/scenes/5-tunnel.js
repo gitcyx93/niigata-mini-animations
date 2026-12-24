@@ -171,11 +171,14 @@
   const lag = u => { let s = 0; for (let i = 0; i < 22; i++) { const a = (i + .5) * .035, v = lean(Math.max(0, u - a + .0175)) - lean(Math.max(0, u - a - .0175)); s += v * Math.exp(-a * 5.2) * Math.cos((a - .08) * 9.5); } return s; };
   const FACES = {hold: {...MOODS.calm, eye: 1.02, open: 0, wide: .7, curve: .12, brow: .25, blush: .5}, wow: {...MOODS.calm, eye: 1.18, open: .22, wide: .8, curve: .5, brow: .9, blush: .6}, grin: {...MOODS.smile, eye: .92, open: .42, wide: 1.3, curve: 1, brow: .55, blush: 1}};
   const HA = -14, HB = -11, HC = 9;
+  // 绒球：头一走它先留在后面，0.12 秒追上，再甩过头一点，停住。横竖两个数是头自己的格子，绒球半径 47
+  const UP = u => key([[0, 0], [2.72, 0], [2.86, -.1], [3.42, 1.06], [3.7, 1], [4.5, 1]], u), whip = (f, u) => { let s = 0; for (let i = 0; i < 30; i++) { const a = (i + .5) * .02; s -= (f(Math.max(0, u - a + .01)) - f(Math.max(0, u - a - .01))) * Math.exp(-a * 6) * Math.cos(a * 13); } return s; };
+  const POMX = u => 38 * lean(u) - 95 * UP(u), POMY = u => 10 * lean(u) - 30 * UP(u);
   function act(u) {
-    const l = lean(u), up = key([[0, 0], [2.72, 0], [2.86, -.1], [3.42, 1.06], [3.7, 1], [4.5, 1]], u), nod = key([[0, 0], [1.04, 0], [1.26, -2.5], [1.56, 3], [2.0, 1.5], [2.5, 0]], u), b = -.55 * lag(u), eyes = key([[0, 0], [2.74, 0], [3.12, .72], [3.3, .72], [3.55, 1]], u);
+    const l = lean(u), up = UP(u), nod = key([[0, 0], [1.04, 0], [1.26, -2.5], [1.56, 3], [2.0, 1.5], [2.5, 0]], u), b = -.55 * lag(u), eyes = key([[0, 0], [2.74, 0], [3.12, .72], [3.3, .72], [3.55, 1]], u);
     const mood = u < 2.6 ? mixPose(FACES.hold, FACES.wow, key([[0, 0], [T0 + .02, 0], [T0 + .2, 1], [2.1, .7], [2.6, .45]], u)) : mixPose(mixPose(FACES.hold, FACES.wow, .45), FACES.grin, key([[2.62, 0], [2.98, 1]], u));
     const a = key(BEND, u), c = Math.cos(a), n = Math.sin(a);
-    return {tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2] + key(TIPZ, u)], hd: v3.add(v3.mul(HD0, c), v3.mul(TD0, n)), td: v3.sub(v3.mul(TD0, c), v3.mul(HD0, n)), mood, look: [lerp(.2, -1, eyes), lerp(-.9, .25, eyes)],
+    return {pom: [whip(POMX, u), whip(POMY, u)], tip: [TOUCH[0] + key(TIPX, u), key(TIPY, u), TOUCH[2] + key(TIPZ, u)], hd: v3.add(v3.mul(HD0, c), v3.mul(TD0, n)), td: v3.sub(v3.mul(TD0, c), v3.mul(HD0, n)), mood, look: [lerp(.2, -1, eyes), lerp(-.9, .25, eyes)],
       swing: {R: [-.8 + b, 0, -.4], L: [-.75 + b * .9, .1, .1]},
       pose: pose(CROUCH, {chest: [-6, 32 + 6.5 * l, 6], head: [55 + HA * up, -50 - 3 * l + nod + HB * up, 22 + HC * up]})};
   }
@@ -192,7 +195,7 @@
   // 手。平面坐标（米）：a 从手腕往指尖，b 往拇指那边；手背朝着镜头，食指伸直，别的手指松松地蜷着
   const HD0 = v3.norm([.5, -.86, .02]), TD0 = v3.norm([.86, .5, .1]), HS = 1.12, TIP = [.186, .017];
   const palm = A => v3.sub(v3.sub(A.tip, v3.mul(A.hd, TIP[0] * HS)), v3.mul(A.td, TIP[1] * HS));
-  const man = A => { const w = palm(A), o = {who: 'hero', pose: A.pose, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: A.look, mood: A.mood, folds: .35, swing: A.swing, skinUp: .4}; return o; };
+  const man = A => { const w = palm(A), o = {who: 'hero', pose: A.pose, at: AT, face: FACE, noSkis: 1, sun: SUN, pin: {handR: v3.add(w, [-.022, .045, 0])}, look: A.look, mood: A.mood, folds: .35, swing: A.swing, pom: A.pom, skinUp: .4}; return o; };
   const FINGERS = [      // [a, b, 粗细]：拇指、小指、无名指、中指、食指，先画离镜头远的
     [[.018, .012, .015], [.05, .038, .0125], [.078, .05, .0105], [.1, .05, .0085]],
     [[.068, -.027, .0095], [.093, -.034, .0085], [.108, -.034, .0078], [.117, -.028, .007]],
