@@ -50,6 +50,8 @@
     for (const s of [-1, 1]) { const x = s < 0 ? -w - w * k : w * k; fR(x, -WIN.y1, w, WIN.y1 - WIN.y0, '#6a4630'); g.fillStyle = vg(-WIN.y1, -WIN.y0, '#ffe9b8', lit); g.fillRect(x + 6, -WIN.y1 + 7, w - 12, WIN.y1 - WIN.y0 - 44); fR(x + 6, -WIN.y0 - 33, w - 12, 27, '#8a5f3e');
       for (let i = 1; i < 5; i++) fR(x + i * w / 5 - 1, -WIN.y1 + 7, 2, WIN.y1 - WIN.y0 - 44, '#8a6242'); for (let y = -WIN.y1 + 32; y < -WIN.y0 - 44; y += 25) fR(x + 6, y, w - 12, 2, '#8a6242'); }
   }
+  // 田里的一户农家
+  function farm(sd) { fR(0, -170, 420, 170, '#8f8578'); for (let i = 0; i < 5; i++) fR(24 + i * 80, -128, 52, 74, i % 2 ? '#e6cf9c' : '#55617c'); fR(0, -40, 420, 40, '#6d6258'); roofK(-14, 434, -166, 150, {seed: sd, th: 40}); cedarK(500, 6, 330, sd, '#4a6480'); driftK(-40, 460, 6, 40, sd); }
   // 街上每一间：[左边 X, 宽, 檐高, 编号]
   const ROW = [[TOWN, 340, 380, 1], [TOWN + 372, 420, 470, 2], [TOWN + 830, 330, 400, 3], [TOWN + 1190, 400, 500, 4], [TOWN + 1610, 190, 380, 5], [D + 560, 380, 430, 6], [D + 970, 420, 500, 7], [D + 1420, 360, 420, 3]];
 
@@ -59,7 +61,7 @@
     const b = S0().baked, see = (a, z, Z) => SX(z, Z) > -80 && SX(a, Z) < W + 80;
     // 田那头一排防风的杉和两户农家
     if (see(2500, 8600, 3100)) plane(3100, () => { for (let n = 0; n < 4; n++) { g.save(); g.translate(2500 + n * 1500, 0); b('grove', 0, 1500, -420, 30, .4, () => { for (let i = 0; i < 15; i++) { const h = 150 + 170 * rnd(i, 21) * (.4 + .6 * Math.abs(Math.sin(i * .7))); cedarK(30 + i * 100 + 40 * rnd(i, 22), 0, h, i % 5, '#4a6480'); } }); g.restore(); } });
-    if (see(2100, 5000, 2300)) plane(2300, () => { for (const [x, sd] of [[2450, 1], [3500, 4], [4400, 2]]) { g.save(); g.translate(x, 0); b('farm' + sd, -60, 560, -430, 24, .7, () => { fR(0, -170, 420, 170, '#8f8578'); for (let i = 0; i < 5; i++) fR(24 + i * 80, -128, 52, 74, i % 2 ? '#e6cf9c' : '#55617c'); fR(0, -40, 420, 40, '#6d6258'); roofK(-14, 434, -166, 150, {seed: sd, th: 40}); cedarK(500, 6, 330, sd, '#4a6480'); driftK(-40, 460, 6, 40, sd); }); g.restore(); } });
+    if (see(2100, 5000, 2300)) plane(2300, () => { for (const [x, sd] of [[2450, 1], [3500, 4], [4400, 2]]) { g.save(); g.translate(x, 0); b('farm' + sd, -60, 560, -430, 24, .7, () => farm(sd)); g.restore(); } });
     // 田埂上一排老树
     if (see(1700, 5200, 1800)) for (let i = 0; i < 9; i++) { const X = 1800 + i * 370 + 60 * rnd(i, 31); if (see(X - 200, X + 200, 1800)) plane(1800, () => { g.translate(X, 0); b('hasa' + i % 3, -190, 190, -420, 24, .9, () => bareK(0, 0, 330 + 40 * (i % 3), 5 + i % 3)); }); }
     // 街后面更高的屋顶
@@ -96,5 +98,6 @@
       S0().stage({h: hourAt(t), t, busX: busX(s), people: s < 1.6 ? S0().am(DUR[0] + s).people : [], road, seats: mv(s, 0, .5), spray: clamp((RUN(s + .02) - RUN(s - .02)) * 40), sink: 420 * mv(s, 2.4, 3.3)});
     },
     busX, eye, D, F, FL,
+    house, farm, bars, rr,                                             // 给第 5→6 段夜里用
   });
 })();

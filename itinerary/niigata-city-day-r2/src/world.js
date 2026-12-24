@@ -204,6 +204,9 @@ function wdScratch(key, w, h) { let c = wdScr[key]; if (!c) { c = wdScr[key] = d
 const wdPar = (o, k, m) => clamp((o.x || 0) - (CAM.x - (o.cx || 0)) * k, -m, m);      // 远处的东西跟着镜头只挪一点点
 // 天：铺满全画面。h 是钟点（7–24 的小数），sun / moon 是 [屏幕x, 屏幕y, 半径] 或 null
 // o：sun moon；hz 地平线的屏幕 y（默认 1240）；cloud 云的多少 0–1（默认 1）；stars 星的多少（默认 1）；t 时间（云慢慢移、星微微闪）；x cx 横向挪动，见 wdPar
+// 染好的图留着：颜色和上一格一样就不用重染。各自占一张画布，不和别的共用
+const wdLast = {};
+function wdSame(key, cols, make) { const k = cols.map(wdRgb).join(), m = wdLast[key]; return m && m[0] === k ? m[1] : (wdLast[key] = [k, make()])[1]; }
 function sky(h, o = {}) {
   const c = wdTone(h), hz = o.hz || 1240, H24 = wdHour(h), q = g.createLinearGradient(0, 0, 0, hz), am = o.cloud === undefined ? 1 : o.cloud, t = o.t || 0;
   [0, .3, .56, .82, 1].forEach((p, i) => q.addColorStop(p, wdRgb(c.sky[i]))); g.fillStyle = q; g.fillRect(0, 0, W, H);
@@ -224,7 +227,8 @@ function sky(h, o = {}) {
   const dr = wdPar(o, .1, 215) + 40 * Math.sin(TAU * t / T), day = H24 < 12 ? wdStep(H24, 6, 8) : 1 - wdStep(H24, 15.2, 16.4), bar = H24 < 12 ? 1 - wdStep(H24, 7.6, 10) * .75 : .25 + .75 * wdStep(H24, 14.6, 16.2) - .5 * c.night;
   if (am > 0) [['st', bar], ['cu', day]].forEach(([kind, a]) => {
     if (a * am < .02) return; const [m, l] = wdCloudMask(kind), Y0 = kind === 'cu' ? 330 : 180, hh = WD_CH - Y0, tint = (key, im, top, low) => { const x = wdScratch(key + kind, WD_CW, hh), f = x.createLinearGradient(0, 200 - Y0, 0, hh); x.drawImage(im, 0, -Y0); x.globalCompositeOperation = 'source-in'; f.addColorStop(0, wdRgb(top)); f.addColorStop(1, wdRgb(low)); x.fillStyle = f; x.fillRect(0, 0, WD_CW, hh); x.globalCompositeOperation = 'source-over'; return x; };
-    const x = tint('cl', m, wdLerp(c.cloudDark, c.sky[1], .3), wdLerp(c.cloudDark, c.sky[4], .35)); x.drawImage(tint('cl2', l, wdLerp(c.cloudLit, c.sky[2], .25), c.cloudLit).canvas, 0, 0);
+    const cs = [wdLerp(c.cloudDark, c.sky[1], .3), wdLerp(c.cloudDark, c.sky[4], .35), wdLerp(c.cloudLit, c.sky[2], .25), c.cloudLit];
+    const x = wdSame('cl' + kind, cs, () => { const x = tint('cl', m, cs[0], cs[1]); x.drawImage(tint('cl2', l, cs[2], cs[3]).canvas, 0, 0); return x; });
     const sx = clamp((800 - W / 2 - dr) / 2, 0, WD_CW - W / 2); g.globalAlpha = clamp(a * am) * .95; g.drawImage(x.canvas, sx, 0, W / 2, hh, W / 2 - 800 + dr + sx * 2, hz - 1200 + Y0 * 2, W, hh * 2); g.globalAlpha = 1;
   });
   if (o.sun && low > .3) { g.globalAlpha = .75 * low; disc(); g.globalAlpha = 1; }      // 低的太阳透过薄云，圆边还看得见
@@ -367,8 +371,8 @@ function mountains(kind, h, base, o = {}) {
   const c = wdTone(h), H24 = wdHour(h), S = kind === 'naeba' ? WD_NAEBA : WD_PLAIN, s = o.s || S.s || 1, X = (o.dx || 0) + (S.X === undefined ? W / 2 - S.w * s / 2 + wdPar(o, o.par === undefined ? .16 : o.par, S.w * s / 2 - W / 2) : S.X), Y = base - (S.h - 60) * s, put = im => g.drawImage(im, X, Y, S.w * s, S.h * s);
   if (kind !== 'naeba') {                            // 一线雪山：两张底稿，染成当时的颜色
     const M = [0, 1].map(j => wdBake('plain' + j, S.w, S.h, 1, () => { const M = wdTerrain(S), im = g.createImageData(S.w, S.h); for (let k = 0; k < S.w * S.h; k++) { const q = M.pix[k]; if (q < 0) continue; im.data.fill(255, k * 4, k * 4 + 3); im.data[k * 4 + 3] = j ? 255 * M.lit[q] * wdStep(M.Hm[q], 8, 90) : 255; } g.putImageData(im, 0, 0); }));
-    const x = wdScratch('pl', S.w, S.h), y = wdScratch('pl2', S.w, S.h), far = o.far === undefined ? .35 : o.far, low = c.sky[4];
-    [[x, M[0], wdLerp(c.snowDark, c.sky[3], far)], [y, M[1], wdLerp(wdLerp(c.snowLit, c.sky[3], far * .5), c.snowDark, .55 * c.night)]].forEach(([q, m, col]) => { q.drawImage(m, 0, 0); q.globalCompositeOperation = 'source-in'; const f = q.createLinearGradient(0, 0, 0, S.h - 60); f.addColorStop(.25, wdRgb(col)); f.addColorStop(1, wdRgb(wdLerp(col, wdLerp(c.haze, low, .4), .75))); q.fillStyle = f; q.fillRect(0, 0, S.w, S.h); });
+    const far = o.far === undefined ? .35 : o.far, low = c.sky[4];
+    const [x, y] = [['pl', M[0], wdLerp(c.snowDark, c.sky[3], far)], ['pl2', M[1], wdLerp(wdLerp(c.snowLit, c.sky[3], far * .5), c.snowDark, .55 * c.night)]].map(([key, m, col]) => { const end = wdLerp(col, wdLerp(c.haze, low, .4), .75); return wdSame(key, [col, end], () => { const q = wdScratch(key, S.w, S.h); q.drawImage(m, 0, 0); q.globalCompositeOperation = 'source-in'; const f = q.createLinearGradient(0, 0, 0, S.h - 60); f.addColorStop(.25, wdRgb(col)); f.addColorStop(1, wdRgb(end)); q.fillStyle = f; q.fillRect(0, 0, S.w, S.h); return q; }); });
     put(x.canvas); put(y.canvas); return;
   }
   const n = c.night, day = H24 < 12 ? wdStep(H24, 8.7, 10.5) : 1 - wdStep(H24, 14.6, 16), up = H24 < 12 ? clamp((H24 - 6.35) / 2.3) : 1 - clamp((H24 - 16.4) / 1.3);      // up：太阳照到多低，0 山顶还没亮，1 全山

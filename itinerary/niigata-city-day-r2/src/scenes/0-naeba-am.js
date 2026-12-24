@@ -24,7 +24,7 @@
   }
   function bakedAt(name, x0, x1, y0, y1, s, fn, warm, day) {
     const make = n => store[name + n] || (store[name + n] = onto(canvasOf((x1 - x0) * s, (y1 - y0) * s), () => { const k = N, kn = KN; N = KN = n; g.scale(s, s); g.translate(-x0, -y0); n ? fn() : wdTinted(SHADE, .62, fn); N = k; KN = kn; }));
-    const m = g.getTransform(); if (Math.max(m.a * x0, m.a * x1) + m.e < -60 || Math.min(m.a * x0, m.a * x1) + m.e > W + 60) return;      // 整张在画面外就不画
+    const m = g.getTransform(), px = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => m.a * x + m.c * y + m.e); if (Math.max(...px) < -2 || Math.min(...px) > W + 2) return;      // 整张在画面外就不画
     // 只贴 f 往右的部分（没受光的左边不用再贴一遍）
     const put = (im, a, f = 0) => { if (a <= .004) return; const c = Math.floor(im.width * f); g.globalAlpha = a * AL; g.drawImage(im, c, 0, im.width - c, im.height, x0 + (x1 - x0) * c / im.width, y0, (x1 - x0) * (1 - c / im.width), y1 - y0); g.globalAlpha = 1; };
     if (N < 1 && day < 1) put(make(0), 1);
@@ -111,6 +111,14 @@
     for (const x of [-L + 124, -L + 228, -L + 392, -L + 470]) fR(x, -238, 6, 100, C('#a9b3d6', '#5a669a'));
     fP([[-L + 210, -238], [-L + 300, -238], [-L + 236, -138], [-L + 146, -138]], 'rgba(255,255,255,.12)'); g.restore();
   }
+  // 夜里到了，一个个起身往车头走。up(i)：第几位走了几成
+  function riders(up) {
+    const L = BUS.L; g.save(); g.beginPath(); g.roundRect(-L + 20, -238, L - 76, 100, 14); g.clip();
+    for (const [i, who, x, yaw] of [[2, 'g1', -L + 176, 40], [1, 'g2', -L + 280, 30], [0, 'g0', -L + 432, 48]]) { const k = up(i); if (k >= 1) continue; g.save(); g.globalAlpha = 1 - smoother((k - .45) / .55); g.translate(x + 74 * k * k, -92 - 26 * smoother(k / .6)); person(who, {sit: 'chair', pose: 'chair', yaw: yaw + 30 * k, headYaw: yaw - 14 + 40 * k, face: 'smile', shadow: 0}); g.restore(); }
+    g.globalAlpha = 1 - clamp(up(2));                          // 人都下去了，压在人前面的窗框和反光也一起淡掉，底下的车本来就有
+    for (const x of [-L + 124, -L + 228, -L + 392, -L + 470]) fR(x, -238, 6, 100, C('#a9b3d6', '#5a669a'));
+    fP([[-L + 210, -238], [-L + 300, -238], [-L + 236, -138], [-L + 146, -138]], 'rgba(255,255,255,.12)'); g.restore();
+  }
   // ---- 雪堤：犁雪车推到路边的雪，顶上高低不平，迎光的一面亮 ----
   // cols：迎光的顶、背光的底、块面的亮、块面的暗、顶上的亮边；deep 是雪堤往下画多深
   function bank(x0, x1, h, seed, cols, deep = 30) {
@@ -157,12 +165,18 @@
   }
   const foot = (X, Z) => { gEll(X - 10, Z + 2, 28, 13, C('rgba(66,70,136,.3)', 'rgba(8,12,36,.34)')); if (SUN > 0 && N < 1) gEll(X - 74, Z + 4, 78, 11, `rgba(74,74,142,${(.24 * SUN * (1 - N)).toFixed(3)})`); };      // 晨光低，影子往左拖得长
 
+  // 夜里坐车回来，雪山从右边进画面，图的左边是直的：裁成一道往左下去的山脊
+  function shoulder(far) {
+    const x = -235 - CAM.x * .36 - 3, w = 330 * smoother((-CAM.x - 660) / 1300); g.save(); g.beginPath(); g.moveTo(x, far + 60);
+    for (let i = 0; i <= 26; i++) { const k = i / 26; g.lineTo(x + w * (k + .16 * Math.sin(k * 9) * (1 - k) + .035 * (rnd(i, 5) - .5)), far + 40 - 620 * k); }
+    g.lineTo(x + w, -200); g.lineTo(x + 2400, -200); g.lineTo(x + 2400, far + 60); g.closePath(); g.clip();
+  }
   // ======== 整个布景。o：{h 钟点（可以传 23 → 31.2，走过半夜到早上）, t, busX 巴士车头, people} ========
   function stage(o) {
     const keepM = M, keepN = N, keepKN = KN, keepS = SUN, tone = wdTone(o.h), H24 = wdHour(o.h);
     N = KN = tone.night; M = wdStep(H24, 8.7, 11) * (1 - N) * (H24 <= 14 ? 1 : 0); SUN = H24 < 12.1 ? smoother((H24 - 6.2) / 2.5) * (1 - M) : 0;      // SUN：晨光照到几成
     const far = H / 2 + CAM.y * FOC / 3726;                   // 雪地的后沿在画面上多高；山脚比它低一点
-    sky(o.h, {hz: 1400, t: o.t}); if (o.road) mountains('plain', o.h, far + 14, {par: 0, far: .2, s: 1.35}); if (CAM.x < 3600) mountains('naeba', o.h, far + BASE - 1071, {t: o.t, dx: -CAM.x * .36});
+    if (!o.wall) { sky(o.h, {hz: 1400, t: o.t}); if (o.road && o.plain !== 0) { g.globalAlpha = o.plain === undefined ? 1 : o.plain; mountains('plain', o.h, far + 14, {par: 0, far: .2, s: 1.35}); g.globalAlpha = 1; } if (CAM.x < 3600) { if (CAM.x < -660) shoulder(far); mountains('naeba', o.h, far + BASE - 1071, {t: o.t, dx: -CAM.x * .36}); if (CAM.x < -660) g.restore(); } }                 // wall：一面墙把天和山全挡住了
     ground(far - 1);
     plane(3300, () => baked('woods', -3000, 3400, -760, 30, .34, () => { for (let i = 0; i < 44; i++) { const x = -2900 + i * 142 + rnd(i, 2) * 80; if (x > 640 && x < 1300) continue; cedarK(x, 0, 330 + 300 * rnd(i, 3) * (x > 1300 || x < -900 ? 1.2 : .7), i, C('#4d628f', '#141f2c')); } }));
     plane(3000, () => baked('tower', 440, 1450, -1640, 10, .42, tower, [[0, 0], [.42, 0], [.82, .4], [.84, 1], [1, 1]]));
@@ -177,7 +191,7 @@
     list.push({Z: BUS.Z, f: () => {
       const L = BUS.L * BUS.s; gEll(o.busX - L / 2 - 14, BUS.Z - 8, L * .53, 56, C('rgba(62,70,136,.46)', 'rgba(8,12,36,.5)'));
       plane(BUS.Z, () => { g.translate(o.busX, 0); g.scale(BUS.s, BUS.s); baked('bus', -BUS.L - 20, 40, -320, 6, 1.35, bus, [[0, 0], [.4, 0], [.7, .25], [.92, 1], [1, 1]]);
-        if (o.seats) { AL = o.seats; baked('seats', -BUS.L + 20, -40, -240, -136, 1.35, seats); AL = 1; }
+        if (o.up) riders(o.up); else if (o.seats) { AL = o.seats; baked('seats', -BUS.L + 20, -40, -240, -136, 1.35, seats); AL = 1; }
         for (const x of [-BUS.L + 128, -112]) for (let i = 0; i < 5; i++) { const a = o.busX / BUS.s / 38 + i * TAU / 5; fC(x + Math.cos(a) * 12.5, -38 + Math.sin(a) * 12.5, 2.6, C('#56618f', '#2b355f')); } });
       if (o.spray) for (let i = 0; i < 9; i++) { const q = fract(o.t * 2.3 + i / 9), x = o.busX - 90 - (i % 2) * 330 - q * 190; lit(x, 14 + 46 * q * (.5 + .5 * rnd(i, 3)), BUS.Z - 30, 34 + 60 * q, [240, 244, 255], (.17 - .1 * M) * o.spray * Math.sin(q * Math.PI), 1.2); }      // 车轮带起来的雪
       if (N > 0) gGlow(o.busX - 280, BUS.Z - 120, 270, 90, [255, 190, 110], .16 * N);
