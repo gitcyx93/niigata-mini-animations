@@ -1,6 +1,10 @@
 // ======== 合成。只有总筹划改 ========
 const WIPE_HALF = .42;                       // 遮挡物从进画面到出画面，前后各多少秒
-function render(t) {
+// 第一次画之前（这时字体已经装好）先把每一镜和每个接缝空画一遍，让背景图都烘焙好，播到接缝时才不会顿一下
+let warmed = false;
+function warmUp() { warmed = true; for (let i = 0; i < CUT.length - 1; i++) { frame(CUT[i] + .01); frame((CUT[i] + CUT[i + 1]) / 2); } frame(T - .3); }
+function render(t) { if (!warmed) warmUp(); frame(t); }
+function frame(t) {
   t = ((t % T) + T) % T;
   const c = camFor(t); CAM.x = c.x; CAM.y = c.y; CAM.z = c.z;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
