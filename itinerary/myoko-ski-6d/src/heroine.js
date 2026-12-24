@@ -78,7 +78,9 @@ const HEROINE = (() => {
     const sg = yaw < 0 ? -1 : 1, deg = Math.min(80, Math.abs(yaw) / D), i = Math.min(3, deg / 20 | 0), t = deg / 20 - i, A = i ? TURN[i - 1] : flip(TURN[1]), B = TURN[i], E = TURN[i + 1], G = TURN[Math.min(4, i + 2)], q = {}; for (const n in B) q[n] = mixIn(A[n], B[n], E[n], G[n], t);
     const n = pitch >= 0 ? NOD.down : NOD.up, v = clamp(Math.abs(pitch) / D / 25, 0, 1.25), wd = F.at0[1] / 91, hy = F.chin0 / 115, away = Math.max(0, Math.abs(yaw) / D - 80) * 1.7;
     const out = q.out.map(([x, y], j) => [x * wd - away, y > 0 ? (y + (j > 3 && j < 9 ? n.chin * v : j === 3 || j === 9 ? n.cheek * v : j === 4 || j === 8 ? n.cheek * v * .5 : 0)) * hy : y]);
-    const Y = (k, y, x) => y + n[k] * v * Math.sqrt(1 - Math.min(.75, (x / 105) ** 2));
+    // 主角的脸比朋友长一点、下巴窄一点：眼睛以下慢慢拉长，两腮往下巴收
+    const slim = F.hair === 'braids'; if (slim) { const cx = out[6][0]; for (const [j, k] of [[3, .03], [4, .09], [5, .15], [7, .11], [8, .035], [9, .01]]) out[j][0] = lerp(out[j][0], cx, k); for (const p of out) p[1] += 11 * clamp((p[1] - 10) / 95); }
+    const Y = (k, y, x) => y + (slim ? {nose: 2, mouth: 5}[k] || 0 : 0) + n[k] * v * Math.sqrt(1 - Math.min(.75, (x / 105) ** 2));
     return {...q, out, sg, Y, v: pitch < 0 ? -v : v, wd, away, bump: clamp(q.bump), fw: Math.max(0, q.fw), fbw: clamp(q.fbw)};
   }
   const SG = (q, p) => q.sg > 0 ? p : p.map(([x, y]) => [-x, y]);
