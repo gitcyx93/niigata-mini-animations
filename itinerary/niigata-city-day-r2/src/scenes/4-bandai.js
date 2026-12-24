@@ -15,7 +15,7 @@
   const sMin = () => Math.max(-630, CAM.z + 60 - 520);
   // 天色变暗的进度
   const dusk = (u, d) => ease(clamp(u / d));
-  const lampOn = (u, i) => { const p = (u - (i > 1 ? 1.85 - (i - 2) * .3 : 3.5 + (1 - i) * .3)) / .2; return p <= 0 ? 0 : p < .45 ? p * 1.6 : clamp(.5 + (p - .45) * .9); };   // i：从近到远第几盏；最远的先亮
+  const lampOn = (u, i) => { const p = (u - (i > 1 ? 1.85 - (i - 2) * .3 : 3.05 + (1 - i) * .3)) / .2; return p <= 0 ? 0 : p < .45 ? p * 1.6 : clamp(.5 + (p - .45) * .9); };   // i：从近到远第几盏；最远的先亮
   const RGB = (a, b, k) => [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], k)));
   const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
@@ -43,7 +43,11 @@
   function sunPath(y0, y1, sun, t, q, over) {                               // 光路：一截一截的横光带，离倒影越远越窄越淡
     const my = 1920 - sun[1]; if (over) { g.globalCompositeOperation = 'lighter'; glowAt([255, 150, 70], .62, sun[0], my, 190, 330, 1.5); g.globalCompositeOperation = 'source-over'; }
     for (let i = 0; i < 64; i++) { const y = y0 + 4 + (i + .5) / 64 * (y1 - y0), e = Math.exp(-Math.pow((y - my) / 190, 2)), w = (16 + 62 * e + 22 * (y - y0) / (y1 - y0)) * (.6 + .55 * rnd(i, 51) + .16 * Math.sin(t * 1.3 + i * 1.9)), a = (.22 + .7 * e) * (.72 + .28 * Math.sin(t * 1.1 + i * 2.7));
-      fE(sun[0] + (rnd(i, 52) - .5) * 26, y, w, 2.2 + 3.2 * (y - y0) / (y1 - y0) + 1.6 * e, css(RGB([255, 156, 84], [255, 236, 176], e), a)); }
+      // 波纹从远处往近处走，走到哪里，那里的光带就从中间断开，过去了又合上
+      const v = (y - y0) / (y1 - y0), x = sun[0] + (rnd(i, 52) - .5) * 26 + Math.sin(t * 1.7 - i * .42) * (2 + 9 * v), th = 2.2 + 3.2 * v + 1.6 * e, gap = smoother((Math.sin(t * 2.3 - i * .55 + 2.4 * rnd(i, 53)) - .1) / .9), at = (rnd(i, 54) - .5) * .8 * w;
+      g.fillStyle = css(RGB([255, 156, 84], [255, 236, 176], e), a); g.beginPath();
+      if (gap < .02) g.ellipse(x, y, w, th, 0, 0, TAU); else { const h = .3 * w * gap, L = x - w - h * .25, R = x + w + h * .25, m = x + at, n = 1 - gap; for (const [p, q] of [[L, lerp(m - h, R, n * n)], [lerp(m + h, L, n * n), R]]) { g.moveTo(q, y); g.ellipse((p + q) / 2, y, Math.max(1, (q - p) / 2), th, 0, 0, TAU); } }
+      g.fill(); }
   }
 
   // ---- 对岸的城市 ----
@@ -86,12 +90,13 @@
     strip(lo, hi, -14, -20, 4, css(RGB(stone, [222, 142, 124], .3)));       // 挑出来的檐线
     strip(lo, hi, -14, -26, -20, css([26, 18, 50], .55));
   }
+  const snowOn = fn => wdTinted([255, 172, 188], .85, fn);               // 落日里的雪
   function rail(off, q, bars) {
     const lo = sMin(), hi = 2420, stone = RGB([112, 68, 100], [66, 46, 90], q), rim = RGB([255, 196, 142], [220, 134, 120], q);
     strip(lo, hi, off, 0, 13, css(stone));
     for (let s = -616; s < hi; s += 84) { if (s < lo) continue; if (bars && s < 900) for (let i = 1; i < 6; i++) strip(s + 24 + i * 10 - 1.6, s + 24 + i * 10 + 1.6, off, 12, 58, css([32, 22, 48])); strip(s, s + 24, off, 0, 60, css(stone)); if (bars) strip(s + 19, s + 24, off, 12, 58, css(rim, .45)); }
     strip(lo, hi, off, 57, 71, css(RGB(stone, [226, 146, 128], .22)));
-    if (bars) { const top = [], b = []; for (let s = lo; s <= hi; s += s < 500 ? 34 : 110) { top.push(S(s, off, 74 + 4 * rnd(Math.round(s), 5))); b.push(S(s, off, 70)); } poly([...top, ...b.reverse()], css(RGB([255, 214, 190], [206, 158, 190], q))); }       // 栏杆顶上一层薄雪
+    if (bars) for (let n = 0, a = -616; a < hi; n++) { const b = a + 150 + 90 * rnd(n, 15), s0 = Math.max(a, lo); if (b > lo + 20) { const A = S(s0, off, 70), Bq = S(b, off, 70), L = b - s0, k = kZ(P((s0 + b) / 2, off, 0)[2]); if (A[0] > -60 && Bq[0] < W + 60) snowOn(() => { g.save(); g.transform((Bq[0] - A[0]) / L, (Bq[1] - A[1]) / L, 0, k, A[0], A[1]); wdPlant('rail' + n % 6 + '|' + Math.round(L), 0, 0, [-6, -14, L + 12, 22], () => snowK(1, L - 1, 0, 6.5, n % 6)); g.restore(); }); } a = b + 4 + 10 * rnd(n, 16); }       // 栏杆顶上一段一段的雪
   }
   // 灯柱：黑铁，下粗上细，中间一道箍，顶上一盏尖顶方灯
   function post(s, off, on) {
@@ -118,12 +123,12 @@
     poly([S(a, off + 12, 150), S(a, off + 88, 150), S(a, off + 88, 226), S(a, off + 12, 226)], css([255, 206, 132], .8)); for (const o of [12, 88]) { const [x, y] = S(a, off + o, 78); g.globalCompositeOperation = 'lighter'; glowAt([255, 70, 50], .9, x, y, 26, 26, 1.4); g.globalCompositeOperation = 'source-over'; }
   }
 
-  // ---- 三位客人：走过来，先后站住，趴到栏杆上看。太阳碰到栏杆，三个人都不动；最近的灯亮了，直起身再往前走 ----
-  const HEAD = .45, TOUCH = 2.4, HOLD = .7, LEAVE = 3.4, STOP = 1.45;                                           // 从 HEAD 算起：镜头到河边时人已经走上桥了
-  const WHO = [['g0', 118, 0], ['g1', 40, .1], ['g2', -36, .2]];
+  // ---- 三位客人：走过来，先后放慢，一边慢慢往前挪一边侧过身趴到栏杆上看、拍一张，再先后接着走。没有谁停死，也不排队 ----
+  const HEAD = .6, TOUCH = 2.3, LEAVE = 2.95, STOP = 1.45, SLOW = 26;                                           // 从 HEAD 算起：镜头到河边时人已经走上桥了；SLOW：看太阳时每秒还往前挪多少厘米
+  const WHO = [['g0', 118, 0], ['g1', 46, .16], ['g2', -18, .34]];
   const DUSK = '#2c1240';
   // 逆着落日的人：先画到小画布上，朝太阳（画面左边）的一侧染上橙光，往右淡掉；再沿朝太阳的轮廓加一道亮边。a 是光的强弱
-  const LW = 300, LH = 380, small = () => { const c = document.createElement('canvas'); c.width = LW; c.height = LH; return c.getContext('2d'); }, LA = small(), LB = small();
+  const LW = 224, LH = 332, small = () => { const c = document.createElement('canvas'); c.width = LW; c.height = LH; return c.getContext('2d'); }, LA = small(), LB = small();
   function sunlit(X, Z, a, fn, top) {
     if (Z - CAM.z < 40) return; const k = kZ(Z), x0 = Math.round(SX(X, Z) - LW * .55), y0 = Math.round(SY(0, Z) - LH + 24), main = g, ox = SX(X, Z) - x0, oy = SY(0, Z) - y0;
     if (x0 > W || x0 < -LW) return;
@@ -135,17 +140,24 @@
     g.drawImage(LA.canvas, x0, y0); if (top) stand(X, 0, Z, top, true);
   }
   function guests(u) {
-    const still = u < TOUCH ? u : Math.max(TOUCH, u - HOLD);                                            // 停住的时候呼吸、眨眼也停
     for (const [who, s0, lag] of WHO) {
-      const a = Math.min(1, (u - lag) / STOP), b = Math.max(0, u - LEAVE - lag), gone = 150 * (b < .4 ? b * b / .8 : b - .2), went = 190 * (1 - Math.pow(1 - a, 1.7)) - 190 + gone;
-      const down = smoother((u - STOP + .15 - lag) / .6) * (1 - smoother((u - LEAVE + .3 - lag * .5) / .5)), [X, , Z] = P(s0 + went, 34, 0), pic = who === 'g1';
-      const o = {pose: pic ? 'photo' : 'stand', ph: went / 70 * Math.PI, go: Math.max(clamp((1 - a) * 2.2), clamp(b * 3)), yaw: lerp(90, pic ? 62 : 50, down), headYaw: lerp(90, 78, down), headPitch: 3 * down, lean: pic ? down * .45 : down, rail: 80, face: down > .5 ? 'smile' : 'calm', t: still + 27.1, tone: [DUSK, .28], shadow: 0};
-      if (pic) { o.k = down; o.aim = 0; if (down < .02) o.item = ''; } else o.item = 'bag';
-      sunlit(X, Z, .9 - .42 * clamp(u / 5), () => { person(who, o); if (pic) { const h = personHand(who, {...o, k: 0, lean: 0}, 'r'); bag(lerp(h[0], -16, down), lerp(h[1], -44, down)); } },
+      const v = u - lag, a = Math.min(1, v / STOP), b = Math.max(0, v - LEAVE), go = 124 * (b < .6 ? b * b / 1.2 : b - .3), went = 165 * (1 - Math.pow(1 - a, 1.7)) - 165 + SLOW * (v - 2) + go;
+      const pace = x => 193 * Math.pow(1 - Math.min(1, x / STOP), .7) + SLOW + 124 * clamp((x - LEAVE) / .6);      // 走多快，厘米每秒
+      const down = smoother((v - 1.1) / .9) * (1 - smoother((v - 2.35) / .95)), [X, , Z] = P(s0 + went, 34, 0), pic = who === 'g1', late = pace(v - .22), t = u + 27.1;
+      const swing = .1 * Math.sin(went / 70 * Math.PI - .7) * clamp(late / 120) + .05 * Math.sin(t * 2.1 + lag * 9) + clamp((late - pace(v)) / 500, -.2, .2);      // 袋子：跟着步子摆，人慢下来时往前荡一下
+      const o = {pose: pic ? 'photo' : 'stand', ph: went / 70 * Math.PI, go: clamp(pace(v) / 110), yaw: lerp(90, pic ? 62 : 50, down), headYaw: lerp(90, 78, down), headPitch: 3 * down, lean: pic ? down * .45 : down, rail: 80, face: down > .5 ? 'smile' : 'calm', t, tone: [DUSK, .28], shadow: 0};
+      if (pic) { o.k = down; o.aim = 0; if (down < .02) o.item = ''; } else { o.item = ''; o.hold = () => bag(0, 0, swing); }
+      sunlit(X, Z, .9 - .42 * clamp(u / 5), () => { person(who, o); if (pic) scarf(personHand(who, o, 'head'), t, clamp(late / 170)); if (pic) { const h = personHand(who, {...o, k: 0, lean: 0}, 'r'); bag(lerp(h[0], -16, down), lerp(h[1], -44, down), swing * (1 - down)); } },
         pic && down > .3 ? () => { const [x, y] = personHand(who, o, 'item'); g.globalAlpha = clamp((down - .3) / .3); g.fillStyle = '#2b2140'; g.beginPath(); g.roundRect(x - 1.4, y - 7.4, 2.8, 11.5, 1); g.fill(); g.globalAlpha = 1; } : null);     // 手机不染色，免得和手混成一块   // g1 要腾出手拍照，袋子放到脚边
     }
   }
-  function bag(x, y) { g.save(); g.translate(x, y); g.strokeStyle = '#a98a98'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, 11); g.quadraticCurveTo(0, -6, 6, 11); g.stroke(); fP([[-12, 11], [12, 11], [13, 43], [-13, 43]], '#c3a9b8'); fP([[-12.3, 20], [12.3, 20], [12.7, 30], [-12.7, 30]], '#4f8a8c'); g.restore(); }
+  // 围巾后面那一截：河风托着，走得快时飘平，慢下来就垂下去；越往尾梢摆得越大、越晚
+  function scarf([hx, hy], t, fast) {
+    const up = [], dn = []; let x = hx - 8, y = hy + 17;
+    for (let i = 0; i <= 7; i++) { const e = i / 7, a = lerp(.95, .28, fast) + (.12 + .5 * e) * Math.sin(t * 5.2 - i * .85) * .7 + .16 * Math.sin(t * 1.9 - i * .3), w = lerp(3.4, 4.6, e); up.push([x - Math.sin(a) * w, y - Math.cos(a) * w]); dn.push([x + Math.sin(a) * w, y + Math.cos(a) * w]); x -= Math.cos(a) * 5.6; y += Math.sin(a) * 5.6; }
+    g.beginPath(); g.moveTo(...up[0]); smooth(up); smooth(dn.reverse()); g.closePath(); g.fillStyle = fMix('#12767a', DUSK, .28); g.fill();
+  }
+  function bag(x, y, a = 0) { g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = '#a98a98'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, 11); g.quadraticCurveTo(0, -6, 6, 11); g.stroke(); fP([[-12, 11], [12, 11], [13, 43], [-13, 43]], '#c3a9b8'); fP([[-12.3, 20], [12.3, 20], [12.7, 30], [-12.7, 30]], '#4f8a8c'); g.restore(); }
   // 路人很小、又大半被栏杆挡住：打开页面时把走路的 12 格画好，用的时候贴图
   const PASS = [[1010, 24, 3], [1240, -20, 8], [1330, -20, 5]], WALK = PASS.map(([, , seed]) => Array.from({length: 12}, (_, i) => {
     const c = document.createElement('canvas'), main = g; c.width = 100; c.height = 200; g = c.getContext('2d'); g.translate(50, 190); person('extra', {pose: 'walk', view: 's', ph: i / 12 * TAU, seed, tone: [DUSK, .6], shadow: 0}); g = main; return c; }));
@@ -156,9 +168,11 @@
   function bank(q) {
     const c = RGB([168, 116, 156], [92, 78, 136], q), iron = '#2a2040';
     plane(SHOPZ, (x0, x1) => {
-      g.beginPath(); g.moveTo(x0 - 5, GY - 20); for (let x = Math.floor(x0 / 110) * 110; x <= x1 + 110; x += 110) g.quadraticCurveTo(x + 55, GY - 22 - 5 * rnd(x, 3), x + 110, GY - 19 - 3 * rnd(x + 110, 4)); g.lineTo(x1 + 110, GY + 1200); g.lineTo(x0 - 5, GY + 1200); g.closePath(); g.fillStyle = vg(GY - 24, GY + 80, css(c), css(RGB(c, [38, 28, 78], .72))); g.fill();
-      for (let i = 0; i < 9; i++) { const x = -1000 + i * 190 + 80 * rnd(i, 7); fE(x, GY + 12 + 26 * rnd(i, 8), 60 + 50 * rnd(i, 9), 2.4, css([60, 44, 104], .16)); }
-      for (let x = Math.floor(x0 / 92) * 92 + 30; x < x1 + 92; x += 92) { if (x > SHOPX - 14) break; fR(x - 4, GY - 66, 8, 52, iron); fE(x, GY - 67, 7, 5, iron); fE(x, GY - 71, 7.5, 4, css(RGB([255, 214, 196], [190, 158, 200], q))); g.strokeStyle = iron; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, GY - 54); g.quadraticCurveTo(x + 46, GY - 30, x + 92, GY - 54); g.stroke(); fE(x, GY - 14, 14, 4, css(c)); } });
+      g.fillStyle = vg(GY - 24, GY + 80, css(c), css(RGB(c, [38, 28, 78], .72))); g.fillRect(x0 - 5, GY - 14, x1 - x0 + 10, 30);
+      snowOn(() => { for (let i = 0; i < 6; i++) { const x = -820 + i * 300; if (x < x1 && x + 380 > x0) wdPlant('bank' + i, x, GY - 4, [-10, -34, 400, 48], () => snowK(0, 380, 0, 20, i + 3)); } });
+      { const l = g.createLinearGradient(0, GY - 14, 0, GY + 14); l.addColorStop(0, css(RGB(c, [255, 206, 220], .22), 0)); l.addColorStop(1, css(RGB(c, [255, 206, 220], .22))); g.fillStyle = l; g.fillRect(x0 - 5, GY - 14, x1 - x0 + 10, 28.2); const m = g.createLinearGradient(0, GY + 14, 0, GY + 100); m.addColorStop(0, css(RGB(c, [255, 206, 220], .22))); m.addColorStop(1, css(RGB(c, [38, 28, 78], .62))); g.fillStyle = m; g.fillRect(x0 - 5, GY + 14, x1 - x0 + 10, 1300); }      // 雪边往近处化成整片雪地，不留一道檐
+      for (let x = Math.floor(x0 / 92) * 92 + 30; x < x1 + 92; x += 92) { if (x > SHOPX - 14) break; fR(x - 4, GY - 66, 8, 52, iron); fE(x, GY - 67, 7, 5, iron); snowOn(() => wdPlant('cap', x, GY - 69, [-14, -14, 28, 20], () => snowK(-8, 8, 0, 7, 2))); g.strokeStyle = iron; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, GY - 54); g.quadraticCurveTo(x + 46, GY - 30, x + 92, GY - 54); g.stroke(); } });
+    CAM.y += GY; snowOn(() => snowField(CAM.z + 100, SHOPZ - 14, [70, 50, 112], [226, 178, 210], 1)); CAM.y -= GY;
     lit(SHOPX + 6, -GY - 14, SHOPZ, 130, [255, 150, 74], .3 + .12 * q, 1.6);
   }
   function shop(u, q, t) {
@@ -173,8 +187,8 @@
       const w0 = 10, wy = 78, wh = 246; const l = vg(wy, wy + wh, css(RGB([226, 160, 104], [246, 190, 118], q)), css(RGB([186, 104, 80], [206, 122, 78], q)));
       for (const [x, w] of [[w0, 186], [218, 186]]) { fR(x - 5, wy - 5, w + 10, wh + 10, '#2c2038'); g.fillStyle = l; g.fillRect(x, wy, w, wh); fR(x, wy + wh - 34, w, 34, css(RGB([128, 68, 66], [140, 76, 62], q))); }
       const coat = (x, c, d) => { fR(x - 1.5, 200, 3, 90, '#6b4636'); fE(x, 291, 20, 4, '#7d5038'); fP([[x - 13, 122], [x, 116], [x + 13, 122], [x + 27, 132, x + 27, 172], [x + 18, 176], [x + 24, 236], [x - 24, 236], [x - 18, 176], [x - 27, 172], [x - 27, 132, x - 13, 122]], c); fP([[x, 118], [x + 3, 236], [x - 3, 236]], d); fE(x, 106, 8, 10, '#a8744c'); }, put = (x, k, c, d) => { g.save(); g.translate(x, 236); g.scale(k, k); g.translate(-x, -236); coat(x, c, d); g.restore(); };
-      for (const [x, c] of [[w0 + 3, '#8c3f3c'], [w0 + 27, '#35606a'], [w0 + 120, '#8c3f3c'], [w0 + 146, '#6b4636']]) { fP([[x, 135], [x + 3, 121], [x + 16, 121], [x + 19, 135]], c); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 9.5, 121, 5, Math.PI, 0); g.stroke(); }
-      fR(w0, 135, 48, 2.6, '#7d4a3a'); fR(w0 + 114, 135, 60, 2.6, '#7d4a3a');
+      for (const [x, c] of [[w0 + 3, '#8c3f3c'], [w0 + 27, '#35606a'], [w0 + 120, '#8c3f3c'], [w0 + 146, '#6b4636']]) { g.save(); g.translate(x + 9.5, 110); g.rotate(.07 * Math.sin(t * 1.7 + x * .4) + .03 * Math.sin(t * 2.9 + x)); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, 13); g.quadraticCurveTo(-5, 1, 0, 0); g.quadraticCurveTo(5, 1, 6, 13); g.stroke(); fP([[-10, 27], [-7, 12], [7, 12], [10, 27]], c); g.restore(); }      // 包挂在横杆上，轻轻晃
+      fR(w0, 108.6, 50, 2, '#7d4a3a'); fR(w0 + 114, 108.6, 60, 2, '#7d4a3a');
       put(w0 + 84, .72, '#3f6a72', '#2d4d58'); put(218 + 74, .72, '#a07a42', '#7c5f36');
       // 年末送礼的陈列：上面一层摆罐子和瓶子，下面是叠起来、系着缎带的礼盒，旁边放着纸袋
       const box = (x, y, w, h, c, rb) => { fR(x - w / 2, y - h, w, h, c); fR(x - w / 2, y - h, w, 5, 'rgba(255,214,160,.2)'); fR(x - 2.2, y - h, 4.4, h, rb); fR(x - w / 2, y - h * .55, w, 3.4, rb); };
@@ -185,11 +199,13 @@
       for (const [x, y, w, h, c] of [[w0 + 2, 268, 15, 22, '#e0c6a4'], [w0 + 106, 262, 20, 28, '#a65248'], [218 + 108, 262, 20, 28, '#5a8286']]) { fR(x, y, w, h, c); g.strokeStyle = '#8a5a44'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + w * .3, y); g.quadraticCurveTo(x + w / 2, y - 10, x + w * .7, y); g.stroke(); }
       for (const [x, w] of [[w0, 186], [218, 186]]) fR(x, wy, w, wh, 'rgba(70,32,74,.2)');          // 整面橱窗压暗一层，不和太阳抢
       // 从楼上垂下来的直幅：「お歳暮」，日本百货店年末送礼季的招牌字
-      for (const x of [9, 258]) { fR(x, -330, 18, 316, css(RGB([140, 58, 66], [112, 46, 64], q))); fR(x + 1.6, -330, .9, 316, 'rgba(232,196,150,.5)'); fR(x + 15.5, -330, .9, 316, 'rgba(232,196,150,.5)'); fR(x - 1, -16, 20, 2.6, '#2c2038');
-        g.fillStyle = css(RGB([232, 200, 166], [214, 180, 156], q)); g.font = `600 13px ${FONTS.cjk}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'お歳暮'].forEach((c, i) => g.fillText(c, x + 9, -96 + i * 17)); }
+      for (const x of [9, 258]) cloth(x, -330, 18, 316, {t, seed: x, wind: .3, cols: [RGB([104, 40, 58], [82, 32, 58], q), RGB([140, 58, 66], [112, 46, 64], q), RGB([176, 82, 80], [140, 64, 80], q)].map(c => css(c)), paint: (w, h) => {
+        fR(1.6, 0, .9, h, 'rgba(232,196,150,.5)'); fR(w - 2.5, 0, .9, h, 'rgba(232,196,150,.5)'); fR(-1, h - 2.6, w + 2, 2.6, '#2c2038');
+        g.fillStyle = css(RGB([232, 200, 166], [214, 180, 156], q)); g.font = `600 13px ${FONTS.cjk}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'お歳暮'].forEach((c, i) => g.fillText(c, w / 2, 234 + i * 17)); }});
       // 雨棚和雪
-      const ST = 22; for (let i = 0; i < 20; i++) { const a = -13 + i * ST, b = a + ST; g.fillStyle = i % 2 ? '#c9a08e' : '#8a3a40'; g.beginPath(); g.moveTo(Math.max(0, a * .97 + 2), 22); g.lineTo(b * .97 + 2, 22); g.lineTo(b, 62); g.arc((a + b) / 2, 62, ST / 2, 0, Math.PI); g.closePath(); g.fill(); }      // 直条和半圆是一个形状，中间没有接缝
-      fP([[-3, 26], [-2, 14, 30, 13], [200, 8, 430, 13], [430, 26]], css(RGB([240, 190, 190], [160, 134, 184], q)));
+      const ST = 22, sway = x => [1.6 * Math.sin(t * 1.9 - x * .021) + .8 * Math.sin(t * 3.4 - x * .05), 1.5 * Math.sin(t * 2.3 - x * .026 - .8)];      // 篷边垂下来的布：风从左往右一路推过去
+      for (let i = 0; i < 20; i++) { const a = -13 + i * ST, b = a + ST, [ax, ay] = sway(a), [bx, by] = sway(b), [mx, my] = sway(a + ST / 2 - 14); g.fillStyle = i % 2 ? '#c9a08e' : '#8a3a40'; g.beginPath(); g.moveTo(Math.max(0, a * .97 + 2), 22); g.lineTo(b * .97 + 2, 22); g.quadraticCurveTo(b, 46, b + bx, 61 + by * .5); g.bezierCurveTo(b + bx + mx * .5, 76 + my, a + ax + mx * .5, 76 + my, a + ax, 61 + ay * .5); g.quadraticCurveTo(a, 46, Math.max(0, a * .97 + 2), 22); g.closePath(); g.fill(); }      // 直条和下摆是一个形状，中间没有接缝
+      snowOn(() => wdPlant('awning', 0, 0, [-10, 0, 450, 34], () => snowK(-2, 430, 24, 14, 6)));
       // 挂着的灯：一阵微风，轻轻晃
       for (let i = 0; i < 4; i++) { g.save(); g.translate(24 + i * 88, 72); g.rotate(Math.sin(t * 1.5 + i * .8) * .035); fR(-.8, 0, 1.6, 10, '#2c2038'); fE(0, 24, 9, 12, '#ec8f4c'); fE(0, 25, 6, 8, '#ffc67c'); fR(-4, 11, 8, 3, '#2c2038'); fR(-3, 34, 6, 2.5, '#2c2038'); g.restore(); }
       fR(0, GY - 86, 700, 26, css([44, 30, 58]));  });
@@ -208,7 +224,9 @@
   // 光斑图在打开页面时先算好，免得第一帧顿一下
   [[255, 190, 110, 1.6], [255, 214, 130, 1.5], [255, 150, 70, 1.5], [255, 150, 70, 1.9], [255, 166, 84, 2], [255, 70, 50, 1.4], [255, 150, 74, 1.6], [255, 150, 74, 1.8]].forEach(([r, gg, b, f]) => radialSprite([r, gg, b], f));
   shot(4, {
-    cam: (u, d) => [0, -178, -240 + 34 * smoother(u / d)],
+    // 一直在慢慢往前漂，越来越慢；同时一点点往右挪，正好接上往右走的路。头尾的速度就是 vin、vout，中间没有停住的时候
+    vin: [0, 0, 18], vout: [8, 0, 0],
+    cam: (u, d) => { const q = u / d, a = q * q * (3 - 2 * q); return [10 * a + 8 * d * q * q * (q - 1), -178, -240 + 34 * a + 18 * d * q * (1 - q) * (1 - q)]; },
     draw: (u0, d, t) => {
       const u = u0 + HEAD, h = hourAt(t), q = dusk(u0, d), sun = [386, SUNY + 22 * (u - TOUCH), 60];
       dayEnd(q, sun, t); ridge(q); city(u, q);
