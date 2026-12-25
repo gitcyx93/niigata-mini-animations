@@ -11,7 +11,7 @@
 //   第 2 镜  三盏灯从远到近亮，三行跟着一行一行亮；沉进黑水时碎成波纹
 //   第 3 镜  灯影的波纹平下来就是字；指尖的水圈传到时晃一晃；热气漫上来化掉
 //   第 4 镜  留在雪上；夜里新雪盖掉「30」，早上露出「31」。天黑那一下换成暗底那套颜色
-//   第 5 镜  太阳从左边照过来，字从太阳那头显出来；被扑过来的雪墙盖掉
+//   第 5 镜  太阳从左边照过来，字从太阳那头显出来；光变亮时一起淡进去
 //   第 6 镜  洞口的光往外照到钢板上；水纹拉长时跟着碎
 //   第 7 镜  像颜色在绸上洇开；跟着镜头升出去
 //   第 8 镜  炭火一样由红转白；年糕鼓起来那一下换成价格；推出洞口时散成雪
@@ -100,9 +100,9 @@ const drawType = (() => {
     add(A.slice(0, i), WHEN, L, y, INK.snow, ...o, look); add(A.slice(A.length - j), WHEN, x1 + slot, y, INK.snow, ...o, look);
     { const p = A.slice(i, A.length - j), q = B.slice(i, B.length - j); add(p, WHEN, mid(p), y, INK.snow, a, a + .45, 20.55, 20.85, turn); add(q, WHEN, mid(q), y, INK.snow, 20.95, 21.35, c, c + .2, look); }
     add(S[3].name, NAME, L, 238, INK.snow, ...o, look); add(S[3].note, NOTE, L, 312, INK.snow, 20.95, 21.35, c, c + .2, look); }
-  // 第 5 镜：雪墙的前沿从左下往右上扑，30.1 秒到山顶那么高
-  { const a = at(4) - .12, wall = (t, r) => { const s = t - 30.1, y0 = 330 - 1000 * s - 7000 * s * Math.abs(s); const f = Object.defineProperty((x, y, i) => (y0 + .75 * x - y) / 240 + .5 - FINE[i] * .5, 'name', {value: 'wall' + t}); return {ps: [[clamp((t - r.a) / (r.b - r.a)), F.sun], ...(t > r.c ? [[1, (x, y, i) => 1.25 - clamp(f(x, y, i)) * 1.25]] : [])], tag: t}; };
-    add(S[4].when, WHEN, L, 155, INK.snow, a, a + .5, 29.95, 30.5, wall); add(S[4].name, NAME, L, 238, INK.snow, a + .05, a + .6, 29.95, 30.5, wall); add(S[4].note, NOTE, L, 312, INK.snow, a + .1, a + .7, 29.95, 30.5, wall); }
+  // 第 5 镜：雪粉飘近、画面变亮时，字一起淡进光里
+  { const a = at(4) - .12, c = [30.35, 30.72], look = plain(F.sun, null);
+    add(S[4].when, WHEN, L, 155, INK.snow, a, a + .5, ...c, look); add(S[4].name, NAME, L, 238, INK.snow, a + .05, a + .6, ...c, look); add(S[4].note, NOTE, L, 312, INK.snow, a + .1, a + .7, ...c, look); }
   // 第 6 镜
   { const a = at(5) - .12, c = end(5), look = (t, r) => { const q = clamp((t - r.c) / (r.d - r.c)); return {ps: [[clamp((t - r.a) / (r.b - r.a)), F.hole], [1 - q]], wave: 22 * q * q}; };
     add(S[5].when, WHEN, L, 155, INK.pic, a, a + .45, c, c + .24, look); add(S[5].name, NAME, L, 242, INK.pic, a, a + .45, c, c + .24, look); add(S[5].note, NOTE, L, 324, INK.pic, a, a + .45, c, c + .24, look); }
