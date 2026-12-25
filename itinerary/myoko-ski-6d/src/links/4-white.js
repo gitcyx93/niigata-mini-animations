@@ -134,6 +134,6 @@
     len: LEN, trim: TRIM,
     cam: s => mix3(SCN[4].cam(DUR[4] - TRIM, DUR[4] - TRIM), SCN[5].cam(0, DUR[5]), smoother(s / LEN)),
     draw,
-    moments: () => [['l5_ring', '钢壁框进来，她在洞口里淡进光里', 0, TURN], ['l5_mouth', '光里透出雪谷，收成洞口', TURN, .55], ['l5_still', '退到位，停稳', LEN]],
+    moments: () => [['l5_white', '钢壁框进来，她在洞口里淡进光里', 0, TURN], ['l5_mouth', '光里透出雪谷，收成洞口', TURN, .55], ['l5_still', '退到位，停稳', LEN]],
   });
 })();
