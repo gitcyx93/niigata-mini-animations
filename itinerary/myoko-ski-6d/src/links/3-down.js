@@ -79,7 +79,7 @@
     c.x.putImageData(im, 0, 0); sky(cam, best); g.drawImage(c, 0, 0, W, H);
   }
   // 天和山：只跟着镜头转。山脚总压在坡顶后面，坡顶升起来多少，山就跟着露多少
-  const MB = 735;
+  const MB = 814;      // 第 5 镜里山脚的高度，要和 scenes/4-last.js 里 bakeMountain 的位置一致（314 + 500）
   function sky(cam, best) {
     const {sky: S, to} = parts(), k = cam.F / (H / 2 / Math.tan(to.fov * DEG / 2)), y = Math.atan2(cam.f[0], cam.f[2]), w = W * k, X = clamp((W - w) / 2 - Math.tan(y) * cam.F, Math.min(0, W - w), 0);
     const crest = x => { const sx = (x - W / 2) / cam.F, m = best, a = cam.f[1] - m * (cam.f[2] + cam.r[2] * sx), b = cam.u[1] - m * cam.u[2]; return H / 2 + a / b * cam.F; }, foot = Math.max(crest(0), crest(W)) + 12 * (1 - sst(.6, .95, k)), Y = Math.max(foot, H / 2 + (MB - H / 2) * k + Math.tan(Math.asin(cam.f[1]) - to.pitch) * cam.F) - MB * k; if (foot < -20) return;

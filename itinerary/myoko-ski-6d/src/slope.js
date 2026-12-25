@@ -10,7 +10,7 @@ const SLOPE = (() => {
   const {add, sub, mul, dot, cross, norm, mix} = v3, css = c => `rgb(${c.map(v => v | 0).join(',')})`;
   const cache = {}, keep = (k, f) => cache[k] || (cache[k] = f());
   const rgbOf = c => Array.isArray(c) ? c : c[0] === '#' ? hex(c).slice(0, 3) : c.match(/[\d.]+/g).slice(0, 3).map(Number);
-  const V = {eye: [5.5, 14.2, -6.8], at: [1.0, 8.5, 12], fov: 52};
+  const V = {eye: [5.5, 14.2, -6.8], at: [1.0, 9.12, 12], fov: 52};
   const bare = slopeSnow(17, 12, {roll: 1.15});
   // -------- 字 --------
   // 字形取自思源黑体（简体，粗细 720，OFL 许可），存成轮廓，不用等字体加载，哪台机器都一样。原字框 100 × 100，y 向下，基线在 0

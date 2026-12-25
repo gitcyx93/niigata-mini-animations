@@ -1,7 +1,7 @@
 // ======== 字 ========
 // 写什么在 trip.js，这里只管长什么样、放哪、什么时候进出。
 // 全部寒蝉高黑体（GAO，只存用到的字的轮廓）。左上角一块，左边对齐 x 80，按重要程度分四级，一行一级、一行一个颜色，不在行里换大小换颜色：
-//   大字 108  这一站最要紧的：在哪，或者做什么。地名蓝，做的事和价钱金（亮底朱红）
+//   大字 100  这一站最要紧的：在哪，或者做什么。地名蓝，做的事和价钱金（亮底朱红）
 //   第二 50   这一站的卖点，正文色
 //   第三 38   实用信息，正文色
 //   眉题 36   几号，字距拉开，放在大字上面
@@ -64,21 +64,21 @@ const drawType = (() => {
 
   // -------- 版面和时刻 --------
   // 一行：s 字，[size, gap] 字号和字距，x、y 基线，set 哪套颜色，role 哪个颜色，a 开始显、b 显完、c 开始退、d 退完（全片秒），look(t, r) 返回 {ps, rgb, wave, pin}
-  const rows = [], BIG = [108, 3], TWO = [50, 1.5], TIP = [38, 1.5], EYE = [36, 4], Y = {eye: 136, big: 252, two: 330}, N = {eye: 118, big: 224, two: 287, tip: 335};      // 各级基线：Y 平常用；N 紧一点，用在下面就有山尖、树尖的那几镜
+  const rows = [], BIG = [100, 3], TWO = [50, 1.5], TIP = [38, 1.5], EYE = [36, 4], Y = {eye: 188, big: 294, two: 368}, N = {eye: 188, big: 290, two: 347, tip: 391};      // 各级基线：日期各镜一样高；Y 平常用；N 行距紧一点，用在下面就有山尖、树尖的那几镜
   const add = (s, [size, gap], x, y, set, role, a, b, c, d, look) => { if (s) rows.push({s, size, gap, x, y, x0: x, len: wide(s, size, gap), ink: set[role], role, dark: set !== INK.pic, a, b, c, d, look, get w() { return bake(this).w; }}); };
   const plain = (fi, fo, ei, eo) => (t, r) => ({ps: [[clamp((t - r.a) / (r.b - r.a)), fi, ei], [1 - clamp((t - r.c) / (r.d - r.c)), fo, eo]]});
   const S = STOPS;
   // 片头、第 1 镜：字贴在雪坡上，照第 1 镜自己的推近一起放大。推近的快慢抄自 scenes/0-first.js 的 zoom，那边改了这里跟着改
   const zoom = SLOPE.curve([[3, 1], [4, 1.075], [5.2, 1.21], [6, 1.25]], true), pin = t => [1080, 1720, t < 3 || t > at(8) - 1 && t < at(8) + 3 ? 1 : zoom(t % T)];
   // 片尾最后半秒就开始显，绕回来第一格已经是全的
-  { const a = at(8) - .5, look = (t, r) => ({...plain(F.snow, F.snow)(t, r), pin: pin(t)}); add(TITLE.when, EYE, L, N.eye + 8, INK.snow, 'eye', a, at(8) - .06, 3.3, 3.58, look); add(TITLE.name, [108, 8], L, N.big + 12, INK.snow, 'text', a, at(8) - .03, 3.3, 3.58, look); }
+  { const a = at(8) - .5, look = (t, r) => ({...plain(F.snow, F.snow)(t, r), pin: pin(t)}); add(TITLE.when, EYE, L, N.eye, INK.snow, 'eye', a, at(8) - .06, 3.3, 3.58, look); add(TITLE.name, [100, 8], L, 292, INK.snow, 'text', a, at(8) - .03, 3.3, 3.58, look); }
   // 片头退完才出；天黑的影子一漫过来就退：那片影子太深，多深的字都压不住（links/0-dusk.js 的 up）
   { const x = 562, SHADE = {...INK.snow, eye: INK.snow.text, place: INK.snow.place.map(v => v * .86)},      // 写在「高」的影子里，蓝字原色只有 2.6:1，跟着影子暗一档
        c = end(0) - .02, look = (t, r) => ({...plain(F.snow, null)(t, r), pin: pin(Math.min(t, 6)), dy: H * smoother(clamp((t - end(0) - .26) / .66))});
-    add(S[0].when, EYE, x, 1070, SHADE, 'eye', 3.6, 3.95, c, c + .12, look); add(S[0].name, [82, 2], x, 1158, SHADE, S[0].role, 3.62, 3.98, c, c + .12, look); add(S[0].note, TWO, x, 1224, SHADE, 'text', 3.64, 4, c, c + .12, look); }
+    add(S[0].when, EYE, x, 1130, SHADE, 'eye', 3.6, 3.95, c, c + .12, look); add(S[0].name, [82, 2], x, 1218, SHADE, S[0].role, 3.62, 3.98, c, c + .12, look); add(S[0].note, TWO, x, 1284, SHADE, 'text', 3.64, 4, c, c + .12, look); }
   // 第 2 镜：灯在路上第 .74、.86、.98 秒亮（links/0-dusk.js 的 ON），远的青、中间粉、近的橙
   { const on = [.74, .86, .98].map(v => end(0) + v + .06), c = end(1) - .02, lamp = k => (t, r) => { const s = t - r.a, q = clamp((t - r.c) / (r.d - r.c)); return {ps: [[clamp(s / .05) * (1 - .55 * Math.exp(-(((s - .12) / .035) ** 2)))], [1 - q]], rgb: k.map((v, i) => lerp(v, r.ink[i], sst(.15, .8, s))), wave: 26 * q * q}; };
-    add(S[1].when, EYE, L, Y.eye, INK.pic, 'eye', on[0], on[0] + .2, c, c + .3, lamp(col('lampC'))); add(S[1].name, BIG, L, Y.big, INK.pic, S[1].role, on[1], on[1] + .2, c, c + .3, lamp(col('lampP'))); add(S[1].note, TWO, L, Y.two, INK.pic, 'text', on[2], on[2] + .2, c, c + .3, lamp(col('lampO'))); }
+    add(S[1].when, EYE, L, Y.eye, INK.pic, 'eye', on[0], on[0] + .2, c, c + .3, lamp(col('lampC'))); add(S[1].name, [90, 3], L, 274, INK.pic, S[1].role, on[1], on[1] + .2, c, c + .3, lamp(col('lampP'))); add(S[1].note, TWO, L, 344, INK.pic, 'text', on[2], on[2] + .2, c, c + .3, lamp(col('lampO'))); }
   // 第 3 镜：黑水上。指尖的水圈大约 15.2 秒传到这里
   { const a = at(2) - .22, c = end(2) - .06, x = 224, look = (t, r) => { const k = clamp((t - r.a) / (r.b - r.a)), ring = Math.exp(-(((t - 15.55 - (r.y - 1250) / 420) / .38) ** 2)); return {ps: [[ease(k)], [1 - clamp((t - r.c) / (r.d - r.c)), F.steam, .4]], rgb: col('amber').map((v, i) => lerp(v, r.ink[i], sst(.3, 1, k))), wave: 34 * (1 - k) ** 2 + .7 + 4 * ring}; };
     add(S[2].when, EYE, x, 1186, INK.pic, 'eye', a, a + .55, c, c + .34, look); add(S[2].name, BIG, x, 1300, INK.pic, S[2].role, a + .06, a + .65, c, c + .34, look); add(S[2].note, TWO, x, 1378, INK.pic, 'text', a + .12, a + .72, c, c + .34, look); }
@@ -99,12 +99,12 @@ const drawType = (() => {
     add(S[5].when, EYE, L, Y.eye, INK.pic, 'eye', a, a + .45, c, c + .24, look); add(S[5].name, BIG, L, Y.big, INK.pic, S[5].role, a, a + .45, c, c + .24, look); add(S[5].note, TWO, L, Y.two, INK.pic, 'text', a, a + .45, c, c + .24, look); }
   // 第 7 镜
   { const a = at(6) - .08, c = end(6), look = (t, r) => ({...plain(F.bleed, null, .2)(t, r), dy: -190 * clamp((t - c) / .2) ** 1.6});
-    add(S[6].when, EYE, L, N.eye, INK.pic, 'eye', a, a + .5, c, c + .2, look); add(S[6].name, [92, 2], L, 216, INK.pic, S[6].role, a + .06, a + .7, c, c + .2, look); add(S[6].note, TWO, L, 286, INK.pic, 'text', a + .12, a + .8, c, c + .2, look); }
+    add(S[6].when, EYE, L, N.eye, INK.pic, 'eye', a, a + .5, c, c + .2, look); add(S[6].name, [92, 2], L, 284, INK.pic, S[6].role, a + .06, a + .7, c, c + .2, look); add(S[6].note, TWO, L, 344, INK.pic, 'text', a + .12, a + .8, c, c + .2, look); }
   // 第 8 镜：先说在哪，年糕「噗」地鼓出来（进镜 2 秒）换成价格，嚼的时候补上人数和集合。推出洞口时（进镜 8.5 秒）一起散成雪
   { const a = at(7) - .47, pop = at(7) + 2, c = at(7) + 8.5, o = [c, c + .28], ember = (t, r) => { const k = clamp((t - r.a) / (r.b - r.a)); return {ps: [[k, F.bleed, .5], [1 - clamp((t - r.c) / (r.d - r.c)), F.snow]], rgb: col('ember').map((v, i) => lerp(v, r.ink[i], sst(.45, 1, k))), pin: t > c ? [665, 1000, 1 + .5 * ((t - c) / .28) ** 2] : null}; };
     add(S[7].when, EYE, L, Y.eye, INK.pic, 'eye', a, a + .5, pop - .12, pop + .06, ember); add(S[7].name, BIG, L, Y.big, INK.pic, S[7].role, a + .05, a + .6, pop - .12, pop + .06, ember);
-    add(PRICE.when, EYE, L, Y.eye, INK.pic, 'eye', pop + .06, pop + .4, ...o, ember); add(PRICE.name, [190, 2], L - 6, 306, INK.pic, 'hot', pop + .1, pop + .5, ...o, ember); add(PRICE.unit, [72, 2], L + wide(PRICE.name, 190, 2) + 18, 306, INK.pic, 'text', pop + .1, pop + .5, ...o, ember);
-    add(PRICE.note, TWO, L, 390, INK.pic, 'text', pop + .3, pop + .8, ...o, ember); RULES.forEach((s, i) => add(s, TIP, L, 456 + i * 56, INK.pic, 'text', pop + 2 + i * .12, pop + 2.5 + i * .12, ...o, ember)); }
+    add(PRICE.when, EYE, L, Y.eye, INK.pic, 'eye', pop + .06, pop + .4, ...o, ember); add(PRICE.name, [190, 2], L - 6, 358, INK.pic, 'hot', pop + .1, pop + .5, ...o, ember); add(PRICE.unit, [72, 2], L + wide(PRICE.name, 190, 2) + 18, 358, INK.pic, 'text', pop + .1, pop + .5, ...o, ember);
+    add(PRICE.note, TWO, L, 444, INK.pic, 'text', pop + .3, pop + .8, ...o, ember); RULES.forEach((s, i) => add(s, TIP, L, 508 + i * 56, INK.pic, 'text', pop + 2 + i * .12, pop + 2.5 + i * .12, ...o, ember)); }
 
   // 跨过片尾的那几行（a 在片尾、c 在片头）：绕回来以后把时刻往后挪一整圈
   const local = (r, t) => { if (r.a <= r.c) return t >= r.a && t < r.d ? [t, r] : null; return t >= r.a ? [t, {...r, w: r.w, c: r.c + T, d: r.d + T}] : t < r.d ? [t + T, {...r, w: r.w, c: r.c + T, d: r.d + T}] : null; };

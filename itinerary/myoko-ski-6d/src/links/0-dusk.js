@@ -27,7 +27,7 @@
     spot(px, py, rx, ry); spot(hx, hy, 150, 150); spot((hx + px) / 2, (hy + py) / 2, 150, (py - hy) / 2 + 60); x.globalCompositeOperation = 'source-in'; x.drawImage(night(), 0, 0); return {c, x: x0, y: y0}; }));
   const glow = keep('glow', () => ['lampC', 'lampP', 'lampO'].map(k => { const c = canvas(128, 128), x = c.getContext('2d'), q = x.createRadialGradient(64, 64, 0, 64, 64, 64), v = rgb(k); for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, `rgba(${v},${(1 - i / 8) ** 2})`); x.fillStyle = q; x.fillRect(0, 0, 128, 128); return c; }));
   // 影子的前沿：字和树各伸出一条，先到；中间的空当随后像潮水一样填上。[y, 半高, 比潮水快多少, 是不是树：树的影子越往前越尖]
-  const ARMS = [[60, 80, 300], [300, 70, 420], [520, 110, 520], [900, 60, 340], [1090, 190, 560], [1430, 60, 420, 1], [1640, 95, 640, 1], [1800, 60, 460, 1]];
+  const ARMS = [[120, 80, 300], [360, 70, 420], [580, 110, 520], [960, 60, 340], [1150, 190, 560], [1490, 60, 420, 1], [1700, 95, 640, 1], [1860, 60, 460, 1]];
   const shade = keep('shade', () => { const c = canvas(MW, MH), x = c.getContext('2d'); return {c, x, im: x.createImageData(MW, MH)}; });
   function tide(s) {
     const B = rgb('sh2'), {c, x, im} = shade, d = im.data, F0 = -200 + 1930 * Math.pow(clamp(s / .56), 1.2), deep = sst(.12, .6, s), out = clamp(s / .13) ** .8;      // out：影子从画面外长进来，第一格还没有
