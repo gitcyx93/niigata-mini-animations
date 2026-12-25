@@ -414,7 +414,8 @@
     cloth(b, u, P3(at(...brushA(u)))[1], () => { body7(() => put(m.to)); const h = heroOf(u); drawPerson(h); view3(VIEW); fist(h, u); }, [[0, 590, 540, 860], [560, 150, 330, 620]]);
     g.save(); g.clip(b.path); armShadow(q); g.restore(); body7(() => put(m.lh));
     body7(() => { const look = P3(tipAt(u - .06)), hr = clamp(.045 - (look[0] - 270) / 430 * .085 - (1500 - look[1]) / 4000, -.1, .07); g.save(); g.translate(150, 720); g.rotate(hr); g.translate(-150, -720); put([1.02, 4.32].some(t => u > t && u < t + .11) ? m.hw : m.hd); g.restore(); put(m.co); });
-    const hem = lerp(1, .8, sst(40, 190, q.el[0])), ex = q.el[0] < 130 ? 130 + (q.el[0] - 130) * .22 : q.el[0], dx = ex - sh[0], dy = Math.max(q.el[1] - sh[1], 150 * (1 - sst(40, 190, q.el[0]))), dl = 276 * hem / Math.hypot(dx, dy), cuff = [sh[0] + dx * dl, sh[1] + dy * dl], from = [lerp(sh[0], q.el[0], .56), lerp(sh[1], q.el[1], .56)];
+    const hem = .8, ex = q.el[0] < 130 ? 130 + (q.el[0] - 130) * .22 : q.el[0], dx = ex - sh[0], dy = Math.max(q.el[1] - sh[1], 150 * (1 - sst(40, 190, q.el[0]))), dl = 276 * hem / Math.hypot(dx, dy), cuff = [sh[0] + dx * dl, sh[1] + dy * dl], from = [lerp(sh[0], q.el[0], .56), lerp(sh[1], q.el[1], .56)];
+    { const k = (1 - UP(.62, .95, u)) * Math.max(0, q.wr[1] + 24 - q.el[1]); q.el[1] += k; }      // 手刚伸进画时肘还在画外：放低一点，小臂从袖口底下露出来，手不会像断在腕上
     seg(m.ua, [0, 0], [120, 0], from, q.el, q.k); seg(m.fa, E0, W0, q.el, q.wr, q.k); seg(m.sl, [40, 780], E0, sh, cuff, 1); g.save(); g.translate(q.t[0], q.t[1]); g.rotate(q.rot); g.scale(q.k, q.k); g.translate(-T0[0], -T0[1]); bristle(q.lag, press(u)); put(m.ha); g.restore();
     g = main; g.save(); g.translate(620, 1050); g.scale(push, push); g.translate(-620, -1050); g.drawImage(b.stage, 0, 0); g.restore(); paperGrain();
   }
