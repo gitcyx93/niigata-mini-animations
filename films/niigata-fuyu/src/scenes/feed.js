@@ -407,10 +407,10 @@ function draw(u, t) {
   beginMirror(HY);
   reflect(0, W, 0, 1452, () => { pastePeople(); g.drawImage(pier(), 0, PY); }, {spread: .14, a: .85});
   for (const o of list) { const q = o.q, m = 230 * q.s; if (q.x > -m && q.x < W + m && q.y < 1800) reflect(q.x - m, q.x + m, q.y - 300 * q.s, q.y, () => bird(o.b, q, t, true), {spread: .13, a: .82}); }
-  endMirror(HY, t, L, {deep: DEEP, rk: [.56, .95], haze: [226, 208, 186], hazeA: .45, tint: [198, 200, 222], glint: [330, 300, .95], gold: [255, 228, 172], sources: ripples(t)});
+  endMirror(HY, t, L, {deep: DEEP, rk: [.56, .95], haze: [226, 208, 186], hazeA: .45, tint: [198, 200, 222], wave: .6, glint: [330, 300, .95], gold: [255, 228, 172], sources: ripples(t)});
   list.filter(behind).forEach(o => bird(o.b, o.q, t));
   g.drawImage(pierBack(), 0, PY); grains(u, 'back'); pastePeople(); fistful(u); g.drawImage(pier(), 0, PY);
-  g.fillStyle = row(1790, H, [[0, DEEP, 0], [.8, DEEP, .9], [1, DEEP]]); g.fillRect(0, 1790, W, H - 1790);                      // 镜头要从这里沉下去：最底下收成水的颜色
+  g.fillStyle = row(1760, H, [[0, DEEP, 0], [1, DEEP, .62]]); g.fillRect(0, 1760, W, H - 1760);                      // 越往脚下越看得进水里，映得越少
   grains(u, 'water'); const near = list.filter(o => !behind(o)); near.filter(o => o.q.s < 2.4).forEach(o => bird(o.b, o.q, t));
   grains(u, 'air'); near.filter(o => o.q.s >= 2.4).forEach(o => bird(o.b, o.q, t)); grains(u, 'close');
 }

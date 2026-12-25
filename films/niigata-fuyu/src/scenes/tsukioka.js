@@ -274,14 +274,19 @@ function bank() {                                                          // �
   drift(1010, W + 10, 1296, x => 34 * clamp((x - 1008) / 46) ** .6 * (.8 + .4 * vnoise(x * .04, 159)), 160, 8);
 }
 // ---- 泉水：清的翡翠绿，不浑，傍晚偏深（https://www.masyuu.co.jp/onsen/ 、https://news.nsttv.com/mag/61603/ ）。先画池底和水的颜色，映上去的那一层再由 water.js 盖在上面 ----
-// 池底只有大块的、很淡的深浅，没有线：隔着水，石底的边都是糊的。画在四分之一大的画布上再放大
+// 池底铺着一块块河石，隔着水是绿的、软的；离池沿越远水越深，越看不清。画在半大的画布上，由 water.js 折着画出来
 function bed() {
-  const q = 4, c = document.createElement('canvas'), keep = g; c.width = W / q; c.height = Math.ceil((H - WATER_Y) / q); g = c.getContext('2d'); g.scale(1 / q, 1 / q); g.translate(0, -WATER_Y);
-  g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([28, 124, 102])], [.14, css([38, 144, 116])], [.42, css([62, 178, 140])], [.7, css([64, 176, 138])], [1, css(SPRING)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
-  for (let i = 0; i < 9; i++) glowAt(i % 3 ? [126, 218, 176] : [30, 136, 110], .2, rnd(i, 171) * W, 1500 + 330 * rnd(i, 172), 170 + 150 * rnd(i, 173), 36 + 40 * rnd(i, 174), 1.3);
-  for (const [x, y, rx, ry, d] of [[150, 1716, 300, 62, 1], [560, 1770, 330, 66, 0], [905, 1700, 250, 52, 1], [330, 1838, 280, 50, 0], [760, 1846, 330, 54, 1]]) glowAt(d ? [26, 128, 102] : [120, 214, 172], d ? .2 : .16, x, y, rx, ry, 1);      // 近处几块大石头的深浅
-  g = keep; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, WATER_Y, W, c.height * q);
+  const q = 2, c = document.createElement('canvas'), keep = g; c.width = W / q; c.height = Math.ceil((H - WATER_Y) / q); g = c.getContext('2d'); g.scale(1 / q, 1 / q); g.translate(0, -WATER_Y);
+  g.fillStyle = css([20, 92, 80]); g.fillRect(0, WATER_Y, W, H - WATER_Y); g.filter = 'blur(1.6px)';
+  const L0 = []; for (let i = 0; i < 520; i++) { const v = rnd(i, 181), y = WATER_Y - 10 + (H + 70 - WATER_Y) * v ** .72, z = (y - WATER_Y + 90) / 640; L0.push([rnd(i, 182) * (W + 160) - 80, y, z * (34 + 62 * rnd(i, 183) ** 2.2), i]); }      // 大大小小的河石，乱着铺，远的先画
+  L0.sort((p, q) => p[1] - q[1]).forEach(([x, y, w, i]) => { const h = w * (.42 + .2 * rnd(i, 184)), base = mix3([44, 126, 106], [122, 176, 148], rnd(i, 185) ** 1.3);
+    g.save(); g.translate(x, y); g.rotate((rnd(i, 186) - .5) * .5); g.fillStyle = 'rgba(10,62,58,.55)'; g.beginPath(); g.ellipse(w * .06, h * .2, w * 1.08, h * 1.08, 0, 0, TAU); g.fill();
+    const e = g.createRadialGradient(-w * .3, -h * .45, 1, 0, 0, w * 1.05); e.addColorStop(0, css(mix3(base, [214, 234, 204], .42))); e.addColorStop(.55, css(base)); e.addColorStop(1, css(mix3(base, [16, 84, 74], .7))); g.fillStyle = e;
+    g.beginPath(); for (let j = 0; j <= 9; j++) { const n = j % 9, A = TAU * n / 9, r = .86 + .2 * rnd(n + i * 11, 187), X = Math.cos(A) * w * r, Y = Math.sin(A) * h * r, B = TAU * (n + 1) / 9, r2 = .86 + .2 * rnd((n + 1) % 9 + i * 11, 187), mx = (X + Math.cos(B) * w * r2) / 2, my = (Y + Math.sin(B) * h * r2) / 2; j ? g.quadraticCurveTo(X, Y, mx, my) : g.moveTo(mx, my); } g.fill(); g.restore(); });
+  g.filter = 'none'; g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([18, 88, 78], .94)], [.2, css([30, 124, 102], .8)], [.6, css([44, 150, 120], .58)], [1, css([40, 140, 114], .5)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
+  g = keep; return c;
 }
+let BED = null;
 // 街上左右两串灯笼映在水里：只留一片很淡、很宽的暖色，就在那一串的正下方
 const LAMPS = [[150, 1620, 250, 250], [506, 1610, 170, 220]];
 function warm(t) { LAMPS.forEach(([x, y, rx, ry], i) => glowAt([255, 214, 140], .23 + .02 * Math.sin(TAU * (t * 5 / T + i * .4)), x + 5 * Math.sin(TAU * (t * 4 / T + i * .3)), y, rx, ry, 1.2)); }
@@ -289,7 +294,7 @@ const FLAKES = [[236, 1560, .4, 7], [466, 1690, 2.9, 8], [128, 1452, 4.6, 6]];  
 const FALL = 1.6, MELT = 1.5;                                              // 落多久碰到水，碰到以后多久化完
 function flakes(t) {                                                       // 落在水面的雪：碰到水停一下就化了，没有波纹
   for (const [x, y, d, r] of FLAKES) { const q = wrap(t - CUT[3] - d, T / 5), fall = q - FALL, m = clamp(fall / MELT);
-    if (fall < 0) { g.fillStyle = 'rgba(246,244,250,.9)'; g.beginPath(); g.arc(x + 14 * Math.sin(q * 2.2) * -fall, y + fall * 190, r * .62, 0, TAU); g.globalAlpha = clamp(q / .4); g.fill(); g.globalAlpha = 1; }
+    if (fall < 0) { g.fillStyle = 'rgba(246,244,250,.9)'; g.beginPath(); g.arc(x + WIND * 190 * fall, y + fall * 190, r * .62, 0, TAU); g.globalAlpha = clamp(q / .4); g.fill(); g.globalAlpha = 1; }
     else if (m < 1) { const k = 1 - m; glowAt([12, 84, 76], .4 * k, x + 2, y + 3, r * 1.9, r * .8, 1.2); g.fillStyle = `rgba(244,250,250,${.92 * k ** .7})`; g.beginPath(); g.ellipse(x, y, r * (1 - .45 * m), r * .42 * (1 - .45 * m), 0, 0, TAU); g.fill(); } }
 }
 // ---- 热气：从泉面升起，往右带，越高越淡；让开地名那一块 ----
@@ -325,13 +330,12 @@ function draw(u, t) {
     swanFly(L, Math.sin(TAU * (FLAP_HZ * t + rnd(i, 362))) * .85, 0, 0); g.restore(); }
   layer('shopBack', 660, 1300, shopBack); noren(t); layer('shopFront', 660, WATER_Y + 2, () => { shopFront(); deck(); tray(); });
   sitter(WHO[1], t); sitter(WHO[0], t);
-  beginMirror(WATER_Y); warm(t); layer('bed', WATER_Y, H, bed, TGT);
-  endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.08, .3], clear: 1, tint: [250, 240, 205], haze: [150, 226, 190], hazeA: .55, fuzz: [16, .11]}); flakes(t);
+  beginMirror(WATER_Y); warm(t);
+  endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.1, .5], clear: 1, bed: BED || (BED = bed()), wave: .55, tint: [250, 240, 205], haze: [150, 226, 190], hazeA: .55, fuzz: [6, .05]}); flakes(t);
   shins(WHO[1], t, 1382); shins(WHO[0], t, 1384); steam(t, false);
   layer('bank', 1240, H, bank); shins(WHO[2], t, 1630); sitter(WHO[2], t);
-  steam(t, true); fillV(1780);
+  steam(t, true);
 }
-function fillV(y) { g.fillStyle = lin(0, y, 0, 1912, [[0, css(SPRING, 0)], [1, css(SPRING)]]); g.fillRect(0, y, W, H - y); }                          // 底边一行正好是泉水的颜色，和沉进水里那一下接上
 // ---- 动作时刻表，给声音用。都从上面画画的常量和函数算出来 ----
 function moments() {
   const c0 = CUT[3], u = t => t - c0, still = [HALF, CUT[4] - c0 - HALF], out = [], add = (id, what, a, z, more) => out.push(['tsukioka_' + id, what, a, z, more]), r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
