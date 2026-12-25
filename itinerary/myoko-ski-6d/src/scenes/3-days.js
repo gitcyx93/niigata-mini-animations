@@ -61,7 +61,7 @@
     const s = sits[who + i], p = P3(at), r = s.r * p[3] / s.k; g.drawImage(s.c, p[0] - r, p[1] - r, r * 2, r * 2);
   }
   const EDGE = Array.from({length: 22}, (_, i) => { const z = 60 - i * 2.8; return [lane(0, z) - 1.9 - z * .03 + .6 * Math.sin(z / 2.4), z]; }), MID = Array.from({length: 22}, (_, i) => { const z = 60 - i * 2.8; return [lane(4, z) + 2.6 + .5 * Math.sin(z / 2.6 + 1), z]; });
-  const OTHER = [['skierA', EDGE, .1, .06], ['skierB', MID, .02, .05]];
+  const OTHER = [['skierA', EDGE, .3, .05], ['skierB', MID, .02, .05]];      // skierA 从半坡起：左上角那块留给字
   const shade = mixc(hex(PAL.sh2), hex(PAL.dusk), .25);
   const ride = (who, pts, k, d) => { const q = trackAt(pts, k), y = height(q.x, q.z), a = clamp(q.turn * 1.6, -1, 1), hero = who === 'hero', o = {who, lod: hero ? 1 : 2, pose: mixPose('carveL', 'carveR', .5 + .5 * a), ...SLOPE.big([q.x, y, q.z], hero ? 1.3 : 1.05, height), up: [0, .96, -.28], face: Math.atan2(q.dx, q.dz), sun: d.sun}; return {z: q.z, q, y, o, shadow: () => hero ? personShadow(o).draw(shade, cast(d.u), .02) : castShadow(q.x, q.z, {w: .85, h: 1.75, sun: d.sun, height, colors: d.step, alpha: cast(d.u)}), draw: () => drawPerson(o)}; };
   const calm = p => pose(p, {head: [p.head[0], p.head[1] - 36, p.head[2]], mood: 'smile'});      // 抬着头往前看
