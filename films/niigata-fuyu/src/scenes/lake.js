@@ -212,12 +212,13 @@ function drawLake(t, L) {
   glowAt(mix3(L.low, L.mid, .4), .2, 540, HY - 30, 760, 46, 1.4);          // 水平线上一层薄雾
   const list = STAY.map(f => { const w = Math.max(0, Math.sin(TAU * (f.n * t / T + f.ph))); return {z: f.y, f, pose: f.dip ? w * w : .12 * w, x: f.x + 5 * f.s * Math.sin(TAU * (t / T + f.ph))}; })
     .concat(BIRDS.concat(PASSERS).map(a => { const b = a.dur ? passer(a, t) : actor(a, t); return b && {z: b.yw, b: Object.assign(b, {ph: a.ph})}; }).filter(Boolean)).sort((a, b) => a.z - b.z);
-  beginMirror(HY);
+  beginMirror(HY, () => {                                                  // 水里的雪山：比天的倒影暗一档，轮廓才立得住；越靠山尖（离岸越远）越淡
+    g.globalCompositeOperation = 'multiply'; const q = g.createLinearGradient(0, HY - 330, 0, HY), c = mix3(L.mid, L.top, .75); q.addColorStop(0, css(mix3(c, WHITE3, .72))); q.addColorStop(.55, css(mix3(c, WHITE3, .54))); q.addColorStop(1, css(mix3(c, WHITE3, .54))); g.fillStyle = q; mountainPath(HY, 330, 11); g.fill(); });
   for (const it of list) { if (!it.b) { mirrorSwim(it.x, it.f.y, it.f.s, it.f.dir, L, it.pose); continue; }
-    const b = it.b, h = Math.max(0, b.yw - b.y), far = clamp(h / 420), a = lerp(.85, .1, Math.pow(far, .4)) * clamp((900 - h) / 300);      // 飞得越高，水里越淡、散得越开
-    reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.16, .4, far), a}); }
+    const b = it.b, h = Math.max(0, b.yw - b.y) / b.s, a = .85 * (1 - ramp(h, 80, 270));      // 只有贴着水面起跑、落水的有倒影；飞高了就散没了
+    if (a > .01) reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.16, .26, clamp(h / 270)), a}); }
   mirrorTitle();
-  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .72, tint: mix3(L.mid, WHITE3, .55), sources: SRC});
+  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .45, hazeL: 26, fuzz: [5, .028], tint: mix3(L.mid, WHITE3, .55), sources: SRC});
   for (const it of list) {
     const q = it.b || it.f, x = it.b ? q.x : it.x, wet = it.b ? (q.mode === 'swim' ? 1 : q.sw) : 1; if (wet > .02 && q.s > .06) seat(x, it.b ? q.yw : q.y, 98 * q.s, .5 * wet, mix3(L.top, [12, 20, 46], .5));
     if (it.b) { drawBird(t, L, it.b, 1); continue; }

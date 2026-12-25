@@ -2,10 +2,10 @@
 // 为什么这么画：静水里的倒影在物体脚下是清楚的，离物体越远越散，而且主要是上下散（水面极小的起伏把同一点的像拉成一条竖线）。
 // 所以每样东西的倒影都以它自己的水线为轴，按 1 ± spread 上下缩放画很多遍再平均：贴着水线的地方几遍重合，越远错得越开。不用斜率去切它，就不会碎。
 // 用法（一场只用一次）：
-//   beginMirror(水线)                                      把已经画好的水面以上翻下来当天光（很糊，只有大块的颜色）
+//   beginMirror(水线, extra)                               把已经画好的水面以上翻下来当天光；extra 照常正着画，只改水里看到的天光（例如把山压暗一档）
 //   reflect(x0, x1, 顶, 水线, draw, {spread, a})           draw 照常正着画那样东西；这里把它翻下去、化开。远的先画，近的后画
 //   endMirror(水线, t, L, {...})                           合成，贴回画面，之后画水上的东西
-//     deep 看进水里的颜色；rk [脚下, 远处] 映天多少；tint 倒影沉下去的颜色（乘上去的）；haze 远处泛亮的颜色，hazeA 多少
+//     deep 看进水里的颜色；rk [脚下, 远处] 映天多少；tint 倒影沉下去的颜色（乘上去的）；haze 远处泛亮的颜色，hazeA 多少、hazeL 往近处伸多长
 //     sources 涟漪源；glint [x, 半宽, 多少] 低太阳的光路，gold 它的颜色；fuzz 天光横着糊多少；clear 0–1：水清，留出透明，让下面先画好的池底透上来
 //   seat(x, y, 半宽, a)                                    东西坐进水里的那一圈暗，在画它之前调用
 // 水是静的：倒影只有很缓、很宽的左右摆，幅度两三个像素；另有两道极淡的宽亮带。频率都是整数圈 / T，首尾接得上。
@@ -20,7 +20,7 @@ const WATER = (() => {
   const gl = glc.getContext('webgl', {preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: true}); if (!gl) return null;
   const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const fs = `precision highp float;
-uniform sampler2D uSky, uObj; uniform float uT, uY0, uClear, uHazeA; uniform vec3 uDeep, uTint, uHaze, uGold, uGl; uniform vec2 uRk, uFz; uniform vec4 uSrc[${NSRC}]; uniform int uN;
+uniform sampler2D uSky, uObj; uniform float uHazeL, uT, uY0, uClear, uHazeA; uniform vec3 uDeep, uTint, uHaze, uGold, uGl; uniform vec2 uRk, uFz; uniform vec4 uSrc[${NSRC}]; uniform int uN;
 const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853, G = 173.;
 vec2 plane(vec2 p) { float Z = F / (max(p.y - uY0, 0.) + 30.); return vec2((p.x - 540.) * Z / 900., Z); }
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -43,7 +43,7 @@ void main() {
   vec3 R = vec3(0.); float ww = 0.;                                  // 天光和远山：上下、左右都化开
   for (int j = -4; j <= 4; j++) { float f = float(j), w = 1. - abs(f) / 5.5; vec2 c = vec2(q.x + (mod(f * 3. + 12., 9.) - 4.) * uFz.x * (.3 + v), uY0 + max(2., s * (1. + f * uFz.y) + off.y + f * 2.5)); c.y = min(c.y, 2. * uY0 - 3.); R += w * texture2D(uSky, c / vec2(W, H)).rgb; ww += w; }
   R /= ww;
-  float far = exp(-s / 95.), rk = mix(uRk.y, uRk.x, pow(v, .55));
+  float far = exp(-s / uHazeL), rk = mix(uRk.y, uRk.x, pow(v, .55));
   R = mix(R, uHaze, uHazeA * far);                                   // 远处贴着看，分不清一道道水，只剩一片泛亮的天色
   vec3 col = mix(uDeep, R, rk);
   float fine = noise(vec2(p.x * .012 + 3. * turn(1., 0.), lg * 34.)) - .5; col *= 1. + .11 * fine * exp(-s / 60.) * smoothstep(4., 24., s);      // 只有远处有细密的横纹
@@ -71,7 +71,7 @@ void main() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const tex = [0, 1].map(i => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); return x; });
-  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N']) u[n] = gl.getUniformLocation(pr, 'u' + n);
+  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N']) u[n] = gl.getUniformLocation(pr, 'u' + n);
   gl.uniform1i(u.Sky, 0); gl.uniform1i(u.Obj, 1);
   const put = (i, c) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); };
   return {gl, u, put};
@@ -79,8 +79,8 @@ void main() {
 let TGT = null;                                    // 这一场正画在哪张画布上（溶接时第二场画在缓冲里）
 // 只擦要用的那一块，四边多擦 12 像素：缩放取样会碰到边外面，留着上一样东西的残影，同一帧就会差一点
 const wreset = (c, w, h) => { const m = c.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over'; m.lineCap = 'butt'; m.lineJoin = 'miter'; m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'high'; m.clearRect(0, 0, w ? w + 12 : c.width, h ? h + 12 : c.height); return m; };
-function beginMirror(y0) {
-  const k = skyM.width / W, h = Math.min(y0, H - y0 + 420), m = wreset(skyM); m.setTransform(k, 0, 0, -k, 0, 2 * y0 * k); m.drawImage(TGT.canvas, 0, y0 - h, W, h, 0, y0 - h, W, h);
+function beginMirror(y0, extra) {
+  const k = skyM.width / W, h = Math.min(y0, H - y0 + 420), m = wreset(skyM); m.setTransform(k, 0, 0, -k, 0, 2 * y0 * k); m.drawImage(TGT.canvas, 0, y0 - h, W, h, 0, y0 - h, W, h); if (extra) { g = m; g.save(); extra(); g.restore(); }
   g = wreset(mirror); g.setTransform(WS, 0, 0, WS, 0, 0);
 }
 // 把一样东西翻到它的水线下面。x0–x1、top–yw 是它在画面上占的地方；spread 越大散得越开
@@ -101,7 +101,7 @@ function endMirror(y0, t, L, o) {
   const {gl, u, put} = WATER, src = new Float32Array(NSRC * 4), c3 = c => c.map(v => v / 255), on = (o.sources || []).map(s => ({s, age: since(t, s.t0)})).filter(e => e.age >= 0 && e.age < 5).sort((a, b) => b.s.a * Math.exp(-b.age / 1.8) - a.s.a * Math.exp(-a.age / 1.8)).slice(0, NSRC);
   on.forEach((e, i) => src.set([e.s.x, e.s.y, e.age, e.s.a * clamp((5 - e.age) / 1.5)], i * 4));
   put(0, skyM); put(1, mirror); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
-  gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform1f(u.Clear, o.clear || 0); gl.uniform1f(u.HazeA, o.hazeA ?? .5); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint || [205, 218, 240])); gl.uniform3fv(u.Haze, c3(o.haze || mix3(L.mid, L.low, .5)));
+  gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform1f(u.Clear, o.clear || 0); gl.uniform1f(u.HazeA, o.hazeA ?? .5); gl.uniform1f(u.HazeL, o.hazeL || 95); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint || [205, 218, 240])); gl.uniform3fv(u.Haze, c3(o.haze || mix3(L.mid, L.low, .5)));
   gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, on.length);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   g.drawImage(glc, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0);
