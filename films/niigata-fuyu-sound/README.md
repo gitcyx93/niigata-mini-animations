@@ -5,7 +5,7 @@
 - `build.py`：每条声音放在哪一刻、多响、几个候选录音。时刻只从片子的 `moments.json` 按动作编号读，片子改了重跑就跟着挪。
 - `picks.json`：现在用哪个候选、听审以后每条加减多少、整体音量。
 - `sources.json`：每条的标题、作者、原页面、许可。音效照 FSD50K 的许可表都是 CC0，原页面没有逐条核对；配乐是 Google Flow Music 生成的，能不能商用待核对。
-- `mix.flac`：第八版混好的整条声音，和片子一样长。由 Astra 自己听、自己换录音、自己改了五轮，每轮听完整片，见 `REPORT-v8.md`。做法：`build.py` 出工程，`node render.mjs <工程> state.json <out.wav>` 出总混（要有 Foleyhand 仓库），再加 3 dB、限幅。
+- `mix.flac`：第九版混好的整条声音，和片子一样长。由 Astra 自己听、自己换录音、自己改了五轮，每轮听完整片，见 `REPORT-v8.md`；第九版只把大叔那声喊推远、加了湖面回声。做法：`build.py` 出工程，`node render.mjs <工程> state.json <out.wav>` 出总混（要有 Foleyhand 仓库），再加 3 dB、限幅。
 - `src/` 音效原件，`music/` 三首配乐，旁边的 json 是提示词。
 
 心情（主人 2026-12-24 确认）：安静、干净、带一点暖。清晨由静到开阔，雪田轻而好奇，喂食最热闹也最暖，月冈松弛，天黑收回到静。
@@ -17,3 +17,5 @@
 ```sh
 python3 build.py <画面.mp4> <输出目录>      # 要有 numpy、scipy、ffmpeg；出分轨、总混、Foleyhand 工程
 ```
+
+配乐和大叔的喊声由 Google Flow Music 生成（主人的付费会员账号），主人 2026-12-25 定：留着。发布时注明「配乐和人声由 AI 生成」是建议，还没定。
