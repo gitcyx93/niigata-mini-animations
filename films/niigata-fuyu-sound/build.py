@@ -210,9 +210,12 @@ def cam(i,cut,v,g,bright=1,far=None):      # far：压暗，推远
 def skein(c,g):
     E_=[(c-.85+k*.35,.32,.08+.21*k,-1.4*abs(k-2)) for k in range(5)]
     return hits(g,E_,W(WING[0],1.23),1.2,int(c),.13)
+def homeward(c):                                  # 天黑抬头：最近那只从头顶过去，一下比一下远、轻、闷；只留羽毛擦空气，不要低频
+    E_=[(c-.62+k*.33,.7-.11*k,.25+.11*k,-1.6*k) for k in range(5)]
+    return space_verb(filt(hits(-35,E_,bits('164475',WING[1][1],.05,.24,480,4200,sp=.85),1,7),420,3600),wet=.3,dry=.85,dec=5,dur=1,lp=2400)
 for j,g in ((0,-31),(3,-34)):
     c=X[j]['middle']
-    add('t_sky'+str(1+j//3),'转场','镜头抬向天空，一队白鸟飞过',[[c-1.1,c+1.1]],'风声托着鸟群，翼声从左到右',[(i,cam(i,q,(.36*sweep(c)+.64*win(c-1.1,c+.29,.79,.81)),g-10,.68,2400)+skein(c,g-2)) for i,q in (('411846',(1.7,4.2)),('379472',None),('393003',(.6,5.4)))])
+    add('t_sky'+str(1+j//3),'转场','镜头抬向天空，一队白鸟飞过',[[c-1.1,c+1.1]],'风声托着鸟群，翼声从左到右',[(i,cam(i,q,(.36*sweep(c)+.64*win(c-1.1,c+.29,.79,.81)),g-10,.68,2400)+skein(c,g-2)+(homeward(c) if c>20 else 0)) for i,q in (('411846',(1.7,4.2)),('379472',None),('393003',(.6,5.4)))])
 c=X[1]['middle']; tv=np.sin(np.clip((tt-X[1]['start'])/2.2,0,1)*np.pi)**2
 add('t_trees','转场','雪杉扫过',[[c-1.1,c+1.1]],'杉枝由右向左擦过',[(i,cam(i,q,tv,-40,.76,4000)*np.stack([.65+.65*smooth((tt-c+.6)/1.2),1.3-.65*smooth((tt-c+.6)/1.2)],1)) for i,q in(('368453',(1.8,4.)),('178615',None),('347557',None))])
 
