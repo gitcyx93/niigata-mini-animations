@@ -203,20 +203,31 @@ function mountainPath(base, amp, seed, x0 = -40, x1 = W + 40) {
   for (let x = x0; x <= x1; x += 12) g.lineTo(x, base - amp * ridge(x + 2000, seed));
   g.lineTo(x1, base); g.closePath();
 }
-// 山体的明暗：把山当成一片有脊有沟的坡，光从左上来，朝左的坡亮、朝右的坡在影里，越往山脚越被雾盖住。
+// 山体的明暗：先定山脊，再定坡面。每座山头往下伸一条主脊，主脊左右再分出支脊；每一点归最近的一条脊，在脊左边就受光，在脊右边就背光，
+// 所以看到的是一块块大坡面，不是细褶。两条脊之间是雪沟，背光面里有几道存雪的亮沟；越往山脚越被雾盖住。光从左上来。
 // 明暗只算一次，存成两张透明度图（受光、背光），画的时候按当时的天色上色
 const RLF = (() => { let M = null; const RW = W + 680, RH = 330, tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH;
   const build = () => {
     const ny = (x, y, s) => { const x0 = Math.floor(x), y0 = Math.floor(y), f = v => v * v * (3 - 2 * v), u = f(x - x0), v = f(y - y0), h = (i, j) => rnd(i + j * 157, s); return lerp(lerp(h(x0, y0), h(x0 + 1, y0), u), lerp(h(x0, y0 + 1), h(x0 + 1, y0 + 1), u), v); };
-    const rg = (x, y, s) => 1 - Math.abs(ny(x, y, s) * 2 - 1);
-    const ht = (x, d) => { const w = 30 * (ny(x / 150, d / 130, 961) - .5) + 7 * (ny(x / 40, d / 34, 962) - .5), X = x + w; return 58 * rg(X / 104, d / 210, 963) + 30 * rg((X + d * .5) / 47, d / 120, 964) + 13 * rg((X - d * .55) / 21, d / 52, 965) + 5 * rg(X / 9, d / 20, 966); };
+    const top = Array.from({length: RW}, (_, x) => RH - 330 * ridge(x - 340 + 2000, 11)), R = [];
+    // 山脊：y0 起点，x(y) 是它在每一行的位置
+    const spur = (x0, y0, dir, lv, seed) => { const xs = new Float32Array(RH + 1); let x = x0; for (let y = 0; y <= RH; y++) { if (y > y0) { const d = y - y0; x += dir * (lv ? .95 : .3) * (.45 + .9 * ny(d / 46, seed, 971)) * (lv ? Math.exp(-d / 240) : 1) + .8 * (ny(d / 13, seed, 972) - .5); } xs[y] = x; } R.push({y0, xs, lv, seed});
+      if (lv < 2) for (let j = 0, y = y0 + (lv ? 34 : 20) + 22 * rnd(seed, 973), s = rnd(seed, 974) > .5 ? 1 : -1; y < RH - 50; j++, s = -s) { spur(xs[Math.round(y)], Math.round(y), s * (.75 + .5 * rnd(j, seed + 975)), lv + 1, seed * 7 + j + 1); y += (lv ? 74 : 54) + 34 * rnd(j, seed + 976); } };
+    for (let x = 8, n = 0, last = -99; x < RW - 8; x++) { let ok = x - last > 34; for (let j = -22; ok && j <= 22; j++) if ((top[x + j] ?? 1e9) < top[x] - .001) ok = false; if (ok) { spur(x, top[x], rnd(n, 977) > .5 ? 1 : -1, 0, n + 1); last = x; n++; } }
     const mk = () => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; return c; }, a = mk(), b = mk(), A = a.getContext('2d'), B = b.getContext('2d'), da = A.createImageData(RW, RH), db = B.createImageData(RW, RH);
-    for (let px = 0; px < RW; px++) { const x = px - 340, top = RH - 330 * ridge(x + 2000, 11), slope = (330 * ridge(x + 2024, 11) - 330 * ridge(x + 1976, 11)) / 48;
-      for (let py = Math.max(0, Math.floor(top)); py < RH; py++) { const d = py - top, l = (ht(x + 1.5, d) - ht(x - 1.5, d)) / 3 * .62 + (ht(x, d - 2) - ht(x, d + 2)) / 4 * -.12 + slope * .55 * Math.exp(-d / 110), haze = clamp((RH - py) / 210) ** .7, i = (py * RW + px) * 4 + 3, v = clamp(Math.abs(l) * 1.25) * haze;
-        if (l > 0) da.data[i] = 235 * v; else db.data[i] = 235 * v; } }
+    const at = (x, y) => {                                                 // 一点的明暗：正的受光，负的背光
+      const wx = x + 13 * (ny(x / 44, y / 38, 981) - .5) + 5 * (ny(x / 13, y / 15, 982) - .5), yi = clamp(Math.round(y + 6 * (ny(x / 30, y / 22, 983) - .5)), 0, RH); let d1 = 1e9, d2 = 1e9, dx = 0, id = 0;
+      for (const r of R) { if (yi < r.y0) continue; const d = wx - r.xs[yi], m = Math.abs(d), q = m + 4 * Math.max(0, m - (yi - r.y0) * (r.lv ? .75 : 1.3) - 1); if (q < d1) { d2 = d1; d1 = q; dx = d; id = r.seed; } else if (q < d2) d2 = q; }
+      if (d1 > 1e8) return 0;
+      const k = clamp(Math.abs(dx) / 5) * clamp((d2 - d1) / 5 + .25), reach = 1 / (1 + d1 / 90), face = .72 + .5 * (rnd(id, dx < 0 ? 984 : 985) - .5), X = Math.abs(dx), run = ny((y - X * 1.9) / 17, id * 3.7 + X / 120, 986);      // run：顺着坡往下的沟
+      let v = dx < 0 ? .8 * face * (.55 + .45 * reach) - .5 * clamp((run - .66) * 4) * clamp(X / 14) : -1.1 * face * (.5 + .5 * reach) + .75 * clamp((run - .58) * 3.6) * clamp(X / 12);
+      return v * k; };
+    for (let px = 0; px < RW; px++) { const tp = top[px], sl = (top[Math.max(0, px - 14)] - top[Math.min(RW - 1, px + 14)]) / 28;
+      for (let py = Math.max(0, Math.floor(tp)); py < RH; py++) { const d = py - tp, e = Math.exp(-d / 16), hz = clamp((RH - py) / 230) ** .75, i = (py * RW + px) * 4; let v = at(px, py);
+        v = (v * (1 - e) + clamp(sl * 1.5, -1, .8) * e) * hz; for (const [im, q] of [[da, v], [db, -v]]) { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 235 * clamp(q); } } }
     A.putImageData(da, 0, 0); B.putImageData(db, 0, 0); return [a, b];
   };
-  return (lit, dark, HY) => { M = M || build(); const c = tmp.getContext('2d'); [[M[0], lit, .8], [M[1], dark, .62]].forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
+  return (lit, dark, HY) => { M = M || build(); const c = tmp.getContext('2d'); [[M[0], lit, .85], [M[1], dark, .8]].forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
 })();
 
 // 山脚的林子，两层：后面一道矮山长满树，颜色靠近天色；前面一排树高矮成丛，有杉有杂木，中间断开几处。两层之间和树脚都有一层雾。

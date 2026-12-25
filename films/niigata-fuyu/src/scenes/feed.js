@@ -37,9 +37,10 @@ const sky = once(() => into(layer(W, HY + 4), () => {
     const q = g.createLinearGradient(240, 1060, 1120, 900); q.addColorStop(0, css([176, 192, 216], 0)); q.addColorStop(.55, css([182, 196, 216], .55)); q.addColorStop(1, css([164, 182, 210], .86)); g.fillStyle = q; g.fillRect(0, 0, W, HY + 4);
     g.globalCompositeOperation = 'destination-in'; g.fillStyle = row(610, 860, [[0, [0, 0, 0], 0], [1, [0, 0, 0], 1]]); g.fillRect(0, 0, W, HY + 4); }), 0, 0);
   glowAt([255, 238, 198], .72, 120, 1010, 560, 330, 1.5); glowAt([255, 249, 230], .8, 80, 1040, 300, 200, 1.4);          // 太阳在左边的薄云后面，不露圆盘
-  for (let i = 0; i < 15; i++) {                                           // 几条压扁的薄云：下沿被低处的太阳照暖
-    const y = 700 + 400 * rnd(i, 21) ** .8, x = W * rnd(i, 22), rx = 200 + 330 * rnd(i, 23), ry = 7 + 15 * rnd(i, 24); glowAt(mix3([150, 150, 172], [214, 190, 170], (y - 700) / 400), .3, x, y - 5, rx, ry, 1.1); glowAt(mix3([255, 240, 208], [226, 230, 236], x / W), .42, x - 20, y + 6, rx * .85, ry * .6, 1.1);
-  }
+  // 低处的薄云：几片大的，每片由许多软的小团叠成，下沿被太阳照暖，顶上散开。不拉成横条
+  for (const [cx, cy, w, h, n] of [[170, 800, 420, 58, 26], [860, 716, 380, 50, 24], [560, 960, 460, 46, 24], [1010, 1010, 330, 52, 20]]) for (let i = 0; i < n; i++) {
+    const u = rnd(i, cx) * 2 - 1, k = Math.sqrt(1 - u * u), x = cx + u * w * .8, y = cy + 14 * Math.sin(u * 3 + cx) + (rnd(i, cx + 1) - .55) * h * k * 1.3, r = h * (.6 + .9 * rnd(i, cx + 2)) * (.45 + .55 * k), low = clamp((y - cy) / h + .5);
+    glowAt(mix3(mix3([176, 176, 192], [214, 200, 190], (cy - 700) / 320), mix3([255, 240, 208], [228, 232, 238], x / W), .35 + .65 * low), .17, x, y, r * 2.3, r, 1); }
   g.fillStyle = row(HY - 330, HY, [[0, [186, 186, 196]], [.55, [208, 202, 196]], [1, [232, 218, 194]]]); mountainPath(HY, 300, 11); g.globalAlpha = .62; g.fill();                             // 远山只剩一条淡影
   g.globalAlpha = 1; drawWoods(HY + 1, [186, 178, 178], [152, 146, 156], [226, 212, 194], [236, 226, 212], .55); g.fillStyle = css([170, 160, 162]); g.fillRect(0, HY, W, 4);
 }));
