@@ -14,8 +14,9 @@
 
 ## 谁写哪个文件
 
-一个文件只有一个人写。总筹划：`plan.js` `mat.js` `lib/` `base.js` `main.js` `build.sh` `tools/`。
-瓢湖早晚：`scenes/lake.js`。雪田：`scenes/field.js`。喂食：`scenes/feed.js`。月冈：`scenes/tsukioka.js`。
+一个文件只有一个人写。总筹划：`plan.js` `main.js` `build.sh` `tools/`。
+**这一轮（2026-12-25 起）**：字幕负责人只写 `type.js`；材质负责人写 `water.js` `mat.js` `base.js` `lib/` 和四个 `scenes/`。其他对话这一轮不写画面。
+第四版时的分工，瓢湖早晚：`scenes/lake.js`。雪田：`scenes/field.js`。喂食：`scenes/feed.js`。月冈：`scenes/tsukioka.js`。
 
 ## 合同
 
@@ -33,7 +34,7 @@
 
 ## 状态（2026-12-24）
 
-**画面定稿（2026-12-24），时长、镜头顺序和画面不再改。** 第四版：`niigata-fuyu.html`（喂食换角度和光重画；瓢湖的鸟隔开；农家旁的杉树重画）。`bash build.sh` 重新生成，`node tools/look.cjs --times 秒,秒 --out 目录` 看多格图。改字、改时间只改 `src/plan.js`。
+**时长、镜头顺序和动作时刻已定（2026-12-24），配乐照它们在做，不再改。** 2026-12-25 起重做两样：全部的字；材质，先改水。第四版：`niigata-fuyu.html`（喂食换角度和光重画；瓢湖的鸟隔开；农家旁的杉树重画）。`bash build.sh` 重新生成，`node tools/look.cjs --times 秒,秒 --out 目录` 看多格图。改时间只改 `src/plan.js`，改字只改 `src/type.js`。
 
 - 没报错；同一时刻两次渲染是同一帧（抽查）；四处衔接的头、中、尾和首尾循环没有突跳。只看过静帧，没有连续播放，没有声音。
 - 每帧在无头环境约 50–300 毫秒，瓢湖最重；其中水面计算约 130 毫秒（无显卡时用处理器算）。
