@@ -2,7 +2,7 @@
 // 真实感先靠光和体积（受光面、背光面、厚度、接触的影子），纹理只是最后一层，淡淡的，离远了几乎看不见。
 // MAT.fill(种类, {a 浓淡, s 大小, rot 转角, x, y 纹理的原点})   把纹理盖在「当前路径」上（先 g.fill() 底色，再调用；路径不用重画）
 // MAT.fill(种类, {path: Path2D, ...})                          盖在给定的 Path2D 上
-// 种类：snow 雪粒和细小起伏；wood 顺着 x 方向的木纹（竖木板 rot: Math.PI / 2）；stone 石头麻点；cloth 斜纹布；down 羽绒服的细褶（竖着的短褶，垂直于绗缝线）；wool 毛线针脚；plume 细羽
+// 种类：snow 雪粒（只有细颗粒和零星反光，不要成团，成团就像大理石）；wood 顺着 x 方向的木纹（竖木板 rot: Math.PI / 2）；stone 石头麻点；cloth 斜纹布；down 羽绒服的细褶（竖着的短褶，垂直于绗缝线）；wool 毛线针脚；plume 细羽
 // s = 1 时一个纹理像素等于一个当前坐标单位。让它落到画面上约 1:1 最清楚：在 g.scale(k, k) 里画就用 s ≈ 1 / k
 // 纹理跟着坐标系走：东西会动就在它自己的坐标系里盖，不要在画面坐标里盖（会像从纹理上滑过去）
 // MAT.glints(t, [x0, y0, x1, y1], 个数, 种子, 颜色)            雪面上零星的反光，很小、很慢地明暗，不要多
@@ -15,7 +15,7 @@ const MAT = (() => {
     return lerp(lerp(h(x0, y0), h(x0 + 1, y0), u), lerp(h(x0, y0 + 1), h(x0 + 1, y0 + 1), u), v) * 2 - 1;
   };
   const field = {                                                          // 返回 -1（暗）~ 1（亮）
-    snow: (x, y) => .3 * pn(x, y, 9, 13, 901) + .3 * pn(x, y, 26, 34, 902) + .5 * pn(x, y, 110, 110, 903) + (rnd(x + y * N, 904) > .988 ? .7 : 0),
+    snow: (x, y) => .08 * pn(x, y, 7, 9, 901) + .3 * pn(x, y, 128, 128, 902) + .3 * (rnd(x + y * N, 903) * 2 - 1) + (rnd(x + y * N, 904) > .993 ? .9 : 0),
     wood: (x, y) => { const w = y + 9 * pn(x, y, 3, 5, 911) + 3 * pn(x, y, 6, 16, 912); return .45 * Math.sin(TAU * w / N * 15) ** 3 + .45 * pn(x, y, 5, 90, 913) + .3 * pn(x, y, 14, 128, 914) - (pn(x, y, 7, 118, 915) > .72 ? .5 : 0); },
     stone: (x, y) => .4 * pn(x, y, 8, 8, 921) + .4 * pn(x, y, 40, 40, 922) + .5 * pn(x, y, 120, 120, 923) + (rnd(x + y * N, 924) > .97 ? -.6 : 0),
     cloth: (x, y) => .45 * Math.sin(TAU * (x + y) / 4) * (.6 + .4 * pn(x, y, 60, 60, 931)) + .35 * pn(x, y, 100, 100, 932) + .3 * pn(x, y, 10, 8, 933),
@@ -29,7 +29,7 @@ down: (x, y) => .7 * pn(x, y, 34, 5, 941) * (.5 + .5 * pn(x, y, 6, 4, 944)) + .3
   function tile(kind) {
     if (tiles[kind]) return tiles[kind]; const [c, b] = mk();
     if (strokes[kind]) strokes[kind](b);
-    else { const d = b.createImageData(N, N), f = field[kind]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = clamp((f(x, y) + 1) / 2) * 2 - 1, i = (y * N + x) * 4, w = v > 0; d.data[i] = w ? 255 : 26; d.data[i + 1] = w ? 252 : 32; d.data[i + 2] = w ? 246 : 62; d.data[i + 3] = Math.abs(v) * 255; } b.putImageData(d, 0, 0); }
+    else { const d = b.createImageData(N, N), f = field[kind]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = clamp((f(x, y) + 1) / 2) * 2 - 1, i = (y * N + x) * 4, w = v > 0; const sn = kind === 'snow'; d.data[i] = w ? 255 : sn ? 112 : 26; d.data[i + 1] = w ? 252 : sn ? 132 : 32; d.data[i + 2] = w ? 246 : sn ? 186 : 62; d.data[i + 3] = Math.abs(v) * 255; } b.putImageData(d, 0, 0); }
     return tiles[kind] = b.createPattern(c, 'repeat');
   }
   function fill(kind, o = {}) {

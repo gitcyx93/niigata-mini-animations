@@ -2968,6 +2968,15 @@
    "near": 0.95
   },
   {
+   "id": "feed_water_enter",
+   "scene": 2,
+   "what": "镜头往下沉，水线从画面底下出现",
+   "start": 23.409,
+   "end": null,
+   "x": 0.5,
+   "near": 1
+  },
+  {
    "id": "feed_bucket_17",
    "scene": 2,
    "what": "桶晃（偏离竖直超过 1.5 度）",
@@ -3042,6 +3051,42 @@
    "n": 65,
    "x": 0.33,
    "near": 0.3
+  },
+  {
+   "id": "feed_water_bubbles",
+   "scene": 2,
+   "what": "水下几小串气泡往上跑，画面里看得见的起止",
+   "start": 23.756,
+   "end": 25.287,
+   "x": 0.5,
+   "near": 0.8
+  },
+  {
+   "id": "feed_water_under",
+   "scene": 2,
+   "what": "镜头完全没进水里",
+   "start": 24.107,
+   "end": null,
+   "x": 0.5,
+   "near": 1
+  },
+  {
+   "id": "tsukioka_water_back",
+   "scene": 3,
+   "what": "镜头从水下抬起来，水线从画面顶上回来",
+   "start": 24.894,
+   "end": null,
+   "x": 0.5,
+   "near": 1
+  },
+  {
+   "id": "tsukioka_water_out",
+   "scene": 3,
+   "what": "镜头完全出水，水线从画面底下出去",
+   "start": 25.592,
+   "end": null,
+   "x": 0.5,
+   "near": 1
   },
   {
    "id": "tsukioka_feet_g0",

@@ -29,20 +29,22 @@ function join(k, i, t, main) {                                             // k�
   paint(buf.getContext('2d'), n, t); clean(main); g = main; g.drawImage(buf, 0, off);
   if (kind === 'sky') { const mid = mix3(skyTop(La), skyTop(Lb), .5); const c = skyTop(first ? La : Lb); if (off > 0) { fillV2(0, W, mid, Math.max(0, off - 800)); fillV(off - 800, off + 1, mid, c); }
     skein(t, mixL(La, Lb, ease(k)), lerp(.12, .88, k), lerp(1150, 860, k), .34, 9, 700 + i); }
-  else {                                                                   // 水：接着画面最底下一行的颜色往下深，沉到一半时两片水的颜色正好相同
-    const mid = mix3(SCN[i].deep, SCN[i + 1].deep, .5), y = H + off; if (y >= H) return;
-    ONE.drawImage(buf, 0, H - 6, W, 6, 0, 0, 1, 1); const d = ONE.getImageData(0, 0, 1, 1).data; fillV3(y - 1, y + 800, [d[0], d[1], d[2]], mid);
-    const q = g.createLinearGradient(0, y - 260, 0, y), c = [d[0], d[1], d[2]]; q.addColorStop(0, css(c, 0)); q.addColorStop(1, css(c, clamp(e * 12))); g.fillStyle = q; g.fillRect(0, y - 260, W, 260);
+  else {                                                                   // 水：镜头穿过水面沉下去，在水下从湖的蓝走到泉水的绿，再穿出来（underwater 在 water.js）
+    underwater(H + off, k, t, SCN[i].deep, SCN[i + 1].deep);
   }
 }
-const ONE = (() => { const c = document.createElement('canvas'); c.width = c.height = 1; return c.getContext('2d', {willReadFrequently: true}); })();
-function fillV3(y0, y1, a, b) { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, css(a)); q.addColorStop(1, css(b)); g.fillStyle = q; g.fillRect(0, y0, W, H - y0); }
 function fillV2(x, w, c, h = H) { g.fillStyle = css(c); g.fillRect(x, 0, w, h); }
+// 镜头这一刻挪了多少，飘雪要跟着：抬头时雪往下掠，沉水时往上掠，进了水就没有雪
+function camOf(t, j) {
+  if (j < 0) return {}; const at = u => { const k = clamp((u - CUT[j + 1] + HALF) / (2 * HALF)), e = k < .5 ? ease(k * 2) : 1 - ease(k * 2 - 1);
+    return LINK[j] === 'trees' ? {x: lerp(ease(k), k, .4), y: 0} : {x: 0, y: e * (H + 800) * (LINK[j] === 'sky' ? 1 : -1)}; };
+  const c = at(t), a = at(t - .01), b = at(t + .01); return {...c, vx: (b.x - a.x) / -.02, vy: (b.y - a.y) / .02, top: LINK[j] === 'water' ? H + c.y : H};
+}
 function render(time) {
   const t = wrap(time, T), main = cv.getContext('2d'); prepTitle(t);
   let j = -1; for (let i = 0; i < LINK.length; i++) if (Math.abs(t - CUT[i + 1]) < HALF) j = i;
   if (j >= 0) join((t - CUT[j + 1] + HALF) / (2 * HALF), j, t, main); else paint(main, sceneAt(t), t);
-  clean(main); TGT = g = main; const i = sceneAt(t); drawSnow(t, SCN[i].light(t)); clean(main);
+  clean(main); TGT = g = main; const i = sceneAt(t); drawSnow(t, SCN[i].light(t), camOf(t, j)); clean(main);
   if (!window.NOTEXT) drawText(t); clean(main);
 }
 document.fonts.ready.then(() => setTimeout(() => { const L = SCN[1].light(14); grove(1200, mix3(L.dark, [18, 32, 44], .5), L);
