@@ -34,15 +34,26 @@ function drawSky(L, t, moon) {
     g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(moon[0], moon[1], 40, 0, TAU); g.fill(); g.restore();
   }
 }
+// 飘着的雪，三层：远的细密、落得慢；中间的看得出是一小团；近的又大又虚、落得快，只有几片。
+// 一共 128 片。每片在 T 秒里正好落整数圈、摆整数回，所以首尾接得上。近处的到说明文字和人脸那一带就化掉
+const FLAKE = (() => { let S = null; const N = 64;       // 几团叠在一起、边是软的，不是正圆；八种画好存着
+  return () => S = S || Array.from({length: 8}, (_, k) => { const c = document.createElement('canvas'); c.width = c.height = N; const b = c.getContext('2d'), soft = k > 4;
+    for (let j = 0; j < (soft ? 4 : 6); j++) { const a = TAU * (j / (soft ? 4 : 6) + .12 * rnd(j, 700 + k)), d = (soft ? 4 : 5) + 6 * rnd(j, 710 + k), r = soft ? 20 + 5 * rnd(j, 720 + k) : 8 + 9 * rnd(j, 720 + k), x = N / 2 + d * Math.cos(a), y = N / 2 + d * Math.sin(a), q = b.createRadialGradient(x, y, 0, x, y, r);
+      q.addColorStop(0, `rgba(255,255,255,${soft ? .34 : .8})`); q.addColorStop(soft ? .55 : .45, `rgba(255,255,255,${soft ? .26 : .55})`); q.addColorStop(1, 'rgba(255,255,255,0)'); b.fillStyle = q; b.beginPath(); b.arc(x, y, r, 0, TAU); b.fill(); }
+    return c; }); })();
+// 人脸在画面上的位置 [x, y, 半径]：喂食、月冈两场
+const FACES = {2: [[728, 760, 120], [440, 900, 130]], 3: [[612, 925, 105], [828, 895, 105], [962, 1135, 95], [285, 990, 40]]};
 function drawSnow(t, L) {
-  g.fillStyle = css(mix3(L.snow, WHITE3, .6));
-  for (let i = 0; i < 130; i++) {
-    const big = i % 3 === 0, n = 1 + (i % 2);
-    const y = wrap(rnd(i, 21) * 1960 + (n + 1) * 1960 / T * t, 1960) - 20, x = rnd(i, 22) * W + 26 * Math.sin(TAU * (t * 8 / T + rnd(i, 23)));
-    g.globalAlpha = .3 + .5 * rnd(i, 25);
-    g.beginPath(); g.arc(x, y, (1.6 + rnd(i, 24) * 2.4) * (big ? 1.5 : 1), 0, TAU); g.fill();
-  }
-  g.globalAlpha = 1;
+  const S = FLAKE(), F = FACES[sceneAt(t)] || [];
+  const pulse = (v, a, b, c, d) => ramp(v, a, b) * (1 - ramp(v, c, d));
+  const clear = (x, y) => F.reduce((k, [fx, fy, r]) => k * ramp(Math.hypot(x - fx, y - fy), r * .9, r * 1.5), 1);
+  const put = (n, from, seed, f) => { for (let i = 0; i < n; i++) { const v = rnd(i, seed), [turn, r, a, sway, m] = f(i, v), y = wrap(rnd(i, seed + 1) * 2000 + turn * 2000 / T * t, 2000) - 40, ph = rnd(i, seed + 2);
+    const x = wrap(rnd(i, seed + 3) * (W + 120) + sway * Math.sin(TAU * (m * t / T + ph)) + sway * .4 * Math.sin(TAU * ((m * 2 + 1) * t / T + ph * 3)), W + 120) - 60; let k = a;
+    if (from === 5) k *= (1 - pulse(y, 60, 180, 640, 760)) * (F.length ? 1 - pulse(y, 600, 720, 1240, 1360) * pulse(x, 90, 190, W - 10, W + 60) : 1); else k *= clear(x, y);
+    if (k < .01) continue; g.save(); g.globalAlpha = k; g.translate(x, y); g.rotate(TAU * ph + .5 * Math.sin(TAU * (m * t / T + ph))); g.scale(1, .9); g.drawImage(S[from + i % (from ? 3 : 5)], -r, -r, r * 2, r * 2); g.restore(); } };
+  put(84, 0, 741, (i, v) => [1 + i % 2, 3.2 + 2.6 * v, .4 + .35 * rnd(i, 745), 16, 5 + i % 3]);
+  put(34, 0, 751, (i, v) => [3, 7 + 5 * v, .55 + .35 * rnd(i, 755), 26, 6 + i % 3]);
+  put(10, 5, 761, (i, v) => [5 + i % 2, 15 + 13 * v, .5 + .2 * rnd(i, 765), 46, 5 + i % 2]);
 }
 // 一队白鸟排成人字从天上飞过去。k：0 = 刚进画面，1 = 飞出去了
 function skein(t, L, k, y, s, n, seed, dir = 1) {
@@ -56,87 +67,11 @@ function skein(t, L, k, y, s, n, seed, dir = 1) {
   }
 }
 
-// ======== 水面 ========
-// 做法：先把水面以上的东西画好，翻下去得到一张「理想镜面」（mirror），白鸟和标题各自按自己的水线翻进同一张图；
-// 然后着色器对水面上每一点算出此刻的斜率，按斜率偏移去取镜面里的颜色。看到的晃动全部来自倒影被折弯，没有另外画的波纹。
-// 尺度：画面上离水平线 s 像素的一行，距离 Z = 60000 / (s + 30)；1 米 ≈ 17.7 个单位（按白鸟身长 1.5 米定的）。
-// 水是静的。微风的细浪：5 组平面波，波长 0.17–1.2 米、斜率不到百分之一，角频率取深水色散关系 ω² = gk 最接近的、能整除 T 的值。
-// 涟漪：每个源头（白鸟的一脚、触水的一下）发出三种波长的波包，各按自己的群速度 ½·√(gλ/2π) 往外走（约 0.2–0.4 米/秒），长波在前。
-const SWELL_PX = 1.2;
-const swell = (x, y, t) => SWELL_PX * (Math.sin(TAU * (t * 33 / T + x * .0021 + y * .004)) + .6 * Math.sin(TAU * (t * 43 / T - x * .0034 + y * .006)));   // 浮着的东西跟着长波升降的那一点点
-// 镜面和水面按全分辨率算：成品是逐帧渲染成视频的，不用迁就实时播放的帧率。?half 可以切到一半分辨率，在慢的机器上预览用
-const WS = params.has('half') ? .5 : 1;
-const mirror = document.createElement('canvas'); mirror.width = W * WS; mirror.height = H * WS;
-const glc = document.createElement('canvas'); glc.width = W * WS; glc.height = H * WS;
-const NSRC = 24;
-const WATER = (() => {
-  const gl = glc.getContext('webgl', {preserveDrawingBuffer: true, antialias: false}); if (!gl) return null;
-  const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
-  const fs = `precision highp float;
-uniform sampler2D uRefl; uniform float uT, uY0, uAmp; uniform vec3 uDeep, uSpec; uniform vec2 uRk; uniform vec4 uSrc[${NSRC}];
-const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853, G = 173.;
-vec2 plane(vec2 p) { float Z = F / (max(p.y - uY0, 0.) + 30.); return vec2((p.x - 540.) * Z / 900., Z); }
-void main() {
-  vec2 p = vec2(gl_FragCoord.x / ${WS.toFixed(1)}, H - gl_FragCoord.y / ${WS.toFixed(1)});
-  float s = p.y - uY0; if (s < 0.) { gl_FragColor = vec4(0.); return; }
-  vec2 P = plane(p); float pxv = (s + 30.) * (s + 30.) / F;      // 沿视线方向，一个单位在画面上占几个像素
-  vec2 sl = vec2(0.);
-#define WAVE(lam, n, dx, dz, a, ph) { float w = clamp((lam * pxv - 2.) / 4., 0., 1.); sl += a * uAmp * w * vec2(dx, dz) * cos(TAU / lam * (P.x * dx + P.y * dz) - TAU * n / ${T}. * uT + ph); }
-  WAVE(3., 115., .5, -.87, .006, 5.) WAVE(5., 89., .3, .95, .008, 0.) WAVE(8., 71., -.2, .98, .007, 1.3)
-  WAVE(13., 56., .14, .99, .004, 2.1) WAVE(21., 43., -.3, .95, .0015, .7)
-  for (int i = 0; i < ${NSRC}; i++) {
-    vec4 S = uSrc[i]; if (S.w <= 0.) continue;
-    vec2 d = P - plane(S.xy); float r = length(d) + .001, age = S.z, acc = 0.;
-#define RING(lam, a) { float k = TAU / lam, om = sqrt(G * k), u = (r - .5 * om / k * age) / (1.6 * lam); acc += a * exp(-u * u) * cos(k * r - om * age) * clamp((lam * pxv - 2.) / 4., 0., 1.); }
-    RING(3.5, .9) RING(6., 1.) RING(10., .8)
-    sl += S.w * exp(-age / 2.4) / sqrt(1. + r * .3) * acc * d / r;
-  }
-  float v = s / (H - uY0);
-  vec2 q = p + vec2(.5 * sl.x * s, 2200. * sl.y * (1. - .5 * v));    // 斜率把反射光线折偏：主要是沿视线方向把倒影拉长；越近看得越陡，折得越少
-  float soft = 2. + .012 * s;                                        // 水面细小的起伏分辨不出来，合起来就是倒影沿竖直方向变糊，越近越糊
-  vec3 R = vec3(0.);
-  for (int j = -3; j <= 3; j++) { float fj = float(j); vec2 qq = q + vec2(0., fj * soft); qq.y = clamp(qq.y, uY0 + 1., H - 1.); R += texture2D(uRefl, qq / vec2(W, H)).rgb * (1. - abs(fj) / 4.) / 4.; }
-  float rk = mix(uRk.y, uRk.x, pow(v, .6));                          // 越远越像镜子，脚下能看进水里
-  vec3 col = mix(uDeep, R * .93, rk);
-  gl_FragColor = vec4(col, 1.);
-}`;
-  const sh = (type, code) => { const o = gl.createShader(type); gl.shaderSource(o, code); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
-  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
-  const U = n => gl.getUniformLocation(pr, n);
-  return {gl, u: {t: U('uT'), y0: U('uY0'), amp: U('uAmp'), deep: U('uDeep'), spec: U('uSpec'), rk: U('uRk'), src: U('uSrc')}};
-})();
-let TGT = null;                                    // 这一场正画在哪张画布上（溶接时第二场画在缓冲里）
-// 第一步：把水面以上的画面翻下去。之后往 mirror 里画的东西，都是「水里看到的」
-function beginMirror(y0) {
-  const m = mirror.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over';
-  m.lineCap = 'butt'; m.lineJoin = 'miter'; m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'high';
-  m.clearRect(0, 0, W, H); m.setTransform(WS, 0, 0, -WS, 0, 2 * y0 * WS); m.drawImage(TGT.canvas, 0, 0); m.setTransform(WS, 0, 0, WS, 0, 0);
-  g = m;
-}
-// 第二步：算水面，贴回画面。o = {deep 水体的颜色, rk [脚下, 远处] 的反射率, amp 细浪的大小, sources 涟漪源}
-function endMirror(y0, t, L, o) {
-  g = TGT;
-  if (!WATER) { g.drawImage(mirror, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0); return; }
-  const {gl, u} = WATER, src = new Float32Array(NSRC * 4);
-  (o.sources || []).map(s => ({s, age: since(t, s.t0)})).filter(e => e.age < 7).sort((a, b) => b.s.a * Math.exp(-b.age / 2.4) - a.s.a * Math.exp(-a.age / 2.4)).slice(0, NSRC)
-    .forEach((e, i) => src.set([e.s.x, e.s.y, e.age, e.s.a], i * 4));
-  gl.viewport(0, 0, W * WS, H * WS);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mirror);
-  gl.uniform1f(u.t, t); gl.uniform1f(u.y0, y0); gl.uniform1f(u.amp, o.amp); gl.uniform3fv(u.deep, o.deep.map(v => v / 255));
-  gl.uniform3fv(u.spec, mix3(L.low, WHITE3, .5).map(v => v / 255)); gl.uniform2fv(u.rk, o.rk); gl.uniform4fv(u.src, src);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(glc, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0);
-}
-// 标题在水里的倒影：同一张画按它立着的那一行翻下去
-function mirrorTitle() { g.save(); g.setTransform(WS, 0, 0, -WS, 0, 2 * (TROW + 8) * WS); g.globalAlpha = .9; g.drawImage(ttl, 0, ttl.y0); g.restore(); g.globalAlpha = 1; }
+// ======== 水面在 water.js；这里只有把片名放进倒影的一行 ========
+// 片名在水里的倒影：同一张画按它立着的那一行翻下去。片名那张图是空的、或者片名不在水上（ttl.dry = true）时，什么也不画
+function mirrorTitle() { if (typeof ttl === 'undefined' || ttl.dry) return; reflect(TITLE.x - 20, 720, TROW - 175, TROW + 8, () => g.drawImage(ttl, 0, ttl.y0), {spread: .13, a: .62}); }
 // 浮着的白鸟的倒影
-function mirrorSwim(x, y, s, dir, L, pose, wing = 0) { g.save(); g.translate(x, y); g.scale(s * dir, -s); swanSwim(L, pose, false, wing); g.restore(); }
+function mirrorSwim(x, y, s, dir, L, pose, wing = 0) { reflect(x - 175 * s, x + 175 * s, y - 330 * s, y, () => { g.translate(x, y); g.scale(s * dir, s); swanSwim(L, pose, false, wing); }, {a: .85}); }
 
 // ======== 白鸟 ========
 // 浮在水上。原点在水线正中，朝右；pose 0 = 脖子立着，1 = 低头；wing 0~1 = 翅膀张开多少
@@ -154,7 +89,7 @@ function swanSwim(L, pose = 0, detail = true, wing = 0, flap = 0) {
   const cool = mix3(shade, L.top, .3), top = mix3(body, WHITE3, .6);
   if (detail) { const q = g.createLinearGradient(0, -90, 0, 2); q.addColorStop(0, css(top)); q.addColorStop(.42, css(body)); q.addColorStop(.86, css(mix3(shade, cool, .5))); q.addColorStop(1, css(shade)); g.fillStyle = q; } else g.fillStyle = css(body);
   g.beginPath(); g.moveTo(-120, -50); g.bezierCurveTo(-84, -70, -20, -88, 40, -72); g.bezierCurveTo(72, -62, 94, -40, 96, -12);
-  g.lineTo(92, 0); g.lineTo(-94, 0); g.bezierCurveTo(-110, -10, -120, -30, -120, -50); g.fill();
+  g.quadraticCurveTo(95, -3, 88, 0); g.quadraticCurveTo(0, 9, -92, 0); g.bezierCurveTo(-110, -10, -120, -30, -120, -50); g.fill();
   if (detail) {                                                            // 肚子和胸口：细羽，胸口背光
     MAT.fill('plume', {a: .2, s: .6}); g.save(); g.clip(); g.fillStyle = css(cool, .22); g.beginPath(); g.ellipse(76, -22, 34, 46, 0, 0, TAU); g.fill(); g.restore();           // 胸口背光
   }
@@ -268,34 +203,77 @@ function mountainPath(base, amp, seed, x0 = -40, x1 = W + 40) {
   for (let x = x0; x <= x1; x += 12) g.lineTo(x, base - amp * ridge(x + 2000, seed));
   g.lineTo(x1, base); g.closePath();
 }
-// 山体的明暗：把山当成一片有脊有沟的坡，光从左上来，朝左的坡亮、朝右的坡在影里，越往山脚越被雾盖住。
-// 明暗只算一次，存成两张透明度图（受光、背光），画的时候按当时的天色上色
+// 雪山：先定山脊，再定坡面。每座山头往下伸一条主脊，主脊左右再分出支脊，脊是一段段折下来的；每一点归最近的一条脊，在脊左边受光，在脊右边背光，交界是利的。
+// 半山腰往上几乎全是雪，只有陡的地方露一点岩；往下雪渐少，岩和林一片片露出来，接上山脚的林子。光从左上来。
+// 形状只算一次，存成三张透明度图（背光、受光面里的细部、露出来的岩和林），画的时候按当时的天色上色
 const RLF = (() => { let M = null; const RW = W + 680, RH = 330, tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH;
   const build = () => {
     const ny = (x, y, s) => { const x0 = Math.floor(x), y0 = Math.floor(y), f = v => v * v * (3 - 2 * v), u = f(x - x0), v = f(y - y0), h = (i, j) => rnd(i + j * 157, s); return lerp(lerp(h(x0, y0), h(x0 + 1, y0), u), lerp(h(x0, y0 + 1), h(x0 + 1, y0 + 1), u), v); };
-    const rg = (x, y, s) => 1 - Math.abs(ny(x, y, s) * 2 - 1);
-    const ht = (x, d) => { const w = 30 * (ny(x / 150, d / 130, 961) - .5) + 7 * (ny(x / 40, d / 34, 962) - .5), X = x + w; return 58 * rg(X / 104, d / 210, 963) + 30 * rg((X + d * .5) / 47, d / 120, 964) + 13 * rg((X - d * .55) / 21, d / 52, 965) + 5 * rg(X / 9, d / 20, 966); };
-    const mk = () => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; return c; }, a = mk(), b = mk(), A = a.getContext('2d'), B = b.getContext('2d'), da = A.createImageData(RW, RH), db = B.createImageData(RW, RH);
-    for (let px = 0; px < RW; px++) { const x = px - 340, top = RH - 330 * ridge(x + 2000, 11), slope = (330 * ridge(x + 2024, 11) - 330 * ridge(x + 1976, 11)) / 48;
-      for (let py = Math.max(0, Math.floor(top)); py < RH; py++) { const d = py - top, l = (ht(x + 1.5, d) - ht(x - 1.5, d)) / 3 * .62 + (ht(x, d - 2) - ht(x, d + 2)) / 4 * -.12 + slope * .55 * Math.exp(-d / 110), haze = clamp((RH - py) / 210) ** .7, i = (py * RW + px) * 4 + 3, v = clamp(Math.abs(l) * 1.25) * haze;
-        if (l > 0) da.data[i] = 235 * v; else db.data[i] = 235 * v; } }
-    A.putImageData(da, 0, 0); B.putImageData(db, 0, 0); return [a, b];
+    const top = Array.from({length: RW}, (_, x) => RH - 330 * ridge(x - 340 + 2000, 11)), R = [], step = (v, a, b) => clamp((v - a) / (b - a));
+    const spur = (x0, y0, dir, lv, seed) => { const xs = new Float32Array(RH + 1); let x = x0, v = 0, left = 0, n = 0;      // 山脊：y0 起点，xs[y] 是它在每一行的位置
+      for (let y = 0; y <= RH; y++) { if (y > y0) { if (left-- <= 0) { left = 8 + 20 * rnd(n, seed + 971); v = dir * (lv ? .95 : .3) * (.1 + 1.5 * rnd(n, seed + 972)) * (lv ? Math.exp(-(y - y0) / 260) : 1) + (lv ? 0 : .7 * (rnd(n, seed + 973) - .5)); n++; } x += v; } xs[y] = x; } const near = [-60, 60].map(o => top[clamp(Math.round(x0 + o), 0, RW - 1)] - y0); R.push({y0, xs, lv, seed, sh: !lv && Math.min(...near) < 12});      // sh：不是山头，只是半坡上的一个肩
+      if (lv < 2) for (let j = 0, y = y0 + (lv ? 34 : 18) + 20 * rnd(seed, 973), s = rnd(seed, 974) > .5 ? 1 : -1; y < RH - 50; j++, s = -s) { spur(xs[Math.round(y)], Math.round(y), s * (.75 + .5 * rnd(j, seed + 975)), lv + 1, seed * 7 + j + 1); y += (lv ? 74 : 50) + 34 * rnd(j, seed + 976); } };
+    for (let x = 8, n = 0, last = -99; x < RW - 8; x++) { let ok = x - last > 34; for (let j = -22; ok && j <= 22; j++) if ((top[x + j] ?? 1e9) < top[x] - .001) ok = false; if (ok) { spur(x, top[x], rnd(n, 977) > .5 ? 1 : -1, 0, n + 1); last = x; n++; } }
+    const maps = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; const x = c.getContext('2d'); return [c, x, x.createImageData(RW, RH)]; }), out = [0, 0, 0];
+    const ridgeDist = (r, d, yi, tx) => { const m = Math.abs(d); return m + (r.sh ? 12 : 4) * Math.max(0, m - (yi - r.y0) * (r.sh ? .5 : r.lv ? .75 : 1.3) - 1) + (r.lv ? 0 : 5 * Math.max(0, m * .55 - (tx - r.y0)) * Math.exp(-(yi - r.y0) / 45)); };      // 离这条脊多远；脊刚冒头的地方只管窄窄一条
+    const at = (x, y) => {                                                 // 一点上的三个量，加进 out
+      const wx = x + 7 * (ny(x / 30, y / 24, 981) - .5) + 5 * (ny(x / 7, y / 8, 982) - .5), yi = clamp(Math.round(y), 0, RH); let d1 = 1e9, dx = 0, id = 0; const tx = top[clamp(Math.round(x), 0, RW - 1)];      // 轮廓往上爬的那一侧不算这座山头的背面
+      for (const r of R) { if (yi < r.y0) continue; const d = wx - r.xs[yi], q = ridgeDist(r, d, yi, tx); if (q < d1) { d1 = q; dx = d; id = r.seed; } }
+      if (d1 > 1e8) return;
+      const X = Math.abs(dx), dark = dx > 0, face = rnd(id, dark ? 985 : 984), h = (RH - y) / 330, sx = x - Math.sign(dx) * y * .62;      // sx：顺着坡往下走的坐标，岩棱和雪沟都沿着它
+      const rib = .64 * ny(sx / 8, y / 62, 986) + .36 * ny(sx / 3.4, y / 30, 987), big = ny(x / 70, y / 46, 988);
+      if (dark) out[0] += clamp(.74 + .26 * face + .16 * Math.exp(-X / 16) - .5 * step(rib, .66, .72) * step(X, 4, 14)); else out[1] += .5 * face * step(X, 0, 60) + .4 * step(rib, .62, .68) * step(X, 6, 18);
+      const line = lerp(.92, .2, step(h, .14, .52) ** .8) + (dark ? .08 : -.1) + .34 * (big - .5);                    // 露多少：越低越多，背光面陡，多一点
+      out[2] += step(rib * .8 + .2 * ny(x / 2.5, y / 4, 989) + (line - .5) * .62, .55, .61) * lerp(1, .5, step(h, .25, .6)); };
+    for (let px = 0; px < RW; px++) for (let py = Math.max(0, Math.floor(top[px])); py < RH; py++) { out[0] = out[1] = out[2] = 0; at(px + .25, py + .25); at(px + .75, py + .75); const i = (py * RW + px) * 4; maps.forEach(([, , im], k) => { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * clamp(out[k] / 2); }); }
+    // 倒影用的一张：只留大山脊分出来的大块明暗，岩石纹全抹掉。六分之一大，放大了边是软的
+    const Z = 6, c = document.createElement('canvas'); c.width = Math.ceil(RW / Z); c.height = RH / Z; const x = c.getContext('2d'), im = x.createImageData(c.width, c.height), Rb = R.filter(r => r.lv < 2);
+    for (let i = 0; i < c.width; i++) for (let j = 0; j < c.height; j++) { let v = 0, n = 0; for (let a = 1; a < Z; a += 2) for (let b = 1; b < Z; b += 2) { const X = i * Z + a, y = j * Z + b; let d1 = 1e9, dx = 0; const tx = top[clamp(X, 0, RW - 1)], yi = Math.max(y, Math.ceil(tx) + 2);
+        for (const r of Rb) { if (yi < r.y0) continue; const d = X - r.xs[Math.min(RH, yi)], q = ridgeDist(r, d, yi, tx) + (r.lv ? 46 : 0); if (q < d1) { d1 = q; dx = d; } } n++; v += dx > 0; }
+      const k = (j * c.width + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255; im.data[k + 3] = 255 * v / n; }
+    x.putImageData(im, 0, 0);
+    return [...maps.map(([c, x, im]) => { x.putImageData(im, 0, 0); return c; }), c];
   };
-  return (lit, dark, HY) => { M = M || build(); const c = tmp.getContext('2d'); [[M[0], lit, .8], [M[1], dark, .62]].forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
+  return (shade, dim, rock, HY) => { M = M || build(); const c = tmp.getContext('2d'); (dim ? [[M[1], dim, 1], [M[0], shade, 1], [M[2], rock, .85]] : [[M[3], shade, 1]]).forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0, RW, RH); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
 })();
 
-function drawRange(L, HY, flip, shiftX = 0) {
+// 山脚的林子，两层：后面一道矮山长满树，颜色靠近天色；前面一排树高矮成丛，有杉有杂木，中间断开几处。两层之间和树脚都有一层雾。
+// 形状只算一次（以地平线为 0），颜色每次按当时的天色给
+const drawWoods = (() => { let P = null; const X0 = -340, X1 = W + 340;
+  const build = () => {
+    const hill = new Path2D(), belt = new Path2D(), snow = new Path2D(), top = x => 16 + 74 * (vnoise(x * .0042 + 3, 29) * .7 + vnoise(x * .013, 36) * .3) ** 1.5;
+    hill.moveTo(X0, 0); let k = 0;
+    for (let x = X0; x < X1; k++) { const w = 4 + 9 * rnd(k, 51), h = top(x) + 1 + 9 * rnd(k, 52) ** 2 * (.4 + vnoise(x * .02, 53)) + (rnd(k, 58) > .93 ? 6 : 0), y = top(x + w); hill.lineTo(x, -top(x)); hill.quadraticCurveTo(x + w * .3, -h, x + w * .5, -h); hill.quadraticCurveTo(x + w * .75, -h, x + w, -y); x += w; }
+    hill.lineTo(X1, 0); hill.closePath();
+    const fir = (x, h, i) => { const w = h * (.17 + .06 * rnd(i, 61)), n = 4 + Math.round(h / 12), lean = h * .03 * (rnd(i, 62) - .5), R = [], Lf = [];      // 杉：一层层往外伸的枝，左右不齐
+      for (let j = 0; j <= n; j++) { const u = j / n, y = -h * (1 - u * .96), ww = w * (.12 + .88 * u) * (.8 + .4 * rnd(i * 9 + j, 63)), wl = w * (.12 + .88 * u) * (.8 + .4 * rnd(i * 9 + j, 64)); R.push([x + lean + ww, y], [x + lean + ww * .52, y - h * .018]); Lf.push([x + lean - wl, y + h * .015], [x + lean - wl * .52, y]);
+        if (j && j < n && rnd(i * 9 + j, 65) > .35) { snow.moveTo(x + lean - wl * .9, y); snow.quadraticCurveTo(x + lean - wl * .4, y - h * .07, x + lean + ww * .1, y - h * .075); snow.quadraticCurveTo(x + lean - wl * .3, y - h * .015, x + lean - wl * .9, y); } }
+      belt.moveTo(x + lean, -h * 1.05); R.forEach(p => belt.lineTo(...p)); belt.lineTo(x + w * .2, 1); belt.lineTo(x - w * .2, 1); Lf.reverse().forEach(p => belt.lineTo(...p)); belt.closePath(); };
+    const bush = (x, h, i) => { for (let j = 0; j < 4; j++) { const r = h * (.2 + .13 * rnd(i * 5 + j, 71)), cx = x + h * .3 * (rnd(i * 5 + j, 72) - .5) * 2, cy = -h * (.3 + .45 * rnd(i * 5 + j, 73)); belt.moveTo(cx + r, cy); belt.ellipse(cx, cy, r, r * .9, 0, 0, TAU); snow.moveTo(cx - r * .8, cy - r * .3); snow.quadraticCurveTo(cx - r * .2, cy - r * 1.15, cx + r * .5, cy - r * .7); snow.quadraticCurveTo(cx - r * .1, cy - r * .7, cx - r * .8, cy - r * .3); } belt.rect(x - h * .4, -h * .32, h * .8, h * .32 + 1); };      // 杂木：几团圆的树冠
+    let i = 0;
+    for (let x = X0; x < X1; i++) { const m = vnoise(x * .0085, 33), c = clamp((m - .2) / .5); if (c > .04) { const h = (15 + 40 * c) * (.5 + .7 * rnd(i, 54)); rnd(i, 55) > .3 ? fir(x, h, i) : bush(x, h * .62, i); } x += c > .04 ? 4 + 10 * rnd(i, 56) ** 1.5 : 16; }
+    belt.moveTo(X0, 1); for (let x = X0; x <= X1; x += 10) belt.lineTo(x, -4 - 6 * vnoise(x * .06, 57)); belt.lineTo(X1, 1); belt.closePath();      // 林下的矮丛
+    return P = {hill, belt, snow};
+  };
+  return (HY, far, near, mist, snow, k = 1) => { const p = P || build(), v = (y0, y1, ...cs) => { const q = g.createLinearGradient(0, y0, 0, y1); cs.forEach(([o, c, a]) => q.addColorStop(o, css(c, a))); return q; };
+    g.save(); g.translate(0, HY); g.scale(1, k);
+    g.fillStyle = v(-92, 0, [0, far], [.45, mix3(far, mist, .28)], [1, mix3(far, mist, .8)]); g.fill(p.hill);
+    g.fillStyle = v(-46, 0, [0, mist, 0], [.7, mist, .42], [1, mist, .5]); g.fillRect(X0, -46, X1 - X0, 46);
+    g.fillStyle = v(-60, 0, [0, near], [.55, near], [1, mix3(near, mist, .45)]); g.fill(p.belt);
+    g.fillStyle = css(snow, .5); g.fill(p.snow);
+    g.restore(); };
+})();
+
+function drawRange(L, HY, flip, shiftX = 0, dim = lerp(.38, .3, clamp((L.lamp - .3) / .55))) {
   g.save(); g.translate(shiftX, 0);
-  const far = mix3(mix3(L.mid, L.snow, .62), L.low, .2), farShade = mix3(L.mid, L.shade, .5);
-  g.fillStyle = css(far); mountainPath(HY, 330, 11, -340, W + 340); g.fill();
+  const lit = mix3(L.snow, L.mid, dim), shade = mix3(mix3(L.shade, L.mid, .5), lit, .12), rock = mix3(L.dark, L.mid, .5);      // 雪比天亮一档，但不亮过白鸟；背光面是蓝灰
+  g.fillStyle = css(lit); mountainPath(HY, 330, 11, -340, W + 340); g.fill();
   g.save(); mountainPath(HY, 330, 11, -340, W + 340); g.clip();
-  RLF(mix3(L.snow, WHITE3, .35), mix3(farShade, L.top, .3), HY);
+  RLF(shade, mix3(lit, shade, .45), rock, HY);
+  const hz = mix3(L.mid, L.low, .25), q = g.createLinearGradient(0, HY - 330, 0, HY - 30); q.addColorStop(0, css(hz, .04)); q.addColorStop(.5, css(hz, .14)); q.addColorStop(1, css(hz, .6)); g.fillStyle = q; g.fillRect(-340, HY - 330, W + 680, 330);      // 越往山脚空气越厚
   g.restore();
-  g.fillStyle = css(mix3(L.dark, L.mid, .42)); mountainPath(HY, 120, 29, -340, W + 340); g.fill();          // 近处的矮山，林子
-  g.fillStyle = css(mix3(L.dark, L.mid, .12));                                                               // 一排树
-  g.beginPath(); g.moveTo(-340, HY);
-  for (let x = -340; x <= W + 340; x += 9) g.lineTo(x, HY - 12 - 26 * vnoise(x * .05, 31) - 16 * rnd(x, 32) * (vnoise(x * .01, 33) > .35 ? 1 : .2));
-  g.lineTo(W + 340, HY); g.fill();
+  const mist = mix3(mix3(L.mid, L.low, .3), L.snow, .4);
+  drawWoods(HY, mix3(L.dark, L.mid, .72), mix3(L.dark, L.mid, .36), mist, mix3(L.snow, L.mid, .3));
   if (!flip) {                                                             // 对岸：厚薄不一的积雪岸，上沿受光、贴水一线是影，枯芦苇一丛丛
     const hgt = x => 4 + 9 * vnoise(x * .013, 41) + 3 * vnoise(x * .07, 42), q = g.createLinearGradient(0, HY - 14, 0, HY + 1);
     q.addColorStop(0, css(mix3(L.snow, L.mid, .12))); q.addColorStop(.6, css(mix3(L.snow, L.shade, .5))); q.addColorStop(1, css(mix3(L.shade, L.dark, .45)));
@@ -306,45 +284,11 @@ function drawRange(L, HY, flip, shiftX = 0) {
   g.restore();
 }
 
-const TROW = 1492;                                 // 标题立在水面上的这一行（全片不变）
-// ======== 标题：立在水面上的四个雪白的字 ========
-// 和白鸟、积雪是同一种东西：实心的白，朝天的一面最亮，往下带一点天光的冷色；左下露出一道薄薄的侧边，说明它有厚度。
-// 不发光、没有光晕（这部片子里没有灯去点亮它），全片一个颜色。字体是霞鹜文楷（楷体的手写笔意，和高田夜樱同一家）。
-// 字本身几乎不动，只跟着长波升降一两个像素；水里的倒影由水面去算。
-const TITLE = {text: '冬日新潟', x: 76, base: TROW, size: 146, gap: 12, pad: 64, font: '"LXGW WenKai Regular"'};
-const ttl = document.createElement('canvas'); ttl.width = W; ttl.height = 340; ttl.y0 = 1240;
-let TCH = null;
-function titleChars() {
-  if (TCH) return TCH;
-  const font = `400 ${TITLE.size}px ${TITLE.font},${FONTS.cjk}`, PAD = TITLE.pad, by = PAD + TITLE.size;
-  const mk = w => { const c = document.createElement('canvas'); c.width = w + PAD * 2; c.height = TITLE.size + 40 + PAD * 2; const b = c.getContext('2d'); b.font = font; return [c, b]; };
-  const mctx = mk(10)[1];
-  let x = TITLE.x;
-  return TCH = [...TITLE.text].map((ch, i) => {
-    const w = Math.ceil(mctx.measureText(ch).width);
-    const [mask, mb] = mk(w); mb.fillStyle = '#fff'; mb.fillText(ch, PAD, by);
-    const [gc, b] = mk(w);                                           // 字面：上白，往下一点点冷
-    b.drawImage(mask, 0, 0); b.globalCompositeOperation = 'source-in';
-    const gr = b.createLinearGradient(0, by - TITLE.size, 0, by + 12); [[0, '#ffffff'], [.6, '#f6f8fd'], [1, '#dde5f4']].forEach(([k, c]) => gr.addColorStop(k, c));
-    b.fillStyle = gr; b.fillRect(0, 0, gc.width, gc.height);
-    const [ec, e] = mk(w);                                           // 侧边：左下一道，颜色取雪的暗面
-    for (let d = 1; d <= 5; d++) e.drawImage(mask, -1.2 * d, 1.6 * d); e.globalCompositeOperation = 'source-in'; e.fillStyle = '#7d8fb8';   // v10：侧边加厚，字是一块有厚度的雪，靠这道边从亮的水面上分出来 e.fillRect(0, 0, ec.width, ec.height);
-    e.globalCompositeOperation = 'source-over'; e.drawImage(gc, 0, 0);
-    const [oc, o] = mk(w);                                           // 贴着字的一圈很淡的暗影，只为了在亮的水面上也读得出来
-    o.drawImage(ec, 0, 0);                                         // v10：不再有贴着字的暗影
-    const c = {ch, i, x, w, cx: x + w / 2, off: oc, tilt: (rnd(i, 760) - .5) * .04, lift: (rnd(i, 761) - .5) * 7}; x += w + TITLE.gap; return c;
-  });
-}
-function prepTitle(t) {                             // 先把四个字画到一张图上：各场的水面要拿它去做倒影
-  const b = ttl.getContext('2d');
-  b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.clearRect(0, 0, W, ttl.height);
-  titleChars().forEach(c => {
-    b.setTransform(1, 0, 0, 1, c.cx, TITLE.base - ttl.y0 + 5 + c.lift - swell(c.cx, TROW, t)); b.rotate(c.tilt);
-    b.drawImage(c.off, -c.w / 2 - TITLE.pad, -(TITLE.pad + TITLE.size));
-  });
-  b.setTransform(1, 0, 0, 1, 0, 0);
-}
-function drawTitle() {
-  g.drawImage(ttl, 0, ttl.y0);
+// 水里的山：掠着水面看过去，倒影比山暗、颜色更深更蓝。比旁边水里的天暗一档，轮廓才立得住；只有受光、背光两种大块
+function mirrorRange(L, HY) {
+  const lit = mix3(L.mid, L.top, .56), shade = mix3(L.top, L.mid, .13);
+  g.fillStyle = css(lit); mountainPath(HY, 330, 11); g.fill(); g.save(); mountainPath(HY, 330, 11); g.clip(); RLF(shade, null, null, HY); g.restore();
+  const q = g.createLinearGradient(0, HY - 100, 0, HY - 8); q.addColorStop(0, css(shade, 0)); q.addColorStop(1, css(shade, .7)); g.save(); mountainPath(HY, 330, 11); g.clip(); g.fillStyle = q; g.fillRect(0, HY - 100, W, 100); g.restore();      // 山脚的林子连成一片暗
 }
 
+const TROW = 1492;                                 // 标题立在水面上的这一行（全片不变）

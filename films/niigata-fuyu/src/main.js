@@ -45,18 +45,6 @@ function render(time) {
   clean(main); TGT = g = main; const i = sceneAt(t); drawSnow(t, SCN[i].light(t)); clean(main);
   if (!window.NOTEXT) drawText(t); clean(main);
 }
-const fadeWin = (t, from, to, d = .4) => t < from || t > to ? 0 : Math.min(clamp((t - from) / d), clamp((to - t) / d));
-function drawText(t) {
-  { const ew = text(HEADER[0], 80, 236, 32, TYPE.accent, 600, 'left', 8); text(HEADER[1], 80 + ew + 24, 236, 32, WHITE, 500, 'left', 4); }
-  TAGS.forEach(([from, to, tag, sub]) => { const a = fadeWin(t, from, to, .5); if (!a) return; g.globalAlpha = a; const w = text(tag, 60, 1322, 56, WHITE, 500, 'left', 6); text(sub, 60 + w + 14, 1318, 32, WHITE, 500, 'left', 4); });
-  g.globalAlpha = 1;
-  STORY.forEach(([from, to, str]) => { const a = fadeWin(t, from, to, .45); if (!a) return; let size = 48; while (size > 38 && measure(str, size, 600, 2) > W - 104 - 86) size--;
-    g.globalAlpha = a; g.fillStyle = TYPE.accent; g.fillRect(80, NARR_Y - 46, 4, 56); text(str, 104, NARR_Y, size, WHITE, 600, 'left', 2); g.globalAlpha = 1; });
-  HEADS.forEach(h => { const s = scene(t, h.from, h.to); if (!s) return; rise(s, () => {
-    const parts = (h.parts || []).map(([str, kind]) => { if (kind === 0) return [str, 70, WHITE, 500, 4]; if (kind === 1) return [str, 78, TYPE.gold, 700, 4]; const [a, b, t0, t1] = h.count;
-      return [Math.round(lerp(a, b, easeOut(clamp((t - t0) / (t1 - t0))))).toLocaleString('en-US'), 136, TYPE.gold, 400, -3, str]; });
-    if (parts.length) line(parts, HEAD_Y); h.sub.forEach((str, j) => text(str, W / 2, HEAD_Y + 72 + 58 * j, 42, WHITE, 500, 'center', 1)); }); });
-}
 document.fonts.ready.then(() => setTimeout(() => { const L = SCN[1].light(14); grove(1200, mix3(L.dark, [18, 32, 44], .5), L);
   [28, 20, 10].forEach((x, i) => setTimeout(() => paint(bufA.getContext('2d'), sceneAt(x), x), 60 * (i + 1))); }, 0));      // 各场不动的贴图也先画一遍      // 先画好，播到那里不会顿
 boot(render);

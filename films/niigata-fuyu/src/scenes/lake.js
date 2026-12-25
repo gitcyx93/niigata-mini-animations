@@ -150,9 +150,9 @@ function fly(L, b, ph, fine) {
   g.restore();
   { const d = ramp(e1, -.15, .35) * (1 - sw); wing(true, mix3(body, under, d), d); }
 }
-function drawBird(t, L, b, up) {                   // up：1 画本身，-1 画倒影
+function drawBird(t, L, b, up) {                   // up：1 画本身，-1 给倒影用：不带细节、不随波升降
   const ph = TAU * beat(b.ph, t);
-  g.save(); g.translate(b.x, up > 0 ? b.y + (b.mode === 'swim' ? 1 : b.sw) * swell(b.x, b.yw, t) * Math.min(1, b.s * 1.4) : 2 * b.yw - b.y); g.scale(b.s, up * b.s);
+  g.save(); g.translate(b.x, up > 0 ? b.y + (b.mode === 'swim' ? 1 : b.sw) * swell(b.x, b.yw, t) * Math.min(1, b.s * 1.4) : b.y); g.scale(b.s, b.s);
   if (b.mode === 'swim') { if (b.tilt) g.rotate(TILT * b.tilt); const d = up > 0 && b.s > .2, w = b.wing;
     if (w > .02) fly(L, {sw: 1, wing: w, neck: 1, gear: 1, amp: 1, bias: 0, s: b.s}, ph, d);                       // 张着翅膀浮着：和飞着的是同一种画法，羽毛不会突然没了
     if (w < .4) { g.globalAlpha = 1 - ramp(w, .02, .4); swanSwim(L, b.pose, d, 0, 0); g.globalAlpha = 1; } }      // 背上收拢的羽毛淡出淡入
@@ -198,25 +198,22 @@ for (let i = 1; STAY.length < 13 && i < 900; i++) {
   if (y > 1200 && (x < 150 * s + 24 || x > W - 150 * s - 24)) continue;                              // 近处的大鸟要么整只在画面里，要么不要
   STAY.push({x, y, s, dir: rnd(i, 43) < .6 ? 1 : -1, ph: rnd(i, 44), dip: rnd(i, 45) < .35, n: 1 + Math.floor(rnd(i, 46) * 3)});
 }
-// 雪山还在晨影里：整座山压暗、偏蓝，天不压，白鸟从山前飞过才看得清。山怎么画是 base.js 的事
-function lakeRange(L) {
-  drawRange(L, HY, false);
-  const q = g.createLinearGradient(0, HY - 60, 0, HY - 15); q.addColorStop(0, 'rgb(134,150,188)'); q.addColorStop(1, '#fff');      // 到雪岸上沿就淡掉，岸还是亮的
-  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = q; mountainPath(HY, 330, 11); g.fill(); g.restore();
-}
 function drawLake(t, L) {
   drawSky(L, t);
   skein(t, L, (t - 4.6) / 5.2, 850, .17, 7, 301);                          // 先飞起来的已经在远处排成队
   skein(t, L, (t - 31) / 5, 900, .16, 9, 321);                             // 傍晚从远处回来的
-  lakeRange(L);
+  drawRange(L, HY, false);
   glowAt(mix3(L.low, L.mid, .4), .2, 540, HY - 30, 760, 46, 1.4);          // 水平线上一层薄雾
   const list = STAY.map(f => { const w = Math.max(0, Math.sin(TAU * (f.n * t / T + f.ph))); return {z: f.y, f, pose: f.dip ? w * w : .12 * w, x: f.x + 5 * f.s * Math.sin(TAU * (t / T + f.ph))}; })
     .concat(BIRDS.concat(PASSERS).map(a => { const b = a.dur ? passer(a, t) : actor(a, t); return b && {z: b.yw, b: Object.assign(b, {ph: a.ph})}; }).filter(Boolean)).sort((a, b) => a.z - b.z);
-  beginMirror(HY);
-  list.forEach(it => it.b ? drawBird(t, L, it.b, -1) : mirrorSwim(it.x, it.f.y, it.f.s, it.f.dir, L, it.pose));
+  beginMirror(HY, () => mirrorRange(L, HY));
+  for (const it of list) { if (!it.b) { mirrorSwim(it.x, it.f.y, it.f.s, it.f.dir, L, it.pose); continue; }
+    const b = it.b, h = Math.max(0, b.yw - b.y) / b.s, a = .85 * (1 - ramp(h, 80, 270));      // 只有贴着水面起跑、落水的有倒影；飞高了就散没了
+    if (a > .01) reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.16, .26, clamp(h / 270)), a}); }
   mirrorTitle();
-  endMirror(HY, t, L, {deep: mix3(L.top, [14, 26, 52], .45), rk: [.5, .96], amp: .32, sources: SRC});
+  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .45, hazeL: 26, fuzz: [5, .028], tint: mix3(L.mid, WHITE3, .55), sources: SRC});
   for (const it of list) {
+    const q = it.b || it.f, x = it.b ? q.x : it.x, wet = it.b ? (q.mode === 'swim' ? 1 : q.sw) : 1; if (wet > .02 && q.s > .06) seat(x, it.b ? q.yw : q.y, 98 * q.s, .5 * wet, mix3(L.top, [12, 20, 46], .5));
     if (it.b) { drawBird(t, L, it.b, 1); continue; }
     const f = it.f; g.save(); g.translate(it.x, f.y + swell(f.x, f.y, t) * f.s); g.scale(f.s * f.dir, f.s); swanSwim(L, it.pose, f.s > .22); g.restore();
   }

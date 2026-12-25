@@ -37,11 +37,12 @@ const sky = once(() => into(layer(W, HY + 4), () => {
     const q = g.createLinearGradient(240, 1060, 1120, 900); q.addColorStop(0, css([176, 192, 216], 0)); q.addColorStop(.55, css([182, 196, 216], .55)); q.addColorStop(1, css([164, 182, 210], .86)); g.fillStyle = q; g.fillRect(0, 0, W, HY + 4);
     g.globalCompositeOperation = 'destination-in'; g.fillStyle = row(610, 860, [[0, [0, 0, 0], 0], [1, [0, 0, 0], 1]]); g.fillRect(0, 0, W, HY + 4); }), 0, 0);
   glowAt([255, 238, 198], .72, 120, 1010, 560, 330, 1.5); glowAt([255, 249, 230], .8, 80, 1040, 300, 200, 1.4);          // 太阳在左边的薄云后面，不露圆盘
-  for (let i = 0; i < 15; i++) {                                           // 几条压扁的薄云：下沿被低处的太阳照暖
-    const y = 700 + 400 * rnd(i, 21) ** .8, x = W * rnd(i, 22), rx = 200 + 330 * rnd(i, 23), ry = 7 + 15 * rnd(i, 24); glowAt(mix3([150, 150, 172], [214, 190, 170], (y - 700) / 400), .3, x, y - 5, rx, ry, 1.1); glowAt(mix3([255, 240, 208], [226, 230, 236], x / W), .42, x - 20, y + 6, rx * .85, ry * .6, 1.1);
-  }
+  // 低处的薄云：几片大的，每片由许多软的小团叠成，下沿被太阳照暖，顶上散开。不拉成横条
+  for (const [cx, cy, w, h, n] of [[170, 800, 420, 58, 26], [860, 716, 380, 50, 24], [560, 960, 460, 46, 24], [1010, 1010, 330, 52, 20]]) for (let i = 0; i < n; i++) {
+    const u = rnd(i, cx) * 2 - 1, k = Math.sqrt(1 - u * u), x = cx + u * w * .8, y = cy + 14 * Math.sin(u * 3 + cx) + (rnd(i, cx + 1) - .55) * h * k * 1.3, r = h * (.6 + .9 * rnd(i, cx + 2)) * (.45 + .55 * k), low = clamp((y - cy) / h + .5);
+    glowAt(mix3(mix3([176, 176, 192], [214, 200, 190], (cy - 700) / 320), mix3([255, 240, 208], [228, 232, 238], x / W), .35 + .65 * low), .17, x, y, r * 2.3, r, 1); }
   g.fillStyle = row(HY - 330, HY, [[0, [186, 186, 196]], [.55, [208, 202, 196]], [1, [232, 218, 194]]]); mountainPath(HY, 300, 11); g.globalAlpha = .62; g.fill();                             // 远山只剩一条淡影
-  g.globalAlpha = 1; g.fillStyle = css([150, 142, 150]); g.beginPath(); g.moveTo(0, HY + 4); for (let x = 0; x <= W; x += 7) g.lineTo(x, HY - 5 - 11 * vnoise(x * .03, 31) - 6 * rnd(x, 32)); g.lineTo(W, HY + 4); g.fill();
+  g.globalAlpha = 1; drawWoods(HY + 1, [186, 178, 178], [152, 146, 156], [226, 212, 194], [236, 226, 212], .55); g.fillStyle = css([170, 160, 162]); g.fillRect(0, HY, W, 4);
 }));
 
 const MAN = {x: 756, y: 1296, k: 3.78}, KID = {x: 452, y: 1274, k: 2.72};
@@ -388,31 +389,25 @@ function warm(u) {
 }
 function bird(b, q, t, flip) {
   const m = 230 * q.s; if (q.x < -m || q.x > W + m) return;
-  const e = picture(b, q); g.save(); g.translate(q.x, q.y + (flip ? 0 : swell(q.x, q.y, t) * Math.min(1.4, q.s))); g.scale(q.s, q.s * (flip ? -1 : 1));
+  const e = picture(b, q); g.save(); g.translate(q.x, q.y + (flip ? 0 : swell(q.x, q.y, t) * Math.min(1.4, q.s))); g.scale(q.s, q.s);
   if (!flip) wake(b, q); g.rotate(q.nod); g.imageSmoothingQuality = 'low'; g.drawImage(e.c, 0, 0, e.w, e.h, e.x, e.y, e.w / e.k, e.h / e.k); g.restore();
 }
 const chest = b => b.sw ? 98 : 52;                                           // 前胸离身子正中多远
 function wake(b, q) {                                                         // 前胸推开的水痕：两道淡淡的斜线，停下就没了
-  if (q.v < .03) return; const x0 = chest(b), l = (b.sw ? 230 : 140) * (.4 + .6 * q.v); g.save(); g.scale(b.face, 1); g.lineCap = 'round'; g.lineWidth = 2.2;
-  for (const [dy, a] of [[15, .5], [-7, .3]]) { const c = g.createLinearGradient(x0, 0, x0 - l, 0); c.addColorStop(0, css(GOLD, a * q.v)); c.addColorStop(1, css(GOLD, 0)); g.strokeStyle = c; g.beginPath(); g.moveTo(x0 + 4, 0); g.quadraticCurveTo(x0 - l * .3, dy * .55, x0 - l, dy); g.stroke(); } g.restore();
+  if (q.v < .03) return; const x0 = chest(b), l = (b.sw ? 230 : 140) * (.4 + .6 * q.v); g.save(); g.scale(b.face, 1); g.lineCap = 'round'; g.lineWidth = 2.2 / Math.max(1, q.s);
+  for (const [dy, a] of [[15, .3], [-7, .18]]) { const c = g.createLinearGradient(x0, 0, x0 - l, 0); c.addColorStop(0, css(GOLD, a * q.v)); c.addColorStop(1, css(GOLD, 0)); g.strokeStyle = c; g.beginPath(); g.moveTo(x0 + 4, 0); g.quadraticCurveTo(x0 - l * .3, dy * .55, x0 - l, dy); g.stroke(); } g.restore();
 }
 
 // ======== 水 ========
 function ripples(t) { return SOURCES.map(s => { const a = t - s.t0; return {...s, a: a < 0 || a > 1.8 ? 0 : s.a * (1 - ramp(a, .7, 1.8))}; }).filter(s => s.a > .002).slice(-3); }
-// 低太阳落在水上的一片金：横着的碎光，越近越大越疏，很慢地明暗
-function gleam(t) {
-  glowAt([255, 220, 150], .5, 250, 1600, 560, 150, 1.3);
-  for (let i = 0; i < 170; i++) { const v = rnd(i, 31) ** 1.5, y = HY + 8 + 400 * v, s = sOf(y), x = 285 + (rnd(i, 32) + rnd(i, 33) - 1) * (330 + 260 * v), k = .5 + .5 * Math.sin(TAU * (t * (4 + i % 5) / T + rnd(i, 34))); g.fillStyle = css([255, 236, 184], .16 + .5 * k); g.beginPath(); g.ellipse(x, y, (10 + 26 * rnd(i, 35)) * (.45 + .6 * s), 1.1 + 1.25 * s, 0, 0, TAU); g.fill(); }
-}
 function draw(u, t) {
   prep(); warm(u); peopleSheet(u, t);
   g.fillStyle = css(DEEP); g.fillRect(0, 0, W, H); g.drawImage(sky(), 0, 0);
   const list = BIRDS.map(b => ({b, q: state(b, u, t)})).sort((a, b) => a.q.y - b.q.y), behind = o => o.q.y < 1441;
   beginMirror(HY);
-  g.save(); g.translate(0, 2 * 1452); g.scale(1, -1); pastePeople(); g.drawImage(pier(), 0, PY); g.restore();
-  list.forEach(o => bird(o.b, o.q, t, true));
-  endMirror(HY, t, L, {deep: DEEP, rk: [.62, .94], amp: .32, sources: ripples(t)});
-  gleam(t);
+  reflect(0, W, 0, 1452, () => { pastePeople(); g.drawImage(pier(), 0, PY); }, {spread: .14, a: .85});
+  for (const o of list) { const q = o.q, m = 230 * q.s; if (q.x > -m && q.x < W + m && q.y < 1800) reflect(q.x - m, q.x + m, q.y - 300 * q.s, q.y, () => bird(o.b, q, t, true), {spread: .13, a: .82}); }
+  endMirror(HY, t, L, {deep: DEEP, rk: [.56, .95], haze: [226, 208, 186], hazeA: .45, tint: [198, 200, 222], glint: [330, 300, .95], gold: [255, 228, 172], sources: ripples(t)});
   list.filter(behind).forEach(o => bird(o.b, o.q, t));
   g.drawImage(pierBack(), 0, PY); grains(u, 'back'); pastePeople(); fistful(u); g.drawImage(pier(), 0, PY);
   g.fillStyle = row(1790, H, [[0, DEEP, 0], [.8, DEEP, .9], [1, DEEP]]); g.fillRect(0, 1790, W, H - 1790);                      // 镜头要从这里沉下去：最底下收成水的颜色

@@ -1,7 +1,7 @@
 #!/bin/bash
 # 拼出单个 html。bash build.sh：正式版，嵌字体。bash build.sh dev 路径：预览版，不嵌字体
 set -e; HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; cd "$HERE/src"
-FILES="plan.js base.js mat.js kit.js scenes/lake.js scenes/field.js scenes/feed.js scenes/tsukioka.js main.js"
+FILES="plan.js base.js water.js mat.js type.js kit.js scenes/lake.js scenes/field.js scenes/feed.js scenes/tsukioka.js main.js"
 TMP="$(mktemp -d)"
 # 人物、雪杉来自「新潟市一日漫游」重做版，整包收在一个函数里，只露出 KIT，免得和这里的同名函数打架
 { echo 'const KIT = (() => {'; cat lib/core.js lib/world.js lib/people.js; echo 'return {person, personHand, cedarK, snowK, bareK, night: k => { KN = k; }}; })();'; echo 'const {person, personHand} = KIT;'; echo 'const SCN = [], shot = (i, o) => { SCN[i] = o; };'; } > "$TMP/kit.js"

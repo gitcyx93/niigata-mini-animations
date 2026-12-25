@@ -14,15 +14,16 @@
 
 ## 谁写哪个文件
 
-一个文件只有一个人写。总筹划：`plan.js` `mat.js` `lib/` `base.js` `main.js` `build.sh` `tools/`。
-瓢湖早晚：`scenes/lake.js`。雪田：`scenes/field.js`。喂食：`scenes/feed.js`。月冈：`scenes/tsukioka.js`。
+一个文件只有一个人写。总筹划：`plan.js` `main.js` `build.sh` `tools/`。
+**这一轮（2026-12-25 起）**：字幕负责人只写 `type.js`；材质负责人写 `water.js` `mat.js` `base.js` `lib/` 和四个 `scenes/`。其他对话这一轮不写画面。
+第四版时的分工，瓢湖早晚：`scenes/lake.js`。雪田：`scenes/field.js`。喂食：`scenes/feed.js`。月冈：`scenes/tsukioka.js`。
 
 ## 合同
 
 - 整个文件包在 `(() => { … })()` 里，只调用 `shot(编号, {light, deep, draw(u, t)})`。u 是进入本场后的秒数（衔接时会小于 0 或超过场长，约 1.1 秒，都要能画），t 是全片时间。
 - 同一个 t 永远是同一帧：不用 `Math.random`、系统时间，不把状态留到下一帧。
 - 像素坐标。先 `drawSky(L, t)` 画天，画满整幅。雪和说明文字由 `main.js` 统一画，分镜不画。
-- 水：画完水面以上的东西 → `beginMirror(水线y)` → 画倒影 → `endMirror(...)` → 画水上的东西。一场只用一次。水要静，不画波纹。
+- 水：画完水面以上的东西 → `beginMirror(水线y)` → 画倒影 → `endMirror(...)` → 画水上的东西。一场只用一次。水要静，不画波纹。倒影以各自的水线为轴，离得越远越散；飞高的鸟不出倒影。
 - 人：`person(who, 选项)`，单位厘米，原点在脚下，先 `g.translate`、`g.scale`。用法在 `src/lib/people.js` 文件头。雪杉 `KIT.cedarK(x, y, 高, 种子)`、枯树 `KIT.bareK`、积雪 `KIT.snowK`，夜里先 `KIT.night(0–1)`。
 - y 190–620 是字，只留干净的天，不许有鸟、月亮、楼。地名在 y 1265–1335、x 55–560（第 2、3 场），那里底色要暗。左右各 86、底部 300 像素不放关键内容。
 - 只有一个运动方向：鸟都朝右飞、朝右落。
@@ -33,12 +34,14 @@
 
 ## 状态（2026-12-24）
 
-**画面定稿（2026-12-24），时长、镜头顺序和画面不再改。** 第四版：`niigata-fuyu.html`（喂食换角度和光重画；瓢湖的鸟隔开；农家旁的杉树重画）。`bash build.sh` 重新生成，`node tools/look.cjs --times 秒,秒 --out 目录` 看多格图。改字、改时间只改 `src/plan.js`。
+**时长、镜头顺序和动作时刻已定（2026-12-24），配乐照它们在做，不再改。** 2026-12-25 字和材质重做完，主人定稿。字：十条，内容在 `src/type.js`，样张 `proposals/type/round5.jpg`；片名留在水上不改；地点名用寒蝉高黑加「」、浅蓝，其余思源黑体，数字 Sora，一条只有一个词加粗用金色。材质：水换了新算法，水里的山单独画一遍、压深偏蓝；山腰以上是雪；矮山是远近两层林子；飘雪分三层；雪坑、羽绒服、喂食场的云也重画，对比见 `proposals/water/`、`proposals/materials/`。`niigata-fuyu.html` 就是定稿版。`bash build.sh` 重新生成，`node tools/look.cjs --times 秒,秒 --out 目录` 看多格图。改时间只改 `src/plan.js`，改字只改 `src/type.js`。
 
 - 没报错；同一时刻两次渲染是同一帧（抽查）；四处衔接的头、中、尾和首尾循环没有突跳。只看过静帧，没有连续播放，没有声音。
 - 每帧在无头环境约 50–300 毫秒，瓢湖最重；其中水面计算约 130 毫秒（无显卡时用处理器算）。
 - 待看连续播放：18.5–22.6 秒鸟聚拢的快慢；喂食时帽球、衣摆、桶的余动；9.3–10.9 秒拨雪；瓢湖起飞和落水时鸟已隔开，空中偶有翅尖搭着。地平线那排深色矮山仍是平涂。
-- 事实出处：喂食时间、1954 年、约 5,000 只、11 月下旬、白天去田里 https://niigata-kankou.or.jp/spot/10803 ；鸟食 100 日元 https://niigata-kankou.or.jp/blog/376 ；早上 7 点、大叔周二周三休息 https://niigata-kankou.or.jp/blog/311 ；试饮 500 日元 3 杯 https://niigata-kankou.or.jp/spot/13320 （另一处写 600 日元）。
+- 说明文字（2026-12-25 第五轮，共十条，写在 `src/type.js` 的 `CARDS`；【】是金色重点词）：早晨天气好的时候可以拍到【满湖的天鹅】哦｜「瓢湖」2026 年 11 月 20 日【7,658】只野生天鹅｜白天，天鹅会【去田里】找吃的｜去看要【注意时间】哦，早上 7 点前后最多｜【「白鸟大叔」】1954 年就在喂天鹅｜他的故事上过【小学课本】｜现在是第三代，每天喂【9、11、15】点｜「月冈温泉」泉水天然是【翡翠绿】｜日本人叫它“【让你更美】的温泉”，足汤免费泡｜月冈【住一晚】，清晨看天鹅，新潟站坐直达巴士，1,500 日元。
+- 字里用到的事实：每天 9、11、15 点喂，1954 年日本第一次 https://niigata-kankou.or.jp/spot/10803 ；早上 7 点左右、飞去田里之前最多 https://niigata-kankou.or.jp/blog/311 ；第三代 https://niigata-kankou.or.jp/blog/376 ；翡翠绿、美肌、足汤免费 https://tabiiro.jp/onsen/article/tsukioka-hotspring/ 。7,658 只、直达巴士 1,500 日元、上过小学课本、“让你更美的温泉”出自主人自己的图文，没有另外查证。
+- 其他查过的事实（现在字里不一定用）：喂食时间、1954 年、约 5,000 只、11 月下旬、白天去田里 https://niigata-kankou.or.jp/spot/10803 ；鸟食 100 日元 https://niigata-kankou.or.jp/blog/376 ；早上 7 点、大叔周二周三休息 https://niigata-kankou.or.jp/blog/311 ；试饮 500 日元 3 杯 https://niigata-kankou.or.jp/spot/13320 （另一处写 600 日元）。
 - 未核实：吃的是落下的稻谷（环境省资料，只见到搜索摘要）；大叔的休息日和「每天喂」互相矛盾；白鸟飞过月冈是编的；栈桥、足汤、温泉街没有对照照片。
 
 ## 给声音
