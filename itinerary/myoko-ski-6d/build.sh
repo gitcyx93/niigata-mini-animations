@@ -18,4 +18,4 @@ else mv "$OUT.tmp" "$OUT"; cd "$ROOT" && python3 viz/tools/embed-font.py "$(real
 if [ "$1" = clip ]; then A=0; Z="$2"; case "$2" in *-*) A="${2%-*}"; Z="${2#*-}";; esac
   sed -i "0,/<script>/s//<script>window.CLIP = $Z - $A;<\/script>\n<script>/; s/^boot(render);\$/{ const whole = frame; frame = t => whole(t + $A); }      \/\/ 片段：从第 $A 秒放起\nboot(render);/" "$OUT"; fi
 # 正式版出完，查内嵌字体缺不缺字，动作时刻表跟着重出
-if [ -z "$1" ]; then python3 "$HERE/tools/font-gaps.py" "$OUT"; node "$HERE/tools/moments.cjs" "$OUT"; fi
+if [ -z "$1" ]; then python3 "$HERE/tools/font-gaps.py" "$OUT"; node "$HERE/tools/moments.cjs" "$OUT"; cp "$OUT" "${FULL:-/dev/null}"; node "$HERE/tools/slim.cjs" "$OUT"; fi
