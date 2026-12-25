@@ -162,8 +162,9 @@
       const base = lay(o); d[n] = base[0]; d[n + 1] = base[1]; d[n + 2] = base[2]; d[n + 3] = 255 * cov;
       if (l < 1.95 && o[3] < .98) {                                                             // 染好以后和线稿不一样的像素：记下几秒开始变、变成什么颜色
         near2(a, l, foot, o2); if (Math.abs(o2[0] - o[0]) + Math.abs(o2[1] - o[1]) + Math.abs(o2[2] - o[2]) > 5) {
-          let T1 = 99; const wob = .1 * ns(a * 42, l * 42) + .05 * ns(a * 120 + 9, l * 120); for (let z = SPOT.length - 1; z >= 0; z--) { const p = SPOT[z], q = Math.hypot(a - p[0], l - p[1]) / p[2]; if (q < 1.06) { T1 = BL[z] + .8 * Math.pow(q, 1.25) + wob; break; } }
-          if (T1 > 90) { let m = 0; while (m < 5 && a > line(m, l)) m++; const f = LANE_T(m, l) + wob * 1.4; T1 = l < 1.32 && a > line(0, l) - .012 && a < line(5, l) + .012 ? f : f + .1; }
+          // 底子是水道的时间（顺着弯由近到远，处处连着），花和叶从自己的心往外把它盖过去；到边上两种时间慢慢并到一起，颜色才不会断成硬边的一块块
+          const wob = .1 * ns(a * 42, l * 42) + .05 * ns(a * 120 + 9, l * 120); let m = 0; while (m < 5 && a > line(m, l)) m++; let T1 = LANE_T(m, l) + wob * 1.4;
+          for (let z = 0; z < SPOT.length; z++) { const p = SPOT[z], q = Math.hypot(a - p[0], l - p[1]) / p[2]; if (q < 1.25) T1 = lerp(BL[z] + .8 * Math.pow(q, 1.25) + wob, T1, sst(.7, 1.25, q)); }
           const e = lay(o2), wt = 1 - clamp(o[3]); dyeN.push(n); dyeC.push(T1, e[0] - base[0], e[1] - base[1], e[2] - base[2], base[0], base[1], base[2], 255 * cov * wt); } }
       if (o[3] > .02 && l < 1.95) {                                                             // 活格：记下颜色几秒漫到，和染满以后是什么颜色
         const x0 = line(LIVE, l), x1 = line(LIVE + 1, l), fr = clamp((a - x0) / (x1 - x0)), cr = Math.abs(fr * 2 - 1), rim = Math.pow(cr, 6), fin = .045 * ns(a * 34 + 5, l * 7) + .02 * ns(a * 95, l * 26) + .0018 * NT[(i * 13 + j * 911) & 65535];
@@ -414,7 +415,8 @@
     cloth(b, u, P3(at(...brushA(u)))[1], () => { body7(() => put(m.to)); const h = heroOf(u); drawPerson(h); view3(VIEW); fist(h, u); }, [[0, 590, 540, 860], [560, 150, 330, 620]]);
     g.save(); g.clip(b.path); armShadow(q); g.restore(); body7(() => put(m.lh));
     body7(() => { const look = P3(tipAt(u - .06)), hr = clamp(.045 - (look[0] - 270) / 430 * .085 - (1500 - look[1]) / 4000, -.1, .07); g.save(); g.translate(150, 720); g.rotate(hr); g.translate(-150, -720); put([1.02, 4.32].some(t => u > t && u < t + .11) ? m.hw : m.hd); g.restore(); put(m.co); });
-    const hem = lerp(1, .8, sst(40, 190, q.el[0])), ex = q.el[0] < 130 ? 130 + (q.el[0] - 130) * .22 : q.el[0], dx = ex - sh[0], dy = Math.max(q.el[1] - sh[1], 150 * (1 - sst(40, 190, q.el[0]))), dl = 276 * hem / Math.hypot(dx, dy), cuff = [sh[0] + dx * dl, sh[1] + dy * dl], from = [lerp(sh[0], q.el[0], .56), lerp(sh[1], q.el[1], .56)];
+    const hem = .8, ex = q.el[0] < 130 ? 130 + (q.el[0] - 130) * .22 : q.el[0], dx = ex - sh[0], dy = Math.max(q.el[1] - sh[1], 150 * (1 - sst(40, 190, q.el[0]))), dl = 276 * hem / Math.hypot(dx, dy), cuff = [sh[0] + dx * dl, sh[1] + dy * dl], from = [lerp(sh[0], q.el[0], .56), lerp(sh[1], q.el[1], .56)];
+    { const k = (1 - UP(.62, .95, u)) * Math.max(0, q.wr[1] + 24 - q.el[1]); q.el[1] += k; }      // 手刚伸进画时肘还在画外：放低一点，小臂从袖口底下露出来，手不会像断在腕上
     seg(m.ua, [0, 0], [120, 0], from, q.el, q.k); seg(m.fa, E0, W0, q.el, q.wr, q.k); seg(m.sl, [40, 780], E0, sh, cuff, 1); g.save(); g.translate(q.t[0], q.t[1]); g.rotate(q.rot); g.scale(q.k, q.k); g.translate(-T0[0], -T0[1]); bristle(q.lag, press(u)); put(m.ha); g.restore();
     g = main; g.save(); g.translate(620, 1050); g.scale(push, push); g.translate(-620, -1050); g.drawImage(b.stage, 0, 0); g.restore(); paperGrain();
   }

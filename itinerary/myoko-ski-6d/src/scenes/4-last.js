@@ -130,7 +130,7 @@
   // 重心：看前后一小段路弯得多急，人比路早一点动
   const lean = f => { let a = 0; const L = road().len; for (let i = -2; i <= 4; i++) a += trackAt(PATH, clamp(f + i * .55 / L)).turn; return clamp(-a / 7 * 5.5, -1, 1); };
   const bump = (u, a, b, c, d) => smoother((u - a) / (b - a)) * (1 - smoother((u - c) / (d - c)));
-  const LOW = pose('tuck', {hip: [.13, .36, -.3], hipR: [8, 50, 5], chest: [-12, 30, -8], head: [4, -66, 4], hand: {L: [-.34, .5, .5], R: [.42, .4, .34]}, elbow: {L: [-1, .1, -.5], R: [1, .1, -.5]}, foot: {L: [-.2, .13, .1], R: [.2, .12, -.04]}, footR: {L: [0, 0, 8], R: [0, 0, 8]}, knee: {L: [-.18, .15, 1], R: [.14, .15, 1]}, pole: {L: [-.3, .02, -1], R: [.34, .08, -1]}, mood: 'focus'});      // 预备：蹲到底，身子先往另一边收
+  const LOW = pose('tuck', {hip: [.13, .385, -.27], hipR: [8, 28, 5], chest: [-12, 14, -8], head: [4, -34, 4], hand: {L: [-.44, .6, .36], R: [.5, .56, .26]}, elbow: {L: [-1, .1, -.5], R: [1, .1, -.5]}, foot: {L: [-.2, .13, .1], R: [.2, .12, -.04]}, footR: {L: [0, 0, 8], R: [0, 0, 8]}, knee: {L: [-.18, .15, 1], R: [.14, .15, 1]}, pole: {L: [-.3, .02, -1], R: [.34, .08, -1]}, mood: 'focus'});      // 预备：蹲到底，身子先往另一边收
   const cut = u => smoother((u - 3.04) / .3) * (1 - .1 * smoother((u - 3.42) / .7));                                       // 急转压下去多少，压到底后松回一点
   // 软的东西：把身体的甩动喂给一根有弹性的弦，晚一拍、过头、再回来。只看 u 之前的一秒，不记上一帧
   const sway = u => { const c = cut(u); return -lerp(lean(whereAt(clock(u))) * .55, 1.25 * bump(u, 3.04, 3.3, 3.45, 3.95), clamp(c * 2)); };

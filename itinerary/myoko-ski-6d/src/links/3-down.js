@@ -12,6 +12,10 @@
   // 第 4 镜最后一条轨迹的中线，和 3-days.js 里第 5 条是同一个式子
   const laneA = z => lerp(5.8, -.4, (z - 3) / 49) + (1 + (z - 8) * .01) * .9 * Math.sin(z / 15 * TAU + 3.3) + .35 * Math.exp(-(((z - 10) / 5.5) ** 2));
 
+  // 画面下边左右两组旧轨迹的中线，和 3-days.js 里第 2、3 条（左）、第 4 条（右）同一个式子。没有烘焙到的近处照它接着弯，不在接缝上折一下
+  const old = (a, b, A, L, ph, dg) => z => lerp(a, b, (z - 3) / 49) + dg * Math.exp(-(((z - 10) / 5.5) ** 2)) + (1 + (z - 8) * .01) * A * Math.sin(z / L * TAU + ph);
+  const o1 = old(2.7, -9.8, .5, 13, 4, -2.1), o2 = old(3.7, -4.8, .6, 13.5, 2.9, -2.9), oldL = z => (o1(z) + o2(z)) / 2, oldR = old(4.8, -6.4, .7, 15.5, 3.9, 1.35);
+
   let P = null;
   function parts() {
     if (P) return P;
@@ -52,22 +56,22 @@
     return {t, q, hill, back, view: {eye, at: v3.add(eye, [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)]), fov: lerp(a.fov, b.fov, t)}};
   }
   const NZ = 700, NM = 2048, M0 = -3, M1 = 1.2, hitZ = new Float32Array(NM), T = {}, proj = v => { view3(v); return {...V3}; };
-  for (const k of ['sh', 'ya', 'yb', 'za', 'zb']) T[k] = new Float32Array(NM);
+  for (const k of ['sh', 'ya', 'yb', 'za', 'zb', 'ol', 'or']) T[k] = new Float32Array(NM);
 
   function snowfield(L, cam) {
     const {SHIFT, hillA, K, A, laneB, snowA, snowB, top, grit, c, im, px} = parts(), {t, q, hill} = L, [ex, ey, ez] = cam.eye;
     // 视线斜多少，落在坡上多远：先列成表。过了坡顶就看不见了
     hitZ.fill(0); let pm = -1e9, pz = ez + .3, best = 0; for (let i = 0; i <= NZ; i++) { const z = ez + .3 + 520 * (i / NZ) ** 3, m = (hill(z) - ey) / (z - ez); if (m > pm) { const a = Math.max(0, Math.ceil((pm - M0) / (M1 - M0) * NM)), b = Math.min(NM - 1, Math.floor((m - M0) / (M1 - M0) * NM)); for (let j = a; j <= b; j++) hitZ[j] = lerp(pz, z, clamp(((j / NM) * (M1 - M0) + M0 - pm) / (m - pm))); pm = m; } pz = z; } best = pm;
     // 两张底图最下边一行落在坡上多远。比这更近的没有烘焙到，就沿着坡把那一行拉长
-    const vA = proj(A), vB = proj(K.VIEW), {sh, ya, yb, za, zb} = T, bx = new Float32Array(NM), low = (v, h) => { V3 = v; let o = 0; for (const x of [2, W - 3]) { const d = ray3(x, H - 5); let a = 0, b = 60; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; v.eye[1] + d[1] * m > h(v.eye[2] + d[2] * m) ? a = m : b = m; } o = Math.max(o, v.eye[2] + d[2] * a); } return o; }, lowA = low(vA, z => Math.tan(17 * DEG) * z), lowB = low(vB, K.prof);
-    for (let j = 0; j < NM; j++) { const z = hitZ[j]; if (!z) continue; const zf = Math.max(z, 30), a = laneA(zf - SHIFT), b = laneB(zf), x = lerp(a, b, q); sh[j] = x - a; bx[j] = x - b; za[j] = Math.max(z - SHIFT, lowA - 3 * (1 - sst(0, .1, L.t))); ya[j] = Math.tan(17 * DEG) * za[j]; zb[j] = Math.max(z, lowB); yb[j] = K.prof(zb[j]); }
+    const vA = proj(A), vB = proj(K.VIEW), {sh, ya, yb, za, zb, ol, or} = T, bx = new Float32Array(NM), low = (v, h) => { V3 = v; let o = 0; for (const x of [2, W - 3]) { const d = ray3(x, H - 5); let a = 0, b = 60; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; v.eye[1] + d[1] * m > h(v.eye[2] + d[2] * m) ? a = m : b = m; } o = Math.max(o, v.eye[2] + d[2] * a); } return o; }, lowA = low(vA, z => Math.tan(17 * DEG) * z), lowB = low(vB, K.prof), xL = oldL(lowA), xR = oldR(lowA), on = sst(0, .1, L.t);
+    for (let j = 0; j < NM; j++) { const z = hitZ[j]; if (!z) continue; const zf = Math.max(z, 30), a = laneA(zf - SHIFT), b = laneB(zf), x = lerp(a, b, q); sh[j] = x - a; bx[j] = x - b; za[j] = Math.max(z - SHIFT, lowA - 3 * (1 - sst(0, .1, L.t))); ya[j] = Math.tan(17 * DEG) * za[j]; zb[j] = Math.max(z, lowB); yb[j] = K.prof(zb[j]); const n = Math.min(lowA, Math.max(z - SHIFT, -8)); ol[j] = (oldL(n) - xL) * on; or[j] = (oldR(n) - xR) * on; }
     const w = sst(.12, .62, t), w1 = Math.round(w * 256), w0 = 256 - w1, rush = Math.sin(Math.PI * clamp((t - .06) / .94)) ** 1.2, {f, r, u, F} = cam, kM = NM / (M1 - M0), iF = 1 / F;
     const [arx, , arz] = vA.r, [afx, afy, afz] = vA.f, [aux, auy, auz] = vA.u, aF = vA.F, [aex, aey, aez] = vA.eye, [, bfy, bfz] = vB.f, [, buy, buz] = vB.u, bF = vB.F, [bex, bey, bez] = vB.eye, G = 46 * rush, LOW = H / 2 - 4, edge = F * Q * .7;
     for (let j = 0, n = 0; j < QH; j++) { const sy = (H / 2 - (j + .5) / Q) * iF, ax = f[0] + u[0] * sy, ay = f[1] + u[1] * sy, az = f[2] + u[2] * sy;
       for (let i = 0; i < QW; i++, n++) {
         const sx = ((i + .5) / Q - W / 2) * iF, dz = 1 / (az + r[2] * sx), m = ay * dz; let e = (m - M0) * kM | 0; if (e < 0) e = 0; if (e >= NM || m >= best) { px[n] = 0; continue; } if (!hitZ[e]) e--; const rim = (best - m) * edge;
         const e1 = e + 1 < NM && hitZ[e + 1] ? e + 1 : e, fr = (m - M0) * kM - e, z = hitZ[e] + (hitZ[e1] - hitZ[e]) * fr, x = ex + (ax + r[0] * sx) * dz * (z - ez); let ra = 0, ga = 0, ba = 0;
-        if (w0 > 0) { const X = x - sh[e] - aex, Y = ya[e] + (ya[e1] - ya[e]) * fr - aey, Z = za[e] + (za[e1] - za[e]) * fr - aez, d = X * afx + Y * afy + Z * afz, k = aF / (d > 3 ? d : 3); let vx = (X * arx + Z * arz) * k, vy = -(X * aux + Y * auy + Z * auz) * k; if (vy > LOW) vy = LOW; let a = W / 2 + vx | 0, b = H / 2 + vy | 0; if (a < 2) a = 2; else if (a > W - 3) a = W - 3; if (b < 2) b = 2; else if (b > H - 3) b = H - 3; const c = snowA[b * W + a]; ra = c & 255; ga = c >> 8 & 255; ba = c >> 16 & 255; }
+        if (w0 > 0) { const x0 = x - sh[e], s0 = (x0 - xL - ol[e]) / (xR - xL + or[e] - ol[e]), X = x0 - aex - (s0 <= 0 ? ol[e] : s0 >= 1 ? or[e] : ol[e] + (or[e] - ol[e]) * s0), Y = ya[e] + (ya[e1] - ya[e]) * fr - aey, Z = za[e] + (za[e1] - za[e]) * fr - aez, d = X * afx + Y * afy + Z * afz, k = aF / (d > 3 ? d : 3); let vx = (X * arx + Z * arz) * k, vy = -(X * aux + Y * auy + Z * auz) * k; if (vy > LOW) vy = LOW; let a = W / 2 + vx | 0, b = H / 2 + vy | 0; if (a < 2) a = 2; else if (a > W - 3) a = W - 3; if (b < 2) b = 2; else if (b > H - 3) b = H - 3; const c = snowA[b * W + a]; ra = c & 255; ga = c >> 8 & 255; ba = c >> 16 & 255; }
         if (w1 > 0) { const Y = yb[e] + (yb[e1] - yb[e]) * fr - bey, Z = zb[e] + (zb[e1] - zb[e]) * fr - bez, d = Y * bfy + Z * bfz, k = bF / (d > .3 ? d : .3); let vx = (x - bx[e] - bex) * k, vy = -(Y * buy + Z * buz) * k; if (vy > LOW) vy = LOW; let a = W / 2 + vx | 0, b = H / 2 + vy | 0; if (a < 2) a = 2; else if (a > W - 3) a = W - 3; if (b < top[a]) b = top[a]; else if (b > H - 3) b = H - 3; const c = snowB[b * W + a]; ra = ra * w0 + (c & 255) * w1 >> 8; ga = ga * w0 + (c >> 8 & 255) * w1 >> 8; ba = ba * w0 + (c >> 16 & 255) * w1 >> 8; }
         if (G > 1) { const D = z - ez, v = (grit[((z * 11 | 0) & 255) << 8 | (x * 26 | 0) & 255] * (D > 9 ? 9 / D : D < 5 ? D / 5 : 1) + (D < 7 ? grit[((z * 37 | 0) & 255) << 8 | (x * 90 | 0) & 255] * (1 - D / 7) : 0)) * G; ra += v * 1.15; ga += v; ba += v * .6; if (ra > 255) ra = 255; else if (ra < 0) ra = 0; if (ga > 255) ga = 255; else if (ga < 0) ga = 0; if (ba > 255) ba = 255; else if (ba < 0) ba = 0; }
         px[n] = (rim < 1 ? rim * 255 | 0 : 255) << 24 | ba << 16 | ga << 8 | ra;
@@ -122,7 +126,7 @@
     if (t < .5) { view3({eye: [cam.eye[0] - 160 * t * t, cam.eye[1] - up + (hillAt0(L)), cam.eye[2] - SHIFT], at: v3.add([cam.eye[0] - 160 * t * t, cam.eye[1] - up + hillAt0(L), cam.eye[2] - SHIFT], cam.f), fov: L.view.fov}); SLOPE.lift(seats[0] + s, seats[1], seats[2]); }
     view3(cam); dust(s, cam);
     // 最后几格镜头几乎不动了，换上第 5 镜自己的那一张，细节在这时变清楚
-    const end = sst(.86, .995, t); if (end > 0) { const c = P.last || (P.last = cvs(W, H)); if (!P.lastOk) { const g0 = g; g = c.x; try { SCN[4].draw(0, DUR[4], CUT[4]); } finally { g = g0; } P.lastOk = 1; } g.globalAlpha = end; g.drawImage(c, 0, 0); g.globalAlpha = 1; }
+    const end = sst(.92, .998, t); if (end > 0) { const c = P.last || (P.last = cvs(W, H)); if (!P.lastOk) { const g0 = g; g = c.x; try { SCN[4].draw(0, DUR[4], CUT[4]); } finally { g = g0; } P.lastOk = 1; } g.globalAlpha = end; g.drawImage(c, 0, 0); g.globalAlpha = 1; }
     else paperGrain(); V3 = v0;
   }
   // 坡的高低变了，缆椅跟着抬起或放下同样多

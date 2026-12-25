@@ -24,12 +24,13 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k)
     const bad = [], note = [], c = document.getElementById('c'), x = c.getContext('2d'), N = CUT.length - 1, S = only === null ? [...Array(N).keys()] : [only];
     const grab = (X = 0, Y = 0, w = W, h = H) => x.getImageData(X, Y, w, h).data, hash = d => { let v = 7; for (let i = 0; i < d.length; i += 4) v = (Math.imul(v, 31) + d[i] * 65536 + d[i + 1] * 256 + d[i + 2]) | 0; return v; };
     const lum = (r, gg, bl) => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(gg) + .0722 * f(bl); };
-    // 一块地方里偏亮的底色（第 90 百分位）对白字的对比度
-    const contrast = (X, Y, w, h) => { const d = grab(X, Y, w, h), L = []; for (let i = 0; i < d.length; i += 28) L.push(lum(d[i], d[i + 1], d[i + 2])); L.sort((a, b) => a - b); return 1.05 / (L[Math.floor(L.length * .9)] + .05); };
+    // 先看这块字是比底色深还是浅（有字没字各画一次相减），再拿这种墨去对底色里最不利的那一成
+    const DARKINK = (h => lum(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))))(PAL.eve2), ls = d => { const L = []; for (let i = 0; i < d.length; i += 28) L.push(lum(d[i], d[i + 1], d[i + 2])); return L; };
+    const contrast = (on, off) => { const A = ls(on), L = ls(off); let up = 0; for (let i = 0; i < L.length; i++) up += A[i] - L[i]; if (Math.abs(up) / L.length < .002) return null; L.sort((a, b) => a - b); return up > 0 ? {ink: '浅', v: 1.05 / (L[Math.floor(L.length * .9)] + .05)} : {ink: '深', v: (L[Math.floor(L.length * .1)] + .05) / (DARKINK + .05)}; };
     const ms = []; for (const i of S) for (let t = CUT[i]; t < CUT[i + 1]; t += .5) render(t);          // 先画一遍，把烘焙的时间排除在外
     for (const i of S) for (const k of [.1, .35, .6, .85]) { const t = CUT[i] + (CUT[i + 1] - CUT[i]) * k;
       window.NOTEXT = false; const s = performance.now(); render(t); grab(0, 0, 1, 1); ms.push(performance.now() - s); const h1 = hash(grab()); render((t + 13.7) % T); render(t); if (hash(grab()) !== h1) bad.push(`${t.toFixed(2)} 秒：两次画的不是同一帧`);
-      window.NOTEXT = true; render(t); for (const [X, Y, w, h] of textBoxes(t)) { const v = contrast(X, Y, w, h); if (v < 3) bad.push(`${t.toFixed(2)} 秒：x ${X} y ${Y} 那块字的底色太亮，对白字 ${v.toFixed(1)}:1，要 3:1 以上`); } }
+      const B = textBoxes(t), on = B.map(q => grab(...q)); window.NOTEXT = true; render(t); B.forEach((q, i) => { const c = contrast(on[i], grab(...q)); if (c && c.v < 3) bad.push(`${t.toFixed(2)} 秒：x ${q[0]} y ${q[1]} 那块${c.ink}色字和底色只有 ${c.v.toFixed(1)}:1，要 3:1 以上`); }); }
     window.NOTEXT = false;
     if (only === null) for (let k = 0; k < N - 1; k++) { if (LINK[k] === 'cut') { note.push(`${k}→${k + 1} 是硬切`); continue; } window.NOTEXT = true; for (const z of new Set([CUT[k + 1] - GAP[k], CUT[k + 1]])) { render(z - .0005); const p = grab(); render(z + .0005); const q = grab(); let s = 0; for (let i = 0; i < p.length; i += 4) s += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]); s /= p.length * .75; if (s > 2) bad.push(`衔接 ${k}→${k + 1}：${z.toFixed(2)} 秒前后不是同一个画面，平均差 ${s.toFixed(1)}`); } window.NOTEXT = false; }
     ms.sort((a, b) => a - b); if (ms[ms.length - 1] > 60) note.push(`最慢一帧 ${ms[ms.length - 1].toFixed(0)} 毫秒，目标 60 以内`);
