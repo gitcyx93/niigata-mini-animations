@@ -66,7 +66,7 @@ ids=lambda p:sorted((k for k in M if re.fullmatch(p,k)),key=lambda k:M[k]['start
 tracks=[]
 def add(id,group,name,span,why,takes): tracks.append(dict(id=id,group=group,name=name,span=span,why=why,takes=takes))
 # ———— 环境：同一片湖首尾相接；镜头沉到水面下时变闷 ————
-under=(win(23.95,24.6,.2,.45))[:,None]            # 镜头入水最快在 23.95，出水最快在 25.05
+under=(win(23.8,24.89,.31,.5))[:,None]            # 照新画面的水线：24.107 完全没入，24.894 水线回来，25.4 声音全亮
 dip=lambda y:y*(1-under)+filt(y,None,420)*under
 hush=(1-.6*win(12.0,12.75,.12,.35))[:,None]       # 整群抬头那一停，环境也收一口气
 # 首尾在 0s 和 38s 完全对称（同为 0.65），38 秒无缝循环回 0 秒；喂食段湖面水声更清澈
@@ -219,7 +219,7 @@ for j,g in ((0,-31),(3,-34)):
 c=X[1]['middle']; tv=np.sin(np.clip((tt-X[1]['start'])/2.2,0,1)*np.pi)**2
 add('t_trees','转场','雪杉扫过',[[c-1.1,c+1.1]],'杉枝由右向左擦过',[(i,cam(i,q,tv,-40,.76,4000)*np.stack([.65+.65*smooth((tt-c+.6)/1.2),1.3-.65*smooth((tt-c+.6)/1.2)],1)) for i,q in(('368453',(1.8,4.)),('178615',None),('347557',None))])
 
-def plunge(i,h,g,gi,gc): y=one(i,h,23.95,g,.5,hp=70,lp=2400,o_=.6,i_=.12); b=bed(gi,gc,60,620)*(win(23.95,24.7,.25,.4)[:,None]); return y+b*db(-41)+one('386437',(3.05,3.5),25.12,-35,.4,hp=300,lp=6500)
+def plunge(i,h,g,gi,gc): y=one(i,h,23.95,g,.5,hp=70,lp=2400,o_=.6,i_=.12); b=bed(gi,gc,60,620)*(win(23.76,24.89,.35,.4)[:,None]); return y+b*db(-41)+one('386437',(3.05,3.5),25.12,-35,.4,hp=300,lp=6500)
 add('t_water','转场','镜头沉到水下，再从泉水里抬起来',[[23.5,25.5]],'入水最快在 23.95 秒；水下变闷；出水有几滴清澈水珠',[(i,plunge(i,h,-30.5,gi,gc)) for i,h,gi,gc in(('322391',(.2,1.6),'190916',(5,17)),('316574',(.1,1.6),'335755',(2,10)),('391969',(.3,1.6),'411761',(6.3,12)))])
 # ———— 配乐 ————
 def lufs(x): return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',subprocess.run(['ffmpeg','-hide_banner','-f','f32le','-ar',str(R),'-ac','2','-i','-','-af','ebur128','-f','null','-'],input=x.astype(np.float32).tobytes(),capture_output=True).stderr.decode())[-1])
