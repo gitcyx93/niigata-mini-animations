@@ -259,7 +259,9 @@
   const layerOf = (A, only, head, lod) => { const w = cast.w, face = w.face; if (!head) w.face = 0; try { return drawPerson({...man(A), hide: new RegExp(`^(?!${only})`), ...(lod === undefined ? {} : {lod})}); } finally { w.face = face; } };
   const LEGBOX = [0, 940, 520, 400];
   const legs = mirrored => keep(mirrored ? 'legs2' : 'legs', () => {
-    const [x, y, w, h] = LEGBOX, c = mirrored ? canvas(QW, QH, 1) : canvas(w, h), old = g; g = c.x; if (mirrored) g.setTransform(Q, 0, 0, -Q, 0, QH); else g.translate(-x, -y); layerOf(act(0), 'legR|bootR', 0, mirrored ? 1 : undefined); g = old; return c; });
+    const [x, y, w, h] = LEGBOX, c = mirrored ? canvas(QW, QH, 1) : canvas(w, h), old = g; g = c.x; if (mirrored) g.setTransform(Q, 0, 0, -Q, 0, QH); else g.translate(-x, -y); layerOf(act(0), 'legR|bootR', 0, mirrored ? 1 : undefined);
+    if (!mirrored) { const q = c.x.getImageData(88 - x, 1117 - y, 1, 1).data; g.fillStyle = `rgb(${q[0]},${q[1]},${q[2]})`; g.beginPath(); g.ellipse(47, 1117, 18, 9, 0, 0, TAU); g.fill(); }      // 大腿和小腿相接处漏了一小片亮的，像裤子上破了个洞，用旁边的暗面补上
+    g = old; return c; });
   const farLeg = lod => dressed(() => layerOf(act(0), 'legL|bootL|seat', 0, lod));
   function hero(A, mirrored) {
     dressed(() => { const lod = 2; layerOf(A, 'torso|collar|armL', 0, lod); const c = legs(mirrored);
