@@ -61,7 +61,7 @@
 - 同一个 t 永远画出同一帧：不用 `Math.random`、系统时间，不把上一帧的状态留到下一帧。随机用 `rnd(a, b)`。
 - 重的东西烘焙一次存成画布（按 key 存），烘焙可以半尺寸。每帧 60 毫秒以内（`look.cjs` 会打印「每格毫秒」，第一格含烘焙不算）。
 - 现在做的是**静帧**，但要按以后会动来写：人的位置和姿势、轨迹长到哪，都从 u 算。
-- 跑 `node tools/look.cjs --scene N --n 1 --scale .5 --notext --out 目录`，再用 Read 打开 png 看。`--thumb` 看拇指大小。
+- 跑 `node ../tools/look.cjs --scene N --n 1 --scale .5 --notext --out 目录`，再用 Read 打开 png 看。`--thumb` 看拇指大小。
 
 ## 手（全片）
 

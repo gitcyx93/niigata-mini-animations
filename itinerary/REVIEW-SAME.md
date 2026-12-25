@@ -2,7 +2,7 @@
 
 **作者不看这一页。** 检查的人没有参与画。时机：新片每站一张静帧交齐以后、做动画之前；字体版式做好以后再查一次。
 
-1. 先出图：`node itinerary/<新片>/tools/compare.cjs --out 图.png 新片.html itinerary/niigata-city-day-r2/niigata-city-day-r2.html`，别的行程片也一起放进去。
+1. 先出图：`node itinerary/tools/compare.cjs --out 图.png 新片.html itinerary/niigata-city-day-r2/niigata-city-day-r2.html`，别的行程片也一起放进去。
 2. **先只看图，说第一眼。** 像同一部换了地名，就退回重做，不进动画。不用等下面的清单凑够几条。
 3. 再对照下面，写明像在哪，退回时一起给作者。只说「第几镜的什么太像旧片」，不把旧片的样子讲给作者听。
 
