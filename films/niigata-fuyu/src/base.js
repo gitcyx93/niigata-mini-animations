@@ -34,15 +34,26 @@ function drawSky(L, t, moon) {
     g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(moon[0], moon[1], 40, 0, TAU); g.fill(); g.restore();
   }
 }
+// 飘着的雪，三层：远的细密、落得慢；中间的看得出是一小团；近的又大又虚、落得快，只有几片。
+// 一共 128 片。每片在 T 秒里正好落整数圈、摆整数回，所以首尾接得上。近处的到说明文字和人脸那一带就化掉
+const FLAKE = (() => { let S = null; const N = 64;       // 几团叠在一起、边是软的，不是正圆；八种画好存着
+  return () => S = S || Array.from({length: 8}, (_, k) => { const c = document.createElement('canvas'); c.width = c.height = N; const b = c.getContext('2d'), soft = k > 4;
+    for (let j = 0; j < (soft ? 4 : 6); j++) { const a = TAU * (j / (soft ? 4 : 6) + .12 * rnd(j, 700 + k)), d = (soft ? 4 : 5) + 6 * rnd(j, 710 + k), r = soft ? 20 + 5 * rnd(j, 720 + k) : 8 + 9 * rnd(j, 720 + k), x = N / 2 + d * Math.cos(a), y = N / 2 + d * Math.sin(a), q = b.createRadialGradient(x, y, 0, x, y, r);
+      q.addColorStop(0, `rgba(255,255,255,${soft ? .34 : .8})`); q.addColorStop(soft ? .55 : .45, `rgba(255,255,255,${soft ? .26 : .55})`); q.addColorStop(1, 'rgba(255,255,255,0)'); b.fillStyle = q; b.beginPath(); b.arc(x, y, r, 0, TAU); b.fill(); }
+    return c; }); })();
+// 人脸在画面上的位置 [x, y, 半径]：喂食、月冈两场
+const FACES = {2: [[728, 760, 120], [440, 900, 130]], 3: [[612, 925, 105], [828, 895, 105], [962, 1135, 95], [285, 990, 40]]};
 function drawSnow(t, L) {
-  g.fillStyle = css(mix3(L.snow, WHITE3, .6));
-  for (let i = 0; i < 130; i++) {
-    const big = i % 3 === 0, n = 1 + (i % 2);
-    const y = wrap(rnd(i, 21) * 1960 + (n + 1) * 1960 / T * t, 1960) - 20, x = rnd(i, 22) * W + 26 * Math.sin(TAU * (t * 8 / T + rnd(i, 23)));
-    g.globalAlpha = .3 + .5 * rnd(i, 25);
-    g.beginPath(); g.arc(x, y, (1.6 + rnd(i, 24) * 2.4) * (big ? 1.5 : 1), 0, TAU); g.fill();
-  }
-  g.globalAlpha = 1;
+  const S = FLAKE(), F = FACES[sceneAt(t)] || [];
+  const pulse = (v, a, b, c, d) => ramp(v, a, b) * (1 - ramp(v, c, d));
+  const clear = (x, y) => F.reduce((k, [fx, fy, r]) => k * ramp(Math.hypot(x - fx, y - fy), r * .9, r * 1.5), 1);
+  const put = (n, from, seed, f) => { for (let i = 0; i < n; i++) { const v = rnd(i, seed), [turn, r, a, sway, m] = f(i, v), y = wrap(rnd(i, seed + 1) * 2000 + turn * 2000 / T * t, 2000) - 40, ph = rnd(i, seed + 2);
+    const x = wrap(rnd(i, seed + 3) * (W + 120) + sway * Math.sin(TAU * (m * t / T + ph)) + sway * .4 * Math.sin(TAU * ((m * 2 + 1) * t / T + ph * 3)), W + 120) - 60; let k = a;
+    if (from === 5) k *= (1 - pulse(y, 60, 180, 640, 760)) * (F.length ? 1 - pulse(y, 600, 720, 1240, 1360) * pulse(x, 90, 190, W - 10, W + 60) : 1); else k *= clear(x, y);
+    if (k < .01) continue; g.save(); g.globalAlpha = k; g.translate(x, y); g.rotate(TAU * ph + .5 * Math.sin(TAU * (m * t / T + ph))); g.scale(1, .9); g.drawImage(S[from + i % (from ? 3 : 5)], -r, -r, r * 2, r * 2); g.restore(); } };
+  put(84, 0, 741, (i, v) => [1 + i % 2, 3.2 + 2.6 * v, .4 + .35 * rnd(i, 745), 16, 5 + i % 3]);
+  put(34, 0, 751, (i, v) => [3, 7 + 5 * v, .55 + .35 * rnd(i, 755), 26, 6 + i % 3]);
+  put(10, 5, 761, (i, v) => [5 + i % 2, 15 + 13 * v, .5 + .2 * rnd(i, 765), 46, 5 + i % 2]);
 }
 // 一队白鸟排成人字从天上飞过去。k：0 = 刚进画面，1 = 飞出去了
 function skein(t, L, k, y, s, n, seed, dir = 1) {
