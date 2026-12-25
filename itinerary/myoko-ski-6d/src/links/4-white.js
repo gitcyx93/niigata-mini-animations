@@ -1,14 +1,14 @@
-// 第 5 镜 → 第 6 镜：扑满镜头的雪白，收成隧道尽头那个圆洞口的光
-// 贯穿的东西是这片暖白：第 5 镜里它是雪墙，镜头往后退进隧道，它的边被钢壁一圈圈框住，越来越小，最后就是洞口
-//   0 满屏的白 → 0.03 四角先暗 → 0.1～0.45 白里透出雪谷，深的岩石先出来，水面把它倒过来 → 0.4 往后她从左边画外露出来 → 0.8 停稳，就是第 6 镜第一格
+// 第 5 镜 → 第 6 镜：飘到镜头跟前的雪粉越来越亮，亮成隧道尽头那个圆洞口的光
+// 贯穿的东西是这片暖白的光。镜头往后退进隧道，第 5 镜留在洞口里接着演：她在粉里淡下去，同时钢壁从四周一圈圈框进来。整屏全白的时刻一格也没有
+//   0 她还隐约看得见 → 0.03 四角先暗，洞口框进来 → 0.18 洞口里亮到底 → 0.2～0.5 白里透出雪谷，深的岩石先出来，水面把它倒过来 → 0.4 往后她从左边画外露出来 → 0.8 停稳，就是第 6 镜第一格
 // 镜头只沿隧道往后退，方向不变。这时画面上深 z 的东西，等于最后那一格绕着灭点放大 z / (z - 眼睛退到哪) 倍。
 //   所以把第 6 镜第一格拆成「隧道」「水里的她」「她」三张，隧道再按深浅切成一段段，各放大各的，远的先画
 (() => {
-  const LEN = .8, TRIM = .3, WHITE = [255, 250, 240], css = `rgb(${WHITE})`;
+  const LEN = .8, TRIM = .3, TURN = .19, WHITE = [255, 250, 240], css = `rgb(${WHITE})`;
   const R = 2.2, ZM = 12.3, LX = -.62, LY = .075, LZ = 7.4, HERO = 2.72, STEP = .3125;      // 隧道半径、洞口多远、石台的边和高、到哪为止、她在多深。和第 6 镜一样
   const BACK = 9.75;                                                    // 一开始眼睛在多深：洞口刚好比画面大一圈
   const canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.x = c.getContext('2d'); return c; };
-  // 洞口在画面上的大小按倍数匀着缩：接着雪墙扑过来的劲，一上来就快，最后慢慢停住
+  // 洞口在画面上的大小按倍数匀着缩：接着雪粉飘过来的劲，一上来就快，最后慢慢停住
   const eyeAt = s => { const q = clamp(s / LEN), e = 1 - (1 - q) ** 2.6, m = (ZM / (ZM - BACK)) ** (1 - e); return ZM - ZM / m; };
 
   // ---- 第 6 镜第一格拆成几张。直接叫它自己画，画的时候借用几个共用函数插一脚，画完还回去 ----
@@ -93,11 +93,12 @@
 
   function draw(s) {
     const {wall, bg, her, wet, leg, box, VP, rings, ledge, view} = parts(), e = eyeAt(s), kz = z => z / (z - e), km = kz(ZM), F = view.F, N = rings.length - 1;
-    if (s <= 0) { fR(0, 0, W, H, css); return; }
+    if (s <= 0) { SCN[4].draw(DUR[4] - TRIM, DUR[4], CUT[4]); return; }
     // 洞口里：雪谷。刚从雪里出来，亮得看不清，暗下来时深的岩石先露出来
     g.save(); zoom(km, VP); g.beginPath(); line(rings[N].p); flat(); g.clip(); put(wall, km, VP); snow(s, e, view, VP);
-    const x = Math.max(0, 1 - smoother((s + .04) / .5)); if (x > 0) { g.globalCompositeOperation = 'lighter'; fR(0, 0, W, H, `rgb(${WHITE.map(c => Math.round(c * x))})`); g.globalCompositeOperation = 'darken'; fR(0, 0, W, H, css); g.globalCompositeOperation = 'source-over'; }
-    g.restore();
+    const x = 1 - smoother((s - TURN) / .36); if (x > 0) { g.globalCompositeOperation = 'lighter'; fR(0, 0, W, H, `rgb(${WHITE.map(c => Math.round(c * x))})`); g.globalCompositeOperation = 'darken'; fR(0, 0, W, H, css); g.globalCompositeOperation = 'source-over'; }
+    if (s < TURN) { flat(); SCN[4].draw(DUR[4] - TRIM + s, DUR[4], CUT[4]); }      // 上一镜接着演：她还在扬起来的粉里，越来越亮。远处的东西不跟着洞口缩
+    g.restore(); view3(view);
     // 隧道：一段一段，远的先画。放大倍数差不多的几段并成一段
     const off = (a, b, tol) => R * F / b * Math.abs(kz(a) - kz(b)) < tol; const tol = 2 + 14 * smoother((LEN - s) / .5); g.fillStyle = ink(wall, VP);
     for (let i = N; i > 0;) {
@@ -133,6 +134,6 @@
     len: LEN, trim: TRIM,
     cam: s => mix3(SCN[4].cam(DUR[4] - TRIM, DUR[4] - TRIM), SCN[5].cam(0, DUR[5]), smoother(s / LEN)),
     draw,
-    moments: () => [['l5_white', '满屏的白开始往里收', 0, .1], ['l5_mouth', '白里透出雪谷，收成洞口', .1, .5], ['l5_still', '退到位，停稳', LEN]],
+    moments: () => [['l5_ring', '钢壁框进来，她在洞口里淡进光里', 0, TURN], ['l5_mouth', '光里透出雪谷，收成洞口', TURN, .55], ['l5_still', '退到位，停稳', LEN]],
   });
 })();
