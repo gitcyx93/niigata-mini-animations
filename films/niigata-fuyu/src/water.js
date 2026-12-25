@@ -6,7 +6,7 @@
 //   reflect(x0, x1, 顶, 水线, draw, {spread, a})           draw 照常正着画那样东西；这里把它翻下去、化开。远的先画，近的后画
 //   endMirror(水线, t, L, {...})                           合成，贴回画面，之后画水上的东西
 //     deep 看进水里的颜色；rk [脚下, 远处] 映天多少；tint 倒影沉下去的颜色（乘上去的）；haze 远处泛亮的颜色，hazeA 多少、hazeL 往近处伸多长
-//     sources 涟漪源；glint [x, 半宽, 多少] 低太阳的光路，gold 它的颜色；fuzz 天光横着糊多少；clear 0–1：水清，留出透明，让下面先画好的池底透上来
+//     sources 涟漪源；glint [x, 半宽, 多少] 低太阳的光路，gold 它的颜色；fuzz 天光横着糊多少；clear 1：水清，看得见 bed（一张池底的画布，从水线到画面底）；wave 水面皱多少，1 是微风
 //   seat(x, y, 半宽, a)                                    东西坐进水里的那一圈暗，在画它之前调用
 // 水是静的：倒影只有很缓、很宽的左右摆，幅度两三个像素；另有两道极淡的宽亮带。频率都是整数圈 / T，首尾接得上。
 // 尺度：离水平线 s 像素的一行，距离 Z = 60000 / (s + 30)。涟漪：每个源头发出两种波长的波包，按各自的群速度往外走。
@@ -20,11 +20,19 @@ const WATER = (() => {
   const gl = glc.getContext('webgl', {preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: true}); if (!gl) return null;
   const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const fs = `precision highp float;
-uniform sampler2D uSky, uObj; uniform float uHazeL, uT, uY0, uClear, uHazeA; uniform vec3 uDeep, uTint, uHaze, uGold, uGl; uniform vec2 uRk, uFz; uniform vec4 uSrc[${NSRC}]; uniform int uN;
+uniform sampler2D uSky, uObj, uBed; uniform float uWave; uniform float uHazeL, uT, uY0, uClear, uHazeA; uniform vec3 uDeep, uTint, uHaze, uGold, uGl; uniform vec2 uRk, uFz; uniform vec4 uSrc[${NSRC}]; uniform int uN;
 const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853, G = 173.;
 vec2 plane(vec2 p) { float Z = F / (max(p.y - uY0, 0.) + 30.); return vec2((p.x - 540.) * Z / 900., Z); }
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
+// 水面的起伏：二十二道波，波长 2.2–26（一单位约八厘米），大多顺着风往右、往近处走，按各自的波速走；画面上挤成一团看不清的波自己消失。
+// 相位被大块噪声推歪，不会排成一行行；风一片一片的，有的地方皱，有的地方平
+vec2 waves(vec2 P, float s, float wind) {
+  float Z = P.y, pxv = (s + 30.) * (s + 30.) / F; vec2 sl = vec2(0.), q = P + 5. * vec2(noise(P * .045) - .5, noise(P * .05 + 31.) - .5) + 1.6 * vec2(noise(P * .19 + 7.) - .5, noise(P * .17 + 53.) - .5); vec2 k; float seen;
+${Array.from({length: 22}, (_, i) => { const lam = 2.2 * 12 ** (i / 21), k = TAU / lam, a = -1.42 + ((i * .618 + .3) % 1 - .5) * 2.3, n = Math.max(3, Math.round(Math.sqrt(173 * k) * T / TAU * .8)), f = v => v.toFixed(5);
+    return `  k = vec2(${f(k * Math.cos(a))}, ${f(k * Math.sin(a))}); seen = 1. - smoothstep(.22, .75, length(vec2(k.x * Z / 900., k.y / pxv))); if (seen > 0.) sl += ${f((.45 + .4 * rnd(i, 992)) * (lam > 12 ? .7 : 1))} * seen * normalize(k) * cos(dot(k, q) - TAU * fract(uT * ${n}. / ${T}.) + ${f(TAU * rnd(i, 993))});`; }).join('\n')}
+  return sl * wind;
+}
 float turn(float n, float ph) { return sin(TAU * (uT * n / ${T}. + ph)); }
 void main() {
   vec2 p = vec2(gl_FragCoord.x / ${WS}, H - gl_FragCoord.y / ${WS});
@@ -39,13 +47,16 @@ void main() {
       RING(6., .8) RING(11., 1.)
       sl += S.w * exp(-S.z / 1.8) / sqrt(1. + r * .3) * acc * d / r; }
     off += clamp(vec2(sl.x * 60., sl.y * 110.), -7., 7.); lit = clamp(sl.y * 1.3, -.09, .09); }
+  vec2 PP = plane(p); float gust = smoothstep(.28, .72, noise(PP * vec2(.012, .02) + vec2(.5 * turn(1., 0.), 3.)));
+  vec2 wv = waves(PP, s, uWave * mix(.22, 1., gust)); float face = wv.y;                       // face > 0：这一小片朝着人，映得少、看得进水里；< 0 背着人，映远处低低的亮天
+  off += wv * vec2(3.2, 5.) * (.35 + near);
   vec2 q = p + off;
   vec3 R = vec3(0.); float ww = 0.;                                  // 天光和远山：上下、左右都化开
-  for (int j = -4; j <= 4; j++) { float f = float(j), w = 1. - abs(f) / 5.5; vec2 c = vec2(q.x + (mod(f * 3. + 12., 9.) - 4.) * uFz.x * (.3 + v), uY0 + max(2., s * (1. + f * uFz.y) + off.y + f * 2.5)); c.y = min(c.y, 2. * uY0 - 3.); R += w * texture2D(uSky, c / vec2(W, H)).rgb; ww += w; }
+  for (int j = -4; j <= 4; j++) { float f = float(j), w = 1. - abs(f) / 5.5; vec2 c = vec2(q.x + (mod(f * 3. + 12., 9.) - 4.) * uFz.x * (.3 + v), uY0 + max(2., s * (1. + f * uFz.y) + off.y + f * (2.5 + 22. * uClear) + face * (20. + 60. * near))); c.y = min(c.y, 2. * uY0 - 3.); R += w * texture2D(uSky, c / vec2(W, H)).rgb; ww += w; }
   R /= ww;
-  float far = exp(-s / uHazeL), rk = mix(uRk.y, uRk.x, pow(v, .55));
+  float far = exp(-s / uHazeL), rk = clamp(mix(uRk.y, uRk.x, pow(v, .55)) - face * .15, .03, 1.);
   R = mix(R, uHaze, uHazeA * far);                                   // 远处贴着看，分不清一道道水，只剩一片泛亮的天色
-  vec3 col = mix(uDeep, R, rk);
+  vec3 col = mix(uDeep, R, rk); col += (uHaze - col) * .2 * smoothstep(.5, 2., -face); 
   float fine = noise(vec2(p.x * .012 + 3. * turn(1., 0.), lg * 34.)) - .5; col *= 1. + .11 * fine * exp(-s / 60.) * smoothstep(4., 24., s);      // 只有远处有细密的横纹
   float b1 = v - .30 - .012 * sin(p.x * .0042 + 1.) - .01 * turn(1., .1), b2 = v - .66 - .02 * sin(p.x * .0031 + 4.) - .014 * turn(1., .6);      // 两道很宽、极淡的亮带
   float lane = exp(-b1 * b1 / .0011) * smoothstep(1250., 300., p.x) * (.8 + .2 * turn(2., .3)) + .8 * exp(-b2 * b2 / .0028) * smoothstep(-150., 900., p.x) * (.8 + .2 * turn(2., .8));
@@ -59,9 +70,12 @@ void main() {
     float th = mix(.3, .56, clamp(near * 1.25, 0., 1.)) + .17 * (1. - m); g = uGl.z * m * (1. - o.a * .75) * (smoothstep(th, th + .13, n) * mix(.75, .5, v) + .22 * (1. - near)); }
   col = mix(col, uGold, clamp(g, 0., 1.));
   col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 220.;                       // 打散 8 位颜色的台阶
-  if (uClear > 0.) {                                                // 清水：只留映上去的那一层，池底从下面透上来；灯影是加上去的光
-    vec3 on = R * rk * (1. - .5 * o.a) + o.rgb * uTint * .8 + max(lit, 0.) * uHaze; float A = clamp(max(rk, max(on.r, max(on.g, on.b))), 0., 1.);
-    gl_FragColor = vec4(min(on, vec3(A)), A); return; }
+  if (uClear > 0.) {                                                // 泉水：对着月冈的实拍画的。深绿，认得出是水靠大片柔和的倒影；池底只有近处隐约看得见，跟着水面晃。没有亮网，那是大太阳下浅海才有的
+    vec2 b = p + wv * vec2(5., 4.) * (.4 + near) + off * .6; vec3 bed = texture2D(uBed, vec2(b.x / W, clamp((b.y - uY0) / (H - uY0), .004, .996))).rgb;
+    R = mix(R, R * vec3(.62, .98, .7), .6);                      // 映上去的天和木台也隔着一层绿
+    float fz = (noise(vec2(p.x * .022 + 2. * turn(2., 0.), lg * 30. + turn(3., .2))) - .5) + .7 * (noise(vec2(p.x * .05 - 2. * turn(1., .4), lg * 58.)) - .5);      // 远处的波挤成又细又密的横纹，越远越淡，一直到木台脚下
+    col = mix(bed, R, clamp(rk + .22 * fz * smoothstep(420., 90., s) * smoothstep(-20., 70., s), .03, 1.)) + max(-face, 0.) * .02 + lit * uHaze; col *= 1. + .2 * fz * smoothstep(460., 60., s) * smoothstep(0., 40., s); col = mix(col, oc * uTint, o.a * .55);
+    col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 220.; }
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;
   const sh = (type, code) => { const o = gl.createShader(type); gl.shaderSource(o, code); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
@@ -70,9 +84,9 @@ void main() {
   gl.useProgram(pr); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const tex = [0, 1].map(i => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); return x; });
-  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N']) u[n] = gl.getUniformLocation(pr, 'u' + n);
-  gl.uniform1i(u.Sky, 0); gl.uniform1i(u.Obj, 1);
+  const tex = [0, 1, 2].map(i => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); return x; });
+  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N', 'Bed', 'Wave']) u[n] = gl.getUniformLocation(pr, 'u' + n);
+  gl.uniform1i(u.Sky, 0); gl.uniform1i(u.Obj, 1); gl.uniform1i(u.Bed, 2);
   const put = (i, c) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); };
   return {gl, u, put};
 })();
@@ -100,7 +114,7 @@ function endMirror(y0, t, L, o) {
   if (!WATER) { g.drawImage(mirror, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0); return; }
   const {gl, u, put} = WATER, src = new Float32Array(NSRC * 4), c3 = c => c.map(v => v / 255), on = (o.sources || []).map(s => ({s, age: since(t, s.t0)})).filter(e => e.age >= 0 && e.age < 5).sort((a, b) => b.s.a * Math.exp(-b.age / 1.8) - a.s.a * Math.exp(-a.age / 1.8)).slice(0, NSRC);
   on.forEach((e, i) => src.set([e.s.x, e.s.y, e.age, e.s.a * clamp((5 - e.age) / 1.5)], i * 4));
-  put(0, skyM); put(1, mirror); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
+  put(0, skyM); put(1, mirror); if (o.bed) put(2, o.bed); gl.uniform1f(u.Wave, o.wave ?? 1); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
   gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform1f(u.Clear, o.clear || 0); gl.uniform1f(u.HazeA, o.hazeA ?? .5); gl.uniform1f(u.HazeL, o.hazeL || 95); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint || [205, 218, 240])); gl.uniform3fv(u.Haze, c3(o.haze || mix3(L.mid, L.low, .5)));
   gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, on.length);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -108,3 +122,43 @@ function endMirror(y0, t, L, o) {
 }
 // 坐进水里：贴着水线一圈暗，前沿一线反光
 function seat(x, y, w, a = .4, rgb = [18, 28, 58]) { glowAt(rgb, a, x, y + w * .035, w * 1.12, Math.max(1.5, w * .1), 1.2); }
+// 镜头在水下。y：水面在画面哪一行（≥ H 还没进水）；k 0 → 1：从湖走到温泉，c0、c1 是两边水的颜色
+// 紧贴水面下最亮，往下越深越暗；光从水面斜着照进来；刚扎进来带下一串气泡，往上跑
+// 水线在 x 处的高度；y 是镜头让它到的那一行
+const EDGE_TH = 11, waterEdge = (x, y, t) => y + clamp((H - y) / 90) * (-20 + 9 * Math.sin(TAU * (x / 900 + t * 26 / T)) + 5 * Math.sin(TAU * (x / 390 - t * 41 / T + .3)) + 2.5 * Math.sin(TAU * (x / 170 + t * 60 / T)));      // 刚冒头时是平的，不会一下跳出一截
+const BUBBLES = 36;
+function bubble(n, k, y) {
+  const c = Math.floor(n / 6), v = rnd(n, 822), u = (k - .08 - .14 * rnd(c, 821) - .05 * rnd(n, 826)) * 2.2, r = 1.6 + 15 * v ** 4, Y = y + 330 + 1300 * rnd(c, 823) + 150 * rnd(n, 827) - u * (150 + 230 * v), a = Y < y + 14 ? 0 : clamp(u / .12) * (1 - ramp(u, .8, 1.6));
+  return {u, v, r, Y, a: Math.max(0, a)};
+}
+// 穿过水面的几个时刻（全片的秒数），给动作时刻表用：和 main.js 里 join 的镜头同一条式子
+function diveTimes(cut) {
+  const at = t => { const k = (t - cut + HALF) / (2 * HALF), e = k < .5 ? ease(k * 2) : 1 - ease(k * 2 - 1); return [k, H + Math.round(e * (H + 800)) * -1]; }, xs = Array.from({length: 91}, (_, i) => i * 12);
+  const o = {}, st = 1 / 960; for (let t = cut - HALF; t <= cut + HALF; t += st) { const [k, y] = at(t), E = xs.map(x => waterEdge(x, y, t)), top = Math.min(...E) - 3, bot = Math.max(...E) + EDGE_TH;
+    const on = y < H, under = bot < 0; if (on && o.enter === undefined) o.enter = t; if (under && o.under === undefined) o.under = t; if (under) o.back = t + st; if (on) o.out = t + st;
+    for (let n = 0; on && n < BUBBLES; n++) { const b = bubble(n, k, y); if (b.a > .1 && b.Y + b.r > 0 && b.Y - b.r < H) { o.bub0 ??= t; o.bub1 = t + st; } } }
+  return o;
+}
+const RAYS = wcv(W / 8, H / 8);
+function underwater(y, k, t, c0, c1) {
+  if (y >= H) return; const m = ramp(k, .3, .7), c = mix3(mix3(c0, [34, 62, 88], .5), mix3(c1, [30, 86, 62], .6), m), hi = mix3([104, 136, 172], [124, 178, 136], m), lo = mix3([10, 20, 40], [8, 40, 32], m);
+  const edge = x => waterEdge(x, y, t);
+  g.save(); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 12) g.lineTo(x, edge(x)); g.lineTo(W, H); g.closePath(); g.clip();
+  const q = g.createLinearGradient(0, y, 0, y + 2900); q.addColorStop(0, css(mix3(c, hi, .42))); q.addColorStop(.07, css(mix3(c, hi, .16))); q.addColorStop(.3, css(c)); q.addColorStop(1, css(lo)); g.fillStyle = q; g.fillRect(0, Math.max(0, y - 30), W, H);
+  const keep = g; g = wreset(RAYS); g.setTransform(1 / 8, 0, 0, 1 / 8, 0, 0); g.filter = 'blur(3.5px)';                                  // 光柱画在八分之一大的画布上再放大，边是化开的
+  for (let i = 0; i < 9; i++) { const x = -260 + i * 165 + 60 * rnd(i, 801) + 26 * Math.sin(TAU * (t * (3 + i % 3) / T + rnd(i, 802))), w = 46 + 90 * rnd(i, 803), l = 1700 + 900 * rnd(i, 804), a = .035 + .06 * rnd(i, 805) + .04 * Math.sin(TAU * (t * (7 + i % 4) / T + rnd(i, 806)));      // 一道道斜光
+    g.save(); g.translate(x, y - 20); g.transform(1, 0, .3, 1, 0, 0); for (const [f, o] of [[1, .45], [.66, .35], [.33, .3]]) { const r = g.createLinearGradient(0, 0, 0, l); r.addColorStop(0, css(hi, a * o * 1.6)); r.addColorStop(1, css(hi, 0)); g.fillStyle = r; g.beginPath(); g.moveTo(-w * .5 * f, 0); g.lineTo(w * .5 * f, 0); g.lineTo(w * 1.3 * f, l); g.lineTo(-w * 1.3 * f, l); g.fill(); } g.restore(); }
+  g.filter = 'blur(1.1px)';
+  for (let i = 0; i < 80; i++) { const v = rnd(i, 831) ** 1.6, d = 26 + 420 * v, tw = .5 + .5 * Math.sin(TAU * (t * (24 + i % 13) / T + rnd(i, 833))), x = rnd(i, 832) * (W + 200) - 100 + 24 * Math.sin(TAU * (t * (9 + i % 5) / T + rnd(i, 834))), w = (34 + 90 * rnd(i, 835)) * (.6 + .8 * v);      // 水面的起伏把光聚成一块块，晃着，越深越散
+    g.fillStyle = css(hi, .3 * tw * tw * (1 - v) ** 1.5); g.beginPath(); g.ellipse(x, edge(x) + d, w * (.7 + .5 * tw), w * (.1 + .16 * v), .22 * (rnd(i, 836) - .5), 0, TAU); g.fill(); }
+  g.filter = 'none'; g = keep; g.globalCompositeOperation = 'screen'; g.imageSmoothingQuality = 'high'; g.drawImage(RAYS, 0, 0, W, H);
+  g.globalCompositeOperation = 'source-over';
+  for (let n = 0; n < BUBBLES; n++) { const {u, v, r, Y, a} = bubble(n, k, y), c = Math.floor(n / 6); if (!a) continue;      // 气泡：几小串，大的少、压得扁；只有上沿亮、里头透着，没有描边
+    const X = 130 + 820 * rnd(c, 824) + 70 * (rnd(n, 825) - .5) + 10 * Math.sin(TAU * (u * 1.7 + v)), sq = r > 6 ? .66 + .1 * Math.sin(TAU * (u * 3 + v)) : .92;
+    g.save(); g.translate(X, Y); g.rotate(.25 * Math.sin(TAU * (u * 1.3 + v))); g.scale(1, sq); const b = g.createRadialGradient(0, r * .42, r * .25, 0, 0, r); b.addColorStop(0, css(hi, .04 * a)); b.addColorStop(.7, css(hi, .16 * a)); b.addColorStop(.93, css(mix3(hi, WHITE3, .3), .5 * a)); b.addColorStop(1, css(hi, 0)); g.fillStyle = b; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore(); }
+  g.restore();
+  // 镜头正好卡在水面上：对着半水下的实拍画的。一道细而暗的弯线，厚薄不匀；只有几段沾着天光，亮一下又断开
+  const th = x => EDGE_TH * (.35 + .65 * Math.max(0, .5 + .34 * Math.sin(TAU * (x / 640 + t * 17 / T)) + .3 * Math.sin(TAU * (x / 270 - t * 29 / T + .4))) ** 2), lit = x => clamp(1.7 * Math.sin(TAU * (x / 830 + t * 13 / T + .15)) + .8 * Math.sin(TAU * (x / 310 - t * 21 / T)) - .5);
+  const band = (f0, f1, col, a) => { g.fillStyle = css(col, a); g.beginPath(); for (let x = 0; x <= W; x += 10) g.lineTo(x, edge(x) + f0(x)); for (let x = W; x >= 0; x -= 10) g.lineTo(x, edge(x) + f1(x)); g.closePath(); g.fill(); };
+  band(x => -3, x => th(x) * 1.8, mix3(c, lo, .5), .35); band(x => -2, x => th(x), lo, .8); band(x => th(x) + 1, x => th(x) + 1 + 7 * lit(x), hi, .45); band(x => -2.5, x => -2.5 + 3 * lit(x), mix3(hi, WHITE3, .5), .85);
+}

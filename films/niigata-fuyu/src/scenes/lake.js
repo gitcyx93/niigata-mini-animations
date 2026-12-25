@@ -211,7 +211,7 @@ function drawLake(t, L) {
     const b = it.b, h = Math.max(0, b.yw - b.y) / b.s, a = .85 * (1 - ramp(h, 80, 270));      // 只有贴着水面起跑、落水的有倒影；飞高了就散没了
     if (a > .01) reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.16, .26, clamp(h / 270)), a}); }
   mirrorTitle();
-  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .45, hazeL: 26, fuzz: [5, .028], tint: mix3(L.mid, WHITE3, .55), sources: SRC});
+  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .45, hazeL: 26, fuzz: [5, .028], tint: mix3(L.mid, WHITE3, .55), sources: SRC, wave: .5});
   for (const it of list) {
     const q = it.b || it.f, x = it.b ? q.x : it.x, wet = it.b ? (q.mode === 'swim' ? 1 : q.sw) : 1; if (wet > .02 && q.s > .06) seat(x, it.b ? q.yw : q.y, 98 * q.s, .5 * wet, mix3(L.top, [12, 20, 46], .5));
     if (it.b) { drawBird(t, L, it.b, 1); continue; }

@@ -121,7 +121,7 @@ function n2(x, y, s) { const X = Math.floor(x), Y = Math.floor(y), h = (i, j) =>
 function drifts() {
   const w = W / 2, h = Math.ceil((H - HF) / 2), c = document.createElement('canvas'), D = H - HF; c.width = w; c.height = h; const b = c.getContext('2d'), im = b.createImageData(w, h), d = im.data;
   for (let j = 2; j < h; j++) { const z = D / (j * 2), k1 = clamp(1.7 / z), k2 = clamp(3.2 / z - .35), k3 = clamp(5 / z - 1.6);      // 越远，细的浪先消失
-    const hill = (u, v) => { const q = .55 * n2(u * .9, v * .8, 3), a = n2(u * .8 + v * .5 + q, v * 3.1 - u * 1.1 + q * 2, 1); return .55 * k1 * n2(u * .7, v * 1.3, 2) + .5 * k1 * (1 - Math.abs(a)) + .2 * k2 * (1 - Math.abs(n2(u * 1.7 + q, v * 9 - u * 2.6 + q * 5, 4))) + .1 * k3 * n2(u * 9, v * 15, 5); };
+    const hill = (u, v) => { const q = .55 * n2(u * .9, v * .8, 3), a = n2(u * .8 + v * .5 + q, v * 3.1 - u * 1.1 + q * 2, 1); return 1.15 * k1 * n2(u * .7, v * 1.3, 2) + .16 * k1 * (1 - a * a) + .2 * k2 * n2(u * 2.1 + q, v * 4.2 - u, 4) + .035 * k3 * n2(u * 9, v * 15, 5); };
     for (let i = 0; i < w; i++) { const u = (i * 2 - VX) * z / 236, v = z * 6, l = (hill(u, v) - hill(u - .05, v + .07)) * 3.4, o = (j * w + i) * 4, up = l > 0; const e = Math.min(1, Math.abs(l));
       d[o] = up ? 255 : 118; d[o + 1] = up ? 249 : 146; d[o + 2] = up ? 238 : 202; d[o + 3] = 255 * e * (up ? .62 : .3); } }
   b.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(c, 0, HF, W, h * 2);

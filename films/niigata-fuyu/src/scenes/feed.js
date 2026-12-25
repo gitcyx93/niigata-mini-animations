@@ -407,10 +407,10 @@ function draw(u, t) {
   beginMirror(HY);
   reflect(0, W, 0, 1452, () => { pastePeople(); g.drawImage(pier(), 0, PY); }, {spread: .14, a: .85});
   for (const o of list) { const q = o.q, m = 230 * q.s; if (q.x > -m && q.x < W + m && q.y < 1800) reflect(q.x - m, q.x + m, q.y - 300 * q.s, q.y, () => bird(o.b, q, t, true), {spread: .13, a: .82}); }
-  endMirror(HY, t, L, {deep: DEEP, rk: [.56, .95], haze: [226, 208, 186], hazeA: .45, tint: [198, 200, 222], glint: [330, 300, .95], gold: [255, 228, 172], sources: ripples(t)});
+  endMirror(HY, t, L, {deep: DEEP, rk: [.56, .95], haze: [226, 208, 186], hazeA: .45, tint: [198, 200, 222], wave: .6, glint: [330, 300, .95], gold: [255, 228, 172], sources: ripples(t)});
   list.filter(behind).forEach(o => bird(o.b, o.q, t));
   g.drawImage(pierBack(), 0, PY); grains(u, 'back'); pastePeople(); fistful(u); g.drawImage(pier(), 0, PY);
-  g.fillStyle = row(1790, H, [[0, DEEP, 0], [.8, DEEP, .9], [1, DEEP]]); g.fillRect(0, 1790, W, H - 1790);                      // 镜头要从这里沉下去：最底下收成水的颜色
+  g.fillStyle = row(1760, H, [[0, DEEP, 0], [1, DEEP, .62]]); g.fillRect(0, 1760, W, H - 1760);                      // 越往脚下越看得进水里，映得越少
   grains(u, 'water'); const near = list.filter(o => !behind(o)); near.filter(o => o.q.s < 2.4).forEach(o => bird(o.b, o.q, t));
   grains(u, 'air'); near.filter(o => o.q.s >= 2.4).forEach(o => bird(o.b, o.q, t)); grains(u, 'close');
 }
@@ -454,6 +454,7 @@ function moments() {
     if (b.fl && b.fl < gone(b.y)) add('flap_' + i, `${name(b)}扑腾翅膀，一秒拍 ${BEAT} 下`, b.fl, cut(b, b.fl + FLAP), {who: name(b), n: 1, x: at(b.x), near: nr(b.s)}); });
   const hit = [...TOSS.map(s => Math.min(...GRAINS.filter(f => !f.near && f.u0 >= s.u0 && f.u0 <= s.u1).map(f => f.u0 + f.d))), Infinity];
   hit.slice(0, 4).forEach((h, i) => { const L = small.filter(e => e.a - PECK[0] >= h && e.a - PECK[0] < hit[i + 1]); if (L.length) add('peck_small_' + (i + 1), `第 ${i + 1} 次撒的谷子落水后，远一些的鸟陆续啄了 ${L.length} 口`, Math.min(...L.map(e => e.a)), Math.max(...L.map(e => e.z)), {who: '白鸟和野鸭', n: new Set(L.map(e => e.b)).size, x: at(avg(L.map(e => e.b.x))), near: nr(avg(L.map(e => e.b.s)))}); });
+  const dv = diveTimes(CUT[3]), ud = t => t - CUT[2]; add('water_enter', '镜头往下沉，水线从画面底下出现', ud(dv.enter), null, {x: .5, near: 1}); add('water_under', '镜头完全没进水里', ud(dv.under), null, {x: .5, near: 1}); add('water_bubbles', '水下几小串气泡往上跑，画面里看得见的起止', ud(dv.bub0), ud(dv.bub1), {x: .5, near: .8});
   return out;
 }
 shot(2, {light: () => L, deep: DEEP, draw, moments});
