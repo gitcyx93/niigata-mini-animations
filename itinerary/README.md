@@ -29,3 +29,4 @@ itinerary/<项目名>/
 | --- | --- |
 | [niigata-city-day](niigata-city-day/) | 「新潟市一日漫游」：从苗场王子酒店出发的新潟市一日游，七站，约 47.6 秒 |
 | [niigata-city-day-r2](niigata-city-day-r2/) | 「新潟市 / 古町花街 一日游」：上面这部的重做，48.4 秒 |
+| [myoko-ski-6d](myoko-ski-6d/) | 「妙高，滑四天」：东京出发 6 天 4 滑 1 日游，八镜，53.55 秒，暂无声音 |
