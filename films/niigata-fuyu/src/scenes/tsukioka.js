@@ -274,22 +274,17 @@ function bank() {                                                          // �
   drift(1010, W + 10, 1296, x => 34 * clamp((x - 1008) / 46) ** .6 * (.8 + .4 * vnoise(x * .04, 159)), 160, 8);
 }
 // ---- 泉水：清的翡翠绿，不浑，傍晚偏深（https://www.masyuu.co.jp/onsen/ 、https://news.nsttv.com/mag/61603/ ）。先画池底和水的颜色，映上去的那一层再由 water.js 盖在上面 ----
-// 池底只留几道不规则的石缝，近处低头看得见，越远越斜着看，就化在水色里。画在四分之一大的画布上再放大，隔着水边缘是软的
+// 池底只有大块的、很淡的深浅，没有线：隔着水，石底的边都是糊的。画在四分之一大的画布上再放大
 function bed() {
   const q = 4, c = document.createElement('canvas'), keep = g; c.width = W / q; c.height = Math.ceil((H - WATER_Y) / q); g = c.getContext('2d'); g.scale(1 / q, 1 / q); g.translate(0, -WATER_Y);
   g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([28, 124, 102])], [.14, css([38, 144, 116])], [.42, css([62, 178, 140])], [.7, css([64, 176, 138])], [1, css(SPRING)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
-  for (let i = 0; i < 9; i++) glowAt(i % 3 ? [126, 218, 176] : [30, 136, 110], .2, rnd(i, 171) * W, 1500 + 330 * rnd(i, 172), 170 + 150 * rnd(i, 173), 36 + 40 * rnd(i, 174), 1.3);      // 池底深浅不匀
-  g.lineCap = 'butt';
-  const crack = (x0, y0, x1, y1, w, k) => { let px = x0, py = y0; for (let i = 1; i <= 40; i++) { const u = i / 40, x = lerp(x0, x1, u) + 26 * (vnoise(u * 4 + k * 9, 175) - .5) * Math.sin(Math.PI * u), y = lerp(y0, y1, u) + 30 * (vnoise(u * 5 + k * 7, 176) - .5) * Math.sin(Math.PI * u), a = .13 * clamp((y - 1500) / 260) * clamp(vnoise(u * 3.3 + k * 5, 177) * 1.7 - .25);
-      for (const [d, col, ww] of [[0, [14, 92, 78], w * 2.6], [0, [14, 92, 78], w * 1.2], [w * 1.3, [176, 240, 208], w * 1.1]]) { g.strokeStyle = css(col, a * (d ? .55 : 1)); g.lineWidth = ww; g.beginPath(); g.moveTo(px, py + d); g.lineTo(x, y + d); g.stroke(); } px = x; py = y; } };
-  [[-20, 1652, 520, 1618, 6], [520, 1618, 930, 1668, 6], [-20, 1806, 330, 1770, 9], [330, 1770, 1100, 1822, 9], [300, 1560, 700, 1572, 4], [232, 1636, 150, 1788, 7], [330, 1770, 262, 1910, 9], [800, 1652, 905, 1806, 8]].forEach((e, i) => crack(...e, i + 1));
+  for (let i = 0; i < 9; i++) glowAt(i % 3 ? [126, 218, 176] : [30, 136, 110], .2, rnd(i, 171) * W, 1500 + 330 * rnd(i, 172), 170 + 150 * rnd(i, 173), 36 + 40 * rnd(i, 174), 1.3);
+  for (const [x, y, rx, ry, d] of [[150, 1716, 300, 62, 1], [560, 1770, 330, 66, 0], [905, 1700, 250, 52, 1], [330, 1838, 280, 50, 0], [760, 1846, 330, 54, 1]]) glowAt(d ? [26, 128, 102] : [120, 214, 172], d ? .2 : .16, x, y, rx, ry, 1);      // 近处几块大石头的深浅
   g = keep; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, WATER_Y, W, c.height * q);
 }
-// 街上两串灯笼映在水里：静水把灯拉成上下的光，隔得近的连成一道。每串两道，长短、断开的地方都不一样
-const LAMPS = [[96, 1.25, [[1700, 92, .75], [1812, 58, 1], [1868, 30, .6]]], [214, .8, [[1640, 40, .6], [1716, 74, 1]]], [512, .7, [[1652, 66, 1], [1742, 34, .55]]], [566, .95, [[1690, 38, .7], [1772, 72, 1]]]];
-function warm(t) {
-  LAMPS.forEach(([x, k, l], i) => l.forEach(([y, h, a], j) => { const X = x + 5 * k * Math.sin(TAU * (t * 6 / T + i * .23 + j * .09)), A = a * (.4 + .04 * Math.sin(TAU * (t * 7 / T + i * .3))); glowAt([255, 190, 104], A * .7, X, y, 62 * k, h * 1.7, 1.5); glowAt([255, 230, 176], A, X, y, 25 * k, h * 1.15, 1.5); }));
-}
+// 街上左右两串灯笼映在水里：只留一片很淡、很宽的暖色，就在那一串的正下方
+const LAMPS = [[150, 1620, 250, 250], [506, 1610, 170, 220]];
+function warm(t) { LAMPS.forEach(([x, y, rx, ry], i) => glowAt([255, 214, 140], .23 + .02 * Math.sin(TAU * (t * 5 / T + i * .4)), x + 5 * Math.sin(TAU * (t * 4 / T + i * .3)), y, rx, ry, 1.2)); }
 const FLAKES = [[236, 1560, .4, 7], [466, 1690, 2.9, 8], [128, 1452, 4.6, 6]];      // [落点, 早晚, 一片的大小]；一轮 T / 5 秒
 const FALL = 1.6, MELT = 1.5;                                              // 落多久碰到水，碰到以后多久化完
 function flakes(t) {                                                       // 落在水面的雪：碰到水停一下就化了，没有波纹

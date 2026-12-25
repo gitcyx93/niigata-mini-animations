@@ -169,8 +169,12 @@ function stub(x, y, s, sd) {
 function footprint(x, y, s, r) {
   g.save(); g.translate(x, y); g.scale(s, s * .5); g.rotate(r);
   const web = (k, ox, oy) => { g.beginPath(); g.moveTo(-15 * k + ox, -3 * k + oy); g.quadraticCurveTo(2 + ox, -10 * k + oy, 21 * k + ox, -26 * k + oy); g.quadraticCurveTo(28 * k + ox, -27 * k + oy, 26 * k + ox, -20 * k + oy); g.quadraticCurveTo(24 * k + ox, -10 * k + oy, 35 * k + ox, -4 * k + oy); g.quadraticCurveTo(39 * k + ox, oy, 35 * k + ox, 4 * k + oy); g.quadraticCurveTo(24 * k + ox, 10 * k + oy, 26 * k + ox, 20 * k + oy); g.quadraticCurveTo(28 * k + ox, 27 * k + oy, 21 * k + ox, 26 * k + oy); g.quadraticCurveTo(2 + ox, 10 * k + oy, -15 * k + ox, 3 * k + oy); g.quadraticCurveTo(-19 * k + ox, oy, -15 * k + ox, -3 * k + oy); g.closePath(); };
-  glowAt([252, 250, 248], .7, 14, 8, 46, 40, 1); g.fillStyle = css([250, 249, 248], .55); web(1.14, 0, 3); g.fill(); g.fillStyle = css([134, 156, 202]); web(1, 0, 0); g.fill();
-  g.save(); web(1, 0, 0); g.clip(); g.fillStyle = css([172, 190, 226]); web(.97, 3, 8); g.fill(); g.strokeStyle = css([146, 167, 210], .8); g.lineWidth = 3; g.lineCap = 'round'; for (const q of [-20, 0, 20]) { g.beginPath(); g.moveTo(-8, 5); g.lineTo(30 - Math.abs(q) * .4, q + 5); g.stroke(); } g.restore(); g.restore();
+  // 踩进去的浅坑：边是塌下去的，不描边。靠光的一侧在影里，对面的壁受光，坑边挤出一点点雪
+  const deep = .8 + .3 * rnd(Math.round(x), 191), stack = (k0, k1, n, c, al, ox, oy) => { g.fillStyle = css(c, al); for (let i = 0; i < n; i++) { const u = i / (n - 1); web(lerp(k0, k1, u), ox * (1 - u) + 8 * (1 - lerp(k0, k1, u)), oy * (1 - u)); g.fill(); } };
+  stack(1.22, .95, 7, [255, 254, 251], .1, 5, 9); stack(1.07, .9, 7, [128, 151, 200], .17 * deep, -1, -2);
+  g.save(); web(.98, 0, 0); g.clip(); glowAt([98, 122, 178], .4 * deep, 2, -16, 40, 17, 1.1); glowAt([226, 235, 250], .6, 16, 20, 34, 13, 1.1);
+  g.lineCap = 'round'; for (const q of [-19, 1, 20]) for (const [w, al] of [[9, .1], [5, .1]]) { g.strokeStyle = css([104, 128, 184], al); g.lineWidth = w; g.beginPath(); g.moveTo(-6, q * .1); g.quadraticCurveTo(10, q * .45, 29 - Math.abs(q) * .3, q); g.stroke(); }
+  g.restore(); g.restore();
 }
 function ground(L) {
   if (BASE) return BASE;
@@ -226,7 +230,7 @@ function ground(L) {
     glowAt([246, 249, 255], .95, x - 4 * s, y + 4 * s, 58 * s, 13 * s, .8);
   });
   // 脚印：主角从左边走过来的
-  for (let i = 0; i < 7; i++) footprint(286 - i * 62, 1612 + (i % 2) * 26 + i * 3, 1.15, -.05 + .1 * (i % 2));
+  for (let i = 0; i < 7; i++) footprint(286 - i * 62 + 12 * (rnd(i, 192) - .5), 1612 + (i % 2) * 26 + i * 3 + 5 * (rnd(i, 193) - .5), 1.15, -.05 + .1 * (i % 2) + .22 * (rnd(i, 194) - .5));
   g.restore(); g = keep; return BASE;
 }
 
@@ -259,9 +263,11 @@ function heroPose(t) {
   const sw = DIGS.reduce((s, p) => s + pulse(t, p + SWEEP[0], p + SWEEP[1], p + SWEEP[2], p + SWEEP[3]), 0);
   return {a: rise(t, HERO_UP, HERO_DOWN), dx: dig * (-22 + 44 * sw), dy: dy - dig * 13 * (1 - sw), rot: dig * (-.2 * sw + .08), grain: t > 11.45 && t < 13.5};
 }
-function lump(x, y, r, L, seed, soft = 0) {                  // 一小块碎雪：有棱角，上面受光；soft 越大越和雪堆融在一起
-  const poly = (k, oy) => { g.beginPath(); for (let i = 0; i < 7; i++) { const a = TAU * (i + .6 * rnd(i, seed + 7)) / 7, q = r * k * (.65 + .55 * rnd(i, seed)); g.lineTo(x + Math.cos(a) * q * 1.25, y + oy + Math.sin(a) * q * .72); } g.closePath(); g.fill(); };
-  g.fillStyle = css(mix3(L.shade, L.snow, .3 + .5 * soft)); poly(1, 0); g.fillStyle = css(mix3(L.snow, WHITE3, .5)); poly(.84, -r * .17);
+function lump(x, y, r, L, seed, soft = 0) {                  // 一小团松雪：圆钝、不规则，上面受光、底下转蓝，没有棱也没有描边；soft 越大越和雪堆融在一起
+  if (r < .4) return; const n = 8, P = Array.from({length: n}, (_, i) => { const a = TAU * (i + .35 * rnd(i, seed + 7)) / n, q = r * (.78 + .34 * rnd(i, seed)); return [x + Math.cos(a) * q * 1.12, y + Math.sin(a) * q * .8]; });
+  if (r > 2.5) glowAt([104, 128, 182], .34 * (1 - .5 * soft), x + r * .45, y + r * .62, r * 1.5, r * .7, 1.1);
+  const q = g.createRadialGradient(x - r * .35, y - r * .5, r * .1, x - r * .1, y - r * .1, r * 1.35); q.addColorStop(0, css(mix3(L.snow, WHITE3, .8))); q.addColorStop(.5, css(mix3(L.snow, WHITE3, .3))); q.addColorStop(1, css(mix3(L.snow, L.shade, .72 - .3 * soft))); g.fillStyle = q;
+  g.beginPath(); P.forEach((p, i) => { const e = P[(i + 1) % n], m = [(p[0] + e[0]) / 2, (p[1] + e[1]) / 2]; if (!i) { const z = P[n - 1]; g.moveTo((z[0] + p[0]) / 2, (z[1] + p[1]) / 2); } g.quadraticCurveTo(p[0], p[1], m[0], m[1]); }); g.closePath(); g.fill();
 }
 // 嘴推开的雪连成一道堆，几乎都堆在右边，左边只剩薄薄一层。front：近的一侧，看到外坡，挡住坑沿；否则是远的一侧，看到背光的里坡
 function bank(x, y, rx, ry, hh, L, seed, front) {
@@ -279,12 +285,12 @@ function bank(x, y, rx, ry, hh, L, seed, front) {
   bg.addColorStop(0, css(top)); bg.addColorStop(front ? .45 : .25, css(mix3(top, front ? low : wall, front ? .2 : .35))); if (front) bg.addColorStop(.7, css(low, .85)); bg.addColorStop(1, css(front ? low : wall, front ? 0 : 1));
   g.fillStyle = bg; g.beginPath(); C.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); for (let i = n; i >= 0; i--) g.lineTo(E[i][0], E[i][1]); g.closePath(); g.fill();
   MAT.fill('snow', {a: .09, s: clamp(hh / 30, .4, 1)});
-  if (!front && hh > 12) for (let q = 0; q < 4; q++) for (const [o, col, al] of [[2.4, [98, 122, 178], .5], [0, [226, 236, 252], .8]]) {      // 坑壁：一层层松雪，每层上沿亮、下面一道影
-    g.strokeStyle = css(col, al * (1 - q * .12)); g.lineWidth = 2.6 - .3 * q; g.lineCap = 'round'; g.beginPath(); let pen = false;
-    for (let i = 5; i < n - 5; i++) { const v = .4 + .17 * q + .1 * vnoise(i * .33, seed + 20 + q), gap = rnd(Math.floor(i / 3), seed + 30 + q) < .28, X = lerp(C[i][0], E[i][0], v), Y = lerp(C[i][1], E[i][1], v) + o; if (gap) pen = false; else { pen ? g.lineTo(X, Y) : g.moveTo(X, Y); pen = true; } } g.stroke(); }
+  if (!front && hh > 5) { g.save(); g.clip();                  // 坑壁：上沿透着光，往下转进蓝影，壁上几处松雪塌下来的凹凸
+    for (let i = 2; i < n - 2; i += 2) { const v = .5 + .4 * rnd(i, seed + 20), d = rnd(i, seed + 21) > .5; glowAt(d ? [104, 128, 184] : [222, 232, 250], (d ? .34 : .42) * (hh > 12 ? 1 : .6), lerp(C[i][0], E[i][0], v), lerp(C[i][1], E[i][1], v), hh * (.35 + .4 * rnd(i, seed + 22)), hh * (.22 + .2 * rnd(i, seed + 23)), 1.1); }
+    g.restore(); }
   // 堆上叠着的雪团：大小差很多，和堆子颜色接近，把轮廓咬碎
-  const m = front ? 46 : 26;
-  for (let i = 0; i < m; i++) { const k = .06 + .76 * Math.pow(rnd(i, seed + 4), 1.1), q = Math.round(k * n), v = front ? .7 * rnd(i, seed + 5) ** 1.6 : .1 * rnd(i, seed + 5), r = hh * (.1 + .42 * rnd(i, seed + 6) ** 2) * (front ? 1.15 - .7 * k : .6 + .5 * k); lump(lerp(C[q][0], E[q][0], v), lerp(C[q][1], E[q][1], v), r, L, seed + i * 3, .7); }
+  const m = hh < 12 ? (front ? 9 : 5) : front ? 24 : 9;
+  for (let i = 0; i < m; i++) { const k = .06 + .76 * Math.pow(rnd(i, seed + 4), 1.1), q = Math.round(k * n), v = front ? .7 * rnd(i, seed + 5) ** 1.6 : .1 * rnd(i, seed + 5), r = hh * (.12 + .36 * rnd(i, seed + 6) ** 1.8) * (front ? 1.15 - .7 * k : .6 + .5 * k); lump(lerp(C[q][0], E[q][0], v), lerp(C[q][1], E[q][1], v), r, L, seed + i * 3, .7); }
 }
 function hole(t, L, front) {
   const o = stage(t, [.46, .7, .88, 1]), so = stage(t, SOIL), {x, y} = HOLE, rx = 158 * o, ry = 38 * o, hh = 32 * o; if (o < .01) return;
@@ -307,6 +313,7 @@ function hole(t, L, front) {
   for (let i = 0; i < 17; i++) { if (i < PECKS.length && t > PECKS[i]) continue; const near = i < PECKS.length, px = x + (near ? 84 : 236) * (rnd(i, 86) - .5), py = y + 6 + (rnd(i, 87) - .5) * 40, k = near ? .85 : .62 + .3 * rnd(i, 89); g.fillStyle = 'rgba(40,34,52,.4)'; g.beginPath(); g.ellipse(px + 2, py + 4 * k, 8 * k, 3 * k, 0, 0, TAU); g.fill(); rice(px, py, k, rnd(i, 88) * 6, .32 * rnd(i, 90), i % 3 ? 0 : 9); }      // 散在土上的谷粒：啄一下少一粒
   // 还压在稻穗上的雪
   [[-96, 8, 30], [78, 14, 34], [116, -8, 24]].forEach(([dx, dy, a], i) => { for (let j = 0; j < 9; j++) { const q = rnd(j, i + 140) * 2 - 1; lump(x + dx + a * q, y + dy + 5 * (rnd(j, i + 150) - .5) + 3 * (j / 9), 5 + 9 * (1 - q * q) * (.5 + .5 * rnd(j, i + 160)), L, j + i * 11 + 170, .5); } });
+  g.lineJoin = 'round'; oval(138 * so, 30 * so, 82, 2); for (const [w, al] of [[13, .16], [8, .22], [3.5, .4]]) { g.strokeStyle = css([176, 194, 226], al); g.lineWidth = w; g.stroke(); }      // 土边上薄薄一圈雪，边是化开的
   g.restore();
 }
 const GRAINS = 34, FALL = 640, flickV = (i, d) => -110 - 250 * rnd(i, d + 630), flickY = i => 30 * rnd(i, 5);      // 几粒、往下掉多快、起飞的速度、落到坑心下面多少就算落地
@@ -330,7 +337,7 @@ shot(1, {light: () => DAY, deep: [40, 60, 96], draw(u, t) {
   const L = DAY, Y = young(L);
   ground(L); drawSky(L, t); g.drawImage(BACK, 0, 0); startled(t, L); g.drawImage(BASE, 0, 0);
   FLOCK.forEach(f => { const m = stroll(f, t), s = f.s, px = f.x + f.dir * 206 * s, py = f.y + 3 * s, pit = s > .6 && m.dug > .01; shadow(m.x, f.y, s);
-    if (pit) { const k = m.dug * s; g.fillStyle = css([134, 156, 200]); g.beginPath(); g.ellipse(px, py, 34 * k, 8 * k, 0, 0, TAU); g.fill(); bank(px, py, 34 * k, 8 * k, 7 * k, L, f.i * 9 + 300, false); }      // 各自刨开的小坑
+    if (pit) { const k = m.dug * s; const q = g.createLinearGradient(0, py - 8 * k, 0, py + 8 * k); q.addColorStop(0, css([128, 150, 198])); q.addColorStop(.55, css([164, 182, 218])); q.addColorStop(1, css([206, 217, 238])); g.fillStyle = q; for (const [e, al] of [[1.12, .25], [1.02, .4], [.92, .7]]) { g.globalAlpha = al; g.beginPath(); for (let j = 0; j < 26; j++) { const a = TAU * j / 26, w = e * (.86 + .24 * vnoise(2 + 1.5 * Math.cos(a), f.i + 340) + .05 * Math.sin(a * 3 + f.i)); g.lineTo(px + Math.cos(a) * 34 * k * w, py + Math.sin(a) * 8 * k * w); } g.closePath(); g.fill(); } g.globalAlpha = 1; glowAt([84, 86, 108], .5 * m.dug, px + 2 * k, py + 1.5 * k, 20 * k, 4.4 * k, 1); bank(px, py, 34 * k, 8 * k, 7 * k, L, f.i * 9 + 300, false); }      // 各自刨开的小坑
     g.save(); g.translate(m.x, f.y - m.gait * 2 * s * Math.abs(Math.sin(TAU * m.walk))); g.scale(s * f.dir, s); swan(f.yg ? Y : L, Object.assign(flockPose(f, t, m), {k: s}), s > (f.yg ? .5 : .9) ? 2 : s > .3 ? 1 : 0); g.restore();
     if (pit) bank(px, py, 34 * m.dug * s, 8 * m.dug * s, 7 * m.dug * s, L, f.i * 9 + 305, true); });
   shadow(HERO.x, HERO.y, HERO.s); glowAt(COLD, .3, HERO.x + 330, HERO.y - 4, 150, 24, 1.3);
