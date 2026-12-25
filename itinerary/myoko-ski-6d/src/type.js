@@ -1,133 +1,91 @@
-// ======== 字 ========
+// ======== 字：一站一张票 ========
 // 写什么在 trip.js，这里只管长什么样、放哪、什么时候进出。
-// 字体和颜色照 itinerary/niigata-city-day-r2 的字幕搬（主人点名）：
-//   片名、大的地名  寒蝉高黑体（GAO，轮廓），地名 78、字距 2，加「」，开头的「往左挂出去
-//   其余  思源黑体，字距 2；正文 46 中黑，要紧的词 60 粗，没有地名的站自己当大字，72 粗、旁边的 56 中黑；几号 40 中黑；价钱的数字 Sora 600
-//   颜色  画面暗：正文白、地名浅蓝、要紧的词金。亮底（雪、晨昏的天）：用它车票上那套，深灰、深蓝、朱红。只有这两套，INK 里
-// 第一行顶不高过 y 120，上面留给小红书的顶栏。不加影、不描边、不垫底。
-// 进出场各借这一镜里正在发生的事：
-//   片头  和「妙高」一起从雪里显出来；镜头开始推近时散掉
-//   第 1 镜  片头散干净了才出，写在「高」的影子里，跟着雪坡一起推近；天黑时影子漫过来盖住
-//   第 2 镜  三盏灯从远到近亮，三行跟着一行一行亮；沉进黑水时碎成波纹
-//   第 3 镜  灯影的波纹平下来就是字；指尖的水圈传到时晃一晃；热气漫上来化掉
-//   第 4 镜  留在雪上；夜里新雪盖掉「30」，早上露出「31」。天黑那一下换成暗底那套颜色
-//   第 5 镜  太阳从左边照过来，字从太阳那头显出来；光变亮时一起淡进去
-//   第 6 镜  洞口的光往外照到钢板上；水纹拉长时跟着碎
-//   第 7 镜  像颜色在绸上洇开；跟着镜头升出去
-//   第 8 镜  炭火一样由红转白；年糕鼓起来那一下换成价格；推出洞口时散成雪
-// 寒蝉高黑体的字形轮廓（SIL OFL；字体文件取自 npm 包 @fontpkg/chill-g-sans 1.0.0，和那部片同一个文件），只有片名和大地名用到的字：[字宽, 路径]，1000 一格。
-// 片名、地名换了字，用 ../niigata-city-day-r2/tools/glyphs.py 里那几行照样取，缺字会直接报错
-const GAO = {' ': [300, ''], '1': [294, 'M129 0H220V-700H156C131 -655 76 -610 28 -591L40 -503C72 -515 102 -535 129 -564Z'], '4': [452, 'M364 -247V-700H297L12 -171H273V0H364V-171H434V-247ZM142 -247 273 -495V-247Z'], '6': [480, 'M268 -420C226 -420 190 -408 161 -384C196 -499 279 -596 374 -656L313 -714C225 -658 141 -560 90 -434C65 -371 52 -305 52 -236C52 -83 123 14 250 14C363 14 446 -73 446 -208C446 -335 367 -420 268 -420ZM250 -67C187 -67 150 -123 150 -204C150 -283 187 -339 250 -339C313 -339 351 -282 351 -205C351 -125 313 -67 250 -67Z'], '「': [900, 'M868 -762V-848H546V-205H639V-762Z'], '」': [900, 'M32 2V88H354V-555H261V2Z'], '之': [900, 'M223 -71C242 -71 271 -35 305 -10C363 28 437 45 542 45C582 45 639 43 694 41H705C759 39 811 36 846 33L845 -63C778 -54 637 -44 545 -44C453 -44 375 -57 323 -94L312 -103C377 -149 446 -210 512 -277L519 -284C537 -302 554 -320 570 -338L577 -346C584 -353 591 -361 598 -369L605 -377C611 -384 617 -390 622 -397L629 -405C691 -478 746 -553 786 -620L721 -666L705 -661H482L541 -697C530 -718 512 -748 493 -779L487 -788C472 -811 457 -834 444 -853L368 -809C396 -765 437 -702 456 -661H98V-571H642C548 -437 381 -253 235 -158C232 -159 229 -159 225 -159C179 -159 114 -97 54 -28L114 61C116 57 119 54 121 50L128 39C164 -16 200 -71 223 -71Z'], '仓': [900, 'M781 -168 694 -183C687 -80 677 -45 549 -45H444C310 -45 297 -61 297 -106V-417H599C594 -319 587 -264 577 -251C571 -243 562 -241 547 -241C531 -241 483 -241 451 -245L449 -167C506 -162 558 -162 582 -165C609 -167 635 -175 652 -195C670 -223 677 -304 685 -466C685 -472 685 -487 686 -495C724 -469 768 -440 813 -415L861 -499C730 -563 598 -651 500 -776L520 -811L440 -848C359 -694 194 -556 46 -488L94 -401C135 -422 174 -447 207 -472V-105C207 7 252 47 443 47H552C730 47 766 -10 781 -168ZM255 -504C328 -561 399 -634 453 -711C518 -629 596 -559 672 -504Z'], '光': [900, 'M374 -396H517V-63C517 29 545 68 660 68H712C820 68 847 10 857 -159L776 -172C772 -54 768 -18 710 -18H665C608 -18 603 -32 603 -63V-396H844V-484H491V-846H405V-484H60V-396H287C274 -230 234 -75 48 -12L85 75C307 -7 358 -196 374 -396ZM129 -771 164 -690 168 -680C169 -678 170 -676 171 -675L175 -665C196 -614 216 -565 228 -532L309 -566C287 -626 241 -729 206 -802ZM591 -566 664 -536C687 -573 715 -627 742 -683L747 -693L753 -707L758 -717C768 -737 777 -758 785 -777L697 -811C674 -736 626 -629 591 -566Z'], '十': [900, 'M498 -395H850V-490H498V-846H406V-490H60V-395H406V70H498Z'], '和': [900, 'M305 -347C338 -297 379 -225 396 -193L448 -269C429 -298 338 -416 305 -453V-476H448V-561H305V-723C353 -734 407 -749 447 -766L390 -836C315 -803 173 -772 62 -755C71 -734 83 -703 86 -684C127 -690 178 -696 222 -705V-561H57V-476H202C167 -365 97 -225 26 -144L90 -78C131 -127 185 -243 222 -342V69H305ZM471 -40H809V-757H471ZM553 -128V-669H723V-128Z'], '坊': [900, 'M548 -369H725C717 -165 703 -54 685 -35C678 -24 670 -22 654 -22C637 -22 587 -22 554 -25L556 64C614 67 666 67 691 64C720 61 743 50 761 26C788 -9 800 -145 810 -415C811 -427 812 -455 812 -455H551V-593H857V-682H626V-847H543V-682H319V-610H245V-830H163V-610H57V-523H163V-224C119 -207 75 -187 42 -176L68 -81C113 -99 169 -124 227 -150L237 -155C243 -157 250 -160 256 -163L271 -170C272 -170 274 -171 275 -172L295 -180C319 -191 342 -202 365 -211L348 -298C334 -292 318 -286 303 -279L294 -275C277 -268 260 -260 245 -254V-523H341V-593H468V-453C467 -323 435 -120 258 8C277 23 308 52 321 71C482 -44 537 -230 548 -369Z'], '天': [900, 'M452 -312C520 -143 643 5 814 69L852 -23C695 -71 568 -223 509 -387H833V-482H486C489 -511 489 -544 489 -572V-683L797 -682V-777H103V-682H400V-577C400 -549 398 -514 395 -482H71V-387H382C350 -262 252 -100 53 -15L95 70C304 -22 409 -181 452 -312Z'], '峡': [900, 'M814 78 865 -2C775 -53 701 -182 668 -308H855V-392H642C645 -427 648 -469 648 -502V-633H837V-715H648V-847H565V-715H385V-633H565V-499V-480V-471C565 -445 564 -417 563 -392H368V-308H550C528 -202 459 -73 318 -5L363 72C503 -5 578 -131 612 -239C651 -111 721 19 814 78ZM75 -117H356V-653H295V-193H248V-834H179V-193H137V-653H75ZM403 -585C425 -533 446 -452 452 -406L522 -432C516 -477 492 -554 469 -606ZM680 -427 743 -404C764 -450 796 -527 821 -586L743 -610C726 -558 698 -475 680 -427Z'], '工': [900, 'M848 -97H494V-648H802V-742H104V-648H403V-97H57V-6H848Z'], '平': [900, 'M493 -278H847V-371H493V-694H797V-784H104V-694H407V-371H58V-278H407V71H493ZM160 -630C191 -565 224 -467 235 -413L316 -443C305 -498 270 -591 238 -656ZM573 -438 648 -412C675 -467 719 -561 752 -633L662 -660C653 -634 641 -604 628 -572L624 -562C623 -560 623 -558 622 -557L618 -547C602 -507 586 -467 573 -438Z'], '日': [900, 'M749 -785H160V8H749ZM247 -87V-363H658V-87ZM247 -454V-692H658V-454Z'], '服': [900, 'M174 -269H288V-38C288 -25 286 -17 275 -16C264 -16 226 -16 201 -17L204 70C270 71 312 69 336 54C360 39 369 6 369 -36V-812H102V-459C102 -321 94 -100 39 29C58 37 96 60 110 74C147 -13 167 -158 174 -269ZM179 -358C179 -368 180 -378 180 -389V-399V-449V-504H288V-358ZM180 -590V-728H289L288 -590ZM429 71H509V-1L555 68C599 39 643 -10 677 -55C715 -8 764 42 817 73L862 -3C814 -27 765 -77 726 -124C777 -207 820 -336 840 -462L790 -480L777 -478H509V-723H733V-624C733 -613 730 -610 716 -610C704 -609 651 -609 615 -610L621 -533H634C700 -533 748 -534 775 -546C805 -557 815 -583 815 -623V-810H429ZM509 -3V-393H524C532 -365 541 -336 551 -306L554 -297C576 -233 602 -170 632 -123C596 -77 555 -28 509 -3ZM595 -393H749C732 -325 708 -251 678 -197C643 -252 614 -327 595 -393Z'], '池': [900, 'M860 -146 779 -160C773 -64 761 -25 655 -25H564C450 -25 439 -45 439 -100V-438L544 -486V-164H629V-521L742 -572C741 -433 737 -338 735 -317C727 -296 723 -290 709 -290C699 -290 667 -290 656 -291L657 -205C692 -204 735 -206 762 -219C788 -225 808 -252 813 -296C819 -335 818 -479 822 -646L826 -661L765 -686L751 -673L745 -668L629 -616V-843H544V-580L439 -533V-750H355V-497L256 -454L289 -371L355 -402V-101C355 16 393 60 562 60H658C818 60 847 -1 860 -146ZM46 -503C96 -473 168 -427 203 -401L250 -478H249C229 -491 196 -511 163 -531L153 -536C131 -549 109 -561 91 -572ZM76 -5 150 55 213 -81 217 -91C223 -103 229 -116 234 -129L239 -139C260 -185 280 -231 297 -269L232 -328C223 -307 212 -285 201 -262L197 -252C195 -249 193 -246 192 -243L182 -223L173 -203L166 -188C140 -136 115 -84 95 -44L91 -36C86 -25 80 -15 76 -5ZM94 -768C144 -737 217 -690 253 -664L303 -739C280 -755 244 -776 208 -798L198 -803C178 -815 158 -827 140 -837Z'], '泉': [900, 'M451 57C481 45 491 14 491 -33V-233C562 -115 678 -6 817 41L851 -48C771 -70 682 -130 619 -193C652 -215 692 -245 731 -276L739 -283L747 -289C768 -307 789 -324 808 -340L736 -398C696 -355 625 -289 570 -248C538 -288 512 -338 491 -387V-400H755V-764H464C476 -784 491 -809 504 -833L403 -851C395 -827 383 -793 371 -764H151V-400H407V-33C407 -19 403 -12 389 -12C377 -12 323 -12 288 -14L293 71C367 71 421 69 451 57ZM46 -39 86 43C211 -17 327 -155 371 -316L317 -340L304 -338H73V-254H263C218 -163 128 -73 46 -39ZM235 -473V-550H667V-473ZM235 -618V-692H667V-618Z'], '津': [900, 'M586 -81H844V-159H586V-237H806V-311H586V-379H790V-528H854V-606H790V-749H586V-845H502V-749H319V-678H502V-606H270V-528H502V-452H316V-379H502V-311H305V-237H502V-159H263V-81H502V70H586ZM43 -517C88 -481 159 -422 192 -393L243 -467C224 -481 194 -504 164 -527L151 -537C129 -554 108 -570 91 -582ZM66 -12 140 50C160 9 181 -42 203 -94L207 -104C208 -105 208 -107 209 -109L215 -123C216 -125 216 -127 217 -128L221 -138L227 -153L231 -163C247 -202 261 -240 274 -273L207 -330C195 -300 182 -267 168 -234L160 -214C127 -136 92 -59 66 -12ZM94 -767C109 -753 128 -738 148 -721L156 -714C189 -687 223 -658 243 -640L297 -712C262 -741 190 -796 146 -830ZM586 -452V-528H712V-452ZM586 -606V-678H712V-606Z'], '清': [900, 'M857 -555H606V-610H807V-674H606V-723H829V-789H606V-846H525V-789H313V-723H525V-674H336V-610H525V-555H285V-488H857ZM44 -512C61 -502 80 -490 100 -477L109 -471C146 -448 183 -423 205 -407L254 -486C216 -510 139 -555 90 -581ZM70 -3 143 57C160 21 179 -21 199 -66L204 -76C209 -89 215 -101 221 -114L225 -124C229 -132 233 -140 236 -148L241 -158L291 -271L226 -330C207 -289 185 -243 164 -197L159 -187C158 -185 157 -184 157 -182L152 -172C124 -113 97 -57 76 -16L73 -10ZM90 -773C108 -762 129 -748 150 -733L159 -727C193 -704 225 -682 245 -666L294 -739C257 -766 184 -811 135 -839ZM363 69H441V-116H711V-31C711 -19 706 -13 695 -11C684 -11 639 -11 610 -12L615 65H628C689 65 732 65 755 53C782 41 792 11 792 -30V-439H363ZM441 -180V-246H711V-180ZM441 -307V-369H711V-307Z'], '温': [900, 'M259 -665 307 -738C269 -762 193 -806 143 -834L98 -769L159 -731L177 -719C209 -699 239 -679 259 -665ZM46 -507C97 -476 172 -427 209 -401L255 -477C233 -490 200 -511 165 -531L156 -536C132 -550 109 -563 89 -574ZM65 -5 138 52C157 14 179 -34 201 -83L205 -93C210 -102 214 -112 218 -122L222 -131C224 -135 225 -138 226 -141L230 -151C249 -194 267 -237 282 -274L218 -329L182 -244L177 -234C177 -232 176 -231 175 -229L171 -219L166 -209C130 -131 92 -53 65 -5ZM243 41H858V-40H802V-352H314V-40H243ZM342 -427H773V-805H342ZM389 -40V-274H456V-40ZM421 -503V-582H691V-503ZM421 -654V-728H691V-654ZM523 -40V-274H589V-40ZM655 -40V-274H723V-40Z'], '游': [900, 'M706 57C733 44 740 13 740 -29V-230H858V-313H740V-350C779 -393 825 -461 856 -514L804 -553L790 -548H599C611 -574 625 -606 636 -638H857V-725H663C672 -758 678 -794 684 -829L602 -845C591 -769 574 -688 549 -627V-698H441V-845H358V-698H238V-612H312V-602C311 -574 311 -546 310 -517L309 -507C309 -498 308 -489 308 -480L307 -469C305 -426 302 -382 297 -340L296 -329C280 -193 249 -67 185 10L248 65C331 -38 368 -231 381 -403H452C446 -161 437 -45 424 -25C418 -14 412 -10 400 -10C388 -10 358 -11 339 -13V68C385 71 419 71 438 67C460 63 479 53 493 30C516 -2 523 -146 531 -448C532 -459 532 -487 532 -487H385C387 -514 388 -543 389 -572V-582C390 -587 390 -592 390 -597V-607V-612H542C532 -591 518 -570 506 -553C524 -542 561 -520 575 -507L582 -518V-468H737C722 -446 706 -422 690 -404H662V-313H544V-230H662V-30C662 -18 659 -11 647 -11H642C627 -11 591 -12 566 -13L569 72C633 72 680 71 706 57ZM44 -512C89 -485 156 -440 188 -417L237 -492C203 -515 136 -555 91 -580ZM57 10 133 57C150 14 169 -43 186 -100L189 -110C191 -114 192 -117 193 -120L196 -131C211 -180 224 -229 236 -270L166 -317C155 -278 142 -234 128 -190L124 -180C124 -178 123 -176 122 -175L119 -164C97 -96 74 -32 57 10ZM79 -771C122 -741 184 -696 215 -670L265 -741C233 -766 169 -809 126 -836Z'], '滑': [900, 'M250 -666 299 -739C261 -766 188 -811 139 -839L92 -773C110 -762 131 -748 152 -734L161 -728C195 -705 229 -682 250 -666ZM44 -512C95 -481 169 -433 205 -407L254 -486C216 -510 140 -554 90 -581ZM70 -2 143 57C160 21 179 -21 199 -66L204 -76C209 -89 215 -101 221 -114L225 -124C229 -132 233 -140 236 -148L241 -158L291 -271L226 -330L180 -231L175 -221C136 -139 96 -54 70 -2ZM280 -379H359V-482H767V-379H849V-553H762V-812H367V-553H280ZM364 71H442V-94H684V-19C684 -7 680 0 669 0C657 1 613 1 586 -1L590 71H603C663 71 705 70 728 58C754 47 762 21 762 -19V-421H364ZM442 -161V-223H684V-161ZM442 -291V-348H684V-291ZM442 -553V-740H683V-686H518V-553ZM583 -553V-627H683V-553Z'], '町': [900, 'M456 -800H77V-103H456ZM150 -186V-432H231V-186ZM150 -512V-721H231V-512ZM300 -186V-432H381V-186ZM300 -512V-721H381V-512ZM469 -647H656V-47C656 -31 652 -20 636 -20H604H594C568 -20 535 -20 510 -21L516 71C605 71 665 68 698 54C730 39 743 5 743 -46V-647H862V-737H469Z'], '赤': [900, 'M407 -389V-441H514V-43C514 -30 511 -24 498 -22C486 -22 437 -22 406 -23L412 69C484 69 535 67 563 52C593 38 603 5 603 -42V-441H843V-530H491V-651H772V-738H491V-845H406V-738H149V-651H406V-530H63V-441H322V-391C322 -279 301 -100 155 5L212 80C381 -45 407 -256 407 -389ZM39 -144C56 -134 90 -109 106 -94C166 -152 226 -267 259 -353L171 -377C149 -304 94 -199 39 -144ZM647 -347C667 -317 688 -281 709 -245L714 -235C743 -180 770 -125 783 -88L864 -131C850 -167 822 -221 792 -273L787 -283C766 -319 743 -355 724 -383Z'], '道': [900, 'M776 -579H571C580 -600 588 -625 597 -650H843V-724H689C707 -752 730 -788 749 -820L667 -845C653 -810 628 -760 607 -724H454L501 -746C491 -774 462 -819 440 -850L369 -819C387 -791 411 -752 422 -724H287V-650H508C504 -627 498 -601 493 -579H346V-107H776ZM45 -12 98 66 109 52 116 42C153 -6 190 -52 215 -52C234 -52 265 -21 301 1C361 36 444 52 543 52C575 52 621 51 668 49H679C685 49 690 48 696 48H707C761 45 814 42 847 39L845 -50C776 -39 637 -29 545 -29C454 -29 373 -39 318 -72C287 -88 269 -108 253 -118V-501H58V-416H173V-119C135 -102 86 -56 45 -12ZM64 -764C78 -747 93 -728 108 -708L118 -696C146 -660 173 -625 190 -601L257 -652C228 -692 170 -762 130 -810ZM425 -173V-248H692V-173ZM425 -310V-381H692V-310ZM425 -443V-512H692V-443Z'], '隧': [900, 'M632 -48C662 -48 688 -60 708 -89C729 -121 739 -214 732 -300C761 -255 789 -200 804 -167L857 -212C835 -265 776 -356 726 -419C760 -451 803 -502 837 -542L779 -585C758 -553 722 -503 693 -469C680 -503 661 -538 641 -563C658 -580 674 -601 688 -621H850V-695H748C768 -733 792 -780 811 -822L739 -845C725 -801 700 -739 679 -695H587L628 -713C617 -748 587 -806 561 -847L499 -819C520 -781 548 -730 561 -695H459V-621H602C560 -572 497 -530 447 -504L485 -440C523 -462 561 -490 596 -520C606 -507 614 -490 622 -474C581 -428 505 -374 457 -353L490 -293C542 -319 603 -364 646 -411C650 -396 652 -377 655 -361C606 -297 511 -221 443 -193L476 -128C542 -160 615 -220 667 -276C669 -219 661 -161 650 -143C639 -125 631 -120 617 -120C606 -120 587 -122 576 -123L575 -49C600 -48 619 -47 632 -48ZM80 73H149V-723H230C223 -690 213 -650 202 -610L198 -595L195 -585C187 -557 180 -529 172 -503C225 -435 241 -364 241 -315C241 -288 237 -257 225 -251C219 -242 212 -239 202 -239C191 -238 175 -239 168 -240V-167C194 -166 217 -166 231 -169C247 -171 265 -177 276 -186C298 -206 311 -251 310 -305C310 -364 295 -439 241 -514C252 -547 264 -587 275 -627L284 -657C294 -694 305 -729 314 -761C333 -707 358 -634 372 -588L437 -616C428 -643 415 -680 401 -717L397 -727C390 -747 382 -767 376 -785L315 -763C317 -767 318 -772 319 -776L267 -808L258 -805H80ZM248 -2 299 73C335 17 376 -45 399 -45C415 -45 441 -14 470 8C514 41 574 59 647 59C701 59 797 54 851 51L849 -33C802 -27 704 -19 648 -19C579 -19 525 -34 483 -64C462 -79 445 -98 433 -107V-522H294V-450H363V-110C328 -93 285 -46 248 -2Z']};
+// 样子照 itinerary/niigata-city-day 的车票（主人点名）：左边票根写几号，右边写地方和做什么，右端盖这一站的章。
+// 字都在纸上：地方 54 半粗近黑，说明 36 深灰，日期 Sora 48，价钱朱红；中文思源黑体。画面上不直接写字。只有纸有影子，字没有。
+// 位置：默认左上角，第一行顶在 y 120 以下。第 1 镜左上是雪字，票放进「高」的影子里；第 3 镜上面是脸，票放在水上。
+// 进：从镜头这边落下，0.22 秒贴住，0.30 秒盖章，票一顿。出：0.2 秒往上抽走；下半边的往下沉。
 const drawType = (() => {
-  const rgb = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, hex(v).slice(0, 3)]));
-  const INK = {pic: rgb({text: TYPE.text, place: '#a6d0fb', hot: '#ffd48a'}), snow: rgb({text: '#454b5a', big: '#1b2030', place: '#1d5c9c', hot: '#b23a26'})};      // pic 画在暗的画面上，snow 画在亮底上
-  const col = k => hex(PAL[k]).slice(0, 3), PAD = 24, L = 80;
-  const at = i => CUT[i], end = i => CUT[i + 1] - (GAP[i] || 0), sst = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-  // -------- 颗粒：256 × 256 一张细的、一张粗的（粗的四边接得上）--------
-  const FINE = new Float32Array(65536), SOFT = new Float32Array(65536);
-  for (let i = 0; i < 65536; i++) FINE[i] = rnd(i & 255, 7 + (i >> 8));
-  { const v = (x, y, n, s) => rnd((x % n) + 3 * n, (y % n) + s), oct = (x, y, n, s) => { const X = x / 256 * n, Y = y / 256 * n, i = X | 0, j = Y | 0, a = ease(X - i), b = ease(Y - j); return lerp(lerp(v(i, j, n, s), v(i + 1, j, n, s), a), lerp(v(i, j + 1, n, s), v(i + 1, j + 1, n, s), a), b); };
-    for (let i = 0; i < 65536; i++) SOFT[i] = oct(i & 255, i >> 8, 8, 31) * .6 + oct(i & 255, i >> 8, 24, 57) * .4; }
-  // -------- 怎么显出来：每一点几成的时候显，0 到 1。x、y 是全画布上的位置，r 是这一行 --------
-  const near = (cx, cy, r0, r1) => (x, y, i) => clamp((Math.hypot(x - cx, y - cy) - r0) / (r1 - r0)) * .85 + SOFT[i] * .15;
-  const F = {
-    snow: (x, y, i) => FINE[i] * .75 + SOFT[i] * .25,                                            // 雪粒：一点一点
-    cover: (x, y, i, r) => (y - r.y + r.size) / (r.size * 1.3) * .3 + FINE[i] * .7,                // 从上往下落满
-    bleed: (x, y, i, r) => (x - r.x0) / Math.max(1, r.len) * .7 + SOFT[i] * .3,                      // 颜色从左往右洇
-    steam: (x, y, i, r) => 1 - clamp((y - 1100) / 420) * .5 - SOFT[i] * .5,                       // 热气从下往上
-    sun: near(130, 400, 120, 900), hole: near(800, 980, 560, 1150),
-  };
-  // -------- 每一段字（同一种字体、同一个颜色）先画好存一张 --------
-  const store = {}, wide = (s, size, wt, fam) => fam === 'gao' ? [...s].reduce((w, c) => w + GAO[c][0] * size / 1000 + wt, -wt) : measure(s, size, wt, 2, fam);      // gao 没有粗细，wt 那一格写字距
-  function bake(r) {
-    const key = [r.s, r.size, r.wt, r.fam].join('|'); if (store[key]) return store[key];
-    const w = Math.ceil(wide(r.s, r.size, r.wt, r.fam)), c = document.createElement('canvas'), h = Math.ceil(r.size * 1.3); c.width = w + 2 * PAD; c.height = h + 2 * PAD;
-    const x = c.getContext('2d', {willReadFrequently: true}), old = g; g = x;
-    try { if (r.fam === 'gao') { let X = PAD; const k = r.size / 1000; for (const ch of r.s) { x.setTransform(k, 0, 0, k, X, PAD + r.size); x.fill(new Path2D(GAO[ch][1])); X += GAO[ch][0] * k + r.wt; } } else text(r.s, PAD, PAD + r.size, r.size, '#000', r.wt, 'left', 2, r.fam); } finally { g = old; }
-    const out = document.createElement('canvas'); out.width = c.width; out.height = c.height; const ox = out.getContext('2d', {willReadFrequently: true});
-    return store[key] = {w, h, W: c.width, H: c.height, a: x.getImageData(0, 0, c.width, c.height).data, out, ox, im: ox.createImageData(c.width, c.height), last: ''};
-  }
-  // 把一行按显出几成、什么颜色填进它自己的小画布。f 为空就是整行一起淡
-  function fill(r, rgb, ps) {
-    const b = bake(r), key = rgb.join() + ps.map(([k, f, e]) => k.toFixed(4) + (f ? f.name : '') + (e || '')).join() + r.x + ',' + r.y; if (b.last === key) return b; b.last = key;
-    const d = b.im.data, X0 = r.x - PAD, Y0 = r.y - r.size - PAD;
-    for (let j = 0, n = 0; j < b.H; j++) for (let i = 0; i < b.W; i++, n += 4) {
-      let a = b.a[n + 3]; if (a) for (const [k, f, e = .25] of ps) a *= f ? clamp((k * (1 + e) - f(X0 + i, Y0 + j, (((Y0 + j) & 255) << 8) | ((X0 + i) & 255), r)) / e) : k;
-      d[n] = rgb[0]; d[n + 1] = rgb[1]; d[n + 2] = rgb[2]; d[n + 3] = a; }
-    b.ox.putImageData(b.im, 0, 0); return b;
-  }
-  // 贴到画面上。wave 是水：一窄条一窄条左右错开，单位像素
-  function put(r, b, wave, t) {
-    const x = r.x - PAD, y = r.y - r.size - PAD; if (!wave) { g.drawImage(b.out, x, y); return; }
-    for (let j = 0; j < b.H; j += 4) { const Y = y + j, dx = wave * (Math.sin(Y * .083 - t * 7) + .5 * Math.sin(Y * .21 + t * 4.3)); g.drawImage(b.out, 0, j, b.W, 4, x + dx, Y, b.W, 4); }
-  }
+  const INK = {name: '#1b2030', line: '#454b5a', stub: '#5a5f6c', rule: 'rgba(27,32,48,.22)', price: '#b23a26'};
+  const K = {pad: 26, stub: 178, name: 54, line: 36, gap: 48, st: 112, gut: 24, price: 66}, D = Math.PI / 180;
+  const at = i => CUT[i], easeIn2 = x => clamp(x) ** 2;
+  const canvas = (w, h, fn) => { const c = document.createElement('canvas'), keep = g; c.width = w; c.height = h; g = c.getContext('2d'); try { fn(g); } finally { g = keep; } return c; };
 
-  // -------- 版面和时刻 --------
-  // 一段：s 字，x、y 基线，size、wt、fam，role 是哪种颜色，a 开始显、b 显完、c 开始退、d 退完（全片秒），look(t, r) 返回 {ps, rgb, wave, pin}
-  // 一行由几段拼成：trip.js 里「」是地名、*……* 是要紧的词，其余是正文。x0、len 是整行从哪起、多长
-  const rows = [], WHEN = {text: [40, 500]}, NOTE = {text: [46, 500], place: [46, 600], hot: [60, 700]}, NAME = {text: [56, 500], place: [78, 2, 'gao'], hot: [60, 700]}, SELL = {...NAME, hot: [72, 700]};
-  const add = (s, style, x, y, set, a, b, c, d, look, k = 1) => { if (!s) return; if (style === NAME && !s.includes('「')) style = SELL;
-    let X = x; const parts = s.split(/(「.*?」|\*.*?\*)/).filter(Boolean).map((q, i, all) => { const role = q[0] === '「' ? 'place' : q[0] === '*' ? 'hot' : 'text', str = role === 'hot' ? q.slice(1, -1) : q, [z, wt, fam = 'cjk'] = style[role], size = z * k;
-      const hang = role !== 'place' ? 0 : size * (fam === 'gao' ? .513 : .46), tail = role !== 'place' ? 0 : size * (fam === 'gao' ? .46 : .42);      // 「左边、」右边是空的：行首的「挂到外面，行里的收掉空
-      X -= hang; const o = {s: str, size, wt, fam, x: X, role}; X += wide(str, size, wt, fam) + 2 - tail; const n = all[i + 1]; if (n && !'，、'.includes(n[0]) && !'，、'.includes(str.at(-1))) X += fam === 'gao' ? 22 : 12 * k; return o; });
-    if (X > 1012 && k === 1) return add(s, style, x, y, set, a, b, c, d, look, (1010 - x) / (X - x));      // 一行太长就整行缩一点，右边留 70
-    for (const o of parts) { const ink = set[style === SELL && set.big && o.role === 'text' ? 'big' : o.role]; rows.push({...o, y, x0: x, len: X - x, ink, dark: !!set.big, a, b, c, d, look, get w() { return bake(this).w; }}); } };
-  const plain = (fi, fo, ei, eo) => (t, r) => ({ps: [[clamp((t - r.a) / (r.b - r.a)), fi, ei], [1 - clamp((t - r.c) / (r.d - r.c)), fo, eo]]});
-  const S = STOPS;
-  // 排版要量字宽，得等字体装好：第一次画的时候才排，不能在载入时排
-  let laid = false;
-  function lay() { laid = true;
+  // -------- 每张票：[写什么, 左上角 x、y, 大小, 歪几度, 进, 出, 往哪边走]。秒数是全片的 --------
+  const [s1, s2, s3, s4, s5, s6, s7, s8] = STOPS, pop = at(7) + 2;          // 年糕鼓起来那一下换成价钱
+  const LIST = [
+    [TITLE, 80, 104, .85, -.5, at(8) - .5, 3.3, -1],                          // 绕回第一格时已经贴好、盖好
+    [s1, 536, 1016, .86, .8, 3.6, 6.4, 1],
+    [s2, 80, 124, 1, -.9, at(1) - .35, at(2) - .85, -1],
+    [s3, 96, 1200, 1, .8, at(2) - .2, at(3) - 1, 1],
+    [s4, 76, 122, 1, -.6, at(3) - .05, at(4) - .82, -1],
+    [s5, 80, 104, .94, .6, at(4) - .1, at(4) + 5.35, -1],
+    [s6, 80, 124, 1, -.9, at(5) - .1, at(6) - .95, -1],
+    [s7, 40, 112, .88, .7, at(6) - .05, at(7) - 1.05, -1],
+    [s8, 80, 124, 1, -.8, at(7) - .4, pop - .02, -1],
+    [PRICE, 76, 124, .92, .6, pop + .1, at(7) + 8.95, -1],
+  ];
 
-  // 片头、第 1 镜：字贴在雪坡上，照第 1 镜自己的推近一起放大。推近的快慢抄自 scenes/0-first.js 的 zoom，那边改了这里跟着改
-  const zoom = SLOPE.curve([[3, 1], [4, 1.075], [5.2, 1.21], [6, 1.25]], true), pin = t => [1080, 1720, t < 3 || t > at(8) - 1 && t < at(8) + 3 ? 1 : zoom(t % T)];
-  // 片尾最后半秒就开始显，绕回来第一格已经是全的。夹在顶栏和「妙」之间，只有 150 像素高，所以两行都比那部的片名小
-  { const a = at(8) - .5, look = (t, r) => ({...plain(F.snow, F.snow)(t, r), pin: pin(t)}); add(TITLE.when, {text: [38, 500]}, 82, 154, INK.snow, a, at(8) - .06, 3.3, 3.58, look); add(TITLE.name, {text: [88, 10, 'gao']}, 80, 243, {...INK.snow, text: INK.snow.big}, a, at(8) - .03, 3.3, 3.58, look); }
-  // 片头退完才出；影子盖住雪坡以后退，那时雪坡正要往下走（links/0-dusk.js 的 up）
-  { const x = 576, SHADE = {...INK.snow, text: INK.snow.big, place: INK.snow.place.map(v => v * .86)},      // 写在「高」的影子里，蓝字原色只有 2.6:1，跟着影子暗一档
-       c = end(0) + .22, look = (t, r) => ({...plain(F.snow, null)(t, r), pin: pin(Math.min(t, 6)), dy: H * smoother(clamp((t - end(0) - .26) / .66))});
-    add(S[0].when, WHEN, x, 1096, INK.snow, 3.6, 3.95, c, c + .2, look); add(S[0].name, {...NAME, place: [66, 2, 'gao']}, x, 1174, SHADE, 3.62, 3.98, c, c + .2, look); add(S[0].note, {...NOTE, text: [56, 500]}, x, 1246, SHADE, 3.64, 4, c, c + .2, look); }
-  // 第 2 镜：灯在路上第 .74、.86、.98 秒亮（links/0-dusk.js 的 ON），远的青、中间粉、近的橙
-  { const on = [.74, .86, .98].map(v => end(0) + v + .06), c = end(1) - .02, lamp = k => (t, r) => { const s = t - r.a, q = clamp((t - r.c) / (r.d - r.c)); return {ps: [[clamp(s / .05) * (1 - .55 * Math.exp(-(((s - .12) / .035) ** 2)))], [1 - q]], rgb: k.map((v, i) => lerp(v, r.ink[i], sst(.15, .8, s))), wave: 26 * q * q}; };
-    add(S[1].when, WHEN, L, 155, INK.pic, on[0], on[0] + .2, c, c + .3, lamp(col('lampC'))); add(S[1].name, NAME, L, 242, INK.pic, on[1], on[1] + .2, c, c + .3, lamp(col('lampP'))); add(S[1].note, NOTE, L, 316, INK.pic, on[2], on[2] + .2, c, c + .3, lamp(col('lampO'))); }
-  // 第 3 镜：黑水上。指尖的水圈大约 15.2 秒传到这里
-  { const a = at(2) - .22, c = end(2) - .06, x = 224, look = (t, r) => { const k = clamp((t - r.a) / (r.b - r.a)), ring = Math.exp(-(((t - 15.55 - (r.y - 1250) / 420) / .38) ** 2)); return {ps: [[ease(k)], [1 - clamp((t - r.c) / (r.d - r.c)), F.steam, .4]], rgb: col('amber').map((v, i) => lerp(v, r.ink[i], sst(.3, 1, k))), wave: 34 * (1 - k) ** 2 + .7 + 4 * ring}; };
-    add(S[2].when, WHEN, x, 1204, INK.pic, a, a + .55, c, c + .34, look); add(S[2].name, NAME, x, 1294, INK.pic, a + .06, a + .65, c, c + .34, look); add(S[2].note, NOTE, x, 1372, INK.pic, a + .12, a + .72, c, c + .34, look); }
-  // 第 4 镜：左上角那块没人滑过的雪。夜里换日子，补一句这时才出：头一天那里还有个灰衣服的人；镜头抬起来时跟着雪坡往下走
-  { const a = at(3) + .85, c = end(3), tilt = t => 330 * clamp((t - c) / .25) ** 2, dim = (t, r) => { const k = sst(20.57, 20.64, t) * (1 - sst(20.96, 21.03, t)); return r.ink.map((v, i) => lerp(v, INK.pic[r.role][i], k)); };      // 天黑那一下雪也暗了，字换成暗底那套，才读得出
-    const look = (t, r) => ({...plain(F.snow, F.snow)(t, r), dy: tilt(t), rgb: dim(t, r)}), turn = (t, r) => ({...plain(F.snow, F.cover)(t, r), dy: tilt(t), rgb: dim(t, r)});
-    const A = S[3].when, B = S[3].then || A; let i = 0, j = 0; while (i < A.length && A[i] === B[i]) i++; while (j < A.length - i && A[A.length - 1 - j] === B[B.length - 1 - j]) j++;      // 前后两个日子只换不一样的那几个字
-    const w = s => s ? wide(s, 40, 500, 'cjk') + 2 : 0, x1 = L + w(A.slice(0, i)), slot = Math.max(w(A.slice(i, A.length - j)), w(B.slice(i, B.length - j))), mid = s => x1 + (slot - w(s)) / 2, y = 155, o = [a, a + .45, c, c + .2];
-    add(A.slice(0, i), WHEN, L, y, INK.snow, ...o, look); add(A.slice(A.length - j), WHEN, x1 + slot, y, INK.snow, ...o, look);
-    { const p = A.slice(i, A.length - j), q = B.slice(i, B.length - j); add(p, WHEN, mid(p), y, INK.snow, a, a + .45, 20.55, 20.85, turn); add(q, WHEN, mid(q), y, INK.snow, 20.95, 21.35, c, c + .2, look); }
-    add(S[3].name, NAME, L, 238, INK.snow, ...o, look); add(S[3].note, NOTE, L, 312, INK.snow, 20.95, 21.35, c, c + .2, look); }
-  // 第 5 镜：雪粉飘近、画面变亮时，字一起淡进光里
-  { const a = at(4) - .12, c = [30.35, 30.72], look = plain(F.sun, null);
-    add(S[4].when, WHEN, L, 155, INK.snow, a, a + .5, ...c, look); add(S[4].name, NAME, L, 238, INK.snow, a + .05, a + .6, ...c, look); add(S[4].note, NOTE, L, 312, INK.snow, a + .1, a + .7, ...c, look); }
-  // 第 6 镜
-  { const a = at(5) - .12, c = end(5), look = (t, r) => { const q = clamp((t - r.c) / (r.d - r.c)); return {ps: [[clamp((t - r.a) / (r.b - r.a)), F.hole], [1 - q]], wave: 22 * q * q}; };
-    add(S[5].when, WHEN, L, 155, INK.pic, a, a + .45, c, c + .24, look); add(S[5].name, NAME, L, 242, INK.pic, a, a + .45, c, c + .24, look); add(S[5].note, NOTE, L, 324, INK.pic, a, a + .45, c, c + .24, look); }
-  // 第 7 镜
-  { const a = at(6) - .08, c = end(6), look = (t, r) => ({...plain(F.bleed, null, .2)(t, r), dy: -190 * clamp((t - c) / .2) ** 1.6});
-    add(S[6].when, WHEN, L, 155, INK.pic, a, a + .5, c, c + .2, look); add(S[6].name, NAME, L, 242, INK.pic, a + .06, a + .7, c, c + .2, look); add(S[6].note, NOTE, L, 322, INK.pic, a + .12, a + .8, c, c + .2, look); }
-  // 第 8 镜：先说在哪，年糕「噗」地鼓出来（进镜 2 秒）换成价格，嚼的时候补上人数和集合。推出洞口时（进镜 8.5 秒）一起散成雪
-  { const a = at(7) - .47, pop = at(7) + 2, c = at(7) + 8.5, o = [c, c + .28], ember = (t, r) => { const k = clamp((t - r.a) / (r.b - r.a)); return {ps: [[k, F.bleed, .5], [1 - clamp((t - r.c) / (r.d - r.c)), F.snow]], rgb: col('ember').map((v, i) => lerp(v, r.ink[i], sst(.45, 1, k))), pin: t > c ? [665, 1000, 1 + .5 * ((t - c) / .28) ** 2] : null}; };
-    add(S[7].when, WHEN, L, 155, INK.pic, a, a + .5, pop - .12, pop + .06, ember); add(S[7].name, NAME, L, 242, INK.pic, a + .05, a + .6, pop - .12, pop + .06, ember);
-    add(PRICE.when, WHEN, L, 155, INK.pic, pop + .06, pop + .4, ...o, ember); add(PRICE.name, {hot: [128, 600, 'latin'], text: [72, 500]}, L - 4, 282, INK.pic, pop + .1, pop + .5, ...o, ember); add(PRICE.note, NOTE, L, 358, INK.pic, pop + .3, pop + .8, ...o, ember);
-    RULES.forEach((s, i) => add(s, NOTE, L, 440 + i * 66, INK.pic, pop + 3.05 + i * .12, pop + 3.55 + i * .12, ...o, ember)); }
-  }
+  // -------- 印章：双圈、一个符号，抠掉些点，像印泥没印满 --------
+  const stamps = {};
+  const stamp = kind => stamps[kind] = stamps[kind] || canvas(320, 320, x => {
+    const ink = '#c0392b', R = 70; x.scale(2, 2); x.translate(80, 80); x.strokeStyle = x.fillStyle = ink; x.lineCap = x.lineJoin = 'round';
+    x.lineWidth = 6; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.stroke(); x.lineWidth = 2.5; x.beginPath(); x.arc(0, 0, R - 9, 0, TAU); x.stroke(); x.scale(1.2, 1.2); x.lineWidth = 5;
+    const P = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) x.lineTo(p[k], p[k + 1]); x.stroke(); }, steam = (dx, y, s) => { x.beginPath(); x.moveTo(dx, y); x.quadraticCurveTo(dx - 7 * s, y - 9 * s, dx, y - 17 * s); x.quadraticCurveTo(dx + 7 * s, y - 25 * s, dx, y - 32 * s); x.stroke(); };
+    if (kind === 'ski') for (const m of [-1, 1]) { x.save(); x.scale(m, 1); x.rotate(.5); x.lineWidth = 8; P(0, 36, 0, -26); x.beginPath(); x.moveTo(0, -26); x.quadraticCurveTo(0, -38, 7, -40); x.stroke(); x.lineWidth = 13; P(0, 0, 0, 7); x.restore(); }
+    if (kind === 'night') { x.beginPath(); x.arc(-4, 0, 30, .75, TAU - .75 - .35); x.quadraticCurveTo(-2, 0, -4 + 30 * Math.cos(.75), 30 * Math.sin(.75)); x.closePath(); x.stroke(); for (const [a, b, r] of [[22, -14, 8], [32, 12, 5]]) { P(a - r, b, a + r, b); P(a, b - r, a, b + r); } }
+    if (kind === 'bath') { x.beginPath(); x.moveTo(-19, -4); x.bezierCurveTo(-46, 4, -40, 32, 0, 32); x.bezierCurveTo(40, 32, 46, 4, 19, -4); x.stroke(); steam(-14, 14, 1.25); steam(0, 14, 1.5); steam(14, 14, 1.25); }
+    if (kind === 'lift') { P(-38, -30, 38, -38); P(0, -34, 0, -6); x.beginPath(); x.moveTo(-26, -6); x.lineTo(26, -6); x.stroke(); P(-26, -6, -26, 20, 26, 20, 26, -6); P(-26, 8, 26, 8); P(-16, 20, -16, 34, -6, 34); P(10, 20, 10, 34, 20, 34); }
+    if (kind === 'peak') { P(-40, 26, -10, -20, 4, 0, 14, -12, 40, 26, -40, 26); P(-20, -4, -11, 3, -4, -5, 3, 2); x.beginPath(); x.arc(24, -26, 8, 0, TAU); x.fill(); }
+    if (kind === 'tunnel') { x.beginPath(); x.arc(0, 0, 36, Math.PI * .86, Math.PI * 2.14); x.stroke(); x.beginPath(); x.arc(0, 0, 22, Math.PI, TAU); x.stroke(); P(-36, 2, 36, 2); x.lineWidth = 4; P(-24, 14, 24, 14); P(-14, 25, 14, 25); }
+    if (kind === 'kimono') { P(-12, -32, -40, -22, -40, 14, -20, 14, -20, 36, 20, 36, 20, 14, 40, 14, 40, -22, 12, -32); P(-12, -32, 6, -2); P(12, -32, -6, -2); P(-20, -2, 20, -2); P(-20, 10, 20, 10); }
+    if (kind === 'mochi') { x.beginPath(); x.roundRect(-28, -4, 56, 22, 6); x.stroke(); x.beginPath(); x.moveTo(-18, -4); x.bezierCurveTo(-26, -34, 20, -38, 18, -4); x.stroke(); P(-40, 28, 40, 28); P(-22, 28, -22, 36); P(0, 28, 0, 36); P(22, 28, 22, 36); }
+    if (kind === 'bus') { x.beginPath(); x.roundRect(-34, -24, 68, 42, 9); x.stroke(); P(-34, -6, 34, -6); P(-12, -24, -12, -6); P(10, -24, 10, -6); x.beginPath(); x.arc(-18, 22, 7, 0, TAU); x.arc(18, 22, 7, 0, TAU); x.fill(); }
+    x.setTransform(2, 0, 0, 2, 0, 0); x.globalCompositeOperation = 'destination-out'; for (let n = 0; n < 260; n++) { x.globalAlpha = .4 + rnd(n, 72) * .6; x.beginPath(); x.arc(rnd(n, 73) * 160, rnd(n, 74) * 160, .6 + rnd(n, 71) * 2.4, 0, TAU); x.fill(); }
+  });
 
-  // 跨过片尾的那几行（a 在片尾、c 在片头）：绕回来以后把时刻往后挪一整圈
-  const local = (r, t) => { if (r.a <= r.c) return t >= r.a && t < r.d ? [t, r] : null; return t >= r.a ? [t, {...r, w: r.w, c: r.c + T, d: r.d + T}] : t < r.d ? [t + T, {...r, w: r.w, c: r.c + T, d: r.d + T}] : null; };
-  function draw(t) {
-    if (!laid) lay();
-    for (const r0 of rows) { const m = local(r0, t); if (!m) continue; const [u, r] = m, o = r.look(u, r); g.save();
-      if (o.pin) { const [x, y, k] = o.pin; g.translate(x, y); g.scale(k, k); g.translate(-x, -y); } if (o.dy) g.translate(0, Math.round(o.dy)); if (o.tag !== undefined) bake(r).last = '';
-      put(r, fill(r, o.rgb || r.ink, o.ps), o.wave, u); g.restore(); }
+  // -------- 票面：按两倍大小画一次存着。量字宽要等字体装好，所以第一次画的时候才做 --------
+  const cards = [];
+  function shape(w, h, r = 13, c = 10) {
+    const s = K.stub; g.beginPath(); g.moveTo(c, 0); g.lineTo(s - r, 0); g.arc(s, 0, r, Math.PI, 0, true); g.lineTo(w - c, 0); g.arcTo(w, 0, w, c, c); g.lineTo(w, h - c); g.arcTo(w, h, w - c, h, c);
+    g.lineTo(s + r, h); g.arc(s, h, r, 0, Math.PI, true); g.lineTo(c, h); g.arcTo(0, h, 0, h - c, c); g.lineTo(0, c); g.arcTo(0, 0, c, 0, c); g.closePath();
   }
-  // 每一行此刻占哪：[x, y, 宽, 高, 墨色]。正在进、正在退的也算，列全
-  draw.boxes = t => (laid || lay(), rows).flatMap(r0 => { const m = local(r0, t); if (!m) return []; const [u, r] = m, o = r.look(u, r), [px, py, k] = o.pin || [0, 0, 1], b = [r.x, r.y - r.size * .88 + (o.dy || 0), r.w, r.size]; const X = px + (b[0] - px) * k, Y = py + (b[1] - py) * k; return [[X, Y, b[2] * k, b[3] * k].map(Math.round).concat(r.dark ? 'dark' : 'light')]; });
-  draw.rows = rows;
+  function card(i) {
+    if (cards[i]) return cards[i];
+    const q = LIST[i][0], lines = q.lines || [], big = q.big || K.name, P = q.price, room = q.stamp ? K.gut + K.st : 0;
+    const top = P ? K.price * .8 + 28 : big * .86, body = top + (lines.length ? 18 + lines.length * K.gap - 10 : 0);
+    const nameW = P ? measure(P[0], K.line, 400, 2) + 14 + measure(P[1], K.price, 600, 0, 'latin') + 14 + measure(P[2], K.line, 400, 2) : measure(q.name, big, 600, 2);
+    const w = Math.ceil(K.stub + K.pad + Math.max(nameW, ...lines.map(s => measure(s, K.line, 400, 1.5))) + room + K.pad), h = Math.ceil(Math.max(98, body) + K.pad * 2);
+    const img = canvas(w * 2, h * 2, x => {
+      x.scale(2, 2); shape(w, h); x.clip(); fR(0, 0, w, h, '#efe7d6'); fR(0, 0, K.stub, h, '#e3d6bc');
+      x.fillStyle = 'rgba(120,100,70,.14)'; for (let n = 0; n < 50; n++) x.fillRect(rnd(n, i * 5 + 1) * w, rnd(n, i * 5 + 2) * h, 1 + rnd(n, 4) * 5, 1);
+      x.fillStyle = 'rgba(90,80,60,.5)'; for (let y = 20; y < h - 16; y += 13) x.fillRect(K.stub - 1, y, 2, 6);
+      text(q.date, K.stub / 2, h / 2 + 8, 48, INK.name, 600, 'center', 0, 'latin'); text(q.sub, K.stub / 2, h / 2 + 48, 28, INK.stub, 400, 'center', 1);
+      const tx = K.stub + K.pad; let y = (h - body) / 2 + (P ? K.price * .8 : top);
+      if (P) { let X = tx; X += text(P[0], X, y, K.line, INK.name, 400, 'left', 2) + 14; X += text(P[1], X, y, K.price, INK.price, 600, 'left', 0, 'latin') + 14; text(P[2], X, y, K.line, INK.name, 400, 'left', 2); y += 28; fR(tx, y - 4, w - tx - K.pad - room, 1.5, INK.rule); }
+      else text(q.name, tx, y, big, INK.name, 600, 'left', 2);
+      y += 18; for (const s of lines) { y += K.gap; text(s, tx, y - 10, K.line, INK.line, 400, 'left', 1.5); }
+    });
+    return cards[i] = {img, w, h, stamp: q.stamp && stamp(q.stamp)};
+  }
+  function ticket(i, age, left) {
+    const [, x0, y0, k, tilt, , , way] = LIST[i], c = card(i), {w, h} = c, sgn = -Math.sign(tilt); let y = y0, rot = tilt, sc = 1, lift = 0, al = clamp(age / .06);
+    if (age < .22) { const q = (age / .22) ** 2; rot += 2.5 * sgn * (1 - q); sc = 1 + .1 * (1 - q); lift = 1 - q; }
+    else { const u = age - .22; y -= 3 * Math.exp(-10 * u) * Math.abs(Math.sin(16 * u)); rot += sgn * Math.exp(-8 * u) * Math.sin(18 * u); lift = .04 * Math.exp(-10 * u); }
+    if (c.stamp && age > .42) y += 5 * Math.exp(-14 * (age - .42)) * Math.sin(30 * (age - .42));
+    if (left < .2) { const q = easeIn2(1 - left / .2); y += way * 130 * q; rot += 3 * sgn * q; al *= 1 - q; }
+    g.save(); g.globalAlpha = al; g.translate(x0 + w * k / 2, y + h * k / 2); g.rotate(rot * D); g.scale(k * sc, k * sc); g.translate(-w / 2, -h / 2);
+    g.shadowColor = `rgba(20,28,60,${(.34 - .14 * lift).toFixed(3)})`; g.shadowBlur = 16 + 30 * lift; g.shadowOffsetY = 7 + 26 * lift; g.drawImage(c.img, 0, 0, w, h); g.shadowColor = 'transparent';
+    const s = clamp((age - .3) / .12);
+    if (c.stamp && s > 0) { const z = K.st * 160 / 152; g.globalAlpha *= clamp(s * 3) * .92; g.globalCompositeOperation = 'multiply'; g.translate(w - K.pad - K.st / 2, h / 2); g.rotate(i % 2 ? .16 : -.12); const q = 1.45 - .45 * easeOut(s); g.scale(q, q); g.drawImage(c.stamp, -z / 2, -z / 2, z, z); }
+    g.restore();
+  }
+  // 跨过片尾的那张（进在片尾、出在片头）：绕回来以后把时刻往后挪一整圈
+  const local = (i, t) => { let [, , , , , a, b] = LIST[i]; if (a > b) { b += T; if (t < a) t += T; } return t >= a && t < b ? [t - a, b - t] : null; };
+  const draw = t => LIST.forEach((_, i) => { const m = local(i, t); if (m) ticket(i, ...m); });
+  // 此刻哪几张票在画面上：[x, y, 宽, 高]。查有没有压到人用
+  draw.boxes = t => LIST.flatMap((q, i) => local(i, t) ? [[q[1], q[2], card(i).w * q[3], card(i).h * q[3]].map(Math.round)] : []);
+  draw.list = LIST;
   return draw;
 })();
-// 直接写在画面上的字占哪几块：[x, y, 宽, 高, 'dark' 或 'light']。第五项是墨色：深色字量的是和暮蓝的对比，不能照白字量
-function textBoxes(t) { return drawType.boxes(t); }
+// 直接写在画面上的字占哪几块。现在一块也没有：字都在自己带底色的票上，不用和画面比对比度
+function textBoxes() { return []; }
