@@ -215,9 +215,10 @@ const RLF = (() => { let M = null; const RW = W + 680, RH = 330, tmp = document.
       if (lv < 2) for (let j = 0, y = y0 + (lv ? 34 : 18) + 20 * rnd(seed, 973), s = rnd(seed, 974) > .5 ? 1 : -1; y < RH - 50; j++, s = -s) { spur(xs[Math.round(y)], Math.round(y), s * (.75 + .5 * rnd(j, seed + 975)), lv + 1, seed * 7 + j + 1); y += (lv ? 74 : 50) + 34 * rnd(j, seed + 976); } };
     for (let x = 8, n = 0, last = -99; x < RW - 8; x++) { let ok = x - last > 34; for (let j = -22; ok && j <= 22; j++) if ((top[x + j] ?? 1e9) < top[x] - .001) ok = false; if (ok) { spur(x, top[x], rnd(n, 977) > .5 ? 1 : -1, 0, n + 1); last = x; n++; } }
     const maps = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; const x = c.getContext('2d'); return [c, x, x.createImageData(RW, RH)]; }), out = [0, 0, 0];
+    const ridgeDist = (r, d, yi, tx) => { const m = Math.abs(d); return m + (r.sh ? 12 : 4) * Math.max(0, m - (yi - r.y0) * (r.sh ? .5 : r.lv ? .75 : 1.3) - 1) + (r.lv ? 0 : 5 * Math.max(0, m * .55 - (tx - r.y0)) * Math.exp(-(yi - r.y0) / 45)); };      // 离这条脊多远；脊刚冒头的地方只管窄窄一条
     const at = (x, y) => {                                                 // 一点上的三个量，加进 out
       const wx = x + 7 * (ny(x / 30, y / 24, 981) - .5) + 5 * (ny(x / 7, y / 8, 982) - .5), yi = clamp(Math.round(y), 0, RH); let d1 = 1e9, dx = 0, id = 0; const tx = top[clamp(Math.round(x), 0, RW - 1)];      // 轮廓往上爬的那一侧不算这座山头的背面
-      for (const r of R) { if (yi < r.y0) continue; const d = wx - r.xs[yi], m = Math.abs(d), q = m + (r.sh ? 12 : 4) * Math.max(0, m - (yi - r.y0) * (r.sh ? .5 : r.lv ? .75 : 1.3) - 1) + (r.lv ? 0 : 5 * Math.max(0, m * .55 - (tx - r.y0)) * Math.exp(-(yi - r.y0) / 45)); if (q < d1) { d1 = q; dx = d; id = r.seed; } }
+      for (const r of R) { if (yi < r.y0) continue; const d = wx - r.xs[yi], q = ridgeDist(r, d, yi, tx); if (q < d1) { d1 = q; dx = d; id = r.seed; } }
       if (d1 > 1e8) return;
       const X = Math.abs(dx), dark = dx > 0, face = rnd(id, dark ? 985 : 984), h = (RH - y) / 330, sx = x - Math.sign(dx) * y * .62;      // sx：顺着坡往下走的坐标，岩棱和雪沟都沿着它
       const rib = .64 * ny(sx / 8, y / 62, 986) + .36 * ny(sx / 3.4, y / 30, 987), big = ny(x / 70, y / 46, 988);
@@ -225,9 +226,15 @@ const RLF = (() => { let M = null; const RW = W + 680, RH = 330, tmp = document.
       const line = lerp(.92, .2, step(h, .14, .52) ** .8) + (dark ? .08 : -.1) + .34 * (big - .5);                    // 露多少：越低越多，背光面陡，多一点
       out[2] += step(rib * .8 + .2 * ny(x / 2.5, y / 4, 989) + (line - .5) * .62, .55, .61) * lerp(1, .5, step(h, .25, .6)); };
     for (let px = 0; px < RW; px++) for (let py = Math.max(0, Math.floor(top[px])); py < RH; py++) { out[0] = out[1] = out[2] = 0; at(px + .25, py + .25); at(px + .75, py + .75); const i = (py * RW + px) * 4; maps.forEach(([, , im], k) => { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * clamp(out[k] / 2); }); }
-    return maps.map(([c, x, im]) => { x.putImageData(im, 0, 0); return c; });
+    // 倒影用的一张：只留大山脊分出来的大块明暗，岩石纹全抹掉。六分之一大，放大了边是软的
+    const Z = 6, c = document.createElement('canvas'); c.width = Math.ceil(RW / Z); c.height = RH / Z; const x = c.getContext('2d'), im = x.createImageData(c.width, c.height), Rb = R.filter(r => r.lv < 2);
+    for (let i = 0; i < c.width; i++) for (let j = 0; j < c.height; j++) { let v = 0, n = 0; for (let a = 1; a < Z; a += 2) for (let b = 1; b < Z; b += 2) { const X = i * Z + a, y = j * Z + b; let d1 = 1e9, dx = 0; const tx = top[clamp(X, 0, RW - 1)], yi = Math.max(y, Math.ceil(tx) + 2);
+        for (const r of Rb) { if (yi < r.y0) continue; const d = X - r.xs[Math.min(RH, yi)], q = ridgeDist(r, d, yi, tx) + (r.lv ? 46 : 0); if (q < d1) { d1 = q; dx = d; } } n++; v += dx > 0; }
+      const k = (j * c.width + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255; im.data[k + 3] = 255 * v / n; }
+    x.putImageData(im, 0, 0);
+    return [...maps.map(([c, x, im]) => { x.putImageData(im, 0, 0); return c; }), c];
   };
-  return (shade, dim, rock, HY) => { M = M || build(); const c = tmp.getContext('2d'); [[M[1], dim, 1], [M[0], shade, 1], [M[2], rock, .85]].forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
+  return (shade, dim, rock, HY) => { M = M || build(); const c = tmp.getContext('2d'); (dim ? [[M[1], dim, 1], [M[0], shade, 1], [M[2], rock, .85]] : [[M[3], shade, 1]]).forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0, RW, RH); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
 })();
 
 // 山脚的林子，两层：后面一道矮山长满树，颜色靠近天色；前面一排树高矮成丛，有杉有杂木，中间断开几处。两层之间和树脚都有一层雾。
@@ -275,6 +282,13 @@ function drawRange(L, HY, flip, shiftX = 0, dim = lerp(.38, .3, clamp((L.lamp - 
     for (let i = 0; i < 420; i++) { const x = -340 + rnd(i, 43) * (W + 680); if (vnoise(x * .009, 44) < .52) continue; const h = 7 + 13 * rnd(i, 45), b = 5 * (rnd(i, 46) - .35); g.moveTo(x, HY); g.quadraticCurveTo(x, HY - h * .6, x + b, HY - h); } g.stroke();
   }
   g.restore();
+}
+
+// 水里的山：掠着水面看过去，倒影比山暗、颜色更深更蓝。比旁边水里的天暗一档，轮廓才立得住；只有受光、背光两种大块
+function mirrorRange(L, HY) {
+  const lit = mix3(L.mid, L.top, .56), shade = mix3(L.top, L.mid, .13);
+  g.fillStyle = css(lit); mountainPath(HY, 330, 11); g.fill(); g.save(); mountainPath(HY, 330, 11); g.clip(); RLF(shade, null, null, HY); g.restore();
+  const q = g.createLinearGradient(0, HY - 100, 0, HY - 8); q.addColorStop(0, css(shade, 0)); q.addColorStop(1, css(shade, .7)); g.save(); mountainPath(HY, 330, 11); g.clip(); g.fillStyle = q; g.fillRect(0, HY - 100, W, 100); g.restore();      // 山脚的林子连成一片暗
 }
 
 const TROW = 1492;                                 // 标题立在水面上的这一行（全片不变）
