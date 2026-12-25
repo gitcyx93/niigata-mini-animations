@@ -279,11 +279,11 @@ function bed() {
   const q = 2, c = document.createElement('canvas'), keep = g; c.width = W / q; c.height = Math.ceil((H - WATER_Y) / q); g = c.getContext('2d'); g.scale(1 / q, 1 / q); g.translate(0, -WATER_Y);
   g.fillStyle = css([20, 92, 80]); g.fillRect(0, WATER_Y, W, H - WATER_Y); g.filter = 'blur(1.6px)';
   const L0 = []; for (let i = 0; i < 520; i++) { const v = rnd(i, 181), y = WATER_Y - 10 + (H + 70 - WATER_Y) * v ** .72, z = (y - WATER_Y + 90) / 640; L0.push([rnd(i, 182) * (W + 160) - 80, y, z * (34 + 62 * rnd(i, 183) ** 2.2), i]); }      // 大大小小的河石，乱着铺，远的先画
-  L0.sort((p, q) => p[1] - q[1]).forEach(([x, y, w, i]) => { const h = w * (.42 + .2 * rnd(i, 184)), base = mix3([44, 126, 106], [122, 176, 148], rnd(i, 185) ** 1.3);
+  L0.sort((p, q) => p[1] - q[1]).forEach(([x, y, w, i]) => { const h = w * (.42 + .2 * rnd(i, 184)), base = mix3([14, 122, 92], [74, 190, 142], rnd(i, 185) ** 1.3);
     g.save(); g.translate(x, y); g.rotate((rnd(i, 186) - .5) * .5); g.fillStyle = 'rgba(10,62,58,.55)'; g.beginPath(); g.ellipse(w * .06, h * .2, w * 1.08, h * 1.08, 0, 0, TAU); g.fill();
-    const e = g.createRadialGradient(-w * .3, -h * .45, 1, 0, 0, w * 1.05); e.addColorStop(0, css(mix3(base, [214, 234, 204], .42))); e.addColorStop(.55, css(base)); e.addColorStop(1, css(mix3(base, [16, 84, 74], .7))); g.fillStyle = e;
+    const e = g.createRadialGradient(-w * .3, -h * .45, 1, 0, 0, w * 1.05); e.addColorStop(0, css(mix3(base, [170, 240, 196], .42))); e.addColorStop(.55, css(base)); e.addColorStop(1, css(mix3(base, [16, 84, 74], .7))); g.fillStyle = e;
     g.beginPath(); for (let j = 0; j <= 9; j++) { const n = j % 9, A = TAU * n / 9, r = .86 + .2 * rnd(n + i * 11, 187), X = Math.cos(A) * w * r, Y = Math.sin(A) * h * r, B = TAU * (n + 1) / 9, r2 = .86 + .2 * rnd((n + 1) % 9 + i * 11, 187), mx = (X + Math.cos(B) * w * r2) / 2, my = (Y + Math.sin(B) * h * r2) / 2; j ? g.quadraticCurveTo(X, Y, mx, my) : g.moveTo(mx, my); } g.fill(); g.restore(); });
-  g.filter = 'none'; g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([18, 88, 78], .94)], [.2, css([30, 124, 102], .8)], [.6, css([44, 150, 120], .58)], [1, css([40, 140, 114], .5)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
+  g.filter = 'none'; g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([20, 122, 94], .97)], [.25, css([26, 146, 108], .9)], [.6, css([36, 166, 122], .66)], [1, css([34, 160, 118], .5)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
   g = keep; return c;
 }
 let BED = null;
@@ -331,7 +331,7 @@ function draw(u, t) {
   layer('shopBack', 660, 1300, shopBack); noren(t); layer('shopFront', 660, WATER_Y + 2, () => { shopFront(); deck(); tray(); });
   sitter(WHO[1], t); sitter(WHO[0], t);
   beginMirror(WATER_Y); warm(t);
-  endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.1, .5], clear: 1, bed: BED || (BED = bed()), wave: .55, tint: [250, 240, 205], haze: [150, 226, 190], hazeA: .55, fuzz: [6, .05]}); flakes(t);
+  endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.08, .4], clear: 1, bed: BED || (BED = bed()), wave: .55, tint: [250, 240, 205], haze: [150, 226, 190], hazeA: .55, fuzz: [8, .17]}); flakes(t);
   shins(WHO[1], t, 1382); shins(WHO[0], t, 1384); steam(t, false);
   layer('bank', 1240, H, bank); shins(WHO[2], t, 1630); sitter(WHO[2], t);
   steam(t, true);
