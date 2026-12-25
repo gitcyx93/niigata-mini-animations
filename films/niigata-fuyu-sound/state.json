@@ -1,0 +1,413 @@
+{
+ "tracks": {
+  "lake": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "air": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "spring": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "lead_open": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "lead_run": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "lead_wings": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "flock_wings": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "flock_run": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "swan_dawn": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "dig": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "spray": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "peck": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "snow_steps": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "flush": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "swan_feed": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "ducks": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "call": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "grab": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "toss": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "grains": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "big_grain": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "arrive": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "dabble": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "duck_flaps": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "kid": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "clink": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "swan_far": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "feet": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "street": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "sip": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "smile": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "smile_f": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "land": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "last_land": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "fold": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "t_sky1": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "t_sky2": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "t_trees": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "t_water": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  },
+  "music": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": []
+  }
+ },
+ "groups": {
+  "环境": 0,
+  "动作": 0,
+  "叫声": 0,
+  "人声": 0,
+  "转场": 0,
+  "配乐": 0
+ },
+ "parts": {}
+}
