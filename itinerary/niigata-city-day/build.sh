@@ -1,10 +1,4 @@
 #!/bin/bash
-# 拼出 niigata-city-day.html，再嵌入系列公共代码和用到的字。改了 src/ 里任何文件都重新跑一次：bash build.sh
-set -e
-cd "$(dirname "$0")/src"
-# 顺序有关系：画面的零件在前，行程数据（trip）在 main 前面
-FILES="cam kit fig fig_more furumachi izakaya stops snowcaps trip main"
-TMP=$(mktemp --suffix=.js); for f in $FILES; do cat $f.js; done > $TMP; node --check $TMP; rm $TMP
-OUT=../niigata-city-day.html
-{ cat head.html; for f in $FILES; do echo "<script>"; cat $f.js; echo "</script>"; done; echo "</body>"; echo "</html>"; } > $OUT
-cd ../../.. && python3 viz/tools/embed-font.py itinerary/niigata-city-day/niigata-city-day.html | tail -1
+# 拼出单个 html。用法见 ../tools/build.sh 开头
+FILES="cam.js kit.js fig.js fig_more.js furumachi.js izakaya.js stops.js snowcaps.js trip.js main.js"      # 早先的写法，没有分镜和时刻表，顺序全写在这：零件在前，行程数据在 main 前面
+. "$(dirname "$0")/../tools/build.sh"

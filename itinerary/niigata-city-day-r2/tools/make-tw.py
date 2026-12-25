@@ -117,11 +117,8 @@ def main(argv):
         head = once(head, '/*FONTS-START Source Han Sans SC|Sora*/', '/*FONTS-START Source Han Sans SC|Source Han Sans TC|Sora*/')
         (src / 'head.html').write_text(head, encoding='utf-8')
 
-        # 拼法同 build.sh
-        order = re.search(r'^FILES="(.*)"$', (FILM / 'build.sh').read_text(encoding='utf-8'), re.M)[1]
-        files = []
-        for f in order.replace('$(ls links/*.js 2>/dev/null)', 'links/*.js').replace('$(ls scenes/*.js)', 'scenes/*.js').split():
-            files += sorted(src.glob(f)) if '*' in f else [src / f]
+        # 顺序问 build.sh
+        files = [src / f for f in subprocess.run(['bash', FILM / 'build.sh', 'files'], check=True, capture_output=True, text=True).stdout.split()]
         for f in files: subprocess.run(['node', '--check', f], check=True)
         page = head + ''.join(f'<script>\n{f.read_text(encoding="utf-8")}</script>\n' for f in files) + '</body>\n</html>\n'
         built = tmp / OUT.name; built.write_text(page, encoding='utf-8')

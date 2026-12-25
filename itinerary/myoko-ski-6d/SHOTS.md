@@ -13,7 +13,7 @@
   - 深：近、中、远三层分得开吗？近景有没有东西？
   - 人：在做事吗？手真的碰到东西吗？重心对吗？脸有表情吗？
   - 空：画面里有没有大块没画完的地方？安静的留白可以，没画完不行。
-- 看图：`node tools/look.cjs --times 全片秒数 --scale 1 --notext --out 目录`，全片秒数 = 这一镜开始的秒数（`src/plan.js` 的 CUT）加 u。
+- 看图：`node ../tools/look.cjs --times 全片秒数 --scale 1 --notext --out 目录`，全片秒数 = 这一镜开始的秒数（`src/plan.js` 的 CUT）加 u。
 - 每帧 60 毫秒以内（热身后）。
 - 推到自己的分支，不开 PR，图不进仓库。提交说明、代码里不写模型名字。
 - 做完用 claude-code-remote 的 send_message（session_id 填 `session_0119MrkFNQXRdDrGYRawFe3M`）告诉总筹划：分支、静帧的全片秒数、焦点、给字留的安静地方（x、y、宽、高，在哪、多亮）、每帧毫秒、自己觉得还不够好的地方。照实说，没看过的写没看过。
