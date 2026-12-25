@@ -454,6 +454,7 @@ function moments() {
     if (b.fl && b.fl < gone(b.y)) add('flap_' + i, `${name(b)}扑腾翅膀，一秒拍 ${BEAT} 下`, b.fl, cut(b, b.fl + FLAP), {who: name(b), n: 1, x: at(b.x), near: nr(b.s)}); });
   const hit = [...TOSS.map(s => Math.min(...GRAINS.filter(f => !f.near && f.u0 >= s.u0 && f.u0 <= s.u1).map(f => f.u0 + f.d))), Infinity];
   hit.slice(0, 4).forEach((h, i) => { const L = small.filter(e => e.a - PECK[0] >= h && e.a - PECK[0] < hit[i + 1]); if (L.length) add('peck_small_' + (i + 1), `第 ${i + 1} 次撒的谷子落水后，远一些的鸟陆续啄了 ${L.length} 口`, Math.min(...L.map(e => e.a)), Math.max(...L.map(e => e.z)), {who: '白鸟和野鸭', n: new Set(L.map(e => e.b)).size, x: at(avg(L.map(e => e.b.x))), near: nr(avg(L.map(e => e.b.s)))}); });
+  const dv = diveTimes(CUT[3]), ud = t => t - CUT[2]; add('water_enter', '镜头往下沉，水线从画面底下出现', ud(dv.enter), null, {x: .5, near: 1}); add('water_under', '镜头完全没进水里', ud(dv.under), null, {x: .5, near: 1}); add('water_bubbles', '水下几小串气泡往上跑，画面里看得见的起止', ud(dv.bub0), ud(dv.bub1), {x: .5, near: .8});
   return out;
 }
 shot(2, {light: () => L, deep: DEEP, draw, moments});

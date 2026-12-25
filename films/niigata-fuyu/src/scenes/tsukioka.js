@@ -244,7 +244,7 @@ function sitter(p, t) {                                                    // �
 function shins(p, t, wy) {
   const S = {g0: .95, g1: 1.07, g2: 1}[p.who] * p.s, a = p.yaw * Math.PI / 180, sk = SKINS[p.who], pc = mix3(PANTS[p.who], [90, 74, 114], .1);
   for (const sd of (a > 0 ? [1, -1] : [-1, 1])) {
-    const x = p.x + (sd * 8.6 * Math.cos(a) + 33 * Math.sin(a)) * S, sw = Math.sin(TAU * (t * SWING.feet / T + (sd > 0 ? .3 : 0) + p.d * 3)) * 5, y0 = p.y + 1 * S, foot = wy + 62, sub = wy < 1450 ? [36, 140, 112] : [62, 176, 138];
+    const x = p.x + (sd * 8.6 * Math.cos(a) + 33 * Math.sin(a)) * S, sw = Math.sin(TAU * (t * SWING.feet / T + (sd > 0 ? .3 : 0) + p.d * 3)) * 5, y0 = p.y + 1 * S, foot = wy + 62, sub = wy < 1450 ? [26, 96, 66] : [36, 114, 76];
     const leg = (dx = 0, w = 1) => { g.beginPath(); g.moveTo(x - 5.4 * S * w + dx, y0); g.bezierCurveTo(x - 6.4 * S * w + dx, y0 + 9 * S, x - 4 * S * w + sw + dx, foot - 7 * S, x - 3.4 * S * w + sw + dx, foot); g.lineTo(x + 3.4 * S * w + sw + dx, foot); g.bezierCurveTo(x + 4 * S * w + sw + dx, foot - 7 * S, x + 6.4 * S * w + dx, y0 + 9 * S, x + 5.4 * S * w + dx, y0); g.fill(); };
     g.save(); g.beginPath(); g.rect(x - 90, y0 - 9, 180, wy - y0 + 9); g.clip(); g.fillStyle = lin(x - 6 * S, 0, x + 6 * S, 0, [[0, css(mix3(sk, [120, 84, 110], .34))], [.45, css(sk)], [1, css(mix3(sk, WARM, .22))]]); leg(); g.fillStyle = lin(0, wy - 34, 0, wy, [[0, css(SPRING, 0)], [1, css(SPRING, .34)]]); leg(); g.restore();
     g.save(); g.beginPath(); g.rect(x - 90, wy, 180, 120); g.clip(); g.fillStyle = lin(0, wy, 0, foot + 18, [[0, css(mix3(sk, sub, .42), .9)], [.55, css(mix3(sk, sub, .68), .55)], [1, css(sub, 0)]]); leg(7, 1.1);      // 进水以后折过去一点、宽一点、变绿，很快就看不清了
@@ -274,16 +274,14 @@ function bank() {                                                          // �
   drift(1010, W + 10, 1296, x => 34 * clamp((x - 1008) / 46) ** .6 * (.8 + .4 * vnoise(x * .04, 159)), 160, 8);
 }
 // ---- 泉水：清的翡翠绿，不浑，傍晚偏深（https://www.masyuu.co.jp/onsen/ 、https://news.nsttv.com/mag/61603/ ）。先画池底和水的颜色，映上去的那一层再由 water.js 盖在上面 ----
-// 池底铺着一块块河石，隔着水是绿的、软的；离池沿越远水越深，越看不清。画在半大的画布上，由 water.js 折着画出来
+// 池底是大石板，隔着绿水，只有近处隐约看得见，远处全是水的颜色。画在半大的画布上，由 water.js 折着画出来
 function bed() {
   const q = 2, c = document.createElement('canvas'), keep = g; c.width = W / q; c.height = Math.ceil((H - WATER_Y) / q); g = c.getContext('2d'); g.scale(1 / q, 1 / q); g.translate(0, -WATER_Y);
   g.fillStyle = css([20, 92, 80]); g.fillRect(0, WATER_Y, W, H - WATER_Y); g.filter = 'blur(1.6px)';
-  const L0 = []; for (let i = 0; i < 520; i++) { const v = rnd(i, 181), y = WATER_Y - 10 + (H + 70 - WATER_Y) * v ** .72, z = (y - WATER_Y + 90) / 640; L0.push([rnd(i, 182) * (W + 160) - 80, y, z * (34 + 62 * rnd(i, 183) ** 2.2), i]); }      // 大大小小的河石，乱着铺，远的先画
-  L0.sort((p, q) => p[1] - q[1]).forEach(([x, y, w, i]) => { const h = w * (.42 + .2 * rnd(i, 184)), base = mix3([14, 122, 92], [74, 190, 142], rnd(i, 185) ** 1.3);
-    g.save(); g.translate(x, y); g.rotate((rnd(i, 186) - .5) * .5); g.fillStyle = 'rgba(10,62,58,.55)'; g.beginPath(); g.ellipse(w * .06, h * .2, w * 1.08, h * 1.08, 0, 0, TAU); g.fill();
-    const e = g.createRadialGradient(-w * .3, -h * .45, 1, 0, 0, w * 1.05); e.addColorStop(0, css(mix3(base, [170, 240, 196], .42))); e.addColorStop(.55, css(base)); e.addColorStop(1, css(mix3(base, [16, 84, 74], .7))); g.fillStyle = e;
-    g.beginPath(); for (let j = 0; j <= 9; j++) { const n = j % 9, A = TAU * n / 9, r = .86 + .2 * rnd(n + i * 11, 187), X = Math.cos(A) * w * r, Y = Math.sin(A) * h * r, B = TAU * (n + 1) / 9, r2 = .86 + .2 * rnd((n + 1) % 9 + i * 11, 187), mx = (X + Math.cos(B) * w * r2) / 2, my = (Y + Math.sin(B) * h * r2) / 2; j ? g.quadraticCurveTo(X, Y, mx, my) : g.moveTo(mx, my); } g.fill(); g.restore(); });
-  g.filter = 'none'; g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([20, 122, 94], .97)], [.25, css([26, 146, 108], .9)], [.6, css([36, 166, 122], .66)], [1, css([34, 160, 118], .5)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
+  const HZ = WATER_Y - 330, rows = [0]; for (let h = 34; rows[rows.length - 1] < H + 80 - WATER_Y; h *= 1.42) rows.push(rows[rows.length - 1] + h);      // 一块块大石板，缝顺着池子往远处收
+  for (let v = 0; v + 1 < rows.length; v++) for (let c = -5; c < 6; c++) { const X = (u, y) => VX + (u + (v % 2 ? .5 : 0)) * 250 * (y - HZ) / 560, y0 = WATER_Y + rows[v], y1 = WATER_Y + rows[v + 1], b = mix3([58, 118, 78], [92, 146, 98], rnd(v * 13 + c + 6, 185));
+    const q = [[X(c, y0), y0], [X(c + 1, y0), y0], [X(c + 1, y1), y1], [X(c, y1), y1]]; poly(q, css(b)); g.strokeStyle = 'rgba(14,48,32,.8)'; g.lineWidth = 3 + 5 * rows[v] / 560; g.beginPath(); q.forEach((e, i) => i ? g.lineTo(...e) : g.moveTo(...e)); g.closePath(); g.stroke(); }
+  g.filter = 'none'; g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([18, 74, 52], 1)], [.3, css([26, 96, 66], .95)], [.65, css([34, 114, 76], .82)], [1, css([36, 112, 74], .7)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
   g = keep; return c;
 }
 let BED = null;
@@ -331,7 +329,7 @@ function draw(u, t) {
   layer('shopBack', 660, 1300, shopBack); noren(t); layer('shopFront', 660, WATER_Y + 2, () => { shopFront(); deck(); tray(); });
   sitter(WHO[1], t); sitter(WHO[0], t);
   beginMirror(WATER_Y); warm(t);
-  endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.08, .4], clear: 1, bed: BED || (BED = bed()), wave: .55, tint: [250, 240, 205], haze: [150, 226, 190], hazeA: .55, fuzz: [8, .17]}); flakes(t);
+  endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.2, .62], clear: 1, bed: BED || (BED = bed()), wave: .55, tint: [250, 240, 205], haze: [150, 226, 190], hazeA: .55, fuzz: [8, .17]}); flakes(t);
   shins(WHO[1], t, 1382); shins(WHO[0], t, 1384); steam(t, false);
   layer('bank', 1240, H, bank); shins(WHO[2], t, 1630); sitter(WHO[2], t);
   steam(t, true);
@@ -364,6 +362,7 @@ function moments() {
   const lx = [-262, 262].map(X => sx(P3(X, 268, 860 * (X < 0 ? 1 : 1.165 ** 2))[0]));
   add('lanterns', '街两边两串纸灯笼轻轻晃', still[0], still[1], {x: lx[0], x2: lx[1], near: near(F3 / 860), n: 18, hz: r3(SWING.lantern / T)});
   add('noren', '小店门口的暖帘下摆轻轻晃', still[0], still[1], {x: sx(976 + 2 * 39), near: .5, n: 4, hz: r3(SWING.noren / T)});
+  const dv = diveTimes(c0); add('water_back', '镜头从水下抬起来，水线从画面顶上回来', u(dv.back), null, {x: .5, near: 1}); add('water_out', '镜头完全出水，水线从画面底下出去', u(dv.out), null, {x: .5, near: 1});
   return out;
 }
 shot(3, {light: () => L, deep: SPRING, draw, moments});
