@@ -57,10 +57,10 @@ function skein(t, L, k, y, s, n, seed, dir = 1) {
 }
 
 // ======== 水面在 water.js；这里只有把片名放进倒影的一行 ========
-// 标题在水里的倒影：同一张画按它立着的那一行翻下去
-function mirrorTitle() { g.save(); g.setTransform(WS, 0, 0, -WS, 0, 2 * (TROW + 8) * WS); g.globalAlpha = .9; g.drawImage(ttl, 0, ttl.y0); g.restore(); g.globalAlpha = 1; }
+// 片名在水里的倒影：同一张画按它立着的那一行翻下去。片名那张图是空的、或者片名不在水上（ttl.dry = true）时，什么也不画
+function mirrorTitle() { if (typeof ttl === 'undefined' || ttl.dry) return; reflect(TITLE.x - 20, 720, TROW - 175, TROW + 8, () => g.drawImage(ttl, 0, ttl.y0), {spread: .13, a: .62}); }
 // 浮着的白鸟的倒影
-function mirrorSwim(x, y, s, dir, L, pose, wing = 0) { g.save(); g.translate(x, y); g.scale(s * dir, -s); swanSwim(L, pose, false, wing); g.restore(); }
+function mirrorSwim(x, y, s, dir, L, pose, wing = 0) { reflect(x - 175 * s, x + 175 * s, y - 330 * s, y, () => { g.translate(x, y); g.scale(s * dir, s); swanSwim(L, pose, false, wing); }, {a: .85}); }
 
 // ======== 白鸟 ========
 // 浮在水上。原点在水线正中，朝右；pose 0 = 脖子立着，1 = 低头；wing 0~1 = 翅膀张开多少
@@ -78,7 +78,7 @@ function swanSwim(L, pose = 0, detail = true, wing = 0, flap = 0) {
   const cool = mix3(shade, L.top, .3), top = mix3(body, WHITE3, .6);
   if (detail) { const q = g.createLinearGradient(0, -90, 0, 2); q.addColorStop(0, css(top)); q.addColorStop(.42, css(body)); q.addColorStop(.86, css(mix3(shade, cool, .5))); q.addColorStop(1, css(shade)); g.fillStyle = q; } else g.fillStyle = css(body);
   g.beginPath(); g.moveTo(-120, -50); g.bezierCurveTo(-84, -70, -20, -88, 40, -72); g.bezierCurveTo(72, -62, 94, -40, 96, -12);
-  g.lineTo(92, 0); g.lineTo(-94, 0); g.bezierCurveTo(-110, -10, -120, -30, -120, -50); g.fill();
+  g.quadraticCurveTo(95, -3, 88, 0); g.quadraticCurveTo(0, 9, -92, 0); g.bezierCurveTo(-110, -10, -120, -30, -120, -50); g.fill();
   if (detail) {                                                            // 肚子和胸口：细羽，胸口背光
     MAT.fill('plume', {a: .2, s: .6}); g.save(); g.clip(); g.fillStyle = css(cool, .22); g.beginPath(); g.ellipse(76, -22, 34, 46, 0, 0, TAU); g.fill(); g.restore();           // 胸口背光
   }

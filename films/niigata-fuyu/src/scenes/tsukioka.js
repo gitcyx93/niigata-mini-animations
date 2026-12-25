@@ -7,7 +7,7 @@ const q3 = (pts, c) => poly(pts.map(p => P3(...p)), c);
 const lin = (x0, y0, x1, y1, stops) => { const q = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([k, c]) => q.addColorStop(k, c)); return q; };
 const haze = (c, Z) => mix3(c, mix3(L.mid, L.low, .3), clamp((Z - 700) / 5200) * .8);
 const WOOD = [74, 50, 46], DARKW = [46, 34, 42], WARM = [255, 204, 128], SNOWW = mix3(L.snow, [255, 226, 190], .3), SNOWC = mix3(L.snow, L.shade, .42);
-const WATER_Y = 1345, SPRING = [74, 186, 150];
+const WATER_Y = 1345, SPRING = [44, 134, 106];
 
 // ---- 不动的东西只画一次，存成贴图。g 是全局的画笔，画完还回去 ----
 const BK = {};
@@ -15,7 +15,7 @@ function bake(key, w, h, paint) {
   if (!BK[key]) { const keep = g, c = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); paint(); g = keep; BK[key] = c; }
   return BK[key];
 }
-const layer = (key, y0, y1, paint) => g.drawImage(bake(key, W, y1 - y0, () => { g.translate(0, -y0); paint(); }), 0, y0);
+const layer = (key, y0, y1, paint, to = g) => to.drawImage(bake(key, W, y1 - y0, () => { g.translate(0, -y0); paint(); }), 0, y0);
 // ---- 雪堆：一条连着的、高低不齐的雪。h(x) 是那一处的厚度；上面受灯光偏暖，下面背光偏蓝，压着的地方有接触影 ----
 function drift(x0, x1, base, h, seed, foot = 5) {
   const p = new Path2D(), top = new Path2D(), n = Math.ceil((x1 - x0) / 6), X = i => lerp(x0, x1, i / n); let hm = 0;
@@ -244,10 +244,10 @@ function sitter(p, t) {                                                    // �
 function shins(p, t, wy) {
   const S = {g0: .95, g1: 1.07, g2: 1}[p.who] * p.s, a = p.yaw * Math.PI / 180, sk = SKINS[p.who], pc = mix3(PANTS[p.who], [90, 74, 114], .1);
   for (const sd of (a > 0 ? [1, -1] : [-1, 1])) {
-    const x = p.x + (sd * 8.6 * Math.cos(a) + 33 * Math.sin(a)) * S, sw = Math.sin(TAU * (t * SWING.feet / T + (sd > 0 ? .3 : 0) + p.d * 3)) * 5, y0 = p.y + 1 * S, foot = wy + 62;
+    const x = p.x + (sd * 8.6 * Math.cos(a) + 33 * Math.sin(a)) * S, sw = Math.sin(TAU * (t * SWING.feet / T + (sd > 0 ? .3 : 0) + p.d * 3)) * 5, y0 = p.y + 1 * S, foot = wy + 62, sub = wy < 1450 ? [24, 90, 76] : [48, 132, 104];
     const leg = (dx = 0, w = 1) => { g.beginPath(); g.moveTo(x - 5.4 * S * w + dx, y0); g.bezierCurveTo(x - 6.4 * S * w + dx, y0 + 9 * S, x - 4 * S * w + sw + dx, foot - 7 * S, x - 3.4 * S * w + sw + dx, foot); g.lineTo(x + 3.4 * S * w + sw + dx, foot); g.bezierCurveTo(x + 4 * S * w + sw + dx, foot - 7 * S, x + 6.4 * S * w + dx, y0 + 9 * S, x + 5.4 * S * w + dx, y0); g.fill(); };
     g.save(); g.beginPath(); g.rect(x - 90, y0 - 9, 180, wy - y0 + 9); g.clip(); g.fillStyle = lin(x - 6 * S, 0, x + 6 * S, 0, [[0, css(mix3(sk, [120, 84, 110], .34))], [.45, css(sk)], [1, css(mix3(sk, WARM, .22))]]); leg(); g.fillStyle = lin(0, wy - 34, 0, wy, [[0, css(SPRING, 0)], [1, css(SPRING, .34)]]); leg(); g.restore();
-    g.save(); g.beginPath(); g.rect(x - 90, wy, 180, 120); g.clip(); g.fillStyle = lin(0, wy, 0, foot + 18, [[0, css(mix3(sk, SPRING, .42), .9)], [.55, css(mix3(sk, SPRING, .68), .55)], [1, css(SPRING, 0)]]); leg(7, 1.1);      // 进水以后折过去一点、宽一点、变绿，很快就看不清了
+    g.save(); g.beginPath(); g.rect(x - 90, wy, 180, 120); g.clip(); g.fillStyle = lin(0, wy, 0, foot + 18, [[0, css(mix3(sk, sub, .42), .9)], [.55, css(mix3(sk, sub, .68), .55)], [1, css(sub, 0)]]); leg(7, 1.1);      // 进水以后折过去一点、宽一点、变绿，很快就看不清了
     g.beginPath(); g.ellipse(x + 7 + sw + Math.sin(a) * 5 * S, foot + 2 * S, (4.6 + 4 * Math.abs(Math.sin(a))) * S, 4 * S, 0, 0, TAU); g.fill(); g.restore();
     const cy = p.y + (p.who === 'g2' ? 6.5 : 4) * S; g.fillStyle = css(mix3(pc, L.snow, .16)); g.beginPath(); g.roundRect(x - 6.9 * S, cy, 13.8 * S, 4.6 * S, 1.8 * S); g.fill();
     glowAt([20, 92, 80], .5, x + 4, wy + 3, 7.5 * S, 1.8 * S, 1.2); g.strokeStyle = 'rgba(222,252,238,.7)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x + sw * .5, wy - 1, 5 * S, 1 * S, 0, .25, Math.PI - .5); g.stroke();      // 水贴着腿微微鼓起的一线
@@ -273,20 +273,19 @@ function bank() {                                                          // �
   g.lineCap = 'butt'; MAT.soft(990, 1480, 130, 40, .55, [20, 16, 30]);            // 人坐着压出来的影子
   drift(1010, W + 10, 1296, x => 34 * clamp((x - 1008) / 46) ** .6 * (.8 + .4 * vnoise(x * .04, 159)), 160, 8);
 }
-// ---- 泉水自己的样子：由浅到深，池底隐约的石头。先画在九分之一大的画布上再放大，边就虚了 ----
+// ---- 泉水：清的翡翠绿，不浑，傍晚偏深（https://www.masyuu.co.jp/onsen/ 、https://news.nsttv.com/mag/61603/ ）。先画池底和水的颜色，映上去的那一层再由 water.js 盖在上面 ----
+// 池底是一块块石板，缝朝街的灭点收；近处低头看得见，越远越斜着看，只剩水的颜色。画在四分之一大的画布上再放大，隔着水边缘是软的
 function bed() {
-  const q = 9, c = document.createElement('canvas'), keep = g; c.width = W / q; c.height = Math.ceil((H - WATER_Y) / q); g = c.getContext('2d'); g.scale(1 / q, 1 / q); g.translate(0, -WATER_Y);
-  g.fillStyle = lin(0, WATER_Y, 0, H, [[0, 'rgba(20,96,84,.3)'], [.16, 'rgba(120,216,178,.28)'], [.34, 'rgba(66,180,146,.1)'], [.68, 'rgba(14,112,98,.5)'], [1, 'rgba(12,104,92,.56)']]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
-  const peb = (x, y, w, h, i) => { g.beginPath(); for (let k = 0; k <= 9; k++) { const an = k / 9 * TAU, q = .78 + .34 * rnd(k % 9, i + 170), a2 = (k - .5) / 9 * TAU, X = x + Math.cos(an) * w * q, Y = y + Math.sin(an) * h * q; k ? g.quadraticCurveTo(x + Math.cos(a2) * w * 1.04, y + Math.sin(a2) * h * 1.04, X, Y) : g.moveTo(X, Y); } g.fill(); };
-  for (let i = 0; i < 70; i++) { const v = (i + .5) / 70, y = 1500 + 400 * v, x = fract(i * .618 + .22 * rnd(i, 161)) * 1200 - 60, w = (16 + 58 * rnd(i, 162) ** 2) * (.6 + v), h = w * (.3 + .16 * rnd(i, 163)), a = (.13 + .27 * v) * (.45 + .55 * rnd(i, 165));
-    g.fillStyle = `rgba(6,66,62,${a * 1.2})`; peb(x + w * .07, y + h * .34, w * 1.08, h * 1.1, i);
-    g.fillStyle = lin(0, y - h, 0, y + h, [[0, `rgba(150,224,188,${a * 1.2})`], [.55, `rgba(66,166,138,${a})`], [1, `rgba(14,94,86,${a})`]]); peb(x, y, w, h, i); }
+  const q = 4, c = document.createElement('canvas'), keep = g, PY = Z => HY + 900 / Z, PX = (X, y) => VX + X * (y - HY) / 900 + 5 * vnoise(y * .02 + X * .01, 171) - 2; c.width = W / q; c.height = Math.ceil((H - WATER_Y) / q); g = c.getContext('2d'); g.scale(1 / q, 1 / q); g.translate(0, -WATER_Y);
+  const deepG = [16, 70, 62], midG = [32, 112, 92]; g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css(deepG)], [.3, css(mix3(deepG, midG, .7))], [.65, css(SPRING)], [1, css(SPRING)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
+  for (let r = 0; r < 8; r++) { const y1 = PY(1 + r * .2), y0 = PY(1.2 + r * .2), see = clamp((y0 - 1370) / 330) ** .8;
+    for (let i = -4; i < 7; i++) { const X = (i + (r % 2) * .5) * 250, n = rnd(i + 9, r + 173), k = (r % 2 ? .1 : 0) + n; g.beginPath(); g.moveTo(PX(X + 5, y0), y0 + 1.5); g.lineTo(PX(X + 245, y0), y0 + 1.5); for (let j = 0; j <= 4; j++) { const y = lerp(y0 + 1.5, y1 - 2.5, j / 4); g.lineTo(PX(X + 245, y), y); } for (let j = 4; j >= 0; j--) { const y = lerp(y0 + 1.5, y1 - 2.5, j / 4); g.lineTo(PX(X + 5, y), y); } g.closePath();
+      g.fillStyle = css(mix3([44, 132, 104], [112, 190, 148], k), .5 * see); g.fill(); }
+  }
   g = keep; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, WATER_Y, W, c.height * q);
-  for (let i = 0; i < 7; i++) glowAt([206, 244, 222], .14, rnd(i, 131) * W, 1410 + rnd(i, 132) * 180, 220 + 160 * rnd(i, 133), 30 + 20 * rnd(i, 134), 1.3);     // 乳白
 }
-function warm(t) {                                                         // 街上灯笼落在水里的影子：照镜面翻下来，拉长，跟着灯笼轻轻晃
-  for (const X of [-262, 262]) for (let i = 7; i >= (X < 0 ? 0 : 3); i--) { const Z = 860 * Math.pow(1.165, i), k = F3 / Z, p = P3(X, 268, Z), y = 2 * WATER_Y - p[1] - 34, x = p[0] + 3 * k * Math.sin(TAU * (t * 12 / T + i * .13 - .08)), a = .42 + .05 * Math.sin(TAU * (t * 7 / T + i * .3)); glowAt([255, 206, 132], a, x, y, 40 * k, 74 * k, 1.3); glowAt([255, 236, 190], a * .7, x, y - 6, 20 * k, 38 * k, 1.2); }
-  glowAt([238, 176, 70], .26, 880, 1735, 80, 90, 1.3);
+function warm(t) {                                                         // 街上的灯笼映在水里：静水把每盏灯拉成一条上下的光，一串连起来就是一片暖
+  for (const X of [-262, 262]) for (let i = 7; i >= (X < 0 ? 0 : 3); i--) { const Z = 860 * Math.pow(1.165, i), k = F3 / Z, p = P3(X, 268, Z), y = 2 * WATER_Y - p[1] - 34, x = p[0] + 3 * k * Math.sin(TAU * (t * 12 / T + i * .13 - .08)), a = .5 + .04 * Math.sin(TAU * (t * 7 / T + i * .3)); glowAt([255, 196, 116], a * .6, x, y - 10, 46 * k, 190 * k, 1.5); glowAt([255, 228, 176], a * .7, x, y - 6, 25 * k, 120 * k, 1.5); }
 }
 const FLAKES = [[236, 1560, .4, 7], [466, 1690, 2.9, 8], [128, 1452, 4.6, 6]];      // [落点, 早晚, 一片的大小]；一轮 T / 5 秒
 const FALL = 1.6, MELT = 1.5;                                              // 落多久碰到水，碰到以后多久化完
@@ -328,8 +327,8 @@ function draw(u, t) {
     swanFly(L, Math.sin(TAU * (FLAP_HZ * t + rnd(i, 362))) * .85, 0, 0); g.restore(); }
   layer('shopBack', 660, 1300, shopBack); noren(t); layer('shopFront', 660, WATER_Y + 2, () => { shopFront(); deck(); tray(); });
   sitter(WHO[1], t); sitter(WHO[0], t);
-  beginMirror(WATER_Y); endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.2, .36], amp: .3});
-  layer('bed', WATER_Y, H, bed); warm(t); flakes(t);
+  beginMirror(WATER_Y); warm(t); layer('bed', WATER_Y, H, bed, TGT);
+  endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.16, .6], clear: 1, tint: [240, 240, 215], haze: [196, 224, 206], hazeA: .2, fuzz: [16, .11]}); flakes(t);
   shins(WHO[1], t, 1382); shins(WHO[0], t, 1384); steam(t, false);
   layer('bank', 1240, H, bank); shins(WHO[2], t, 1630); sitter(WHO[2], t);
   steam(t, true); fillV(1780);
