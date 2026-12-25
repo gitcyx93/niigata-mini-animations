@@ -179,7 +179,7 @@ function footprint(x, y, s, r) {
 function ground(L) {
   if (BASE) return BASE;
   const keep = g; const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); return c; }; BACK = mk();
-  drawRange(Object.assign({}, L, {snow: mix3(L.snow, L.mid, .55), low: mix3(L.low, L.mid, .4)}), HF, false, -210);     // 山压暗一点，飞过的白鸟才看得见
+  drawRange(Object.assign({}, L, {snow: mix3(L.snow, L.mid, .55), low: mix3(L.low, L.mid, .4)}), HF, false, -210, 0);     // 山压暗一点，飞过的白鸟才看得见
   BASE = mk();
   const near = mix3(L.snow, L.shade, .26), dark = mix3(L.dark, L.mid, .12);
   const FEET = [];

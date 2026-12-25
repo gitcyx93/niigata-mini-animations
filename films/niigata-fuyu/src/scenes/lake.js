@@ -198,22 +198,16 @@ for (let i = 1; STAY.length < 13 && i < 900; i++) {
   if (y > 1200 && (x < 150 * s + 24 || x > W - 150 * s - 24)) continue;                              // 近处的大鸟要么整只在画面里，要么不要
   STAY.push({x, y, s, dir: rnd(i, 43) < .6 ? 1 : -1, ph: rnd(i, 44), dip: rnd(i, 45) < .35, n: 1 + Math.floor(rnd(i, 46) * 3)});
 }
-// 雪山还在晨影里：整座山压暗、偏蓝，天不压，白鸟从山前飞过才看得清。山怎么画是 base.js 的事
-function lakeRange(L) {
-  drawRange(L, HY, false);
-  const q = g.createLinearGradient(0, HY - 60, 0, HY - 15); q.addColorStop(0, 'rgb(134,150,188)'); q.addColorStop(1, '#fff');      // 到雪岸上沿就淡掉，岸还是亮的
-  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = q; mountainPath(HY, 330, 11); g.fill(); g.restore();
-}
 function drawLake(t, L) {
   drawSky(L, t);
   skein(t, L, (t - 4.6) / 5.2, 850, .17, 7, 301);                          // 先飞起来的已经在远处排成队
   skein(t, L, (t - 31) / 5, 900, .16, 9, 321);                             // 傍晚从远处回来的
-  lakeRange(L);
+  drawRange(L, HY, false);
   glowAt(mix3(L.low, L.mid, .4), .2, 540, HY - 30, 760, 46, 1.4);          // 水平线上一层薄雾
   const list = STAY.map(f => { const w = Math.max(0, Math.sin(TAU * (f.n * t / T + f.ph))); return {z: f.y, f, pose: f.dip ? w * w : .12 * w, x: f.x + 5 * f.s * Math.sin(TAU * (t / T + f.ph))}; })
     .concat(BIRDS.concat(PASSERS).map(a => { const b = a.dur ? passer(a, t) : actor(a, t); return b && {z: b.yw, b: Object.assign(b, {ph: a.ph})}; }).filter(Boolean)).sort((a, b) => a.z - b.z);
-  beginMirror(HY, () => {                                                  // 水里的雪山：比天的倒影暗一档，轮廓才立得住；越靠山尖（离岸越远）越淡
-    g.globalCompositeOperation = 'multiply'; const q = g.createLinearGradient(0, HY - 330, 0, HY), c = mix3(L.mid, L.top, .75); q.addColorStop(0, css(mix3(c, WHITE3, .72))); q.addColorStop(.55, css(mix3(c, WHITE3, .54))); q.addColorStop(1, css(mix3(c, WHITE3, .54))); g.fillStyle = q; mountainPath(HY, 330, 11); g.fill(); });
+  beginMirror(HY, () => {                                                  // 水里的雪山：比山本身暗一档，不和片名抢；越靠山尖（离岸越远）压得越少
+    g.globalCompositeOperation = 'multiply'; const q = g.createLinearGradient(0, HY - 330, 0, HY), c = mix3(L.mid, L.top, .75); q.addColorStop(0, css(mix3(c, WHITE3, .96))); q.addColorStop(.55, css(mix3(c, WHITE3, .8))); q.addColorStop(1, css(mix3(c, WHITE3, .8))); g.fillStyle = q; mountainPath(HY, 330, 11); g.fill(); });
   for (const it of list) { if (!it.b) { mirrorSwim(it.x, it.f.y, it.f.s, it.f.dir, L, it.pose); continue; }
     const b = it.b, h = Math.max(0, b.yw - b.y) / b.s, a = .85 * (1 - ramp(h, 80, 270));      // 只有贴着水面起跑、落水的有倒影；飞高了就散没了
     if (a > .01) reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.16, .26, clamp(h / 270)), a}); }
