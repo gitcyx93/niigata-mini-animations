@@ -208,6 +208,33 @@ const RLF = (() => { let M = null; const RW = W + 680, RH = 330, tmp = document.
   return (lit, dark, HY) => { M = M || build(); const c = tmp.getContext('2d'); [[M[0], lit, .8], [M[1], dark, .62]].forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
 })();
 
+// 山脚的林子，两层：后面一道矮山长满树，颜色靠近天色；前面一排树高矮成丛，有杉有杂木，中间断开几处。两层之间和树脚都有一层雾。
+// 形状只算一次（以地平线为 0），颜色每次按当时的天色给
+const drawWoods = (() => { let P = null; const X0 = -340, X1 = W + 340;
+  const build = () => {
+    const hill = new Path2D(), belt = new Path2D(), snow = new Path2D(), top = x => 16 + 74 * (vnoise(x * .0042 + 3, 29) * .7 + vnoise(x * .013, 36) * .3) ** 1.5;
+    hill.moveTo(X0, 0); let k = 0;
+    for (let x = X0; x < X1; k++) { const w = 4 + 9 * rnd(k, 51), h = top(x) + 1 + 9 * rnd(k, 52) ** 2 * (.4 + vnoise(x * .02, 53)) + (rnd(k, 58) > .93 ? 6 : 0), y = top(x + w); hill.lineTo(x, -top(x)); hill.quadraticCurveTo(x + w * .3, -h, x + w * .5, -h); hill.quadraticCurveTo(x + w * .75, -h, x + w, -y); x += w; }
+    hill.lineTo(X1, 0); hill.closePath();
+    const fir = (x, h, i) => { const w = h * (.17 + .06 * rnd(i, 61)), n = 4 + Math.round(h / 12), lean = h * .03 * (rnd(i, 62) - .5), R = [], Lf = [];      // 杉：一层层往外伸的枝，左右不齐
+      for (let j = 0; j <= n; j++) { const u = j / n, y = -h * (1 - u * .96), ww = w * (.12 + .88 * u) * (.8 + .4 * rnd(i * 9 + j, 63)), wl = w * (.12 + .88 * u) * (.8 + .4 * rnd(i * 9 + j, 64)); R.push([x + lean + ww, y], [x + lean + ww * .52, y - h * .018]); Lf.push([x + lean - wl, y + h * .015], [x + lean - wl * .52, y]);
+        if (j && j < n && rnd(i * 9 + j, 65) > .35) { snow.moveTo(x + lean - wl * .9, y); snow.quadraticCurveTo(x + lean - wl * .4, y - h * .07, x + lean + ww * .1, y - h * .075); snow.quadraticCurveTo(x + lean - wl * .3, y - h * .015, x + lean - wl * .9, y); } }
+      belt.moveTo(x + lean, -h * 1.05); R.forEach(p => belt.lineTo(...p)); belt.lineTo(x + w * .2, 1); belt.lineTo(x - w * .2, 1); Lf.reverse().forEach(p => belt.lineTo(...p)); belt.closePath(); };
+    const bush = (x, h, i) => { for (let j = 0; j < 4; j++) { const r = h * (.2 + .13 * rnd(i * 5 + j, 71)), cx = x + h * .3 * (rnd(i * 5 + j, 72) - .5) * 2, cy = -h * (.3 + .45 * rnd(i * 5 + j, 73)); belt.moveTo(cx + r, cy); belt.ellipse(cx, cy, r, r * .9, 0, 0, TAU); snow.moveTo(cx - r * .8, cy - r * .3); snow.quadraticCurveTo(cx - r * .2, cy - r * 1.15, cx + r * .5, cy - r * .7); snow.quadraticCurveTo(cx - r * .1, cy - r * .7, cx - r * .8, cy - r * .3); } belt.rect(x - h * .4, -h * .32, h * .8, h * .32 + 1); };      // 杂木：几团圆的树冠
+    let i = 0;
+    for (let x = X0; x < X1; i++) { const m = vnoise(x * .0085, 33), c = clamp((m - .2) / .5); if (c > .04) { const h = (15 + 40 * c) * (.5 + .7 * rnd(i, 54)); rnd(i, 55) > .3 ? fir(x, h, i) : bush(x, h * .62, i); } x += c > .04 ? 4 + 10 * rnd(i, 56) ** 1.5 : 16; }
+    belt.moveTo(X0, 1); for (let x = X0; x <= X1; x += 10) belt.lineTo(x, -4 - 6 * vnoise(x * .06, 57)); belt.lineTo(X1, 1); belt.closePath();      // 林下的矮丛
+    return P = {hill, belt, snow};
+  };
+  return (HY, far, near, mist, snow, k = 1) => { const p = P || build(), v = (y0, y1, ...cs) => { const q = g.createLinearGradient(0, y0, 0, y1); cs.forEach(([o, c, a]) => q.addColorStop(o, css(c, a))); return q; };
+    g.save(); g.translate(0, HY); g.scale(1, k);
+    g.fillStyle = v(-92, 0, [0, far], [.45, mix3(far, mist, .28)], [1, mix3(far, mist, .8)]); g.fill(p.hill);
+    g.fillStyle = v(-46, 0, [0, mist, 0], [.7, mist, .42], [1, mist, .5]); g.fillRect(X0, -46, X1 - X0, 46);
+    g.fillStyle = v(-60, 0, [0, near], [.55, near], [1, mix3(near, mist, .45)]); g.fill(p.belt);
+    g.fillStyle = css(snow, .5); g.fill(p.snow);
+    g.restore(); };
+})();
+
 function drawRange(L, HY, flip, shiftX = 0) {
   g.save(); g.translate(shiftX, 0);
   const far = mix3(mix3(L.mid, L.snow, .62), L.low, .2), farShade = mix3(L.mid, L.shade, .5);
@@ -215,11 +242,8 @@ function drawRange(L, HY, flip, shiftX = 0) {
   g.save(); mountainPath(HY, 330, 11, -340, W + 340); g.clip();
   RLF(mix3(L.snow, WHITE3, .35), mix3(farShade, L.top, .3), HY);
   g.restore();
-  g.fillStyle = css(mix3(L.dark, L.mid, .42)); mountainPath(HY, 120, 29, -340, W + 340); g.fill();          // 近处的矮山，林子
-  g.fillStyle = css(mix3(L.dark, L.mid, .12));                                                               // 一排树
-  g.beginPath(); g.moveTo(-340, HY);
-  for (let x = -340; x <= W + 340; x += 9) g.lineTo(x, HY - 12 - 26 * vnoise(x * .05, 31) - 16 * rnd(x, 32) * (vnoise(x * .01, 33) > .35 ? 1 : .2));
-  g.lineTo(W + 340, HY); g.fill();
+  const mist = mix3(mix3(L.mid, L.low, .3), L.snow, .4);
+  drawWoods(HY, mix3(L.dark, L.mid, .72), mix3(L.dark, L.mid, .36), mist, mix3(L.snow, L.mid, .3));
   if (!flip) {                                                             // 对岸：厚薄不一的积雪岸，上沿受光、贴水一线是影，枯芦苇一丛丛
     const hgt = x => 4 + 9 * vnoise(x * .013, 41) + 3 * vnoise(x * .07, 42), q = g.createLinearGradient(0, HY - 14, 0, HY + 1);
     q.addColorStop(0, css(mix3(L.snow, L.mid, .12))); q.addColorStop(.6, css(mix3(L.snow, L.shade, .5))); q.addColorStop(1, css(mix3(L.shade, L.dark, .45)));

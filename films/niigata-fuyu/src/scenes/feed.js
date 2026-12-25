@@ -41,7 +41,7 @@ const sky = once(() => into(layer(W, HY + 4), () => {
     const y = 700 + 400 * rnd(i, 21) ** .8, x = W * rnd(i, 22), rx = 200 + 330 * rnd(i, 23), ry = 7 + 15 * rnd(i, 24); glowAt(mix3([150, 150, 172], [214, 190, 170], (y - 700) / 400), .3, x, y - 5, rx, ry, 1.1); glowAt(mix3([255, 240, 208], [226, 230, 236], x / W), .42, x - 20, y + 6, rx * .85, ry * .6, 1.1);
   }
   g.fillStyle = row(HY - 330, HY, [[0, [186, 186, 196]], [.55, [208, 202, 196]], [1, [232, 218, 194]]]); mountainPath(HY, 300, 11); g.globalAlpha = .62; g.fill();                             // 远山只剩一条淡影
-  g.globalAlpha = 1; g.fillStyle = css([150, 142, 150]); g.beginPath(); g.moveTo(0, HY + 4); for (let x = 0; x <= W; x += 7) g.lineTo(x, HY - 5 - 11 * vnoise(x * .03, 31) - 6 * rnd(x, 32)); g.lineTo(W, HY + 4); g.fill();
+  g.globalAlpha = 1; drawWoods(HY + 1, [186, 178, 178], [152, 146, 156], [226, 212, 194], [236, 226, 212], .55); g.fillStyle = css([170, 160, 162]); g.fillRect(0, HY, W, 4);
 }));
 
 const MAN = {x: 756, y: 1296, k: 3.78}, KID = {x: 452, y: 1274, k: 2.72};
