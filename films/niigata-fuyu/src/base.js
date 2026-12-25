@@ -34,15 +34,26 @@ function drawSky(L, t, moon) {
     g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(moon[0], moon[1], 40, 0, TAU); g.fill(); g.restore();
   }
 }
+// 飘着的雪，三层：远的细密、落得慢；中间的看得出是一小团；近的又大又虚、落得快，只有几片。
+// 一共 128 片。每片在 T 秒里正好落整数圈、摆整数回，所以首尾接得上。近处的到说明文字和人脸那一带就化掉
+const FLAKE = (() => { let S = null; const N = 64;       // 几团叠在一起、边是软的，不是正圆；八种画好存着
+  return () => S = S || Array.from({length: 8}, (_, k) => { const c = document.createElement('canvas'); c.width = c.height = N; const b = c.getContext('2d'), soft = k > 4;
+    for (let j = 0; j < (soft ? 4 : 6); j++) { const a = TAU * (j / (soft ? 4 : 6) + .12 * rnd(j, 700 + k)), d = (soft ? 4 : 5) + 6 * rnd(j, 710 + k), r = soft ? 20 + 5 * rnd(j, 720 + k) : 8 + 9 * rnd(j, 720 + k), x = N / 2 + d * Math.cos(a), y = N / 2 + d * Math.sin(a), q = b.createRadialGradient(x, y, 0, x, y, r);
+      q.addColorStop(0, `rgba(255,255,255,${soft ? .34 : .8})`); q.addColorStop(soft ? .55 : .45, `rgba(255,255,255,${soft ? .26 : .55})`); q.addColorStop(1, 'rgba(255,255,255,0)'); b.fillStyle = q; b.beginPath(); b.arc(x, y, r, 0, TAU); b.fill(); }
+    return c; }); })();
+// 人脸在画面上的位置 [x, y, 半径]：喂食、月冈两场
+const FACES = {2: [[728, 760, 120], [440, 900, 130]], 3: [[612, 925, 105], [828, 895, 105], [962, 1135, 95], [285, 990, 40]]};
 function drawSnow(t, L) {
-  g.fillStyle = css(mix3(L.snow, WHITE3, .6));
-  for (let i = 0; i < 130; i++) {
-    const big = i % 3 === 0, n = 1 + (i % 2);
-    const y = wrap(rnd(i, 21) * 1960 + (n + 1) * 1960 / T * t, 1960) - 20, x = rnd(i, 22) * W + 26 * Math.sin(TAU * (t * 8 / T + rnd(i, 23)));
-    g.globalAlpha = .3 + .5 * rnd(i, 25);
-    g.beginPath(); g.arc(x, y, (1.6 + rnd(i, 24) * 2.4) * (big ? 1.5 : 1), 0, TAU); g.fill();
-  }
-  g.globalAlpha = 1;
+  const S = FLAKE(), F = FACES[sceneAt(t)] || [];
+  const pulse = (v, a, b, c, d) => ramp(v, a, b) * (1 - ramp(v, c, d));
+  const clear = (x, y) => F.reduce((k, [fx, fy, r]) => k * ramp(Math.hypot(x - fx, y - fy), r * .9, r * 1.5), 1);
+  const put = (n, from, seed, f) => { for (let i = 0; i < n; i++) { const v = rnd(i, seed), [turn, r, a, sway, m] = f(i, v), y = wrap(rnd(i, seed + 1) * 2000 + turn * 2000 / T * t, 2000) - 40, ph = rnd(i, seed + 2);
+    const x = wrap(rnd(i, seed + 3) * (W + 120) + sway * Math.sin(TAU * (m * t / T + ph)) + sway * .4 * Math.sin(TAU * ((m * 2 + 1) * t / T + ph * 3)), W + 120) - 60; let k = a;
+    if (from === 5) k *= (1 - pulse(y, 60, 180, 640, 760)) * (F.length ? 1 - pulse(y, 600, 720, 1240, 1360) * pulse(x, 90, 190, W - 10, W + 60) : 1); else k *= clear(x, y);
+    if (k < .01) continue; g.save(); g.globalAlpha = k; g.translate(x, y); g.rotate(TAU * ph + .5 * Math.sin(TAU * (m * t / T + ph))); g.scale(1, .9); g.drawImage(S[from + i % (from ? 3 : 5)], -r, -r, r * 2, r * 2); g.restore(); } };
+  put(84, 0, 741, (i, v) => [1 + i % 2, 3.2 + 2.6 * v, .4 + .35 * rnd(i, 745), 16, 5 + i % 3]);
+  put(34, 0, 751, (i, v) => [3, 7 + 5 * v, .55 + .35 * rnd(i, 755), 26, 6 + i % 3]);
+  put(10, 5, 761, (i, v) => [5 + i % 2, 15 + 13 * v, .5 + .2 * rnd(i, 765), 46, 5 + i % 2]);
 }
 // 一队白鸟排成人字从天上飞过去。k：0 = 刚进画面，1 = 飞出去了
 function skein(t, L, k, y, s, n, seed, dir = 1) {
@@ -192,20 +203,58 @@ function mountainPath(base, amp, seed, x0 = -40, x1 = W + 40) {
   for (let x = x0; x <= x1; x += 12) g.lineTo(x, base - amp * ridge(x + 2000, seed));
   g.lineTo(x1, base); g.closePath();
 }
-// 山体的明暗：把山当成一片有脊有沟的坡，光从左上来，朝左的坡亮、朝右的坡在影里，越往山脚越被雾盖住。
+// 山体的明暗：先定山脊，再定坡面。每座山头往下伸一条主脊，主脊左右再分出支脊；每一点归最近的一条脊，在脊左边就受光，在脊右边就背光，
+// 所以看到的是一块块大坡面，不是细褶。两条脊之间是雪沟，背光面里有几道存雪的亮沟；越往山脚越被雾盖住。光从左上来。
 // 明暗只算一次，存成两张透明度图（受光、背光），画的时候按当时的天色上色
 const RLF = (() => { let M = null; const RW = W + 680, RH = 330, tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH;
   const build = () => {
     const ny = (x, y, s) => { const x0 = Math.floor(x), y0 = Math.floor(y), f = v => v * v * (3 - 2 * v), u = f(x - x0), v = f(y - y0), h = (i, j) => rnd(i + j * 157, s); return lerp(lerp(h(x0, y0), h(x0 + 1, y0), u), lerp(h(x0, y0 + 1), h(x0 + 1, y0 + 1), u), v); };
-    const rg = (x, y, s) => 1 - Math.abs(ny(x, y, s) * 2 - 1);
-    const ht = (x, d) => { const w = 30 * (ny(x / 150, d / 130, 961) - .5) + 7 * (ny(x / 40, d / 34, 962) - .5), X = x + w; return 58 * rg(X / 104, d / 210, 963) + 30 * rg((X + d * .5) / 47, d / 120, 964) + 13 * rg((X - d * .55) / 21, d / 52, 965) + 5 * rg(X / 9, d / 20, 966); };
+    const top = Array.from({length: RW}, (_, x) => RH - 330 * ridge(x - 340 + 2000, 11)), R = [];
+    // 山脊：y0 起点，x(y) 是它在每一行的位置
+    const spur = (x0, y0, dir, lv, seed) => { const xs = new Float32Array(RH + 1); let x = x0; for (let y = 0; y <= RH; y++) { if (y > y0) { const d = y - y0; x += dir * (lv ? .95 : .3) * (.45 + .9 * ny(d / 46, seed, 971)) * (lv ? Math.exp(-d / 240) : 1) + .8 * (ny(d / 13, seed, 972) - .5); } xs[y] = x; } R.push({y0, xs, lv, seed});
+      if (lv < 2) for (let j = 0, y = y0 + (lv ? 34 : 20) + 22 * rnd(seed, 973), s = rnd(seed, 974) > .5 ? 1 : -1; y < RH - 50; j++, s = -s) { spur(xs[Math.round(y)], Math.round(y), s * (.75 + .5 * rnd(j, seed + 975)), lv + 1, seed * 7 + j + 1); y += (lv ? 74 : 54) + 34 * rnd(j, seed + 976); } };
+    for (let x = 8, n = 0, last = -99; x < RW - 8; x++) { let ok = x - last > 34; for (let j = -22; ok && j <= 22; j++) if ((top[x + j] ?? 1e9) < top[x] - .001) ok = false; if (ok) { spur(x, top[x], rnd(n, 977) > .5 ? 1 : -1, 0, n + 1); last = x; n++; } }
     const mk = () => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; return c; }, a = mk(), b = mk(), A = a.getContext('2d'), B = b.getContext('2d'), da = A.createImageData(RW, RH), db = B.createImageData(RW, RH);
-    for (let px = 0; px < RW; px++) { const x = px - 340, top = RH - 330 * ridge(x + 2000, 11), slope = (330 * ridge(x + 2024, 11) - 330 * ridge(x + 1976, 11)) / 48;
-      for (let py = Math.max(0, Math.floor(top)); py < RH; py++) { const d = py - top, l = (ht(x + 1.5, d) - ht(x - 1.5, d)) / 3 * .62 + (ht(x, d - 2) - ht(x, d + 2)) / 4 * -.12 + slope * .55 * Math.exp(-d / 110), haze = clamp((RH - py) / 210) ** .7, i = (py * RW + px) * 4 + 3, v = clamp(Math.abs(l) * 1.25) * haze;
-        if (l > 0) da.data[i] = 235 * v; else db.data[i] = 235 * v; } }
+    const at = (x, y) => {                                                 // 一点的明暗：正的受光，负的背光
+      const wx = x + 13 * (ny(x / 44, y / 38, 981) - .5) + 5 * (ny(x / 13, y / 15, 982) - .5), yi = clamp(Math.round(y + 6 * (ny(x / 30, y / 22, 983) - .5)), 0, RH); let d1 = 1e9, d2 = 1e9, dx = 0, id = 0;
+      for (const r of R) { if (yi < r.y0) continue; const d = wx - r.xs[yi], m = Math.abs(d), q = m + 4 * Math.max(0, m - (yi - r.y0) * (r.lv ? .75 : 1.3) - 1); if (q < d1) { d2 = d1; d1 = q; dx = d; id = r.seed; } else if (q < d2) d2 = q; }
+      if (d1 > 1e8) return 0;
+      const k = clamp(Math.abs(dx) / 5) * clamp((d2 - d1) / 5 + .25), reach = 1 / (1 + d1 / 90), face = .72 + .5 * (rnd(id, dx < 0 ? 984 : 985) - .5), X = Math.abs(dx), run = ny((y - X * 1.9) / 17, id * 3.7 + X / 120, 986);      // run：顺着坡往下的沟
+      let v = dx < 0 ? .8 * face * (.55 + .45 * reach) - .5 * clamp((run - .66) * 4) * clamp(X / 14) : -1.1 * face * (.5 + .5 * reach) + .75 * clamp((run - .58) * 3.6) * clamp(X / 12);
+      return v * k; };
+    for (let px = 0; px < RW; px++) { const tp = top[px], sl = (top[Math.max(0, px - 14)] - top[Math.min(RW - 1, px + 14)]) / 28;
+      for (let py = Math.max(0, Math.floor(tp)); py < RH; py++) { const d = py - tp, e = Math.exp(-d / 16), hz = clamp((RH - py) / 230) ** .75, i = (py * RW + px) * 4; let v = at(px, py);
+        v = (v * (1 - e) + clamp(sl * 1.5, -1, .8) * e) * hz; for (const [im, q] of [[da, v], [db, -v]]) { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 235 * clamp(q); } } }
     A.putImageData(da, 0, 0); B.putImageData(db, 0, 0); return [a, b];
   };
-  return (lit, dark, HY) => { M = M || build(); const c = tmp.getContext('2d'); [[M[0], lit, .8], [M[1], dark, .62]].forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
+  return (lit, dark, HY) => { M = M || build(); const c = tmp.getContext('2d'); [[M[0], lit, .85], [M[1], dark, .8]].forEach(([m, col, a]) => { c.globalCompositeOperation = 'copy'; c.drawImage(m, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = css(col); c.fillRect(0, 0, RW, RH); g.globalAlpha = a; g.drawImage(tmp, -340, HY - RH); g.globalAlpha = 1; }); };
+})();
+
+// 山脚的林子，两层：后面一道矮山长满树，颜色靠近天色；前面一排树高矮成丛，有杉有杂木，中间断开几处。两层之间和树脚都有一层雾。
+// 形状只算一次（以地平线为 0），颜色每次按当时的天色给
+const drawWoods = (() => { let P = null; const X0 = -340, X1 = W + 340;
+  const build = () => {
+    const hill = new Path2D(), belt = new Path2D(), snow = new Path2D(), top = x => 16 + 74 * (vnoise(x * .0042 + 3, 29) * .7 + vnoise(x * .013, 36) * .3) ** 1.5;
+    hill.moveTo(X0, 0); let k = 0;
+    for (let x = X0; x < X1; k++) { const w = 4 + 9 * rnd(k, 51), h = top(x) + 1 + 9 * rnd(k, 52) ** 2 * (.4 + vnoise(x * .02, 53)) + (rnd(k, 58) > .93 ? 6 : 0), y = top(x + w); hill.lineTo(x, -top(x)); hill.quadraticCurveTo(x + w * .3, -h, x + w * .5, -h); hill.quadraticCurveTo(x + w * .75, -h, x + w, -y); x += w; }
+    hill.lineTo(X1, 0); hill.closePath();
+    const fir = (x, h, i) => { const w = h * (.17 + .06 * rnd(i, 61)), n = 4 + Math.round(h / 12), lean = h * .03 * (rnd(i, 62) - .5), R = [], Lf = [];      // 杉：一层层往外伸的枝，左右不齐
+      for (let j = 0; j <= n; j++) { const u = j / n, y = -h * (1 - u * .96), ww = w * (.12 + .88 * u) * (.8 + .4 * rnd(i * 9 + j, 63)), wl = w * (.12 + .88 * u) * (.8 + .4 * rnd(i * 9 + j, 64)); R.push([x + lean + ww, y], [x + lean + ww * .52, y - h * .018]); Lf.push([x + lean - wl, y + h * .015], [x + lean - wl * .52, y]);
+        if (j && j < n && rnd(i * 9 + j, 65) > .35) { snow.moveTo(x + lean - wl * .9, y); snow.quadraticCurveTo(x + lean - wl * .4, y - h * .07, x + lean + ww * .1, y - h * .075); snow.quadraticCurveTo(x + lean - wl * .3, y - h * .015, x + lean - wl * .9, y); } }
+      belt.moveTo(x + lean, -h * 1.05); R.forEach(p => belt.lineTo(...p)); belt.lineTo(x + w * .2, 1); belt.lineTo(x - w * .2, 1); Lf.reverse().forEach(p => belt.lineTo(...p)); belt.closePath(); };
+    const bush = (x, h, i) => { for (let j = 0; j < 4; j++) { const r = h * (.2 + .13 * rnd(i * 5 + j, 71)), cx = x + h * .3 * (rnd(i * 5 + j, 72) - .5) * 2, cy = -h * (.3 + .45 * rnd(i * 5 + j, 73)); belt.moveTo(cx + r, cy); belt.ellipse(cx, cy, r, r * .9, 0, 0, TAU); snow.moveTo(cx - r * .8, cy - r * .3); snow.quadraticCurveTo(cx - r * .2, cy - r * 1.15, cx + r * .5, cy - r * .7); snow.quadraticCurveTo(cx - r * .1, cy - r * .7, cx - r * .8, cy - r * .3); } belt.rect(x - h * .4, -h * .32, h * .8, h * .32 + 1); };      // 杂木：几团圆的树冠
+    let i = 0;
+    for (let x = X0; x < X1; i++) { const m = vnoise(x * .0085, 33), c = clamp((m - .2) / .5); if (c > .04) { const h = (15 + 40 * c) * (.5 + .7 * rnd(i, 54)); rnd(i, 55) > .3 ? fir(x, h, i) : bush(x, h * .62, i); } x += c > .04 ? 4 + 10 * rnd(i, 56) ** 1.5 : 16; }
+    belt.moveTo(X0, 1); for (let x = X0; x <= X1; x += 10) belt.lineTo(x, -4 - 6 * vnoise(x * .06, 57)); belt.lineTo(X1, 1); belt.closePath();      // 林下的矮丛
+    return P = {hill, belt, snow};
+  };
+  return (HY, far, near, mist, snow, k = 1) => { const p = P || build(), v = (y0, y1, ...cs) => { const q = g.createLinearGradient(0, y0, 0, y1); cs.forEach(([o, c, a]) => q.addColorStop(o, css(c, a))); return q; };
+    g.save(); g.translate(0, HY); g.scale(1, k);
+    g.fillStyle = v(-92, 0, [0, far], [.45, mix3(far, mist, .28)], [1, mix3(far, mist, .8)]); g.fill(p.hill);
+    g.fillStyle = v(-46, 0, [0, mist, 0], [.7, mist, .42], [1, mist, .5]); g.fillRect(X0, -46, X1 - X0, 46);
+    g.fillStyle = v(-60, 0, [0, near], [.55, near], [1, mix3(near, mist, .45)]); g.fill(p.belt);
+    g.fillStyle = css(snow, .5); g.fill(p.snow);
+    g.restore(); };
 })();
 
 function drawRange(L, HY, flip, shiftX = 0) {
@@ -215,11 +264,8 @@ function drawRange(L, HY, flip, shiftX = 0) {
   g.save(); mountainPath(HY, 330, 11, -340, W + 340); g.clip();
   RLF(mix3(L.snow, WHITE3, .35), mix3(farShade, L.top, .3), HY);
   g.restore();
-  g.fillStyle = css(mix3(L.dark, L.mid, .42)); mountainPath(HY, 120, 29, -340, W + 340); g.fill();          // 近处的矮山，林子
-  g.fillStyle = css(mix3(L.dark, L.mid, .12));                                                               // 一排树
-  g.beginPath(); g.moveTo(-340, HY);
-  for (let x = -340; x <= W + 340; x += 9) g.lineTo(x, HY - 12 - 26 * vnoise(x * .05, 31) - 16 * rnd(x, 32) * (vnoise(x * .01, 33) > .35 ? 1 : .2));
-  g.lineTo(W + 340, HY); g.fill();
+  const mist = mix3(mix3(L.mid, L.low, .3), L.snow, .4);
+  drawWoods(HY, mix3(L.dark, L.mid, .72), mix3(L.dark, L.mid, .36), mist, mix3(L.snow, L.mid, .3));
   if (!flip) {                                                             // 对岸：厚薄不一的积雪岸，上沿受光、贴水一线是影，枯芦苇一丛丛
     const hgt = x => 4 + 9 * vnoise(x * .013, 41) + 3 * vnoise(x * .07, 42), q = g.createLinearGradient(0, HY - 14, 0, HY + 1);
     q.addColorStop(0, css(mix3(L.snow, L.mid, .12))); q.addColorStop(.6, css(mix3(L.snow, L.shade, .5))); q.addColorStop(1, css(mix3(L.shade, L.dark, .45)));
