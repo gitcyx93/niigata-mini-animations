@@ -114,6 +114,7 @@ def duck(i,cut,lp):
 add('ducks','叫声','野鸭低声说话',[[18.4,24.6]],'跟着聚过来的只数慢慢变密，22.6 秒聚满',[(i,duck(i,c,l)) for i,c,l in(('233103',(0,6.1),4200),('416519',(0,18),4200),('416893',(.2,5),3600))])
 gr=[(M[f'feed_man_{k}_grab']['start']+.07,.73,.62,d) for k,d in((1,1),(2,0),(3,-1))]
 RICE=[('398893',[.15,3.4,10.9,16.7]),('387215',[2.75,3.85,4.4]),('235279',[.05,.35])]
+add('call','人声','大叔喊鸟过来',[[16.85,17.95]],'张嘴那一刻出声：「こーい」（来呀），远处的鸟听见才抬头',[(i,one(i,c,M['feed_man_call']['start'],-27,.62,hp=130,lp=l,i_=.02,o_=.2,peak=False,cl=k)) for i,c,l,k in(('koi-gen',(3.3,4.25),7000,False),('koi-gen',(2.6,3.1),7000,False),('557375',(1.3,2.25),6000,True))])
 add('grab','动作','手伸进桶里抓谷子',[[17.9,22.1]],'三把',[(t[0],hits(-34,gr,bits(t[0],t[1],.03,.2,hp=500,lp=7500),1)) for t in RICE])
 ts=[((M[f'feed_{k}_swing']['start']+M[f'feed_{k}_toss']['end'])/2,.8,x,d) for k,x,d in(('man_1',.62,0),('man_2',.62,-1),('kid',.42,-5),('man_3',.62,-1))]
 add('toss','动作','扬手撒出去',[[18.9,22.8]],'袖子带起的风，对准手甩得最快',[(i,hits(-34,ts,bits(i,h,.14,.2,hp=180,lp=5500,sp=s),1)) for i,h,s in(('14186',[1.8],1),('280205',[4.05,7.35],1.1),('371717',[4.4],1))])
@@ -133,11 +134,19 @@ dp=[(M[k]['start']+.4,M[k]['near'],M[k]['x'],0) for k in ids(r'feed_peck_\d+_\d'
 add('dabble','动作','低头啄食',[[20.7,23.8]],'嘴到水面的一下（低头后 0.4 秒）',[(i,dip(hits(-33,dp,bits(i,h,.02,.16,hp=350,lp=6500),2,13,.15))) for i,h in(('316597',[.3]),('166971',[.1]),('398039',[.2]))])
 ff=[(M[k]['start']+j/5.5,max(.35,M[k]['near']),M[k]['x'],-abs(j-1.5)) for k in ids(r'feed_flap_\d+') for j in range(4)]
 add('duck_flaps','动作','野鸭扑腾翅膀',[[21.2,24.1]],'一秒拍五下半',[(i,dip(hits(-33,sorted(ff),bits(i,h,.04,.12,hp=220,lp=6000,sp=s),1.5))) for i,h,s in(('330963',[.75,1.05],1.1),('164475',[1.1,1.4],1.1),('415019',[23.,23.35,23.65],1.1))])
-add('kid','人声','孩子笑',[[19.2,20.5],[22.6,23.4]],'第一把撒出去就笑，后面再笑一小声',[(i,one(i,a,19.45,-34,.42,hp=200,lp=5500)+(one(i,b,22.85,-37,.42,hp=200,lp=4500))) for i,a,b in(('428504',(.05,.95),(1.2,1.75)),('434108',(1.6,2.8),(4.3,5.1)),('427718',(.2,.85),(.2,.85)))])
+add('kid','人声','孩子笑',[[19.2,20.5],[21.1,23.4]],'第一把撒出去就笑，自己撒那把笑得最开心，一路笑到最后',[(i,one(i,a,19.45,-34,.42,hp=200,lp=5500)+one(i,a,21.3,-34,.42,hp=200,lp=5500,sp=.96)+one(i,b,22.1,-35,.42,hp=200,lp=5000)+(one(i,b,22.85,-37,.42,hp=200,lp=4500))) for i,a,b in(('428504',(.05,.95),(1.2,1.75)),('434108',(1.6,2.8),(4.3,5.1)),('427718',(.2,.85),(.2,.85)))])
 # ———— 月冈 ————
 add('clink','动作','两只瓷杯碰一下',[[26.5,27.9]],'对准 26.58 秒；全片最清楚的一声',[(i,one(i,c,26.58,-30,.62,hp=350,lp=l,o_=.5,i_=.002)) for i,c,l in(('406717',(.36,1.2),9000),('389432',(.36,.98),7500),('406716',(.66,1.6),9000))])
 add('swan_far','叫声','街上空远远一声',[[28,28.8]],'先听见，三个人才放低杯子抬头；仰头停住时留白',[(t[0],calls(t,[(1,28.2,-38,.15,2400)])) for t in SW])
+def feet(i,cut,lp,k):                              # 三双脚在水里慢慢晃：水声跟着一下一下起伏，不是一直响
+    y=bed(i,cut,140,lp); v=(.35+.65*np.abs(np.sin(np.pi*(tt-25.6)/1.45+k))**1.5)*win(25.6,30.9,.5,.6)*(1-.7*win(28.75,29.45,.2,.3)); return y*v[:,None]*db(-34)
+add('feet','动作','脚在泉水里慢慢晃',[[25.6,30.9]],'三双脚来回晃，水轻轻荡；仰头停住时收小',[(i,feet(i,c,l,.2*j)) for j,(i,c,l) in enumerate((('388014',None,3200),('411843',(6.5,12.2),3000),('212146',(1,26),3200)))])
+wt=[(M[f'tsukioka_step_{w}{k}']['start'],.3,M[f'tsukioka_step_{w}{k}']['x'],0) for w in'ab' for k in range(3)]; wt=sorted(e for e in wt if not 28.8<e[0]<29.4)
+add('street','动作','打伞的人踩过湿雪',[[25.7,30.3]],'街上两个行人，远而轻',[(t[0],hits(-27,wt,bits(t[0],t[1],.08,.16,hp=150,lp=3800),1)) for t in SNOW])
+sipE=[(M['tsukioka_drink_g1']['start']+.12,.74),(M['tsukioka_drink_g2']['start']+.2,.84)]
+add('sip','人声','抿一小口酒',[[29.7,30.3]],'杯子到嘴边才出声，两个人差一点',[(i,sum(one(i,c,a,-36-3*j,x,hp=300,lp=6500,i_=.03,o_=.1) for j,((a,x),c) in enumerate(zip(sipE,cs)))) for i,cs in(('383742',((5.7,6.3),(11.2,11.8))),('422263',((2.45,2.95),(2.45,2.95))),('320139',((.95,1.45),(.95,1.45))))])
 add('smile','人声','喝完轻轻笑',[[30,31.3]],'三个人笑到镜头抬走',[(i,one(i,c,30.35,-37,.72,hp=160,lp=4200,o_=.4,peak=False)) for i,c in(('119459',(.3,1.4)),('389640',(4.4,5.4)),('433921',(.55,1.9)))])
+add('smile_f','人声','另外两位女客人也笑',[[30.1,31.3]],'三位里两位是女的；比男声早一点起',[(i,one(i,c,30.14,-37,.45,hp=200,lp=5000,o_=.35,peak=False)) for i,c in (('402395', (0.13, 1.16)), ('238638', (0.18, 1.21)), ('397673', (0.04, 1.01)))])
 # ———— 天黑：一只一只落水，越来越静 ————
 LAND=[('316574',[.5,.8]),('316568',[.45,.85]),('391969',[2.2,3.8])]
 td=[(M['lake_near5_touch']['start']+.15,.5,.72,-5)]+[ev(f'lake_near{k}_touch',d) for k,d in((6,0),(1,-1),(2,-1),(3,-2),(4,-3))]+each('lake_far_touch',1); 
@@ -178,16 +187,23 @@ def gain(id):
 G=db(PICK.get('master',0)); tot=np.zeros((N,2)); sfx=[np.zeros((N,2)) for _ in range(3)]; rv=dict(title='冬日新潟 · 配音',video=video.name,fps=30,duration=T,marks=[],scenes=[[s['name'],s['start']] for s in D['scenes']],tracks=[])
 if video.exists() and video.resolve()!=(out/video.name).resolve(): shutil.copyfile(video,out/video.name)
 def entry(id,gr,name,f,span,s,why,**k): return dict(id=id,group=gr,name=name,file=f,events=[dict(at=max(0,a),end=min(T,b)) for a,b in span],sources=[S[s]],reason=why,status='试混',**k)
-names=set()
-for t in tracks+[dict(id='music',group='配乐',name='配乐',span=[[0,T]],why='跟着剧本起伏；抬头、碰杯、仰头时让开',takes=MU)]:
+def ceil(x,top):                                  # 提前 5 毫秒压、慢慢放开
+    from scipy.ndimage import minimum_filter1d,uniform_filter1d
+    p=np.abs(x).max(1); g=np.minimum(1,db(top)/np.maximum(p,1e-9)); g=minimum_filter1d(g,int(.1*R)); return uniform_filter1d(g,int(.09*R))[:,None]
+names=set(); ALL=tracks+[dict(id='music',group='配乐',name='配乐',span=[[0,T]],why='跟着剧本起伏；抬头、碰杯、仰头时让开',takes=MU)]
+def own(id,y):                                    # 单条自己的尖峰先收到 -7，只收那几毫秒，不连累别的声音
+    from scipy.ndimage import minimum_filter1d,uniform_filter1d
+    p=np.abs(y).max(1); g=np.minimum(1,db(-7)/np.maximum(p,1e-9)); return y*uniform_filter1d(minimum_filter1d(g,int(.008*R)),int(.007*R))[:,None]
+LIM=ceil(sum(own(t['id'],t['takes'][PICK['takes'].get(t['id'],[0,1,2])[0]][1]*gain(t['id'])*G) for t in ALL),-3)
+for t in ALL:
     assert t['id'] not in names; names.add(t['id']); q=gain(t['id'])*G; ref=None; es=[]; order=PICK['takes'].get(t['id'],[0,1,2]); mus=t['id']=='music'
     for j,k in enumerate(order[:len(t['takes'])]):
-        s,y=t['takes'][k]; y=y*q; ref=loud(y) if j==0 else ref; y=y if mus else y*(ref/loud(y)); id=t['id']+(f'_{j}' if j else ''); wav(out/'stems'/f'{id}.wav',y); key='music:'+s if mus else s
+        s,y=t['takes'][k]; y=y*q; ref=loud(y) if j==0 else ref; y=y if mus else y*(ref/loud(y)); y=own(t['id'],y); id=t['id']+(f'_{j}' if j else ''); y=y*LIM; y=y*min(1,.7/max(np.abs(y).max(),1e-9)) if j else y; wav(out/'stems'/f'{id}.wav',y); key='music:'+s if mus else s
         es.append(entry(id,t['group'],t['name']+'｜'+S[key]['title'],f'stems/{id}.wav',t['span'],key,t['why'],**({'risk':'AI 生成，能不能商用待核对'} if mus else {})))
         if not mus: sfx[j]+=y
         if j==0: tot+=y
     rv['tracks'].append({**es[0],'alternatives':es[1:]}); 
     if t['group']!='环境' and not mus: rv['marks']+=[[t['name'],a,b] for a,b in t['span'][:1]]
 rv['marks'].sort(key=lambda m:m[1]); json.dump(rv,open(out/'review.json','w'),ensure_ascii=False,indent=1); wav(out/'mix.wav',tot)
-for j,y in enumerate(sfx): wav(out/f'sfx-{"ABC"[j]}.wav',y)
-print('%d 条，总混峰值 %.1f dBFS，响度 %.1f LUFS；音效 %.1f，配乐 %.1f'%(len(tracks)+1,20*np.log10(np.abs(tot).max()),lufs(tot),lufs(sfx[0]),lufs(MU[0][1]*G)))
+for j,y in enumerate(sfx): y=y*min(1,.7/np.abs(y).max()); wav(out/f'sfx-{"ABC"[j]}.wav',y)
+d=-20*np.log10(LIM[:,0]); print('压得多的地方',[(k/2,round(float(d[int(k*R/2):int((k+1)*R/2)].max()),1)) for k in range(76) if d[int(k*R/2):int((k+1)*R/2)].max()>3]); [print(x) for x in sorted(((round(20*np.log10(np.abs(t['takes'][PICK['takes'].get(t['id'],[0,1,2])[0]][1]*gain(t['id'])*G).max()),1),t['id']) for t in ALL),reverse=True)[:8]]; print('限幅最多压 %.1f dB'%(-20*np.log10(LIM.min()))); print('%d 条，总混峰值 %.1f dBFS，响度 %.1f LUFS；音效 %.1f，配乐 %.1f'%(len(tracks)+1,20*np.log10(np.abs(tot).max()),lufs(tot),lufs(sfx[0]),lufs(MU[0][1]*G)))

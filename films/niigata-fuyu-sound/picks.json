@@ -1,5 +1,5 @@
 {
- "说明": "takes：候选的先后，第一个是现在用的（Astra 2026-12-24 配着画面盲比后定的）；mix 是 Astra 听着画面调的，加上复听指出的收翅闷响、最后落水太近、撒谷被盖住；最后两条是第三版 Astra 自己听、自己改的",
+ "说明": "takes：候选的先后，第一个是现在用的（Astra 2026-12-24 配着画面盲比后定的）；mix 是 Astra 听着画面调的，加上复听指出的收翅闷响、最后落水太近、撒谷被盖住；最后两条是第三版 Astra 自己听、自己改的；第四版：主人说水声、人声几乎没有，按实测把整体比例重定（最后一组整条的加减）",
  "music": [
   "piano",
   "trio",
@@ -25,6 +25,11 @@
    2,
    0,
    1
+  ],
+  "sip": [
+   1,
+   0,
+   2
   ]
  },
  "mix": [
@@ -93,7 +98,279 @@
    "db": -4,
    "from": 36.1,
    "to": 36.9
+  },
+  {
+   "id": "music",
+   "db": -4
+  },
+  {
+   "id": "lake",
+   "db": 10
+  },
+  {
+   "id": "air",
+   "db": 7
+  },
+  {
+   "id": "spring",
+   "db": 2
+  },
+  {
+   "id": "lead_open",
+   "db": 3
+  },
+  {
+   "id": "lead_run",
+   "db": 5
+  },
+  {
+   "id": "flock_run",
+   "db": 5
+  },
+  {
+   "id": "spray",
+   "db": 5
+  },
+  {
+   "id": "peck",
+   "db": 5
+  },
+  {
+   "id": "snow_steps",
+   "db": 4
+  },
+  {
+   "id": "flush",
+   "db": 4
+  },
+  {
+   "id": "ducks",
+   "db": 7
+  },
+  {
+   "id": "grab",
+   "db": 5
+  },
+  {
+   "id": "toss",
+   "db": 5
+  },
+  {
+   "id": "grains",
+   "db": 3
+  },
+  {
+   "id": "big_grain",
+   "db": 5
+  },
+  {
+   "id": "arrive",
+   "db": 5
+  },
+  {
+   "id": "dabble",
+   "db": 7
+  },
+  {
+   "id": "duck_flaps",
+   "db": 7
+  },
+  {
+   "id": "kid",
+   "db": 5
+  },
+  {
+   "id": "clink",
+   "db": 3
+  },
+  {
+   "id": "smile",
+   "db": 4
+  },
+  {
+   "id": "land",
+   "db": 7
+  },
+  {
+   "id": "last_land",
+   "db": 7
+  },
+  {
+   "id": "fold",
+   "db": 3
+  },
+  {
+   "id": "t_sky2",
+   "db": 2
+  },
+  {
+   "id": "t_water",
+   "db": 4
+  },
+  {
+   "id": "swan_feed",
+   "db": 1
+  },
+  {
+   "id": "smile_f",
+   "db": 3
+  },
+  {
+   "id": "music",
+   "db": -3
+  },
+  {
+   "id": "lake",
+   "db": 2
+  },
+  {
+   "id": "clink",
+   "db": 4
+  },
+  {
+   "id": "street",
+   "db": 3
+  },
+  {
+   "id": "sip",
+   "db": 3
+  },
+  {
+   "id": "kid",
+   "db": 2
+  },
+  {
+   "id": "feet",
+   "db": -3
+  },
+  {
+   "id": "lake",
+   "db": -3,
+   "from": 34.5,
+   "to": 38
+  },
+  {
+   "id": "spring",
+   "db": -3,
+   "from": 25.3,
+   "to": 31.1
+  },
+  {
+   "id": "lead_run",
+   "db": -3,
+   "from": 1.7,
+   "to": 3.3
+  },
+  {
+   "id": "flock_wings",
+   "db": -3,
+   "from": 3.2,
+   "to": 8.8
+  },
+  {
+   "id": "flock_wings",
+   "db": -2,
+   "from": 7.3,
+   "to": 8.8
+  },
+  {
+   "id": "spray",
+   "db": -2,
+   "from": 9.2,
+   "to": 11.2
+  },
+  {
+   "id": "snow_steps",
+   "db": 3,
+   "from": 9,
+   "to": 14.3
+  },
+  {
+   "id": "ducks",
+   "db": -3,
+   "from": 21.1,
+   "to": 22.8
+  },
+  {
+   "id": "toss",
+   "db": 3,
+   "from": 19,
+   "to": 23.2
+  },
+  {
+   "id": "toss",
+   "db": 2,
+   "from": 21.2,
+   "to": 21.9
+  },
+  {
+   "id": "grains",
+   "db": 3,
+   "from": 19.7,
+   "to": 23.9
+  },
+  {
+   "id": "arrive",
+   "db": -2,
+   "from": 20.8,
+   "to": 22.5
+  },
+  {
+   "id": "dabble",
+   "db": -3,
+   "from": 21.2,
+   "to": 23.1
+  },
+  {
+   "id": "kid",
+   "db": 5,
+   "from": 20.5,
+   "to": 23.8
+  },
+  {
+   "id": "swan_far",
+   "db": 4,
+   "from": 28.1,
+   "to": 30.4
+  },
+  {
+   "id": "feet",
+   "db": -4,
+   "from": 26.5,
+   "to": 30.3
+  },
+  {
+   "id": "street",
+   "db": 4,
+   "from": 25.5,
+   "to": 29.8
+  },
+  {
+   "id": "street",
+   "db": 3,
+   "from": 25.6,
+   "to": 28.5
+  },
+  {
+   "id": "sip",
+   "db": 4,
+   "from": 29.5,
+   "to": 30.4
+  },
+  {
+   "id": "land",
+   "db": -3,
+   "from": 32.8,
+   "to": 34.7
+  },
+  {
+   "id": "street",
+   "db": -5
+  },
+  {
+   "id": "clink",
+   "db": 3
   }
  ],
- "master": 5
+ "master": 13
 }

@@ -1,0 +1,1076 @@
+{
+ "tracks": {
+  "lake": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -3,
+     "take": 0,
+     "auto": true
+    },
+    {
+     "at": 0,
+     "end": 7.2,
+     "db": -3,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    },
+    {
+     "at": 36.5,
+     "end": 38,
+     "db": -2.5,
+     "take": 0,
+     "ramp": 0.15
+    }
+   ]
+  },
+  "air": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -3,
+     "take": 0,
+     "auto": true
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "spring": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -3,
+     "take": 0,
+     "auto": true
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "lead_open": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "lead_run": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 1.8,
+     "end": 3.2,
+     "db": -2.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "lead_wings": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "flock_wings": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "flock_run": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 2.5,
+     "end": 6.6,
+     "db": -2.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    },
+    {
+     "at": 3.2,
+     "end": 5.9,
+     "db": -1.5,
+     "take": 0,
+     "ramp": 0.15
+    }
+   ]
+  },
+  "swan_dawn": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "dig": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 9.2,
+     "end": 11.6,
+     "db": -2.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "spray": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 9.4,
+     "end": 11.5,
+     "db": -2,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "peck": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "snow_steps": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 9,
+     "end": 14.3,
+     "db": 4,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    },
+    {
+     "at": 13.1,
+     "end": 14.2,
+     "db": -1.5,
+     "take": 0,
+     "ramp": 0.15
+    }
+   ]
+  },
+  "flush": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 11,
+     "end": 12.8,
+     "db": 3,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "swan_feed": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "ducks": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "call": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "grab": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 17.7,
+     "end": 22.5,
+     "db": 3,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "toss": {
+   "source": 0,
+   "ms": 0,
+   "db": -2.5,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 18.8,
+     "end": 23.2,
+     "db": 3,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 19,
+     "end": 19.6,
+     "db": 2,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    },
+    {
+     "at": 19.1,
+     "end": 19.48,
+     "db": 2,
+     "take": 0,
+     "ramp": 0.15
+    }
+   ]
+  },
+  "grains": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 19.8,
+     "end": 23.8,
+     "db": 2.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 20,
+     "end": 22.2,
+     "db": 1.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "big_grain": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "arrive": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 19,
+     "end": 23.5,
+     "db": -2,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "dabble": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 20.5,
+     "end": 23.5,
+     "db": 2.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "duck_flaps": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "kid": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 20.5,
+     "end": 23.5,
+     "db": 4,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "clink": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 26.2,
+     "end": 27.1,
+     "db": 3,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "swan_far": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "feet": {
+   "source": 0,
+   "ms": 0,
+   "db": -2,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    },
+    {
+     "at": 26.1,
+     "end": 29.2,
+     "db": -2,
+     "take": 0,
+     "ramp": 0.15
+    }
+   ]
+  },
+  "street": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 25.3,
+     "end": 31,
+     "db": 4,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 25.3,
+     "end": 29.5,
+     "db": -2.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    },
+    {
+     "at": 26.2,
+     "end": 28.9,
+     "db": -1.5,
+     "take": 0,
+     "ramp": 0.15
+    }
+   ]
+  },
+  "sip": {
+   "source": 1,
+   "ms": 0,
+   "db": -3,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 1
+    },
+    {
+     "at": 29.65,
+     "end": 30.17,
+     "db": 3,
+     "take": 1,
+     "ramp": 0.15
+    }
+   ]
+  },
+  "smile": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 30.1,
+     "end": 31.3,
+     "db": 3,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "smile_f": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    },
+    {
+     "at": 30.25,
+     "end": 31.25,
+     "db": 2.5,
+     "take": 0,
+     "ramp": 0.15
+    }
+   ]
+  },
+  "land": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 32.7,
+     "end": 34.8,
+     "db": -3.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "last_land": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 35,
+     "end": 36.4,
+     "db": -2.5,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "fold": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "t_sky1": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "t_sky2": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 31.1,
+     "end": 32.9,
+     "db": -2,
+     "take": 0,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "t_trees": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "t_water": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  },
+  "music": {
+   "source": 0,
+   "ms": 0,
+   "db": 0,
+   "points": [],
+   "mute": false,
+   "solo": false,
+   "lock": false,
+   "regions": [
+    {
+     "at": 7,
+     "end": 7.5,
+     "db": -2,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 8,
+     "end": 8.5,
+     "db": -1,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 8.5,
+     "end": 9.5,
+     "db": -3,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 9.5,
+     "end": 10,
+     "db": -2,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 14,
+     "end": 14.5,
+     "db": -2,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 14.5,
+     "end": 15.5,
+     "db": -4,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 15.5,
+     "end": 16,
+     "db": -1,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 18,
+     "end": 18.5,
+     "db": -3,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 19.5,
+     "end": 20,
+     "db": -1,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 20.5,
+     "end": 21,
+     "db": -1,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 23,
+     "end": 23.5,
+     "db": -2,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 24.5,
+     "end": 25,
+     "db": -2,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 25,
+     "end": 26,
+     "db": -4,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 26.5,
+     "end": 27.5,
+     "db": -4,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 27.5,
+     "end": 28,
+     "db": -3,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 28.5,
+     "end": 29,
+     "db": -2,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 29,
+     "end": 29.5,
+     "db": -1,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 31.5,
+     "end": 32.5,
+     "db": -2,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 35,
+     "end": 35.5,
+     "db": -2,
+     "take": 0,
+     "auto": true,
+     "ramp": 0.15
+    },
+    {
+     "at": 0,
+     "end": 38,
+     "db": -1.1826069994739659,
+     "take": 0
+    }
+   ]
+  }
+ },
+ "groups": {
+  "环境": 0,
+  "动作": 0,
+  "叫声": 0,
+  "人声": 0,
+  "转场": 0,
+  "配乐": 0
+ },
+ "parts": {}
+}
