@@ -48,6 +48,7 @@ document.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=()=>{
   status.textContent='当前：'+names[id];
   v.load();
 });
+v.addEventListener('pause',()=>{if(pending&&v.paused)pending.resume=false});
 v.addEventListener('loadedmetadata',()=>{
   if(!pending)return;
   const {time,resume}=pending;

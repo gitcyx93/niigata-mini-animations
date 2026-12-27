@@ -58,3 +58,14 @@ test('上一方案的播放请求迟到失败不能改写当前方案状态', as
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(status.textContent, current);
 });
+
+test('切换后在原生控件播放再暂停，加载完仍停在原进度', () => {
+  const {video} = player();
+  video.play();
+  video.dispatchEvent(new Event('play'));
+  video.pause();
+  video.dispatchEvent(new Event('pause'));
+  video.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(video.currentTime, 12);
+  assert.equal(video.paused, true);
+});
