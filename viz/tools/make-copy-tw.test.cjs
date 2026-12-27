@@ -38,3 +38,12 @@ for (const link of ['linkSync', 'symlinkSync']) {
     assert.equal(fs.readFileSync(file, 'utf8'), source);
   });
 }
+
+test('繁体字体加载失败时保留原稿和已有副本', t => {
+  const {run, file, out, source, dir} = fixture(t);
+  fs.writeFileSync(out, 'previous');
+  fs.unlinkSync(path.join(dir, 'tc.css'));
+  assert.throws(run, /ENOENT/);
+  assert.equal(fs.readFileSync(file, 'utf8'), source);
+  assert.equal(fs.readFileSync(out, 'utf8'), 'previous');
+});
