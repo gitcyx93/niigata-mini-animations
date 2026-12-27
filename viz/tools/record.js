@@ -12,15 +12,20 @@ const path = require('path');
 
 (async () => {
   const [src, out, secArg, fpsArg] = process.argv.slice(2);
-  const fps = Number(fpsArg) || 30;
+  const secondsArg = secArg ? Number(secArg) : undefined;
+  if (secondsArg !== undefined && (!Number.isFinite(secondsArg) || secondsArg <= 0))
+    throw Error('Invalid duration: ' + secArg);
+  const fps = fpsArg === undefined ? 30 : Number(fpsArg);
+  if (!Number.isFinite(fps) || fps <= 0) throw Error('Invalid fps: ' + fpsArg);
   const browser = await chromium.launch();
   let dir;
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
     await page.goto(pathToFileURL(src).href + '?record');
     await page.waitForFunction('window.READY === true');
-    const seconds = Number(secArg) || await page.evaluate('window.LOOP_SECONDS');
+    const seconds = secondsArg ?? await page.evaluate('window.LOOP_SECONDS');
     const frames = Math.round(seconds * fps);
+    if (!Number.isSafeInteger(frames) || frames < 1) throw Error('Invalid duration or fps');
     const start = await page.evaluate('window.START_SECONDS || 0');
 
     dir = fs.mkdtempSync(path.join(path.dirname(out), '.record-'));
