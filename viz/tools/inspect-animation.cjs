@@ -41,12 +41,16 @@ function options(argv) {
   if (o.out) {
     o.out = path.resolve(o.out);
     const output = fs.statSync(o.out, {throwIfNoEntry: false, bigint: true});
-    if (output) for (const file of [o.file, o.compare].filter(Boolean)) {
-      const input = fs.statSync(file, {bigint: true});
-      if (output.dev === input.dev && output.ino === input.ino) throw Error('--out must not overwrite an input');
-    }
+    if (output) checkOutput(o, output);
   }
   return o;
+}
+
+function checkOutput(opt, output) {
+  for (const file of [opt.file, opt.compare].filter(Boolean)) {
+    const input = fs.statSync(file, {bigint: true});
+    if (output.dev === input.dev && output.ino === input.ino) throw Error('--out must not overwrite an input');
+  }
 }
 
 function provenance(file) {
@@ -217,7 +221,17 @@ function compare(current, baseline) {
   finally {if (browser) await browser.close();}
   const json = JSON.stringify(report, null, 2) + '\n';
   if (opt?.out) {
-    fs.mkdirSync(path.dirname(opt.out), {recursive: true}); fs.writeFileSync(opt.out, json);
+    fs.mkdirSync(path.dirname(opt.out), {recursive: true});
+    // The path may have changed while the browser was running. Check the
+    // opened file before truncating it and write through that same descriptor.
+    const fd = fs.openSync(opt.out, fs.constants.O_WRONLY | fs.constants.O_CREAT);
+    try {
+      checkOutput(opt, fs.fstatSync(fd, {bigint: true}));
+      fs.ftruncateSync(fd);
+      fs.writeFileSync(fd, json);
+    } finally {
+      fs.closeSync(fd);
+    }
     console.log(JSON.stringify({status: report.status, sampleCount: report.current?.samples.length || 0,
       matches_at_samples: report.comparison?.matches_at_samples ?? null, report: opt.out}));
   } else process.stdout.write(json);

@@ -31,3 +31,32 @@ for (const link of ['symlinkSync', 'linkSync']) {
     assert.match(report.errors[0].message, /overwrite/);
   });
 }
+
+test('检查过程中报告路径变成原页硬链接也不能覆盖原页', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inspect-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const page = path.join(dir, 'film.html'), out = path.join(dir, 'report.json');
+  const stub = path.join(dir, 'browser.cjs');
+  fs.writeFileSync(page, 'original');
+  fs.writeFileSync(stub, `
+    exports.chromium = {launch() {
+      require('node:fs').linkSync(process.argv[2], process.argv[4]);
+      throw Error('stop before rendering');
+    }};
+  `);
+  const run = spawnSync(process.execPath, [require.resolve('./inspect-animation.cjs'), page, '--out', out], {
+    encoding: 'utf8', env: {...process.env, BROWSER_ARGS: '[]', PLAYWRIGHT_MODULE: stub}
+  });
+  assert.equal(run.status, 1);
+  assert.equal(fs.readFileSync(page, 'utf8'), 'original');
+  assert.match(run.stderr, /overwrite/);
+});
+
+test('已有普通报告可完整替换，保留检查失败的原因', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inspect-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const out = path.join(dir, 'report.json');
+  fs.writeFileSync(out, 'x'.repeat(8192));
+  inspect(__filename, '--out', out);
+  assert.match(JSON.parse(fs.readFileSync(out, 'utf8')).errors[0].message, /BROWSER_ARGS/);
+});
