@@ -83,6 +83,9 @@ def faces_of(family, chars, spec, css_name, weight):
         s = subset.Subsetter(opts)
         s.populate(unicodes=need)
         s.subset(font)
+        # CSS 声明的范围可能比实际字库大。空分片会被 Chromium 拒绝，导致录制中止。
+        if not font.getBestCmap():
+            continue
         buf = io.BytesIO(); font.flavor = 'woff2'; font.save(buf)
         yield [family, weight, rng.replace(' ', ''), base64.b64encode(buf.getvalue()).decode()]
 
