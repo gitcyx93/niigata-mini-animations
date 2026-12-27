@@ -30,9 +30,9 @@ async function play(){
   stopSolos();
   try{
     await v.play();
-    if(request===playRequest&&!v.paused)status.textContent='播放中：'+names[current];
+    if(request===playRequest&&!v.error&&!v.paused)status.textContent='播放中：'+names[current];
   }catch(e){
-    if(request===playRequest&&e.name!=='AbortError')status.textContent='请点击视频播放按钮：'+e.message;
+    if(request===playRequest&&!v.error&&e.name!=='AbortError')status.textContent='请点击视频播放按钮：'+e.message;
   }
 }
 document.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=()=>{
@@ -48,6 +48,7 @@ document.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=()=>{
   status.textContent='当前：'+names[id];
   v.load();
 });
+v.addEventListener('pause',()=>{if(pending&&v.paused)pending.resume=false});
 v.addEventListener('loadedmetadata',()=>{
   if(!pending)return;
   const {time,resume}=pending;

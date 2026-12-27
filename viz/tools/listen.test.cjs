@@ -58,3 +58,28 @@ test('上一方案的播放请求迟到失败不能改写当前方案状态', as
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(status.textContent, current);
 });
+
+test('切换后在原生控件播放再暂停，加载完仍停在原进度', () => {
+  const {video} = player();
+  video.play();
+  video.dispatchEvent(new Event('play'));
+  video.pause();
+  video.dispatchEvent(new Event('pause'));
+  video.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(video.currentTime, 12);
+  assert.equal(video.paused, true);
+});
+
+test('视频读取失败后，片段播放请求失败不能覆盖读取提示', async () => {
+  const {video, jump, status} = player();
+  const request = Promise.withResolvers();
+  video.play = () => request.promise;
+  jump.onclick();
+  video.error = {code: 4};
+  video.dispatchEvent(new Event('error'));
+  const failure = status.textContent;
+  assert.match(failure, /读取失败/);
+  request.reject(Error('unsupported source'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(status.textContent, failure);
+});

@@ -226,8 +226,9 @@ function compare(current, baseline) {
     // opened file before truncating it and write through that same descriptor.
     const fd = fs.openSync(opt.out, fs.constants.O_WRONLY | fs.constants.O_CREAT);
     try {
-      checkOutput(opt, fs.fstatSync(fd, {bigint: true}));
-      fs.ftruncateSync(fd);
+      const output = fs.fstatSync(fd, {bigint: true});
+      checkOutput(opt, output);
+      if (output.isFile()) fs.ftruncateSync(fd);
       fs.writeFileSync(fd, json);
     } finally {
       fs.closeSync(fd);

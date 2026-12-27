@@ -45,7 +45,11 @@ for(const arg of process.argv.slice(2)){
  const file=path.resolve(arg);
  const {dir,name,ext}=path.parse(file);
  const out=path.join(dir,name+'-tw'+ext);
- let html=embed(fs.readFileSync(file,'utf8'),false);fs.writeFileSync(file,html);
- fs.writeFileSync(out,embed(taiwan(html),true));
+ const input=fs.statSync(file,{bigint:true}),output=fs.statSync(out,{bigint:true,throwIfNoEntry:false});
+ if(output&&input.dev===output.dev&&input.ino===output.ino)throw Error("Taiwan copy would overwrite "+file);
+ const html=embed(fs.readFileSync(file,'utf8'),false);
+ const copy=embed(taiwan(html),true);
+ fs.writeFileSync(file,html);
+ fs.writeFileSync(out,copy);
  console.log(path.basename(file)+' + '+path.basename(out));
 }

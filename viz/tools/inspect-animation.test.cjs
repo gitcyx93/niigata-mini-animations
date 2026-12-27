@@ -60,3 +60,8 @@ test('已有普通报告可完整替换，保留检查失败的原因', t => {
   inspect(__filename, '--out', out);
   assert.match(JSON.parse(fs.readFileSync(out, 'utf8')).errors[0].message, /BROWSER_ARGS/);
 });
+
+test('输出到空设备时仍返回检查摘要', () => {
+  const summary = inspect(__filename, '--out', os.devNull);
+  assert.equal(summary.report, path.resolve(os.devNull));
+});

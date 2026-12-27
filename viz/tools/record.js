@@ -23,6 +23,12 @@ const path = require('path');
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
     await page.goto(pathToFileURL(src).href + '?record');
     await page.waitForFunction('window.READY === true');
+    await page.waitForFunction(() => document.fonts.status === 'loaded');
+    await page.evaluate(() => {
+      for (const face of document.fonts) {
+        if (face.status === 'error') throw Error('Font failed to load: ' + face.family);
+      }
+    });
     const seconds = secondsArg ?? await page.evaluate('window.LOOP_SECONDS');
     const frames = Math.round(seconds * fps);
     if (!Number.isSafeInteger(frames) || frames < 1) throw Error('Invalid duration or fps');
