@@ -1,0 +1,47 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function player() {
+  const html = fs.readFileSync(path.resolve(__dirname, '../../output/autumn/yahiko-v25-sound-review/listen.html'), 'utf8');
+  const video = Object.assign(new EventTarget(), {
+    currentTime: 12, paused: false,
+    pause() { this.paused = true; },
+    play() { this.paused = false; },
+    load() { this.currentTime = 0; }
+  });
+  const choices = ['01-A-air', '03-C-ropeway'].map(id => ({dataset: {id}, setAttribute() {}}));
+  const jump = {dataset: {time: '9.3'}};
+  const solo = Object.assign(new EventTarget(), {pause() {}});
+  const document = {
+    querySelector: key => key === 'video' ? video : {},
+    querySelectorAll: key => ({audio: [solo], '[data-id]': choices, '[data-time]': [jump]})[key]
+  };
+  vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {document});
+  choices[0].onclick();
+  return {video, choices, jump, solo};
+}
+
+test('切换方案还没加载完又切一次，保留原进度和播放状态', () => {
+  const {video, choices} = player();
+  choices[1].onclick();
+  video.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(video.currentTime, 12);
+  assert.equal(video.paused, false);
+});
+
+test('切换方案后立即选片段，迟到的加载事件不能改回旧进度', () => {
+  const {video, jump} = player();
+  jump.onclick();
+  video.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(video.currentTime, 9.3);
+});
+
+test('切换方案后开始听单轨，加载完不能抢播', () => {
+  const {video, solo} = player();
+  solo.dispatchEvent(new Event('play'));
+  video.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(video.paused, true);
+});
