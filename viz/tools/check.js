@@ -5,6 +5,7 @@
 //   --compare <旧.html>  逐像素对比两个页面（改了 series.js 后，确认其他集没被改到）
 // 检查内容：报错；字体是否加载；单独打开（复制到空目录）能否运行；首尾接缝是否和普通相邻两帧一样平滑；每帧耗时。
 const { chromium } = require('playwright');
+const {pathToFileURL} = require('node:url');
 const path = require('path'), fs = require('fs'), os = require('os');
 
 const args = process.argv.slice(2), page = path.resolve(args[0]);
@@ -15,7 +16,7 @@ async function open(browser, file) {
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('file://' + file + '?record');
+  await p.goto(pathToFileURL(file).href + '?record');
   await p.waitForFunction('window.READY === true', null, {timeout: 30000}).catch(() => errs.push('页面没有就绪（READY 没有变成 true）'));
   return {p, errs};
 }

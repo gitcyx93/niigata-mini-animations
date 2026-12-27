@@ -3,6 +3,7 @@
 // 页面需要提供 window.render(t) 和 window.LOOP_SECONDS，并支持 ?record 参数。
 // 页面里定义了 START（视频从第几秒开始）时，从那一秒开始录一整圈。
 const { chromium } = require('playwright');
+const {pathToFileURL} = require('node:url');
 const { spawn } = require('child_process');
 const fs = require('node:fs');
 const {pipeline} = require('node:stream/promises');
@@ -16,7 +17,7 @@ const path = require('path');
   let dir;
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
-    await page.goto('file://' + path.resolve(src) + '?record');
+    await page.goto(pathToFileURL(src).href + '?record');
     await page.waitForFunction('window.READY === true');
     const seconds = Number(secArg) || await page.evaluate('window.LOOP_SECONDS');
     const frames = Math.round(seconds * fps);
