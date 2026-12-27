@@ -4,9 +4,9 @@
 (() => {
 // 米。炭炉的圆心在原点，铁丝网面高 GY。人跪在炉子那一边，洞口在右后方。主光只有炭火（从下往上），洞口的暮光只勾一条冷边
 const D8 = 8.5;      // 这一镜自己的长度；8.5 秒以后是回到第 1 镜的路，画在 links/7-home.js
-const GY = .4, PR = .185, MO = [.05, GY + .002, -.035], FIRE = [.02, GY - .02, .1];
+const GY = .4, PR = .185;
 const VIEW = {eye: [.03, .655, -.92], at: [.02, .637, .2], fov: 47};
-const {add, sub, mul, dot, len, norm, mix} = v3, keep = {}, once = (k, f) => keep[k] || (keep[k] = f()), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const {add, sub, mul, dot, len, norm} = v3, keep = {}, once = (k, f) => keep[k] || (keep[k] = f()), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const smin = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * .25; }, smax = (a, b, k) => -smin(-a, -b, k);
 const C3 = c => c[0] === '#' ? hex(c).slice(0, 3) : c.match(/[\d.]+/g).slice(0, 3).map(Number), M3 = (a, b, k) => { a = Array.isArray(a) ? a : C3(a); b = Array.isArray(b) ? b : C3(b); return [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); };
 const hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c);

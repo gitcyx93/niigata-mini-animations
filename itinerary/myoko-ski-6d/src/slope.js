@@ -7,7 +7,7 @@
 //   SLOPE.TREES    树的位置，t0 是左下角最近的一棵，px 给大一点
 //   SLOPE.lift(u, colors, seats)   右边的缆椅，位置从 u 算，一直往上走。seats(第几张椅子, B, 画椅背上的雪)：要坐人时自己画，B(横, 高, 远) 是椅面旁边的点
 const SLOPE = (() => {
-  const {add, sub, mul, dot, cross, norm, mix} = v3, css = c => `rgb(${c.map(v => v | 0).join(',')})`;
+  const {add, sub, mul, dot, norm, mix} = v3, css = c => `rgb(${c.map(v => v | 0).join(',')})`;
   const cache = {}, keep = (k, f) => cache[k] || (cache[k] = f());
   const rgbOf = c => Array.isArray(c) ? c : c[0] === '#' ? hex(c).slice(0, 3) : c.match(/[\d.]+/g).slice(0, 3).map(Number);
   const V = {eye: [5.5, 14.2, -6.8], at: [1.0, 9.12, 12], fov: 52};
@@ -75,7 +75,7 @@ const SLOPE = (() => {
   // riders(i) 返回这张椅子上坐谁 [角色, …]；ride(who, at) 由镜头自己画人
   function lift(u, C, seats) {
     const ln = (a, b, w, c) => { const p = P3(a), q = P3(b); if (p[2] < .5 || q[2] < .5) return; g.strokeStyle = c; g.lineWidth = Math.max(1, w * (p[3] + q[3]) / 2); g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); };
-    const st = css(mix(rgbOf(PAL.steel), rgbOf(C.sh1), .45)), sd = css(mix(rgbOf(PAL.steel2), rgbOf(C.sh2), .42)), L = 9, list = [];
+    const st = css(mix(rgbOf(PAL.steel), rgbOf(C.sh1), .45)), sd = css(mix(rgbOf(PAL.steel2), rgbOf(C.sh2), .42)), list = [];
     for (const z of [48, 22]) list.push([z, () => { const x = LX(z) + .85, y = bare(x, z), t = cable(z); ln([x, y - .2, z], [x, t + .5, z], .34, sd); ln([x - .1, y, z], [x - .1, t + .5, z], .2, st); ln([x + .8, t + .35, z], [LX(z) - .35, t + .2, z], .26, sd); ln([x + .8, t + .5, z], [LX(z) - .35, t + .36, z], .16, css(rgbOf(C.paper))); }]);
     const off = (u * 1.9 + 3) % GAP; for (let i = -1; i < 8; i++) { const z = i * GAP + off, id = i - Math.floor((u * 1.9 + 3) / GAP); list.push([z, () => {
       const x = LX(z), t = cable(z), y = t - 2.5, B = (a, b, c) => [x + a, y + b, z + c];

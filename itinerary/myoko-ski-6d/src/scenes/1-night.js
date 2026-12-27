@@ -7,9 +7,8 @@
 // 层次：夜空 → 雪道（烘焙，三盏灯）→ 灯杆、缆车柱、钢索 → 树和人 → 雪粉 → 半空里的细雪 → 自己的腿（平涂成两张，每帧只轻轻晃）→ 眼前的几片雪
 // 画面上的主光是左边那盏橙灯。腿和手朝左的边染橙，朝右的边染粉
 (() => {
-  const {add, sub, mul, dot, cross, norm, mix, len} = v3, sst = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const {add, sub, mul, dot, cross, norm} = v3, sst = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
   const rgb = c => Array.isArray(c) ? c.slice(0, 3) : c[0] === '#' ? hex(c).slice(0, 3) : c.match(/[\d.]+/g).slice(0, 3).map(Number), mx = (a, b, k) => mixc(rgb(a), rgb(b), k);     // 两色之间混，混过的还能再混
-  const rgbS = c => `rgb(${c.map(v => v | 0).join(',')})`;
   const store = {}, keep = (k, f) => store[k] || (store[k] = f());
   const SUN = norm([-.5, .7, .3]), C = snowLook('night');                     // 夜里的底光：很弱的一点天光
   const hill = keep('hill', () => pillow(slopeSnow(7, 7, {crest: 52, roll: 1.15}), [{x: 6.5, z: 9, rx: 3, rz: 1.6, h: .5}, {x: 5.5, z: 19, rx: 3, rz: 1.8, h: .25}, {x: 3.6, z: 25, rx: 1.3, rz: 1, h: .45}, {x: 3.6, z: 47, rx: 1.3, rz: 1, h: .5}, {x: -6, z: 9.9, rx: .62, rz: .5, h: .24}, {x: -5.75, z: 31, rx: .7, rz: .6, h: .28}]));

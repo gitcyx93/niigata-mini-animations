@@ -76,7 +76,7 @@
         const L = LAYERS[z], room = F - p - L.late; if (room < -.3) continue;
         const v = puffs((x - L.side * go) * L.size + L.seed, (y + L.up * go) * L.size * 1.25 + L.seed), w = room + .24 * (v - .7), d = ss(0, .1, w) * (.4 + .6 * ss(.02, .3, w)), lit = ss(.24, 0, w) * .25;
         if (d <= 0) continue;
-        const f = (1 - a) * d, k = clamp(.75 * (v - .15) + .3 * L.shade), warm = (1 - day) * lit * .8; let c0 = 0;
+        const f = (1 - a) * d, k = clamp(.75 * (v - .15) + .3 * L.shade), warm = (1 - day) * lit * .8;
         for (let e = 0; e < 3; e++) { const n0 = NIGHT[0][e] + (NIGHT[1][e] - NIGHT[0][e]) * k, nt = n0 + (LAMP[0][e] + (LAMP[1][e] - LAMP[0][e]) * k - n0) * .74, dn = DAWN[0][e] + (DAWN[1][e] - DAWN[0][e]) * k; let m = nt + (dn - nt) * day; m += (SN[n * 3 + e] - m) * calm * (.55 + .45 * k); m += (WARM[e] - m) * warm; if (e === 0) r += m * f; else if (e === 1) q += m * f; else b += m * f; }
         a += f;
       }
