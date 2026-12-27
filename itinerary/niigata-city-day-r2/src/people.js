@@ -311,11 +311,11 @@ function person(who, o = {}) {
   TONE = o.tone || null; const R = solve(who, o), {c, s, b, h, P, dep, ct, st, sit, L, walk, go, ph} = R, Q = R.R, W = c.W, kind = W.kind, kim = c.kim; o = R.o;
   // 晚到的袖子和衣摆
   let lagR = null; const kl = o.kLag !== undefined ? o.kLag : typeof o.k === 'function' ? o.k(-.14) : null; if (kl !== null && !(o.to && o.mix > 0)) lagR = solve(who, {...o, k: kl}, kl);
-  const P2 = p => { const v = P(p); return v; }, rP = (p, r) => { const v = P(p); return [v[0], v[1], r]; };
+  const rP = (p, r) => { const v = P(p); return [v[0], v[1], r]; };
   g.save(); g.scale(s, s); { const m = g.getTransform(); FINE = hypot(m.a, m.b) > 2.6; }      // 一厘米占几个像素：够大才画指缝、发丝
   // 影子
   if (o.shadow !== 0) { const a = o.shadow === undefined ? .2 : o.shadow, f = sit === 'chair' ? null : 1; if (f) { const cx = P([0, 0, sit ? 6 : (L.A[2] + Q.A[2]) / 2])[0]; g.globalAlpha = a; const G = sit ? 34 : 25 + abs(L.A[2] - Q.A[2]) * .32 * abs(st); g.drawImage(radialSprite([58, 40, 62], .9), cx - G, -G * .17, G * 2, G * .34); g.globalAlpha = 1; } }
-  const fat = c.stout ? 1.22 : 1, w = c.w, X = b.X, F = b.F, Pz = [sin(0), 0, 1];
+  const fat = c.stout ? 1.22 : 1, w = c.w, X = b.X, F = b.F;
   const ring = (p, a, bb, x = X, f = F) => ({p, a, b: bb, x, f});
   const spread = walk ? abs(L.A[2] - Q.A[2]) : 0, mz = walk ? (L.A[2] + Q.A[2]) / 2 : 0, puff = kind === 'puffer' ? 1.14 : kind === 'coat' ? 1.06 : 1;
   const H0 = [1, 0, 0], F0 = [0, 0, 1], blend = (a, z, k) => norm(VM(a, z, k));
@@ -329,10 +329,10 @@ function person(who, o = {}) {
   const patch = (A, u0, u1, d0, d1, col, sh = 1) => { const pts = [], N = 10; let vis = 0; const add = (u, d) => { const p = on(A, u, d, .3); if (p[2] > -.05) { pts.push(p); vis++; } }; for (let i = 0; i <= N; i++) add(u0, lerp(d0, d1, i / N)); for (let i = 1; i <= 6; i++) add(lerp(u0, u1, i / 6), d1); for (let i = 1; i <= N; i++) add(u1, lerp(d1, d0, i / N)); for (let i = 1; i < 6; i++) add(lerp(u1, u0, i / 6), d0); if (vis > 3) new Shape().poly(pts).fill(col, sh); };
 
   // ---- 腿 ----
-  const skirtc = o.indoor && c.skirt, foot = (l, near) => { const a = l.a, A = l.A, z = sit === 'chair' ? 1 : 1; if (sit === 'seiza') { const t = P(A); el(t[0], t[1], 6, 4, kim ? '#f7f3ea' : mx(c.shoe, '#e9e0d2', .75)); return; }
+  const skirtc = o.indoor && c.skirt, foot = (l, near) => { const a = l.a, A = l.A; if (sit === 'seiza') { const t = P(A); el(t[0], t[1], 6, 4, kim ? '#f7f3ea' : mx(c.shoe, '#e9e0d2', .75)); return; }
     const f = (dy, dz) => { const y = dy * cos(a) + dz * sin(a), zz = dz * cos(a) - dy * sin(a); return V(A, [zz * .34 * (l === L ? 1 : -1) * (sit || walk ? .5 : 1), y, zz]); }, sock = o.indoor && !o.shoes, col = kim ? '#f8f4ec' : sock ? mx(c.shoe, '#efe6d8', .78) : c.shoe, r = kim ? 3.5 : 4.8;
     const heel = rP(f(-7 + r, -2.5), r), ball = rP(f(-7 + r * .92, 9), r * .92), toe = rP(f(-7 + r * .7, 12.5), r * .7), an = rP(f(0, 0), kim ? 3.6 : 4.9); const S = new Shape().hull([heel, ball, toe]).hull([an, heel, rP(f(-3.4, 4), r * .8)]); S.fill(near ? col : dk(col, .14)); if (!kim && !sock) { const h1 = P(f(-7 + .8, -5)), t1 = P(f(-7 + .8, 14)); if (hypot(h1[0] - t1[0], h1[1] - t1[1]) > 8) line([h1, t1], dk(col, .4), 1.5); } if (kim) { const h1 = P(f(-7, -5)), t1 = P(f(-7, 14)); if (hypot(h1[0] - t1[0], h1[1] - t1[1]) > 6) line([h1, t1], '#b8564a', 1.8); } };
-  const legCol = kim ? W.c : skirtc && !sit ? c.pants : c.pants, thighCol = kim ? W.c : skirtc ? skirtc : c.pants;
+  const thighCol = kim ? W.c : skirtc ? skirtc : c.pants;
   const legFig = (l, near) => { const col = near ? thighCol : dk(thighCol, .13), low = kim ? '#f8f4ec' : near ? c.pants : dk(c.pants, .13);
     if (sit === 'seiza') { const ft = rP(l.A, 5); new Shape().hull([rP(l.K, 7.4), ft]).fill(dk(kim || skirtc ? thighCol : c.pants, .16)); foot(l, near); new Shape().hull([rP(l.H, 11 * fat), rP(VM(l.H, l.K, .55), 10.4), rP(l.K, 8.6)]).fill(col); return; }
     if (sit === 'chair') { foot(l, near); limb([rP(l.K, 7), rP(VM(l.K, l.A, .5), 6.4), rP(V(l.A, [0, 2, 0]), 5.2)]).fill(kim ? col : low); new Shape().hull([rP(l.H, 10.5 * fat), rP(l.K, 8)]).fill(col); return; }
@@ -380,7 +380,7 @@ function person(who, o = {}) {
   // 旧的袖口：和服用
   function band(p, p2, r, col) { const n = hypot(p[0] - p2[0], p[1] - p2[1]), a = n > .05 ? atan2(p[1] - p2[1], p[0] - p2[0]) : 0; el((p[0] + p2[0]) / 2, (p[1] + p2[1]) / 2, max(1.5, n * .8), r, col, a); }
   // 袖口：一圈有宽度的布。朝着镜头时看得见里面的暗，手从里面出来
-  function cuff(at, dir, r, wd, col) { const e = P(at), b0 = P(V(at, dir, -wd)), z = dep(dir), f = P(V(at, dir, 9)), a = atan2(f[1] - e[1], f[0] - e[0]), rx = clamp(r * abs(z), .35, r * .55), pts = [], ring = (c, k) => { const o = []; for (let i = 0; i < 32; i++) { const t = i / 32 * TAU, x = cos(t) * rx * k, y = sin(t) * r * k; o.push([c[0] + x * cos(a) - y * sin(a), c[1] + x * sin(a) + y * cos(a)]); } return o; };
+  function cuff(at, dir, r, wd, col) { const e = P(at), b0 = P(V(at, dir, -wd)), z = dep(dir), f = P(V(at, dir, 9)), a = atan2(f[1] - e[1], f[0] - e[0]), rx = clamp(r * abs(z), .35, r * .55), ring = (c, k) => { const o = []; for (let i = 0; i < 32; i++) { const t = i / 32 * TAU, x = cos(t) * rx * k, y = sin(t) * r * k; o.push([c[0] + x * cos(a) - y * sin(a), c[1] + x * sin(a) + y * cos(a)]); } return o; };
     new Shape().poly(hullPts(ring(e, 1).concat(ring(b0, 1.02)))).fill(col, .7); if (z > .08) { new Shape().poly(ring(e, .97)).fill(lt(col, .12), .3); new Shape().poly(ring(e, .85)).fill(dk(W.c, .34), .5); } }
   // 手。局部：原点手心，x 顺着前臂朝指尖。w 是手腕相对手心的位置。整只手一个轮廓，指缝是画上去的细线，画得很小时省掉
   function handBase(p, a, gr, skin, side, w) { g.save(); g.translate(p[0], p[1]); const sk = dk(skin, .03), th = side * (ct >= 0 ? 1 : -1);
@@ -431,7 +431,7 @@ function person(who, o = {}) {
   if (ct > -.3 && (kim || kind === 'happi' || kind === 'samue')) { const n0 = P(V(V(b.neck, b.ub, -.5), b.F, 1)), n1 = P(V(b.head, [0, -8, 0])); new Shape().hull([[n0[0], n0[1], 4.9], [n1[0], n1[1], 5]]).fill(dk(c.skin, .07), .3); }
   if (kim && ct < -.15) knot();
   if (sit) { const nearLegs = legs.filter(([l, n]) => front(l.K) && !(!n && !same && abs(st) > .3)); if (kim || skirtc || (kind === 'coat' && len > 20)) lap(); else for (const [l, n] of nearLegs) legFig(l, n || same); }
-  function lap() { const col = kim || !skirtc ? W.c : skirtc, hx = 7, f = V; if (sit === 'chair') for (const [l, n] of legs) { foot(l, n || same); const u = kim ? .94 : .3; if (!kim) limb([rP(l.K, 7), rP(VM(l.K, l.A, .5), 6.2), rP(V(l.A, [0, 2, 0]), 5.2)]).fill(n || same ? c.pants : dk(c.pants, .12)); }
+  function lap() { const col = kim || !skirtc ? W.c : skirtc; if (sit === 'chair') for (const [l, n] of legs) { foot(l, n || same); if (!kim) limb([rP(l.K, 7), rP(VM(l.K, l.A, .5), 6.2), rP(V(l.A, [0, 2, 0]), 5.2)]).fill(n || same ? c.pants : dk(c.pants, .12)); }
     const k0 = [rP(L.K, 9.4), rP(Q.K, 9.4)], S = new Shape(); if (sit === 'chair') { const u = kim ? .86 : skirtc ? .34 : .28; S.hull([rP(L.K, 8.8), rP(Q.K, 8.8), rP(VM(L.K, L.A, u), 7.6), rP(VM(Q.K, Q.A, u), 7.6)]); } S.hull([rP(L.H, 11.6 * fat), rP(Q.H, 11.6 * fat), ...k0]); if (sit === 'seiza') S.hull([...k0, rP([L.A[0] + 3, 7.5, L.A[2] + 4], 7), rP([Q.A[0] - 3, 7.5, Q.A[2] + 4], 7)]); S.fill(col); if (ct > .3) { const a = P(V(b.P, [2, 7, 10])), z = P(V(VM(L.K, Q.K, .4), [0, 2, 8])); curve(a, [a[0] + 2, (a[1] + z[1]) / 2], z, dk(col, .2), 1); }
     if (kim) { const m = P(VM(L.K, Q.K, .12)); blossom(m[0], m[1] - 1, 3.6, 0); const m2 = P(VM(L.K, Q.K, .3)); blossom(m2[0] - 2, m2[1] - 6, 2.4, 1); if (W.apron) new Shape().hull([rP(V(b.P, [-8, 9, 10]), 3), rP(V(b.P, [8, 9, 10]), 3), rP(V(L.K, [-2, 6, 0]), 4), rP(V(Q.K, [2, 6, 0]), 4)]).fill(W.apron, .5); } }
   // 衣服上的东西
@@ -441,7 +441,7 @@ function person(who, o = {}) {
       // 腰带
       const ob = [lerpR(A, 2.9), lerpR(A, 3.5), lerpR(A, 4.1), lerpR(A, 4.9)].map(r => ({...r, a: r.a + .7, b: r.b + .8})); tube(ob).fill(W.obi); seam(ob, along(1.5, -180, 1.5, 180, 40), W.cord, 2.2, .4); seam(ob, along(.12, -180, .12, 180, 40), mx(W.obi, W.cord, .55), 1.8, .2); { const p = on(ob, 1.5, 0, 1); if (p[2] > .2) el(p[0], p[1], 2.4 * p[2], 2, lt(W.cord, .2)); }
       // 领子：左压右
-      const V1 = 2.55; patchPts([[-.0, -80], [0, 0], [0, 80], [1.7, 12], [1.7, -12]], dk(c.skin, .05)); for (const [d, col, lw, u1] of [[-1, W.trim, 4.6, V1 - .1], [-1, '#fdf9f1', 2.2, V1 - .2], [1, W.trim, 4.6, V1], [1, '#fdf9f1', 2.2, V1 - .15]]) { const pts = []; const inn = col === '#fdf9f1' ? .8 : 0; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([lerp(.12, u1, u), d * lerp(col === '#fdf9f1' ? 58 : 74, -8, Math.pow(u, .9))]); } seam(A, pts, col, lw, .2); }
+      const V1 = 2.55; patchPts([[-.0, -80], [0, 0], [0, 80], [1.7, 12], [1.7, -12]], dk(c.skin, .05)); for (const [d, col, lw, u1] of [[-1, W.trim, 4.6, V1 - .1], [-1, '#fdf9f1', 2.2, V1 - .2], [1, W.trim, 4.6, V1], [1, '#fdf9f1', 2.2, V1 - .15]]) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([lerp(.12, u1, u), d * lerp(col === '#fdf9f1' ? 58 : 74, -8, Math.pow(u, .9))]); } seam(A, pts, col, lw, .2); }
       if (W.sleeve > 40 && ct < .2) seam(A, along(.5, 100, .5, 260, 14), '#fdf9f1', 2.4, .4);
       if (W.apron && !sit) { patch(A, 4.7, nA - .55, -62, 62, W.apron, .6); seam(A, along(4.75, -180, 4.75, 180, 40), W.apron, 2.6, .5); }
       return; }
@@ -477,7 +477,7 @@ function person(who, o = {}) {
   // 三味线
   if (h.neck) { const a = P(h.neck[0]), z = P(h.neck[1]), an = atan2(z[1] - a[1], z[0] - a[0]), LL = hypot(z[0] - a[0], z[1] - a[1]); g.save(); g.translate(a[0], a[1]); g.rotate(an); box(8, -1.4, LL - 4, 2.8, 1, '#7a4a36'); box(LL - 2, -2.4, 9, 4.6, 1.6, '#5f382c'); for (const [x, y] of [[LL, -4.6], [LL + 3, 4.4], [LL + 5.4, -4.6]]) { line([[x, 0], [x, y]], '#f0e2c6', 1.4); } box(-10.5, -9.5, 20, 19, 4.6, '#8a4e38'); box(-9, -8, 17, 16, 3.6, '#f8f0de'); el(-3, 3, 5, 4, '#efe3cb'); for (const y of [-.8, 0, .8]) line([[-9, y], [LL + 3, y * .7]], '#fffaf0', .32); box(-6, -2, 1.3, 4, .4, '#c9a35c'); g.restore(); }
   if (o.pose === 'carry' || two[o.item]) { if (fL0 || fR0) { const isTray = o.pose === 'carry'; if (isTray && ct > -.2) { if (fL0) armFig(1, true); if (fR0) armFig(-1, true); if (o.item === undefined) o.item = 'tray'; bothItem(); const p = P(h.l), p2 = P(h.r); for (const v of [p, p2]) for (let i = 0; i < 3; i++) el(v[0] - 2.4 + i * 2.4, v[1] - .3, 1.4, 2, lt(c.skin, .08)); } else { bothItem(); if (fL0) armFig(1, true); if (fR0) armFig(-1, true); } } }
-  else { const late = abs(ct) < .5 || true; if (fL0) armFig(1, true); if (fR0) armFig(-1, true); }
+  else { if (fL0) armFig(1, true); if (fR0) armFig(-1, true); }
   if (chinDown && ct >= 0) headFig(R);
   g.restore(); TONE = null;
 }

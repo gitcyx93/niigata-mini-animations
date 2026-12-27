@@ -73,7 +73,6 @@
       for (const i of [0, 3, 1, 2]) { const x = -121 + i * 61; cloth(x, -top, 60, 70, {t, seed: 20 + i, wind: parted(i), lift: pushed(i), paint: stripes}); for (const a of [10, 42]) fR(x + a, -top - 4, 8, 5, '#22386f'); }
     });
   }
-  const rg = (x0, x1, st) => { const q = g.createLinearGradient(x0, 0, x1, 0); st.forEach(([p, c]) => q.addColorStop(p, c)); return q; };
   // 土墙：黄土抹面，瓦顶，一道雪
   function wall() {
     g.fillStyle = vg(-122, 0, '#dcc39a', '#b4946c'); g.fillRect(-1500, -122, 3000, 126); for (let i = 0; i < 120; i++) fE(-1500 + 3000 * rnd(i, 21), -110 * rnd(i, 22), 14 + 30 * rnd(i, 23), 3 + 5 * rnd(i, 24), i % 2 ? 'rgba(255,240,206,.2)' : 'rgba(120,84,54,.14)');

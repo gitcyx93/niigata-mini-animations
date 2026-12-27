@@ -44,7 +44,6 @@
     snow: [K.eve2, K.eve, K.sh3, K.sh2, K.half],
   };
   // 收成几档：每一档是平的，交界处散成颗粒
-  const flat = (v, cuts, cols, gr, w = .075) => { let i = 0; while (i < cuts.length && v > cuts[i] + gr * w) i++; return cols[i]; };
   const lightAt = (X, Y, Z, N, f, n) => { const L = sub(LAMP, [X, Y, Z]), r = v3.len(L), l = mul(L, 1 / r), nl = dot(N, l); let sh = nl > 0 ? 1 : 0, ao = 0; if (sh) for (let k = 0, s = .012; k < n && s < .42; k++) { const m = f(X + l[0] * s, Y + l[1] * s, Z + l[2] * s); sh = Math.min(sh, m * 9 / s); if (sh < .03) break; s += Math.max(.016, m); } for (let k = 1; k < 3; k++) ao += Math.max(0, k * .026 - f(X + N[0] * k * .026, Y + N[1] * k * .026, Z + N[2] * k * .026)); return {l, nl, sh: clamp(sh), ao: clamp(1 - ao * 11), fall: 1.25 / (.35 + r * r)}; };
   let room = null;
   // 不同东西交界的地方和周围匀一匀，去掉锯齿
@@ -99,7 +98,7 @@
   function bakeWater() {
     if (wat) return wat; const wood = (() => { const c = canvas(WW, WH), x = c.getContext('2d'); x.drawImage(bakeRoom(), 0, 0, WW, WH); return x.getImageData(0, 0, WW, WH).data; })(), hid = (i, j) => wood[(j * WW + i) * 4 + 3] === 255;
     // 木沿盖住的地方不用算
-    const N = WW * WH, idx = []; for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) { const d = ray3((i + .5) / WS, (j + .5) / WS), t = -V3.eye[1] / d[1], x = V3.eye[0] + d[0] * t, z = V3.eye[2] + d[2] * t; if (x > XL - .06 && z < .03 && !(i > 1 && j > 1 && i < WW - 2 && j < WH - 2 && hid(i, j) && hid(i - 2, j) && hid(i + 2, j) && hid(i, j - 2) && hid(i, j + 2))) idx.push(j * WW + i, x, z); }
+    const idx = []; for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) { const d = ray3((i + .5) / WS, (j + .5) / WS), t = -V3.eye[1] / d[1], x = V3.eye[0] + d[0] * t, z = V3.eye[2] + d[2] * t; if (x > XL - .06 && z < .03 && !(i > 1 && j > 1 && i < WW - 2 && j < WH - 2 && hid(i, j) && hid(i - 2, j) && hid(i + 2, j) && hid(i, j - 2) && hid(i, j + 2))) idx.push(j * WW + i, x, z); }
     const M = idx.length / 3, y0 = (idx[0] / WW) | 0, F = () => new Float32Array(M), o = {M, y0, at: new Int32Array(M), br: F(), bg: F(), bb: F(), sr: F(), qx: F(), qz: F(), cx: F(), cz: F(), nx: F(), nz: F(), kx: F(), kz: F(), d1: new Uint16Array(M), d2: new Uint16Array(M), m1: F(), m2: F(), mb: F(), fw: F(), fc: F(), mi: new Uint16Array(M), mg: F(), mk: F(), gl: F(), gw: F(), gp: new Uint8Array(M), gq: new Uint8Array(M), ga: F(), o1: F(), o2: F(), see: new Uint8Array(M), c: canvas(WW, WH)}, e = V3.eye;
     for (let k = 0; k < M; k++) {
       const n = idx[k * 3], x = idx[k * 3 + 1], z = idx[k * 3 + 2], i = n % WW, j = (n / WW) | 0, p = [x, 0, z], E = norm(sub(e, p)); o.at[k] = n;
@@ -165,7 +164,7 @@
   }
 
   // ---- 人 ---- 照静帧的位置一笔一笔画好存起来（画面像素）。灯在左上：朝左上的面亮，往右下两档落进茶黑
-  const keep = {}, once = (k, f) => keep[k] || (keep[k] = f()), mc = (a, b, k) => css(mx(typeof a === 'string' ? K[a] : a, typeof b === 'string' ? K[b] : b, k)), M = (a, b, k) => mx(typeof a === 'string' ? K[a] : a, typeof b === 'string' ? K[b] : b, k);
+  const keep = {}, once = (k, f) => keep[k] || (keep[k] = f()), M = (a, b, k) => mx(typeof a === 'string' ? K[a] : a, typeof b === 'string' ? K[b] : b, k);
   const LQ = HEROINE.light('lamp'), LP = {...LQ, skin: [M(LQ.skin[0], 'amber', .1), M(M(LQ.skin[1], 'skinSh', .42), 'amber', .12)]}, S = [LP.skin[0], LP.skin[0], LP.skin[1], LP.skin[1], M('skinSh', 'water', .8)].map(c => css(c));
   const loop = (p, shut = true) => { const q = new Path2D(), n = p.length, P = i => shut ? p[(i + n) % n] : p[clamp(i, 0, n - 1)]; q.moveTo(p[0][0], p[0][1]); for (let i = 0; i < (shut ? n : n - 1); i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2); q.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); } if (shut) q.closePath(); return q; };
   const tone = (p, c) => { g.fillStyle = c; g.fill(loop(p)); };      // 一大块暗面，边是干净的
@@ -179,7 +178,7 @@
   // 一根手指：几个关节点，每点多粗。左边朝灯
   function finger(p, w, dim = 0) {
     const O = [[], []], n = p.length; p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], l = hy(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; O[0].push([q[0] + nx * w[i] / 2, q[1] + ny * w[i] / 2]); O[1].push([q[0] - nx * w[i] / 2, q[1] - ny * w[i] / 2]); });
-    const e = p[n - 1], f = p[n - 2], l = hy(e[0] - f[0], e[1] - f[1]), tip = [e[0] + (e[0] - f[0]) / l * w[n - 1] * .45, e[1] + (e[1] - f[1]) / l * w[n - 1] * .45], out = [...O[0], tip, ...O[1].slice().reverse()], R = O[0], half = k => [...R, ...p.map((q, i) => [lerp(R[i][0], q[0], k), lerp(R[i][1], q[1], k)]).reverse()];
+    const e = p[n - 1], f = p[n - 2], l = hy(e[0] - f[0], e[1] - f[1]), tip = [e[0] + (e[0] - f[0]) / l * w[n - 1] * .45, e[1] + (e[1] - f[1]) / l * w[n - 1] * .45], out = [...O[0], tip, ...O[1].slice().reverse()];
     g.strokeStyle = css(M(LP.skin[1], 'skinSh', .55)); g.lineWidth = 3.5; g.stroke(loop(out)); form(out, dim ? css(M(LP.skin[0], LP.skin[1], .55)) : S[1], () => { tone(O[1].concat(p.map((q, i) => [lerp(q[0], O[1][i][0], .35), lerp(q[1], O[1][i][1], .35)]).reverse()), S[2 + dim], 5); });
   }
   const HEAD = [430, 462, .42, 1.3], inHead = fn => { g.save(); g.translate(HEAD[0], HEAD[1]); g.rotate(HEAD[2]); g.scale(-HEAD[3], HEAD[3]); fn(); g.restore(); };       // 头里的坐标照雪洞那一镜：原点两耳中间，左右翻过来，脸朝灯

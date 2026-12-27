@@ -54,7 +54,7 @@
   }
   // 金云：一条横长的云，圆头，边上有一道亮线
   function kumo(x, y, w, h, seed, a = 1) {
-    const n = Math.round(w / 16), top = [], bot = [];
+    const n = Math.round(w / 16);
     g.save(); g.globalAlpha = a; g.beginPath();
     for (let i = 0; i <= n; i++) { const k = i / n, e = Math.sin(k * Math.PI) ** .5, r = 7 + 6 * rnd(seed, i); g.moveTo(x + k * w + r * 1.5, y); g.ellipse(x + k * w, y - h * .28 * e * rnd(seed, i + 9), r * 1.55, h * .28 + h * .26 * e, 0, 0, TAU); }
     g.fillStyle = lg(0, y - h * .7, 0, y + h * .6, '#f0cf78', '#d9ad4b'); g.fill(); g.restore();
@@ -213,7 +213,7 @@
     put(18.5, 10.8, nimono, .98); put(-2.2, -6.6, tsuke, .95); put(26.5, -5.5, cup, .95);
     put(-18.5, -11, rice, 1.02); put(16.5, -11.4, soup, 1.02);
     // 筷子搁在筷枕上
-    if (hi) { const L = -16, z = -19.6, q = (x, y, zz) => [X + x * s, f + y, Z + zz * s]; quad([q(-9, .1, z - .7), q(17.6, .1, z - .9), q(17.6, .1, z + .1), q(-9, .1, z + .3)], 'rgba(60,8,4,.4)'); at(X - 9.5 * s, f, Z + z * s, r => { fE(0, 0, 1.4, 1.5, '#dfeaf0'); fE(0, -.4, 1.2, 1, '#fff'); }); for (const e of [0, 1.3]) { quad([q(-14, 1.6, z + .1 + e), q(17, .7, z - .6 + e), q(17, .7, z + .5 + e), q(-14, 1.6, z + .45 + e)], '#2a1613'); quad([q(8, 1, z - .38 + e), q(17, .72, z - .5 + e), q(17, .72, z + .5 + e), q(8, 1, z + .42 + e)], '#d9a54a'); } }
+    if (hi) { const z = -19.6, q = (x, y, zz) => [X + x * s, f + y, Z + zz * s]; quad([q(-9, .1, z - .7), q(17.6, .1, z - .9), q(17.6, .1, z + .1), q(-9, .1, z + .3)], 'rgba(60,8,4,.4)'); at(X - 9.5 * s, f, Z + z * s, r => { fE(0, 0, 1.4, 1.5, '#dfeaf0'); fE(0, -.4, 1.2, 1, '#fff'); }); for (const e of [0, 1.3]) { quad([q(-14, 1.6, z + .1 + e), q(17, .7, z - .6 + e), q(17, .7, z + .5 + e), q(-14, 1.6, z + .45 + e)], '#2a1613'); quad([q(8, 1, z - .38 + e), q(17, .72, z - .5 + e), q(17, .72, z + .5 + e), q(8, 1, z + .42 + e)], '#d9a54a'); } }
   }
   // 热气：两缕，从碗口升起来。每一缕是一条往上走的波：越高摆得越开，散得越宽，也越淡；粗细浓淡不匀，到顶就断开
   function steam(X, h, Z, t, seed, a = 1, s = 1, up = 0) {

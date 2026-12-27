@@ -90,7 +90,7 @@
   const mix = (a, b, k) => mixc(rgbOf(a), rgbOf(b), k), rgbOf = c => Array.isArray(c) ? c : c[0] === '#' ? hex(c) : c.match(/\d+/g).map(Number);
   const middle = (z, q) => lerp(laneA(z - P.SHIFT), P.laneB(z), q);
   function track(L, zh, alpha) {
-    const pts = [], {q, hill} = L, {K} = P; let lx = -1e4, ly = 0;
+    const pts = [], {q, hill} = L, {K} = P;
     for (let i = 0; i <= 260; i++) { const z = zh + (100 - zh) * (i / 260) ** 1.5, x = middle(z, q), p = P3([x, hill(z), z]); if (p[2] < .7) continue; const e = .1, p2 = P3([middle(z + e, q), hill(z + e), z + e]), l = Math.hypot(p2[0] - p[0], p2[1] - p[1]) || 1, m = (hill(z) - V3.eye[1]) / (z - V3.eye[2]), m2 = (hill(z + .5) - V3.eye[1]) / (z + .5 - V3.eye[2]); if (m2 < m) break; pts.push([p[0], p[1], -(p2[1] - p[1]) / l, (p2[0] - p[0]) / l, p[3]]); }
     if (pts.length < 3) return;
     const band = (c, off, wd) => { g.fillStyle = c; g.beginPath(); const E = pts.map((p, i) => { const k = p[4], o = off(k), w = wd(k) * (.75 + .5 * rnd(i, 3)); return [p[0] + p[2] * (o - w), p[1] + p[3] * (o - w), p[0] + p[2] * (o + w), p[1] + p[3] * (o + w)]; }); E.forEach((e, i) => i ? g.lineTo(e[0], e[1]) : g.moveTo(e[0], e[1])); for (let i = E.length - 1; i >= 0; i--) g.lineTo(E[i][2], E[i][3]); g.fill(); };

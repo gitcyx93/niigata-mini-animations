@@ -81,7 +81,7 @@
     moments: () => [...[1, 2, 3, 4].map(i => ['s4_run' + i, `滑第 ${i} 条`, Math.max(0, RUNS[i].y[0][0]), RUNS[i].y[RUNS[i].y.length - 1][0], {who: 'hero'}]), ['s4_night', '天黑一次又亮', DARK[0], DARK[2]], ['s4_key', '稳稳压住一个弯', KEY, undefined, {who: 'hero'}]],
     draw(u) {
     view3(V); bakeSits(); if (!RUNS[0].img) bakeRuns();
-    const K0 = sun3(u), K = clamp(K0, 0, 3), k = K <= 2 ? K : K - 2, two = K >= 2, dk = dusk(u), t0 = K <= 1 ? 0 : K >= 2 ? 1 : K - 1;
+    const K0 = sun3(u), K = clamp(K0, 0, 3), k = K <= 2 ? K : K - 2, dk = dusk(u), t0 = K <= 1 ? 0 : K >= 2 ? 1 : K - 1;
     const d = drawDay('s4', k, {view: V, height, casters, path, n: 5, spill: K0 - K, table: [-45, 30, 2, 130, .3], colors: LOOKS, cast: cast(u), patch: {...PATCH, k: wear(u)}}), C = {...snowLook('day'), ...d.colors}; d.u = u; view3(V);
     d.step = Object.fromEntries(Object.entries(C).map(([n, c]) => [n, (Array.isArray(c) ? c : num(c)).slice(0, 3).map(v => Math.round(v / 8) * 8)]));      // 路人影子的颜色分成大格：贴图按颜色存，不分格就每帧新做一张
     drawRuns(u, k <= 1 ? smoother(k * 2 - 1) : 1 - (k - 1));
