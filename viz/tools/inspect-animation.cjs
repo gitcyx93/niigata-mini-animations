@@ -38,8 +38,14 @@ function options(argv) {
     o[key] = path.resolve(o[key]);
     if (!fs.statSync(o[key]).isFile()) throw Error('Not a file: ' + o[key]);
   }
-  if (o.out) o.out = path.resolve(o.out);
-  if (o.out && (o.out === o.file || o.out === o.compare)) throw Error('--out must not overwrite an input');
+  if (o.out) {
+    o.out = path.resolve(o.out);
+    const output = fs.statSync(o.out, {throwIfNoEntry: false, bigint: true});
+    if (output) for (const file of [o.file, o.compare].filter(Boolean)) {
+      const input = fs.statSync(file, {bigint: true});
+      if (output.dev === input.dev && output.ino === input.ino) throw Error('--out must not overwrite an input');
+    }
+  }
   return o;
 }
 
