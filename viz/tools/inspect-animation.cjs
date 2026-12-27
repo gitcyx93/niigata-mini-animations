@@ -39,7 +39,7 @@ function options(argv) {
     if (!fs.statSync(o[key]).isFile()) throw Error('Not a file: ' + o[key]);
   }
   if (o.out) o.out = path.resolve(o.out);
-  if (o.out === o.file || o.out === o.compare) throw Error('--out must not overwrite an input');
+  if (o.out && (o.out === o.file || o.out === o.compare)) throw Error('--out must not overwrite an input');
   return o;
 }
 
