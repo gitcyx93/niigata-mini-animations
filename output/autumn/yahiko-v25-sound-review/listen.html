@@ -24,10 +24,21 @@
 <script>
 const v=document.querySelector('video'),status=document.querySelector('#status'),loop=document.querySelector('#loop'),audios=[...document.querySelectorAll('audio')];let current='02-B-water',segmentStart=0,pending=null;const names={'00-original':'0 · 原版对照','01-A-air':'A · 留白','02-B-water':'B · 温泉','03-C-ropeway':'C · 临场'};
 function stopSolos(){audios.forEach(a=>a.pause())}
-async function play(){stopSolos();try{await v.play();status.textContent='播放中：'+names[current]}catch(e){if(e.name!=='AbortError')status.textContent='请点击视频播放按钮：'+e.message}}
+let playRequest=0;
+async function play(){
+  const request=++playRequest;
+  stopSolos();
+  try{
+    await v.play();
+    if(request===playRequest&&!v.paused)status.textContent='播放中：'+names[current];
+  }catch(e){
+    if(request===playRequest&&e.name!=='AbortError')status.textContent='请点击视频播放按钮：'+e.message;
+  }
+}
 document.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=()=>{
   const id=btn.dataset.id;
   if(id===current)return;
+  ++playRequest;
   pending ??= {time:v.currentTime||0,resume:!v.paused};
   v.pause();
   current=id;
@@ -46,6 +57,6 @@ v.addEventListener('loadedmetadata',()=>{
 });
 document.querySelectorAll('[data-time]').forEach(btn=>btn.onclick=()=>{pending=null;segmentStart=Number(btn.dataset.time);v.currentTime=segmentStart;play()});
 v.addEventListener('ended',()=>{if(loop.checked){v.currentTime=segmentStart;play()}else status.textContent='播放结束：'+names[current]});
-v.addEventListener('play',stopSolos);audios.forEach(a=>a.addEventListener('play',()=>{if(pending)pending.resume=false;v.pause();audios.forEach(b=>{if(a!==b)b.pause()})}));
+v.addEventListener('play',stopSolos);audios.forEach(a=>a.addEventListener('play',()=>{++playRequest;if(pending)pending.resume=false;v.pause();audios.forEach(b=>{if(a!==b)b.pause()})}));
 v.addEventListener('error',()=>status.textContent='视频读取失败，请从完整交付目录打开此页。');
 </script></body></html>

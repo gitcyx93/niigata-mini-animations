@@ -15,13 +15,14 @@ function player() {
   const choices = ['01-A-air', '03-C-ropeway'].map(id => ({dataset: {id}, setAttribute() {}}));
   const jump = {dataset: {time: '9.3'}};
   const solo = Object.assign(new EventTarget(), {pause() {}});
+  const status = {};
   const document = {
-    querySelector: key => key === 'video' ? video : {},
+    querySelector: key => key === 'video' ? video : key === '#status' ? status : {},
     querySelectorAll: key => ({audio: [solo], '[data-id]': choices, '[data-time]': [jump]})[key]
   };
   vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {document});
   choices[0].onclick();
-  return {video, choices, jump, solo};
+  return {video, choices, jump, solo, status};
 }
 
 test('切换方案还没加载完又切一次，保留原进度和播放状态', () => {
@@ -44,4 +45,16 @@ test('切换方案后开始听单轨，加载完不能抢播', () => {
   solo.dispatchEvent(new Event('play'));
   video.dispatchEvent(new Event('loadedmetadata'));
   assert.equal(video.paused, true);
+});
+
+test('上一方案的播放请求迟到失败不能改写当前方案状态', async () => {
+  const {video, choices, jump, status} = player();
+  const old = Promise.withResolvers();
+  video.play = () => old.promise;
+  jump.onclick();
+  choices[1].onclick();
+  const current = status.textContent;
+  old.reject(Error('old failure'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(status.textContent, current);
 });
