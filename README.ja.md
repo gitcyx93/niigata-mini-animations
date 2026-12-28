@@ -17,8 +17,10 @@
 
 ## 旅程アニメーション
 
-申し込める日帰りツアーの紹介。一か所ごとに一枚の切符で、時刻・場所・内容を示します。説明は [itinerary/](itinerary/README.md)。
+申し込めるツアーの紹介。時刻・場所・内容を示します。説明は [itinerary/](itinerary/README.md)。
 
 | 作品 | 対応言語 |
 | --- | --- |
 | 新潟市一日漫遊（苗場発） | [簡体字中国語](itinerary/niigata-city-day/niigata-city-day.html) |
+| 新潟市 古町花街 日帰りツアー（上の作品のリメイク） | [簡体字中国語](itinerary/niigata-city-day-r2/niigata-city-day-r2.html) · [繁体字中国語](itinerary/niigata-city-day-r2/niigata-city-day-r2-tw.html) |
+| 妙高、4日間のスキー（東京発・6日間） | [簡体字中国語](itinerary/myoko-ski-6d/myoko-ski-6d.html) |

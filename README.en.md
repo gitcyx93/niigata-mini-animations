@@ -17,8 +17,10 @@ This catalog is for readers; it is not an instruction file for agents.
 
 ## Itinerary animations
 
-Short films for bookable day tours: one ticket per stop, showing the time, the place and what you do. See [itinerary/](itinerary/README.md).
+Short films for bookable tours: when, where and what you do. See [itinerary/](itinerary/README.md).
 
 | Animation | Available editions |
 | --- | --- |
 | A Day Wandering Niigata City (from Naeba) | [Simplified Chinese](itinerary/niigata-city-day/niigata-city-day.html) |
+| Niigata City: Furumachi Geisha District Day Tour (remake of the film above) | [Simplified Chinese](itinerary/niigata-city-day-r2/niigata-city-day-r2.html) · [Traditional Chinese](itinerary/niigata-city-day-r2/niigata-city-day-r2-tw.html) |
+| Myoko: Four Days of Skiing (6-day tour from Tokyo) | [Simplified Chinese](itinerary/myoko-ski-6d/myoko-ski-6d.html) |
