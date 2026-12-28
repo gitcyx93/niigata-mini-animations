@@ -2,7 +2,7 @@
 # 开一部新的：bash itinerary/_starter/new.sh 文件夹名（英文小写和短横线）
 set -e; HERE="$(cd "$(dirname "$0")" && pwd)"; [[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "给一个文件夹名，只用小写英文、数字、短横线"; exit 1; }
 TO="$HERE/../$1"; [ -e "$TO" ] && { echo "itinerary/$1 已经有了"; exit 1; }
-mkdir "$TO"; cp -r "$HERE/src" "$HERE/tools" "$HERE/build.sh" "$TO/"
+mkdir "$TO"; cp -r "$HERE/src" "$HERE/build.sh" "$TO/"
 cat > "$TO/SCRIPT.md" <<'S'
 # 剧本
 

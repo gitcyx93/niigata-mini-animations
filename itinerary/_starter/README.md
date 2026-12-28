@@ -1,6 +1,6 @@
 # 空骨架
 
-开新的一部用。只有镜头投影、衔接、时间表、动作登记和检查工具，没有人物、布景、配色和字的样式，占位是几个灰块子。
+开新的一部用。只有镜头投影、衔接、时间表和动作登记，没有人物、布景、配色和字的样式，占位是几个灰块子。
 
 ```bash
 bash itinerary/_starter/new.sh 文件夹名
@@ -17,7 +17,7 @@ bash itinerary/_starter/new.sh 文件夹名
 | `src/scenes/` | 一镜一个文件，整个包在函数里，只调用 `shot(编号, {cam, draw, moments})` |
 | `src/links/` | 两镜之间的路，一段一个文件，只调用 `link(k, {len, cam, draw})`。不写就是硬切 |
 | `src/type.js` | 字。现在是占位，整个换掉 |
-| `src/core.js` `link.js` `main.js` `moments.js` | 骨架，一般不用动。写法在 `core.js` 的「分镜登记」「衔接登记」和 `moments.js` 开头 |
+| `src/core.js` `link.js` `main.js` | 骨架，一般不用动。写法在 `core.js` 的「分镜登记」「衔接登记」，动作怎么登记在 `../tools/moments.js` 开头 |
 
 共用的零件（人物、布景）自己新建文件，把文件名加进 `build.sh` 的 `PARTS`。
 
@@ -27,12 +27,7 @@ bash itinerary/_starter/new.sh 文件夹名
 
 ## 工具
 
-- `bash build.sh`：出正式版，嵌字体，重出 `moments.json`；`bash build.sh dev 路径`：预览版。
-- `node tools/look.cjs --scene 0 --out 文件夹`：看多格图。
-- `node tools/check.cjs --out 文件夹`：报错、同一时刻两次画得一不一样、路的两头、字的底色、每帧耗时、时刻表是不是最新的。先跑过一次 `build.sh` 再查。
-- `node tools/flow.cjs --link 0`：量一段路顺不顺。
-- `node tools/compare.cjs --out 图.png 新.html 旧.html`：遮掉字并排，查是不是和旧片长得一样。
-- `python3 tools/font-gaps.py 正式版.html`：查内嵌字体缺不缺字，`build.sh` 会自己跑。
+各片共用，在 `itinerary/tools/`，见 [../README.md](../README.md) 的「工具」。
 
 ## 规矩
 
