@@ -11,6 +11,7 @@ OpenCC 会转错的专有名词，以及它不处理的两岸用词差异。每�
 """
 import re, subprocess, sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import opencc
 
 FIXES = {
@@ -40,8 +41,11 @@ def main(src):
     for a, b in list(FIXES.items()) + FONT_SWAP:
         html = html.replace(a, b)
     html = html.replace('<script>', '<script>\n// 由 viz/tools/make-tw.py 从简体版自动生成，不要直接修改', 1)
-    out.write_text(html, encoding='utf-8')
-    subprocess.run([sys.executable, str(Path(__file__).with_name('embed-font.py')), str(out)], check=True)
+    with TemporaryDirectory(dir=out.parent) as folder:
+        pending = Path(folder) / out.name
+        pending.write_text(html, encoding='utf-8')
+        subprocess.run([sys.executable, str(Path(__file__).with_name('embed-font.py')), str(pending)], check=True)
+        pending.replace(out)
     # 列出画面上的中文，方便人工检查两岸用词
     body = re.sub(r'/\*FONTS-START.*?/\*FONTS-END\*/', '', html, flags=re.S)
     seen = []

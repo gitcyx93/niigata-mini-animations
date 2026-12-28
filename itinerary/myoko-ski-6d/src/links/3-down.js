@@ -79,7 +79,7 @@
     c.x.putImageData(im, 0, 0); sky(cam, best); g.drawImage(c, 0, 0, W, H);
   }
   // 天和山：只跟着镜头转。山脚总压在坡顶后面，坡顶升起来多少，山就跟着露多少
-  const MB = 735;
+  const MB = 814;      // 第 5 镜里山脚的高度，要和 scenes/4-last.js 里 bakeMountain 的位置一致（314 + 500）
   function sky(cam, best) {
     const {sky: S, to} = parts(), k = cam.F / (H / 2 / Math.tan(to.fov * DEG / 2)), y = Math.atan2(cam.f[0], cam.f[2]), w = W * k, X = clamp((W - w) / 2 - Math.tan(y) * cam.F, Math.min(0, W - w), 0);
     const crest = x => { const sx = (x - W / 2) / cam.F, m = best, a = cam.f[1] - m * (cam.f[2] + cam.r[2] * sx), b = cam.u[1] - m * cam.u[2]; return H / 2 + a / b * cam.F; }, foot = Math.max(crest(0), crest(W)) + 12 * (1 - sst(.6, .95, k)), Y = Math.max(foot, H / 2 + (MB - H / 2) * k + Math.tan(Math.asin(cam.f[1]) - to.pitch) * cam.F) - MB * k; if (foot < -20) return;
@@ -90,7 +90,7 @@
   const mix = (a, b, k) => mixc(rgbOf(a), rgbOf(b), k), rgbOf = c => Array.isArray(c) ? c : c[0] === '#' ? hex(c) : c.match(/\d+/g).map(Number);
   const middle = (z, q) => lerp(laneA(z - P.SHIFT), P.laneB(z), q);
   function track(L, zh, alpha) {
-    const pts = [], {q, hill} = L, {K} = P; let lx = -1e4, ly = 0;
+    const pts = [], {q, hill} = L, {K} = P;
     for (let i = 0; i <= 260; i++) { const z = zh + (100 - zh) * (i / 260) ** 1.5, x = middle(z, q), p = P3([x, hill(z), z]); if (p[2] < .7) continue; const e = .1, p2 = P3([middle(z + e, q), hill(z + e), z + e]), l = Math.hypot(p2[0] - p[0], p2[1] - p[1]) || 1, m = (hill(z) - V3.eye[1]) / (z - V3.eye[2]), m2 = (hill(z + .5) - V3.eye[1]) / (z + .5 - V3.eye[2]); if (m2 < m) break; pts.push([p[0], p[1], -(p2[1] - p[1]) / l, (p2[0] - p[0]) / l, p[3]]); }
     if (pts.length < 3) return;
     const band = (c, off, wd) => { g.fillStyle = c; g.beginPath(); const E = pts.map((p, i) => { const k = p[4], o = off(k), w = wd(k) * (.75 + .5 * rnd(i, 3)); return [p[0] + p[2] * (o - w), p[1] + p[3] * (o - w), p[0] + p[2] * (o + w), p[1] + p[3] * (o + w)]; }); E.forEach((e, i) => i ? g.lineTo(e[0], e[1]) : g.moveTo(e[0], e[1])); for (let i = E.length - 1; i >= 0; i--) g.lineTo(E[i][2], E[i][3]); g.fill(); };

@@ -56,7 +56,7 @@
   function wipe(x0, x1, top, bottom, e, seed, fn) {
     if (e <= 0) return; if (e >= 1) return fn(); const y = lerp(top - 30, bottom + 40, e); g.save(); g.beginPath(); g.moveTo(x0, top - 80); g.lineTo(x1, top - 80); for (let x = x1; x >= x0; x -= 6) g.lineTo(x, y + 14 * Math.sin(x * .031 + seed) + 6 * Math.sin(x * .11 + seed) + 5 * rnd(x, 7)); g.closePath(); g.clip(); fn(); g.restore();
   }
-  const TREE = {t9: [-120, 140, 120, 470, .855], t3: [40, 240, 320, 640, .835], t2: [-140, 130, 300, 760, .82], t1: [-150, 150, 480, 1000, .8], t0: [-160, 280, 1350, 1960, .7]};      // 最亮那层盖过它的根，才轮到它
+  const TREE = {t9: [-120, 140, 180, 530, .855], t3: [40, 240, 380, 700, .835], t2: [-140, 130, 360, 820, .82], t1: [-150, 150, 540, 1060, .8], t0: [-160, 280, 1410, 2020, .7]};      // 最亮那层盖过它的根，才轮到它
   const trees = s => SLOPE.trees((k, X, Z, h) => { const [x0, x1, y0, y1, t] = TREE[k]; wipe(x0, x1, y0, y1, sm(t, t + .14, s), 3 + Z, () => snowTree(k, X, Z, h, {sun: sun(), height: SLOPE.height, px: k === 't0' ? 1000 : 480})); });
   const lift = s => SLOPE.lift(s - LEN, day());
 

@@ -9,7 +9,7 @@
 // 先后：天、太阳 → 山 → 烘焙的坡（林子的长影子压在左边，给雪粉当暗底）→ 轨迹 → 人的影子 → 树 → 她身后的雪 → 人 → 她身前的雪 → 镜头前的粉
 (() => {
   const TURN = 3.5, STOP = 4.5;                                                 // 板刃咬住雪、刹住的那两刻
-  const VIEW = {eye: [0, .62, 0], at: [0, 2.0, 10], fov: 56};
+  const VIEW = {eye: [0, .62, 0], at: [0, 2.44, 10], fov: 56};
   const SUN = v3.norm([-.225, .436, .95]);
   const LOOK = (() => { const G = snowLook('gold'); return {...G, sh2: mixc(G.sh2, hex(PAL.sh3), .35), sh3: mixc(G.sh3, hex(PAL.eve), .3), low: mixc(G.sh1, G.sh2.map ? G.sh2 : hex(PAL.sh2), .45)}; })();
   // 坡：脚下平，越往上越陡，所以从下面看得见整面坡。坡顶过去是山
@@ -197,7 +197,7 @@
   function air(s) {
     g.drawImage(verticalSprite('s5sky', [[0, mixc(hex(PAL.skyHi), hex(PAL.dusk), .45)], [.45, mixc(hex(PAL.sky), hex(PAL.rose), .45)], [1, mixc(hex(PAL.gold), hex(PAL.paper), .35)]].map(([a, c]) => [a, [...c.match(/\d+/g).map(Number), 255]])), 0, 0, W, 900);
     glowAt(hex(PAL.gold), .95, s[0], s[1], 760, 760, 2.2); glowAt([255, 250, 232], 1, s[0], s[1], 210, 210, 1.5);
-    g.drawImage(bakeMountain('s5m', {sun: [-.45, .16, .95], colors: LOOK, w: 1560, h: 500, contrast: 1.9}), -290, 235);
+    g.drawImage(bakeMountain('s5m', {sun: [-.45, .16, .95], colors: LOOK, w: 1560, h: 500, contrast: 1.9}), -290, 314);
     glowAt([255, 244, 214], .85, s[0], s[1], 330, 330, 2); glowAt([255, 253, 244], 1, s[0], s[1], 105, 105, .9);
   }
 
@@ -210,7 +210,7 @@
       view3(VIEW); const s = P3(v3.mul(SUN, 900)), r = riderAt(u), me = rider(r, u);
       g.globalCompositeOperation = 'copy'; still('back', () => backdrop(s)); g.globalCompositeOperation = 'source-over';
       trail(r.f - .75 * clamp((26 - r.z) / 6) / road().len); me.shade();
-      still('trees', () => { [...TREES].sort((a, b) => b.z - a.z).forEach(q => snowTree(q.key, q.x, q.z, q.h, {sun: SUN, height, colors: LOOK})); }, [[0, 500, 345, 625], [1030, 700, 50, 340]]);
+      still('trees', () => { [...TREES].sort((a, b) => b.z - a.z).forEach(q => snowTree(q.key, q.x, q.z, q.h, {sun: SUN, height, colors: LOOK})); }, [[0, 500, 345, 760], [1030, 700, 50, 460]]);
       powder(u, r.z); snowLayer(0); me.draw(); snowLayer(1); haze(u); motes(u);
       paperGrain(1 - smoother((u - 5.1) / .5));
     },

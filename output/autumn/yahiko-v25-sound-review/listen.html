@@ -22,12 +22,42 @@
 </section></main>
 <footer>素材均为公开 MP3 预览的处理版，非弥彦现场实录。无脚步、无第二声风铃、无全局长混响。<br>风铃：ayustat2001 / Freesound 501168；风叶：Garuda1982 / 575645；细水：kyles / 637977（均 CC0）。<br>索道：<a href="https://freesound.org/people/concretica/sounds/240532/">“09 - cableway - ropeway - ski-lift in the summer [.wav]” — concretica</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。使用公开预览，裁切 1–4.2 秒，滤波、淡化、调整音量及声场宽度。原环境音来源见仓库原 mix.json。</footer>
 <script>
-const v=document.querySelector('video'),status=document.querySelector('#status'),loop=document.querySelector('#loop'),audios=[...document.querySelectorAll('audio')];let current='02-B-water',segmentStart=0,serial=0;const names={'00-original':'0 · 原版对照','01-A-air':'A · 留白','02-B-water':'B · 温泉','03-C-ropeway':'C · 临场'};
+const v=document.querySelector('video'),status=document.querySelector('#status'),loop=document.querySelector('#loop'),audios=[...document.querySelectorAll('audio')];let current='02-B-water',segmentStart=0,pending=null;const names={'00-original':'0 · 原版对照','01-A-air':'A · 留白','02-B-water':'B · 温泉','03-C-ropeway':'C · 临场'};
 function stopSolos(){audios.forEach(a=>a.pause())}
-async function play(){stopSolos();try{await v.play();status.textContent='播放中：'+names[current]}catch(e){if(e.name!=='AbortError')status.textContent='请点击视频播放按钮：'+e.message}}
-document.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.id;if(id===current)return;const t=v.currentTime||0,resume=!v.paused;const token=++serial;v.pause();current=id;document.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));v.src=id+'.mp4';document.querySelector('#download').href=id+'.mp4';status.textContent='当前：'+names[id];v.addEventListener('loadedmetadata',()=>{if(token!==serial)return;v.currentTime=Math.min(t,24.59);if(resume)play()},{once:true});v.load()});
-document.querySelectorAll('[data-time]').forEach(btn=>btn.onclick=()=>{segmentStart=Number(btn.dataset.time);v.currentTime=segmentStart;play()});
+let playRequest=0;
+async function play(){
+  const request=++playRequest;
+  stopSolos();
+  try{
+    await v.play();
+    if(request===playRequest&&!v.error&&!v.paused)status.textContent='播放中：'+names[current];
+  }catch(e){
+    if(request===playRequest&&!v.error&&e.name!=='AbortError')status.textContent='请点击视频播放按钮：'+e.message;
+  }
+}
+document.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=()=>{
+  const id=btn.dataset.id;
+  if(id===current)return;
+  ++playRequest;
+  pending ??= {time:v.currentTime||0,resume:!v.paused};
+  v.pause();
+  current=id;
+  document.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+  v.src=id+'.mp4';
+  document.querySelector('#download').href=id+'.mp4';
+  status.textContent='当前：'+names[id];
+  v.load();
+});
+v.addEventListener('pause',()=>{if(pending&&v.paused)pending.resume=false});
+v.addEventListener('loadedmetadata',()=>{
+  if(!pending)return;
+  const {time,resume}=pending;
+  pending=null;
+  v.currentTime=Math.min(time,24.59);
+  if(resume)play();
+});
+document.querySelectorAll('[data-time]').forEach(btn=>btn.onclick=()=>{pending=null;segmentStart=Number(btn.dataset.time);v.currentTime=segmentStart;play()});
 v.addEventListener('ended',()=>{if(loop.checked){v.currentTime=segmentStart;play()}else status.textContent='播放结束：'+names[current]});
-v.addEventListener('play',stopSolos);audios.forEach(a=>a.addEventListener('play',()=>{v.pause();audios.forEach(b=>{if(a!==b)b.pause()})}));
+v.addEventListener('play',stopSolos);audios.forEach(a=>a.addEventListener('play',()=>{++playRequest;if(pending)pending.resume=false;v.pause();audios.forEach(b=>{if(a!==b)b.pause()})}));
 v.addEventListener('error',()=>status.textContent='视频读取失败，请从完整交付目录打开此页。');
 </script></body></html>
