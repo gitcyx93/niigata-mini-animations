@@ -44,31 +44,36 @@ void main() {
     vec2 st = vec2(p.x * .014, log(1. + s / 260.) * 23.);
     float broad = noise(st * .53 + vec2(turn(2., .2), turn(3., .5))) - .5;
     float fine = noise(st * vec2(1.4, 2.6) + vec2(turn(4., .6), turn(5., .1)) + broad) - .5;
-    vec2 slope = vec2(broad, broad + .76 * fine);
-    float crest = 0., contact = 0., glimmer = 0.;
-    // 六个入水点随小腿移动。波峰两侧的倾角相反，向外传播后逐渐散开。
+    vec2 slope = vec2(0.);
+    float anchor = 1., depth = 1.;
+    // 把水面距离还原到池面。两种波速叠加，迎着摆腿的一侧多推开一层水。
     for (int i = 0; i < 6; i++) {
       if (i >= uN) break;
       vec4 leg = uSrc[i];
-      vec2 d = (p - leg.xy) / vec2(leg.z, leg.z * (.36 + .24 * v));
-      float r = length(d);
-      if (r > 6. || r < .7) continue;
-      vec2 dir = d / r;
-      float h = r - 1. + .25 * fine + .12 * dir.x * dir.y;
-      float phase = leg.w - .31 * h + .07 * dir.y;
-      float wave = turn(14., phase);
-      float pulse = wave * (.55 + .45 * dir.x * wave) + .35 * turn(28., phase + .09 * h);
-      float fall = smoothstep(.7, 1.2, r) * (1. - smoothstep(1., 6., r));
-      slope += 1.34 * fall * dir * pulse;
-      // 只让部分向上的波腹接到天光，腿后与波谷保留池水本色。
-      float arc = smoothstep(.08, .85, abs(dir.y + .45 * dir.x)) * (.7 + .55 * fine);
-      glimmer += arc * fall * smoothstep(.36, .91, abs(wave)) * (.66 + .34 * pulse);
-      crest += fall * pulse * dir.y;
-      contact = max(contact, exp(-19. * h * h));
+      vec2 d = (p - leg.xy) * vec2(1., 2.9 - .86 * v);
+      float r = length(d) + .01;
+      if (r > 330.) continue;
+      depth = min(depth, smoothstep(0., 22., abs(p.y - leg.y)) + smoothstep(leg.z, leg.z + 45., abs(d.x)));
+      vec2 n = d / r;
+      float h = max(0., r - leg.z);
+      anchor = min(anchor, smoothstep(0., 27., h));
+      float phase = TAU * (uT * 14. / ${T}. + leg.w);
+      float a = phase - .059 * h + .34 * fine;
+      float b = 2. * phase - .157 * h + .85 * n.x + .54 * fine;
+      float push = 1. + .58 * n.x * sin(phase - .024 * h);
+      float wave = (.61 + .39 * abs(n.x)) * sin(a) + .54 * sin(b);
+      slope += n * wave * push * smoothstep(.65, 1.24, r / leg.z)
+             * exp(-h * .009) * (1. - smoothstep(205., 330., r));
     }
-    vec2 refr = p + slope * vec2(9., 6.);
+    slope *= inversesqrt(1. + .68 * dot(slope, slope));
+    // 入水处钉住，向下逐渐显出横向错位。折射与反射分向两边。
+    vec2 grain = vec2(broad + .65 * fine, broad + .87 * fine);
+    vec2 tilt = slope * mix(.12, 1., anchor);
+    vec2 refr = p - vec2(14. * tilt.x + 11. * tilt.y, 6. * tilt.y)
+                  - grain * vec2(18., 10.);
+    refr = mix(p, refr, min(1., depth));
     vec3 through = texture2D(uBed, vec2(refr.x / W, (refr.y - uY0) / (H - uY0))).rgb;
-    vec2 bend = slope * vec2(12., 33.) * smoothstep(0., 65., s);
+    vec2 bend = (tilt * vec2(21., 36.) + grain * vec2(12., 33.)) * smoothstep(0., 65., s);
     vec3 sky = vec3(0.);
     vec4 image = vec4(0.);
     for (int i = -2; i <= 2; i++) {
@@ -80,11 +85,13 @@ void main() {
     }
     sky = mix(sky, uHaze, .14 + .86 * smoothstep(.34, .73, v));
     vec3 reflection = (sky * (1. - image.a) + image.rgb) * uTint;
-    float k = mix(uRk.y, uRk.x, smoothstep(0., .92, v)) + .16 * fine - .36 * crest;
-    vec3 water = mix(through, reflection, clamp(k + .18 * image.a, .06, .86));
-    water *= 1. - .29 * contact;
-    water += uHaze * (.26 * smoothstep(.18, .84, -crest) + .09 * contact);
-    water = mix(water, vec3(.77, .88, .81), .48 * min(glimmer, 1.));
+    float face = slope.y + .42 * slope.x;
+    float k = mix(uRk.y, uRk.x, smoothstep(0., .92, v)) + .15 * fine - .16 * face;
+    vec3 water = mix(through, reflection, clamp(k + .20 * image.a, .065, .67));
+    water = mix(water, vec3(.71,.78,.53), .16 * (1. - smoothstep(.0,.34,v)));
+    water += vec3(.055,.075,.058) * (broad + .78 * fine) * near;
+    water = mix(water, vec3(.80,.91,.78), (.18 * abs(face) + .42 * smoothstep(.12,.86,-face)
+          + .24 * smoothstep(.27,.82,face)) * (.49 + .51 * anchor));
     gl_FragColor = vec4(water, 1.);
     return;
   }
