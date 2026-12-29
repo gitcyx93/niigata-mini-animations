@@ -241,18 +241,6 @@ const SKINS = {g0: [246, 211, 184], g1: [236, 195, 160], g2: [248, 217, 192]}, P
 function sitter(p, t) {                                                    // 膝盖以下另外画：裤腿卷起来，光着的小腿
   g.save(); g.translate(p.x, p.y); g.scale(p.flip ? -p.s : p.s, p.s); g.save(); g.beginPath(); g.rect(-90, -140, 180, 140 + (p.who === 'g2' ? 7 : 5)); g.clip(); person(p.who, pose(p, t)); g.restore(); g.restore();
 }
-function shins(p, t, wy) {
-  const S = {g0: .95, g1: 1.07, g2: 1}[p.who] * p.s, a = p.yaw * Math.PI / 180, sk = SKINS[p.who], pc = mix3(PANTS[p.who], [90, 74, 114], .1);
-  for (const sd of (a > 0 ? [1, -1] : [-1, 1])) {
-    const x = p.x + (sd * 8.6 * Math.cos(a) + 33 * Math.sin(a)) * S, sw = Math.sin(TAU * (t * SWING.feet / T + (sd > 0 ? .3 : 0) + p.d * 3)) * 5, y0 = p.y + 1 * S, foot = wy + 62, sub = wy < 1450 ? [26, 96, 66] : [36, 114, 76];
-    const leg = (dx = 0, w = 1) => { g.beginPath(); g.moveTo(x - 5.4 * S * w + dx, y0); g.bezierCurveTo(x - 6.4 * S * w + dx, y0 + 9 * S, x - 4 * S * w + sw + dx, foot - 7 * S, x - 3.4 * S * w + sw + dx, foot); g.lineTo(x + 3.4 * S * w + sw + dx, foot); g.bezierCurveTo(x + 4 * S * w + sw + dx, foot - 7 * S, x + 6.4 * S * w + dx, y0 + 9 * S, x + 5.4 * S * w + dx, y0); g.fill(); };
-    g.save(); g.beginPath(); g.rect(x - 90, y0 - 9, 180, wy - y0 + 9); g.clip(); g.fillStyle = lin(x - 6 * S, 0, x + 6 * S, 0, [[0, css(mix3(sk, [120, 84, 110], .34))], [.45, css(sk)], [1, css(mix3(sk, WARM, .22))]]); leg(); g.fillStyle = lin(0, wy - 34, 0, wy, [[0, css(SPRING, 0)], [1, css(SPRING, .34)]]); leg(); g.restore();
-    g.save(); g.beginPath(); g.rect(x - 90, wy, 180, 120); g.clip(); g.fillStyle = lin(0, wy, 0, foot + 18, [[0, css(mix3(sk, sub, .42), .9)], [.55, css(mix3(sk, sub, .68), .55)], [1, css(sub, 0)]]); leg(7, 1.1);      // 进水以后折过去一点、宽一点、变绿，很快就看不清了
-    g.beginPath(); g.ellipse(x + 7 + sw + Math.sin(a) * 5 * S, foot + 2 * S, (4.6 + 4 * Math.abs(Math.sin(a))) * S, 4 * S, 0, 0, TAU); g.fill(); g.restore();
-    const cy = p.y + (p.who === 'g2' ? 6.5 : 4) * S; g.fillStyle = css(mix3(pc, L.snow, .16)); g.beginPath(); g.roundRect(x - 6.9 * S, cy, 13.8 * S, 4.6 * S, 1.8 * S); g.fill();
-    glowAt([20, 92, 80], .5, x + 4, wy + 3, 7.5 * S, 1.8 * S, 1.2); g.strokeStyle = 'rgba(222,252,238,.7)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x + sw * .5, wy - 1, 5 * S, 1 * S, 0, .25, Math.PI - .5); g.stroke();      // 水贴着腿微微鼓起的一线
-  }
-}
 const BY = 140;                                                            // 池沿的角往前挪了这么多，前面那位坐到泉水旁边
 const EDGE = x => 1402 + BY + (x - 884) * 188 / 196;                       // 池沿内边在画面上的那条斜线
 function rock(q, i, wet) {                                                 // 一块石头：四个角收圆；上左受光，下右背光，麻点，湿的更深、有反光
@@ -273,21 +261,132 @@ function bank() {                                                          // �
   g.lineCap = 'butt'; MAT.soft(990, 1480, 130, 40, .55, [20, 16, 30]);            // 人坐着压出来的影子
   drift(1010, W + 10, 1296, x => 34 * clamp((x - 1008) / 46) ** .6 * (.8 + .4 * vnoise(x * .04, 159)), 160, 8);
 }
-// ---- 泉水：清的翡翠绿，不浑，傍晚偏深（https://www.masyuu.co.jp/onsen/ 、https://news.nsttv.com/mag/61603/ ）。先画池底和水的颜色，映上去的那一层再由 water.js 盖在上面 ----
-// 池底是大石板，隔着绿水，只有近处隐约看得见，远处全是水的颜色。画在半大的画布上，由 water.js 折着画出来
-function bed() {
-  const q = 2, c = document.createElement('canvas'), keep = g; c.width = W / q; c.height = Math.ceil((H - WATER_Y) / q); g = c.getContext('2d'); g.scale(1 / q, 1 / q); g.translate(0, -WATER_Y);
-  g.fillStyle = css([20, 92, 80]); g.fillRect(0, WATER_Y, W, H - WATER_Y); g.filter = 'blur(1.6px)';
-  const HZ = WATER_Y - 330, rows = [0]; for (let h = 34; rows[rows.length - 1] < H + 80 - WATER_Y; h *= 1.42) rows.push(rows[rows.length - 1] + h);      // 一块块大石板，缝顺着池子往远处收
-  for (let v = 0; v + 1 < rows.length; v++) for (let c = -5; c < 6; c++) { const X = (u, y) => VX + (u + (v % 2 ? .5 : 0)) * 250 * (y - HZ) / 560, y0 = WATER_Y + rows[v], y1 = WATER_Y + rows[v + 1], b = mix3([58, 118, 78], [92, 146, 98], rnd(v * 13 + c + 6, 185));
-    const q = [[X(c, y0), y0], [X(c + 1, y0), y0], [X(c + 1, y1), y1], [X(c, y1), y1]]; poly(q, css(b)); g.strokeStyle = 'rgba(14,48,32,.8)'; g.lineWidth = 3 + 5 * rows[v] / 560; g.beginPath(); q.forEach((e, i) => i ? g.lineTo(...e) : g.moveTo(...e)); g.closePath(); g.stroke(); }
-  g.filter = 'none'; g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([18, 74, 52], 1)], [.3, css([26, 96, 66], .95)], [.65, css([34, 114, 76], .82)], [1, css([36, 112, 74], .7)]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
-  g = keep; return c;
+// ---- 池水：整片用笔画，不走 water.js 的着色器 ----
+// 为什么：人物是干净的平涂，水也要是画出来的。只有五样东西：一片往深处沉的绿；翻下来、边缘弯着的倒影；几对舒展的亮纹暗纹；腿入水处的水边和推出去的弧；进水后折过去的腿脚。
+// 每样都只由 t 算出，周期都是整数圈 / T。
+const JADE = [150, 220, 184], INK = [8, 58, 52];
+const sinT = (n, ph) => Math.sin(TAU * (n * wrap(PT, T) / T + ph)); let PT = 0;                // PT：这一帧的全片时间
+// 一笔：两头尖、中间粗，粗细不匀。pts 是中线；横着的地方粗，竖着的地方细，像贴在水面上
+function stroke(pts, w, col, seed = 0, bite = .5) {
+  const n = pts.length - 1, up = [], dn = [];
+  for (let i = 0; i <= n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, s = i / n;
+    const h = w * Math.sin(Math.PI * s ** (.7 + .6 * rnd(seed, 501))) ** .8 * (1 - bite * vnoise(s * 3.2, seed + 502)); up.push([pts[i][0] + nx * h * .45, pts[i][1] + ny * h * .5]); dn.push([pts[i][0] - nx * h * .45, pts[i][1] - ny * h * .5]); }
+  poly(up.concat(dn.reverse()), col);
 }
-let BED = null;
-// 街上左右两串灯笼映在水里：只留一片很淡、很宽的暖色，就在那一串的正下方
-const LAMPS = [[150, 1620, 250, 250], [506, 1610, 170, 220]];
-function warm(t) { LAMPS.forEach(([x, y, rx, ry], i) => glowAt([255, 214, 140], .23 + .02 * Math.sin(TAU * (t * 5 / T + i * .4)), x + 5 * Math.sin(TAU * (t * 4 / T + i * .3)), y, rx, ry, 1.2)); }
+// 小腿在画面上某一行的中心和半宽：和原来的腿同一条曲线
+function legOf(p, sd, t, wy) {
+  const S = {g0: .95, g1: 1.07, g2: 1}[p.who] * p.s, a = p.yaw * Math.PI / 180, x = p.x + (sd * 8.6 * Math.cos(a) + 33 * Math.sin(a)) * S, ph = SWING.feet / T, k = (sd > 0 ? .3 : 0) + p.d * 3, sw = Math.sin(TAU * (t * ph + k)) * 5, y0 = p.y + S, foot = wy + 62;
+  const bz = (u, A, B, C, D) => (1 - u) ** 3 * A + 3 * u * (1 - u) ** 2 * B + 3 * u * u * (1 - u) * C + u ** 3 * D;
+  const at = y => { let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; bz(m, y0, y0 + 9 * S, foot - 7 * S, foot) < y ? lo = m : hi = m; } return [x + sw * bz(lo, 0, 0, 1, 1), bz(lo, 5.4, 6.4, 4, 3.4) * S]; };
+  const [cx, hw] = at(wy); return {p, sd, S, a, x, sw, y0, foot, wy, at, cx, hw, rx: hw + 3, ry: (hw + 3) * (wy > 1500 ? .36 : .28), phase: ph * t + k, id: WHO.indexOf(p) * 2 + (sd > 0 ? 1 : 0)};
+}
+const LEGWY = {g0: 1384, g1: 1382, g2: 1630};
+const legsOf = (p, t) => (p.yaw > 0 ? [1, -1] : [-1, 1]).map(sd => legOf(p, sd, t, LEGWY[p.who]));
+// 贴着皮肤的水边：前半圈的高低，跟着腿晃一点点起伏
+const lipY = (e, th) => e.wy + e.ry * Math.sin(th) + 1.6 * Math.sin(2 * th + TAU * e.phase) + 1.1 * Math.sin(3 * th - TAU * (e.phase * 2 + .2));
+const lip = (e, a0, a1, k = 1, n = 18) => Array.from({length: n + 1}, (_, i) => { const th = lerp(a0, a1, i / n); return [e.cx + e.rx * k * Math.cos(th), lipY(e, th) + (k - 1) * e.ry * Math.sin(th)]; });
+// 水上的那一截腿：下沿是水边那条弯线，不是平切
+function shinTop(e) {
+  const {p, S, x, y0, wy} = e, sk = SKINS[p.who], pc = mix3(PANTS[p.who], [90, 74, 114], .1), L0 = [], R0 = [];
+  for (let y = y0; y < wy; y += 8) { const [c, h] = e.at(y); L0.push([c - h, y]); R0.push([c + h, y]); }
+  const front = lip(e, 0, Math.PI, e.hw / e.rx), path = R0.concat(front, L0.reverse());
+  poly(path, lin(x - 6 * S, 0, x + 6 * S, 0, [[0, css(mix3(sk, [120, 84, 110], .34))], [.45, css(sk)], [1, css(mix3(sk, WARM, .22))]])); poly(path, lin(0, wy - 30, 0, wy + 6, [[0, css(SPRING, 0)], [1, css(SPRING, .34)]]));
+  const cy = p.y + (p.who === 'g2' ? 6.5 : 4) * S; g.fillStyle = css(mix3(pc, L.snow, .16)); g.beginPath(); g.roundRect(x - 6.9 * S, cy, 13.8 * S, 4.6 * S, 1.8 * S); g.fill();
+}
+// 水下的那一截：在水边折过去、宽一点，边跟着水波弯，越深越绿；脚背朝前伸，五个脚趾
+function shinUnder(e) {
+  const {p, S, a, wy, foot, sw} = e, sk = SKINS[p.who], far = wy < 1500, dir = Math.sin(a) || .01, bend = 9 * (p.who === 'g1' || p.who === 'g2' ? -1 : 1);
+  const wob = (y, s) => { const k = clamp((y - wy) / 40); return (.6 + 2.6 * k) * Math.sin(TAU * ((y - wy) / (far ? 62 : 74) - 11 * PT / T + e.id * .23 + s)) + .7 * k * Math.sin(TAU * ((y - wy) / 31 + 17 * PT / T + s * 2)); };
+  const ankle = foot - 4, cx = y => e.at(Math.min(y, foot))[0] + bend * ease(clamp((y - wy + 18) / 34)), Lp = [], Rp = [];
+  for (let y = wy + 1; y <= ankle; y += 3) { const h = e.at(y)[1] * 1.1; Lp.push([cx(y) - h + wob(y, 0), y]); Rp.push([cx(y) + h + wob(y, .12), y]); }
+  // 脚：脚踝往前下方展开成脚掌，前缘一排脚趾
+  const fx = cx(foot) + wob(foot, .06), fl = (far ? 9.6 : 11) * S, ox = dir * 9 * S, tip = [fx + ox, ankle + fl], half = 5.1 * S, R = [], N = 5, big = -e.sd, toes = [];
+  const sole = (u, q) => { const c = [fx + ox * q ** 1.2, ankle + fl * q], w = lerp(3.7 * S, half, Math.sin(q * Math.PI * .5)); return [c[0] + u * w + (wob(c[1], u * .06 + .06) - wob(foot, .06)) * .5 + wob(foot, u * .06 + .06) * .5, c[1] + u * dir * 5]; };
+  for (let i = 1; i <= 10; i++) { const q = i / 10; Lp.push(sole(-1, q)); Rp.push(sole(1, q)); }
+  for (let i = 0; i < N; i++) { const u = (i - 2) / 2 * .8, b = (u * big + .8) / 1.6, c = sole(u, 1); toes.push([c[0], c[1] - 1 + 3.2 * b, (1.12 + .62 * b ** 2) * S]); }
+  const c0 = mix3(sk, [44, 140, 108], .3), c1 = mix3(sk, [38, 130, 100], .5), c2 = mix3(sk, [30, 114, 90], .64), y1 = tip[1] + 8, body = new Path2D(); Lp.concat(Rp.reverse()).forEach((q, i) => i ? body.lineTo(...q) : body.moveTo(...q)); body.closePath(); for (const [tx, ty, r] of toes) { body.moveTo(tx + r, ty); body.ellipse(tx, ty, r, r * 1.05, 0, 0, TAU, true); }
+  const o = new Path2D(); o.addPath(body); g.save(); g.translate(5, 9); g.fillStyle = css(INK, .28); g.fill(o, 'nonzero'); g.restore();                       // 落在水里的一点影
+  g.fillStyle = lin(0, wy - 6, 0, y1, [[0, css(c0)], [.55, css(c1)], [1, css(c2)]]); g.fill(body, 'nonzero');
+  g.save(); g.clip(body, 'nonzero'); g.fillStyle = lin(fx - 7 * S, 0, fx + 5 * S, 0, [[0, css(INK, .34)], [.45, css(INK, 0)]]); g.fillRect(fx - 80, wy - 8, 160, y1 - wy + 20);
+  poly(lip(e, 0, Math.PI, 1.3).concat([[e.cx - 60, wy - 20], [e.cx + 60, wy - 20]]), css(INK, .3)); g.restore();                                   // 水边压在腿上的暗
+  for (let i = 1; i < N; i++) { const A = toes[i - 1], B = toes[i], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; stroke([[mx, my - 1.5 * S], [mx, my - .4 * S], [mx, my + .9 * S]], 2.2, css(INK, .38), i, 0); }
+  for (const [d, l, w] of [[24, 1.15, 3], [47, .8, 2.4]]) { const y = wy + d + 3 * sinT(9, d * .02 + e.id * .17), c = cx(y) + wob(y, 0); stroke(Array.from({length: 9}, (_, i) => { const s = i / 8 * 2 - 1; return [c + s * e.hw * l * 1.25 + 4, y + 3 * Math.sin(s * 2.4 + e.id)]; }), w, css(JADE, .5), e.id + d); }      // 水面的亮纹从腿上横过
+}
+// 腿一晃推出去的弧：每晃一次一道，走远就散；不闭合，每道的缺口、粗细都不一样；亮的在外，暗的贴在里面
+function rings(e) {
+  const near = e.wy > 1500 ? 1.3 : 1, P = T / SWING.feet, flat = e.ry / e.rx, base = Math.floor(e.phase);
+  for (let j = 0; j < 2; j++) {
+    const age = (e.phase - base + j) * P, n = wrap(base - j, SWING.feet), sd = e.id * 40 + n, life = 4.1 + .9 * rnd(sd, 511), q = age / life; if (q >= 1) continue;
+    const r = e.rx + (5 + 82 * (1 - Math.exp(-age / (2 + .8 * rnd(sd, 512))))) * near, al = clamp(age / .5) * (1 - q) ** .75;
+    const arc = (mid, span, w, k, col) => stroke(Array.from({length: 27}, (_, i) => { const th = mid + span * (i / 26 - .5), rr = (r + k) * (1 + .05 * Math.sin(2 * th + 6 * rnd(sd, 513)) + .035 * Math.sin(5 * th + 6 * rnd(sd, 514) + age)); return [e.cx + rr * Math.cos(th), e.wy + rr * flat * Math.sin(th) + 2]; }), w, col, sd + span * 10);
+    const side = e.sd > 0 ? .3 : Math.PI - .3, mid = side + (e.sd > 0 ? .55 : -.55) + .5 * (rnd(sd, 515) - .5), sp = 1.5 + .7 * rnd(sd, 516), w = lerp(8, 3.4, q) * near;
+    arc(mid, sp * .94, w * 1.15, -w * 1.1, css(INK, .5 * al)); arc(mid, sp, w, 0, css(JADE, .9 * al));
+    if (rnd(sd, 517) > .35) { const m2 = side - (e.sd > 0 ? 1 : -1) * (.75 + .3 * rnd(sd, 518)); arc(m2, .55, w * .55, 3, css(JADE, .65 * al)); }
+  }
+}
+// 水贴着腿鼓起的那一圈：前面一道厚薄不匀的亮边，底下压一道暗；两侧各露一点尾巴
+function meniscus(e) {
+  stroke(lip(e, -.35, Math.PI + .35, 1.12).map(([x, y]) => [x, y + 4.5]), 6, css(INK, .4), e.id, .5);
+  const c = 1.15 + .5 * rnd(e.id, 561) + .25 * Math.sin(TAU * e.phase);                       // 亮边最厚的地方跟着腿的晃动来回挪；另一头只剩短短一笔
+  stroke(lip(e, c - 1.55, c + 1.05, 1.05), 5.2, css([206, 242, 220], .92), e.id + 9, .75); stroke(lip(e, c + 1.35, Math.min(c + 2.2, 3.5), 1.05), 3.4, css(JADE, .8), e.id + 19, .4);
+}
+// ---- 倒影：把水面以上的东西翻下来，一行行左右错开，边就弯了；近处摆得开、弯得长 ----
+const FLIP = wcv(W / 2, (H - WATER_Y) / 2 + 1);
+function flip(src, y0, sq, h, {x0 = 0, x1 = W, a, amp, seed = 0, green = .4, fade = 1, foot = 1}) {      // y0 水线；sq 上下压多少；h 往下画多长
+  const keep = g, w = x1 - x0; g = wreset(FLIP); g.setTransform(.5, 0, 0, -.5 * sq, -x0 / 2, y0 * sq / 2); const k = src.width / W; g.drawImage(src, x0 * k, (y0 - h / sq) * k, w * k, h / sq * k, x0, y0 - h / sq, w, h / sq);
+  g.setTransform(.5, 0, 0, .5, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css([26, 112, 88], green); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g = keep;
+  g.save(); g.imageSmoothingQuality = 'low';
+  const pad = w === W ? 26 : 0;                                                  // 满幅的左右多铺一点，错开时不露边
+  for (let y = 0; y < h; y += 2) { const v = y / h, Y = y0 + y, d = Y - WATER_Y + 30, lam = 13 + d * .085, u = Math.log(1 + d * .085 / 13) / .085, A = amp * (.25 + .75 * clamp(y / 160)) * (.4 + d / 420);      // lam 行距；u 是按行距累起来的相位，越近越舒展
+    const dx = A * (Math.sin(TAU * (u * .42 - 13 * PT / T + seed)) + .5 * Math.sin(TAU * (u * .93 + 9 * PT / T + seed * 2)));
+    g.globalAlpha = a * (1 - fade * v ** 1.6) * lerp(foot, 1, clamp((y - 70) / 90)); g.drawImage(FLIP, 0, y / 2, w / 2, 1, x0 + dx - pad, Y, w + pad * 2, 2); }
+  g.restore();
+}
+// 灯笼的倒影：一盏一串，拉长的暖色一片片叠下去，越近越宽越疏
+const LAMPS = [[40, 1492, 1880, 34, 1], [150, 1478, 1770, 25, .9], [236, 1466, 1650, 17, .75], [508, 1474, 1690, 18, .7]];      // [x, 从, 到, 半宽, 多亮]
+function lampPath() {
+  LAMPS.forEach(([x, y0, y1, r, a], i) => { let y = y0, n = 0; while (y < y1) { const v = (y - y0) / (y1 - y0), gap = (6 + 22 * v) * (r / 30 + .3), long = n % 3 === 1 ? 1.25 : n % 3 ? .8 : 1, w = r * (.5 + .8 * Math.sin(Math.PI * (.14 + .72 * v))) * long * (.85 + .3 * rnd(n, i + 520)) * (1 + .14 * sinT(12 + n % 5, rnd(n, i + 521))), xx = x + (2 + 12 * v) * Math.sin(TAU * (n * .17 - 10 * PT / T + i * .3)), th = 7 + 6 * v + r * .08, al = a * (1 - v) ** .6;
+      const bar = (k, h, c, q) => stroke(Array.from({length: 15}, (_, m) => { const s = m / 7 - 1; return [xx + s * w * k, y + (.7 + 3 * v) * Math.sin(s * 3 + n * 1.7 + TAU * 8 * PT / T)]; }), h, css(c, q * al), n + i * 40, .2);
+      bar(1, th, mix3([255, 186, 96], [206, 178, 98], v), .72); if (v < .55) bar(.5, th * .5, [255, 232, 170], .8 * (1 - v / .55));
+      y += gap; n++; } });
+}
+// 水面上舒展的纹：亮一笔、暗一笔成对，远处短、细、密，近处长、粗、疏。位置是排好的，只跟着水慢慢晃；让开腿
+const SWELLS = [[92, 1398, 120], [330, 1408, 150], [196, 1446, 170], [392, 1478, 190], [560, 1530, 170], [620, 1604, 190], [118, 1622, 230], [430, 1668, 300], [170, 1762, 330], [520, 1830, 380], [860, 1846, 250], [150, 1886, 300]];      // [中间 x, y, 半长]
+function swells() {
+  SWELLS.forEach(([x, y, l], i) => { const v = (y - WATER_Y) / (H - WATER_Y), X = x + (6 + 16 * v) * sinT(2 + i % 3, rnd(i, 531)), hgt = (3 + 13 * v) * (.7 + .3 * sinT(4 + i % 3, rnd(i, 532))), sg = i % 2 ? 1 : -1, L1 = l * (.92 + .08 * sinT(3, rnd(i, 533))), w = 2.6 + 9 * v;
+    const line = (dy, k, off = 0) => Array.from({length: 29}, (_, j) => { const s = j / 14 - 1; return [X + off + s * L1 * k, y + dy + sg * hgt * Math.sin(s * 2.3 + rnd(i, 534) * 2 + TAU * 5 * PT / T) + 2 * v * Math.sin(s * 7 + i - TAU * 8 * PT / T)]; });
+    stroke(line(w * 1.35, .9, sg * l * .1), w * 1.5, css(INK, .42), i + 60); stroke(line(0, 1), w, css(JADE, .62), i);
+    if (i % 3 !== 1) stroke(line(-w * 2.1 - 2, .34, -sg * l * .42), w * .6, css(JADE, .5), i + 30); });                                          // 分出去的一小笔
+}
+let POOL = null;
+function poolBase() {                                                      // 不动的底：近木台处压暗，中间映着天最亮，往镜头前沉下去
+  const c = wcv(W, H - WATER_Y), keep = g; g = c.getContext('2d'); g.translate(0, -WATER_Y);
+  g.fillStyle = lin(0, WATER_Y, 0, H, [[0, css([22, 88, 74])], [.16, css([32, 116, 92])], [.42, css([42, 136, 106])], [.72, css([24, 104, 84])], [1, css([12, 70, 64])]]); g.fillRect(0, WATER_Y, W, H - WATER_Y);
+  glowAt([74, 168, 132], .3, 330, 1590, 420, 130, 1.2); g = keep; return c;
+}
+function underBank() {                                                     // 池沿在水里还往下走：石头的暗影，下沿弯着
+  const f = x => EDGE(x) + 58 + (x - 884) * .112, pts = []; for (let x = 850; x <= W + 20; x += 10) pts.push([x, f(Math.max(x, 884)) - 30]);
+  for (const [d, a] of [[120, .3], [74, .4]]) poly(pts.concat(Array.from({length: 26}, (_, i) => { const x = W + 20 - i * 10; return [x - 30 * (x < 900 ? (900 - x) / 50 : 0), f(Math.max(x, 860)) + d + 8 * Math.sin(TAU * (x / 74 - 9 * PT / T + d)) + 5 * Math.sin(TAU * (x / 39 + 7 * PT / T))]; })), css([10, 44, 46], a));
+}
+const DUO = wcv(W, H), SOLO = wcv(W, H), SCENE = wcv(W / 5, WATER_Y / 5);                    // 人先画在自己的画布上：贴一次，再翻下去一次。远处的街只留五分之一大，倒影里是一块块颜色，不要细碎的窗格
+function onto(c, y0, y1, draw) { const keep = g, m = c.getContext('2d'); clean(m); m.clearRect(0, y0, W, y1 - y0); g = m; draw(); g = keep; }
+function edge() {                                                          // 木台脚下：水贴着木头起伏的一线，断断续续
+  poly([[0, WATER_Y - 3], ...Array.from({length: 74}, (_, i) => [i * 15, WATER_Y + 9 + 4 * Math.sin(TAU * (i * 15 / 210 - 6 * PT / T)) + 2 * Math.sin(TAU * (i * 15 / 83 + 9 * PT / T))]), [W, WATER_Y - 3]], css([10, 40, 42], .75));
+  for (let i = 0; i < 9; i++) { const x = 50 + i * 104 + 40 * rnd(i, 541), l = 34 + 50 * rnd(i, 542); stroke(Array.from({length: 13}, (_, k) => { const X = x + (k / 6 - 1) * l; return [X, WATER_Y + 9 + 4 * Math.sin(TAU * (X / 210 - 6 * PT / T)) + 2 * Math.sin(TAU * (X / 83 + 9 * PT / T))]; }), 4, css(JADE, .7), i + 70); }
+}
+function pool(t) {
+  PT = t; const near = legsOf(WHO[2], t), two = [...legsOf(WHO[1], t), ...legsOf(WHO[0], t)];
+  { const m = wreset(SCENE); m.drawImage(TGT.canvas, 0, 0, W, WATER_Y, 0, 0, SCENE.width, SCENE.height); }
+  onto(DUO, 700, 1420, () => { sitter(WHO[1], t); sitter(WHO[0], t); two.forEach(shinTop); });
+  onto(SOLO, 1000, 1700, () => { near.forEach(shinTop); sitter(WHO[2], t); });
+  g.drawImage(POOL || (POOL = poolBase()), 0, WATER_Y);
+  flip(SCENE, WATER_Y, .8, H - WATER_Y, {a: .5, amp: 9, green: .5, fade: .75});
+  flip(DUO, 1383, .82, 420, {x0: 480, x1: 960, a: .6, foot: .3, amp: 9, seed: .37, green: .42});
+  lampPath(); underBank(); flip(SOLO, 1630, .9, 290, {x0: 660, x1: W, a: .6, foot: .3, amp: 9, seed: .7, green: .4, fade: .6});
+  edge(); swells(); two.forEach(shinUnder); near.forEach(shinUnder); two.forEach(rings); near.forEach(rings); flakes(t);
+  g.drawImage(DUO, 480, 700, 480, 720, 480, 700, 480, 720); two.forEach(meniscus); steam(t, false);
+  layer('bank', 1240, H, bank); g.drawImage(SOLO, 600, 1000, 480, 700, 600, 1000, 480, 700); near.forEach(meniscus); steam(t, true);
+}
 const FLAKES = [[236, 1560, .4, 7], [466, 1690, 2.9, 8], [128, 1452, 4.6, 6]];      // [落点, 早晚, 一片的大小]；一轮 T / 5 秒
 const FALL = 1.6, MELT = 1.5;                                              // 落多久碰到水，碰到以后多久化完
 function flakes(t) {                                                       // 落在水面的雪：碰到水停一下就化了，没有波纹
@@ -295,25 +394,17 @@ function flakes(t) {                                                       // �
     if (fall < 0) { g.fillStyle = 'rgba(246,244,250,.9)'; g.beginPath(); g.arc(x + WIND * 190 * fall, y + fall * 190, r * .62, 0, TAU); g.globalAlpha = clamp(q / .4); g.fill(); g.globalAlpha = 1; }
     else if (m < 1) { const k = 1 - m; glowAt([12, 84, 76], .4 * k, x + 2, y + 3, r * 1.9, r * .8, 1.2); g.fillStyle = `rgba(244,250,250,${.92 * k ** .7})`; g.beginPath(); g.ellipse(x, y, r * (1 - .45 * m), r * .42 * (1 - .45 * m), 0, 0, TAU); g.fill(); } }
 }
-// ---- 热气：从泉面升起，往右带，越高越淡；让开地名那一块 ----
-const FOG = document.createElement('canvas'); FOG.width = W / 4; FOG.height = 240 + 100;       // 热气本来就是糊的，画在四分之一大的画布上再放大
+// ---- 热气：几缕有形状的汽，从水面起来，边走边扭，头上收成一个弯；一边的边清楚，另一边化开 ----
+const FOG = wcv(W / 4, 260);                                              // 画在四分之一大的画布上再放大，边自然是软的
+const WISPS = [[110, 1500, 400, 78, 0], [352, 1450, 340, 62, 0], [560, 1560, 330, 66, 0], [700, 1470, 200, 44, 0], [230, 1740, 460, 96, 1], [650, 1800, 380, 84, 1], [960, 1890, 300, 74, 1]];      // [水面上的 x, y, 高, 半宽, 在前面那位之前]
 function steam(t, front) {
-  const col = [250, 250, 244];
-  const keep = g, F0 = 560; g = FOG.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, FOG.width, FOG.height); g.setTransform(.25, 0, 0, .25, 0, -F0 / 4);
-  for (let w = 0; w < 20; w++) {
-    const by = WATER_Y + 30 + Math.pow(rnd(w, 401), 1.2) * 540; if ((by > 1500) !== front) continue;
-    const near = clamp((by - WATER_Y) / 560), sc = .5 + near, bx = rnd(w, 402) * 1240 - 100;
-    for (let i = 0; i < 9; i++) {
-      const a = fract(t * 13 / T + i / 9 + rnd(w, 403)) * 3, x = bx + 34 * a * sc + 18 * sc * Math.sin(TAU * (a * .35 + rnd(w, 404))), y = by - (56 + 46 * near) * a * sc, r = (26 + 38 * a) * sc;
-      const tag = clamp((720 - x) / 130) * clamp(1 - (Math.abs(y - 1300) - 60 - r * .5) / 60), al = (front ? .26 : .3) * Math.pow(1 - a / 3, 1.4) * clamp(a / .25) * (1 - .85 * tag);
-      if (al > .004) glowAt(col, al, x, y, r * 1.6, r, 1.3);
-    }
-  }
-  if (!front) for (let w = 0; w < 5; w++) {                                // 贴着水面走的几缕，长而薄，慢慢往右
-    const y = 1440 + w * 74 + 20 * rnd(w, 411), x = wrap(rnd(w, 412) * 1700 + (1 + w % 2) * 1700 / T * t, 1700) - 330;
-    for (let i = 0; i < 6; i++) glowAt(col, .13 * Math.sin(Math.PI * (i + .5) / 6), x + (i - 2.5) * 62, y + 9 * Math.sin(TAU * (i * .21 + t * 5 / T + w * .3)), 105, 13 + 7 * rnd(i, w + 413), 1.2);
-  }
-  g = keep; g.drawImage(FOG, 0, F0, W, FOG.height * 4);
+  const keep = g, F0 = 960; g = wreset(FOG); g.setTransform(.25, 0, 0, .25, 0, -F0 / 4);
+  WISPS.forEach(([bx, by, hgt, w, f], i) => { if (!!f !== front) return;
+    for (let j = 0; j < 2; j++) { const N = 6, c = t * N / T + rnd(i, 551) + j / 2, k = fract(c), sd = i * 20 + wrap(Math.floor(c), N) * 3 + j, al = Math.sin(Math.PI * k) ** 1.2 * (f ? .5 : .6), top = hgt * (.4 + .7 * k), y0 = by - 120 * k * k, x0 = bx + 60 * (rnd(sd, 552) - .5) * 2;
+      const mid = s => [x0 + 60 * s * s * k + w * (.12 + .75 * s) * Math.sin(TAU * (s * .85 - k * .8 + rnd(sd, 553))) + 46 * clamp((s - .72) / .28) ** 2, y0 - top * s + top * .12 * clamp((s - .8) / .2) ** 2], wd = s => w * (1 - s) ** .55 * clamp(s / .12) ** .5 * (.5 + .5 * vnoise(s * 2.6 + k, sd + 554));      // 底下宽，往上收细，头上弯一下
+      for (let m = 0; m < 6; m++) { const q = 1 - m / 6, A = [], B = []; for (let i = 0; i <= 20; i++) { const s = i / 20, [x, y] = mid(s), h = wd(s); A.push([x + h * (.35 + .12 * q), y]); B.push([x + h * (.4 - 1.35 * q), y + h * .12]); }      // 六层叠着：右边挤在一起，边清楚；左边一层层化开
+        const C = [246, 250, 240]; poly(A.concat(B.reverse()), lin(0, y0, 0, y0 - top, [[0, css(C, 0)], [.36, css(C, .2 * al)], [.6, css(C, .15 * al)], [1, css(C, 0)]])); } } });
+  g = keep; g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(FOG, 0, F0, W, FOG.height * 4); g.restore();
 }
 function draw(u, t) {
   drawSky(L, t);
@@ -327,12 +418,7 @@ function draw(u, t) {
     const side = i % 2 ? 1 : -1, row = Math.ceil(i / 2), z = .21 - .008 * row; g.save(); g.translate(birdX(t) - birdLag(i), 726 + side * row * 23 - 26 * birdK(t) + 2 * Math.sin(TAU * (t * 15 / T + rnd(i, 361)))); g.scale(z, z); g.rotate(-.05);
     swanFly(L, Math.sin(TAU * (FLAP_HZ * t + rnd(i, 362))) * .85, 0, 0); g.restore(); }
   layer('shopBack', 660, 1300, shopBack); noren(t); layer('shopFront', 660, WATER_Y + 2, () => { shopFront(); deck(); tray(); });
-  sitter(WHO[1], t); sitter(WHO[0], t);
-  beginMirror(WATER_Y); warm(t);
-  endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.2, .62], clear: 1, bed: BED || (BED = bed()), wave: .55, tint: [250, 240, 205], haze: [150, 226, 190], hazeA: .55, fuzz: [8, .17]}); flakes(t);
-  shins(WHO[1], t, 1382); shins(WHO[0], t, 1384); steam(t, false);
-  layer('bank', 1240, H, bank); shins(WHO[2], t, 1630); sitter(WHO[2], t);
-  steam(t, true);
+  pool(t);
 }
 // ---- 动作时刻表，给声音用。都从上面画画的常量和函数算出来 ----
 function moments() {
