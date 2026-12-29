@@ -166,19 +166,39 @@ const SRC = [];
 BIRDS.forEach((a, n) => {
   if (a.off) return;                               // 画面外起落的，看不见水花
   const u = a.s / .82, lead = a === LEAD;
-  if (a.tt < 90) for (let i = 0; i < stepsOf(a); i++) { const ts = stepAt(a, i); SRC.push({t0: ts, x: flight(a, ts).x - 16 * a.s, y: a.py, a: (lead ? .07 : .045) * (1 - i / 9), u, k: .9 - i / 12, n: lead ? 26 : a.s > .3 ? 14 : 7, seed: 800 + n * 20 + i}); }
+  if (a.tt < 90) for (let i = 0; i < stepsOf(a); i++) { const ts = stepAt(a, i); SRC.push({t0: ts, x: flight(a, ts).x - 16 * a.s, y: a.py, stepY: (i % 2 ? 5 : -4) * a.s * 2, a: (lead ? .07 : .045) * (1 - i / 9), u, k: .9 - i / 12, n: lead ? 26 : a.s > .3 ? 14 : 7, seed: 800 + n * 20 + i}); }
   SRC.push({t0: a.tl, x: a.px - .3 * a.V * SLIDE, y: a.py, a: lead ? .1 : .05, u, k: lead ? 1.4 : 1, n: lead ? 70 : a.s > .3 ? 26 : 12, seed: 1400 + n * 20});
   for (let i = 1; i <= (lead ? 4 : 2); i++) { const ts = a.tl + i * .15; SRC.push({t0: ts, x: actor(a, ts).x - 30 * a.s, y: a.py, a: .03, u, k: .75 - i / 8, n: lead ? 22 : 8, seed: 1401 + n * 20 + i}); }
 });
 
-// 推开水面的环和搅碎的一片：近处的鸟才有，远处的波挤成一线，看不见
-const RINGS = [];
-BIRDS.forEach(a => {
-  if (a.off || a.s < .2) return; const lead = a === LEAD, k = lead ? 1 : .6;
-  if (a.tt < 90) for (let i = 0; i < stepsOf(a); i++) { const ts = stepAt(a, i); RINGS.push({t0: ts, x: flight(a, ts).x - 16 * a.s, y: a.py + (i % 2 ? 5 : -4) * a.s * 2, a: k * (1 - i / 10), lam: 17, churn: 5}); }
-  RINGS.push({t0: a.tl, x: a.px - .3 * a.V * SLIDE, y: a.py, a: k * 1.9, lam: 23, churn: 8});
-  for (let i = 1; i <= (lead ? 5 : 2); i++) { const ts = a.tl + i * (lead ? .13 : .2); RINGS.push({t0: ts, x: actor(a, ts).x + 60 * a.s, y: a.py + 3, a: k * (1.15 - i / 9), lam: 17, churn: 7}); }
-});
+// 波速和宽度用湖面坐标。远处小于一个采样格的波峰摊宽、减弱。
+function lakeWaves(t) {
+  const waves = [];
+  const add = (x, y, age, amp, speed, width, extra) => {
+    const minWidth = 1.8 * 60000 / (y - HY + 30) ** 2;
+    const w = Math.max(width, Math.min(14, minWidth));
+    waves.push({x, y, age, amp: amp * Math.min(1, width / minWidth), speed, width: w, ...extra});
+  };
+  for (const s of SRC) {
+    const age = since(t, s.t0);
+    if (age >= 2.95) continue;
+    const energy = ramp(age, 0, .065) * (1 - ramp(age, 1.45, 2.95)) / (1 + age * .72);
+    add(s.x, s.y + (s.stepY || 0), age, 6.6 * s.a * energy, 21 + 8 * s.k, 3.1 + age * 1.1);
+  }
+  for (const a of BIRDS) {
+    const age = since(t, a.tl);
+    if (a.off || age >= 2.8) continue;
+    const x = actor(a, a.tl + Math.min(age, SLIDE)).x;
+    const trail = (x - a.px + .3 * a.V * SLIDE) * 60000 / (a.py - HY + 30) / 900;
+    const amp = .61 * ramp(age, 0, .14) * (1 - ramp(age, .55, 2.8));
+    // 胸口排开的水先绕过腹部，尾端比最早的触水点多走一段。
+    add(x + 54 * a.s, a.py, age, amp, 0, 3.2 + age, {
+      trail: trail + 14 + 11 * age, drift: 6 + 15 * Math.max(0, age - .55)
+    });
+  }
+  return waves;
+}
+
 // 坐进水里：水线是一条跟着湖面高低走的弧，中间朝我们鼓出来。水线以上照画，肚子往下接一截；水线以下那一截隔着水，越深越看不见；贴着水线外面一圈暗，水面被身子顶起的那一线映着亮天，断断续续
 function afloat(x, y, s, dir, wet, tilt, t, L, draw) {
   if (wet < .02 || s < .06) return draw();
@@ -236,8 +256,8 @@ function drawLake(t, L) {
   for (const it of list) { if (!it.b) { { const f = it.f, k = f.s; reflect(it.x - 175 * k, it.x + 175 * k, f.y - 330 * k, f.y, () => { g.translate(it.x, f.y); g.scale(k * f.dir, k); swanSwim(L, it.pose, false, 0); }, {a: .88, spread: .07, over: 34 * k}); } continue; }
     const b = it.b, h = Math.max(0, b.yw - b.y) / b.s, a = .85 * (1 - ramp(h, 80, 270));      // 只有贴着水面起跑、落水的有倒影；飞高了就散没了
     if (a > .01) reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.08, .2, clamp(h / 270)), a, over: 34 * b.s * (b.mode === 'swim' ? 1 : b.sw)}); }
-  if (!ttl.dry) reflect(TITLE.x - 20, 720, TROW - 175, TROW + 8, () => g.drawImage(ttl, 0, ttl.y0), {spread: .06, a: .7, over: 16});
-  endMirror(HY, t, L, {lake: 1, deep: mix3(L.top, [8, 20, 46], .62), haze: mix3(L.mid, L.low, .7), low: mix3(L.mid, L.low, .24), tint: mix3(L.mid, WHITE3, .55), sources: RINGS, calm: [60, TROW, 710, TROW + 190]});
+  if (!ttl.dry) reflect(TITLE.x - 20, 720, TROW - 175, TROW + 8, () => g.drawImage(ttl, 0, ttl.y0), {spread: .035, a: .73, over: 16});
+  endMirror(HY, t, L, {lake: 1, deep: mix3(L.top, [8, 20, 46], .62), haze: mix3(L.mid, L.low, .7), low: mix3(L.mid, L.low, .24), tint: mix3(L.mid, WHITE3, .55), waves: lakeWaves(t), calm: [60, TROW, 710, TROW + 190]});
   for (const it of list) {
     const q = it.b || it.f, x = it.b ? q.x : it.x, wet = it.b ? (q.mode === 'swim' ? 1 : q.sw) : 1; if (it.b) { afloat(x, q.yw, q.s, 1, wet, q.tilt ? TILT * q.tilt : 0, t, L, () => drawBird(t, L, it.b, 1)); continue; }
     const f = it.f; afloat(it.x, f.y, f.s, f.dir, 1, 0, t, L, () => { g.save(); g.translate(it.x, f.y + swell(f.x, f.y, t) * f.s); g.scale(f.s * f.dir, f.s); swanSwim(L, it.pose, f.s > .22); g.restore(); });

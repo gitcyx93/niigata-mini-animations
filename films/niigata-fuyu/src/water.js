@@ -171,18 +171,93 @@ function underwater(y, k, t, c0, c1) {
 // 水面是一张真的高低图：十几道波按透视铺在湖上，一起往近处偏右走。明暗、倒影错开多少、鸟的水线，都从同一张高低图来：
 //   背着人的一面映着远处低低的亮天，朝着人的一面映高处的暗天、也看得进深水。远处挤得看不清的波自己消失，只剩细横纹。
 // 单位和上面一样（一单位约五厘米）。每道波在 T 秒里走整数圈。
-const LWAVE = Array.from({length: 19}, (_, i) => { const lam = 1.7 * 29 ** (i / 18), k = TAU / lam, a = -1.43 + ((i * .618 + .22) % 1 - .5) * (lam > 11 ? 1.1 : .62);
-  return {lam, kx: k * Math.cos(a), kz: k * Math.sin(a), k, n: Math.max(4, Math.round(Math.sqrt(173 * k) * T / TAU * .34)), ph: rnd(i, 1201), a: (lam < 4 ? .017 : lam < 9 ? .019 : lam < 34 ? .026 : .016) * (.75 + .5 * rnd(i, 1202))}; });
-const lakeP = (x, y, y0) => { const Z = 60000 / (Math.max(y - y0, 0) + 30), X = (x - 540) * Z / 900; return [X + 4 * Math.sin(Z * .043 + 1) + 1.6 * Math.sin(Z * .117 + X * .05), Z + 3 * Math.sin(X * .034 + 2) + .7 * Math.sin(X * .101 - Z * .03), Z]; };      // 推歪一点，波峰不是一条条直线
+const LWAVE = Array.from({length: 16}, (_, i) => { const lam = 1.35 * 36 ** (i / 15), k = TAU / lam, a = -1.55 + ((i * .618 + .22) % 1 - .5) * (lam > 11 ? .54 : .23);
+  return {lam, kx: k * Math.cos(a), kz: k * Math.sin(a), k, n: Math.max(4, Math.round(Math.sqrt(173 * k) * T / TAU * .34)), ph: rnd(i, 1201), a: (lam < 4 ? .021 : lam < 9 ? .019 : lam < 34 ? .026 : .016) * (.75 + .5 * rnd(i, 1202))}; });
+const lakeP = (x, y, y0) => { const Z = 60000 / (Math.max(y - y0, 0) + 30), X = (x - 540) * Z / 900; return [X + 4 * Math.sin(Z * .043 + 1) + 1.6 * Math.sin(Z * .117 + X * .05), Z + 1.1 * Math.sin(X * .034 + 2) + .32 * Math.sin(X * .101 - Z * .03), Z]; };      // 推歪一点，波峰不是一条条直线
 // 湖面在画面 (x, y) 这一点比平时高多少像素（往上为正）
-function lakeRise(x, y, y0, t) { const [X, Z, D] = lakeP(x, y, y0); let h = 0; for (const w of LWAVE) if (w.lam > 9) h += w.a / w.k * Math.sin(w.kx * X + w.kz * Z - TAU * (w.n * t / T - w.ph)); return h * 900 / D; }
-// sources 里每一下：{t0, x, y, a 多强, lam 环的波长, churn 搅碎多大一片}
-const NLS = 12;
+function lakeRise(x, y, y0, t) { const [X, Z, D] = lakeP(x, y, y0); let h = 0; for (const w of LWAVE) if (w.lam > 9) h += w.a / w.k * Math.sin(w.kx * X + w.kz * Z - TAU * (w.n * t / T - w.ph)); return h * 450 / D; }
+// 把局部波峰的高度导数分正负累加，重叠的波可以相消。每个波源只画覆盖到的湖面。
+function lakeSlopes(gl, sh, main) {
+  const quadBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING), texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE3);
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, `
+    attribute vec2 a;
+    attribute vec4 source, shape;
+    varying highp vec4 S, K;
+    void main() { S = source; K = shape; gl_Position = vec4(a, 0., 1.); }`));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;
+    varying vec4 S, K;
+    uniform float y0;
+    // 高度 exp(-u²) 的导数，波峰的两侧一亮一暗。
+    float slope(float u) { return -2. * u * exp(-u*u); }
+    void main() {
+      vec2 p = gl_FragCoord.xy / ${WS};
+      float z = 60000. / (${H}. - p.y - y0 + 30.);
+      vec2 d = vec2((p.x - 540.) * z / 900., z) - S.xy;
+      float age = S.z, width = K.x;
+      vec2 grad;
+      if (K.y > 0.) {
+        // 滑行的两道肩波在身后分开，停下后继续往两边走。
+        float back = -d.x, side = sqrt(d.y*d.y + 1.);
+        float bend = sin(.26 * back + .08 * d.y - 5. * age);
+        float u = (side - 5. - .64 * back - K.z + .42 * bend) / width;
+        float fade = smoothstep(-3., 8., back) * (1. - smoothstep(K.y * .65, K.y + 9., back));
+        grad = vec2(.64, d.y / side) * fade * (.86 + .14 * bend) * (1. + .30 * d.y / side) * (slope(u) - .58 * slope(1.24*u + 2.6));
+      } else {
+        float r = length(d) + .01;
+        vec2 n = d/r;
+        float radius = K.z * age + 4.;
+        float u = (r - radius * (1. + .08*n.x*n.y)) / width;
+        float crest = slope(u) - .52 * slope(1.45*u + 2.3 + .6*n.x);
+        grad = n * crest * (.78 + .22*sin(.24*d.x + .17*d.y));
+      }
+      grad *= S.w;
+      gl_FragColor = vec4(max(grad, 0.), max(-grad, 0.));
+    }`));
+  ['a', 'source', 'shape'].forEach((name, i) => gl.bindAttribLocation(pr, i, name));
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
+  const y0 = gl.getUniformLocation(pr, 'y0'), buffer = gl.createBuffer(), fb = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, glc.width, glc.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return (waves, horizon) => {
+    const vertices = [];
+    for (const {x, y, age, amp, width, speed, trail = 0, drift = 0} of waves) {
+      const z = 60000 / (y - horizon + 30), X = (x - 540) * z / 900;
+      const r = trail ? 14 + trail * .64 + drift + 4 * width : 5 + speed * age * 1.05 + 4 * width;
+      const left = X - (trail ? trail + 10 : r), right = X + (trail ? 4 : r);
+      const vertex = (xx, zz) => vertices.push(xx * 900 / zz / 540, 1 - 2 * (horizon - 30 + 60000 / zz) / H,
+        X, z, age, amp, width, trail, trail ? drift : speed, 0);
+      const front = Math.max(1, z - r), rear = z + r;
+      vertex(left, front); vertex(right, front); vertex(left, rear);
+      vertex(left, rear); vertex(right, front); vertex(right, rear);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(pr); gl.uniform1f(y0, horizon);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STREAM_DRAW);
+    for (let i = 0; i < 3; i++) {
+      gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, i ? 4 : 2, gl.FLOAT, false, 40, [0, 8, 24][i]);
+    }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 10);
+    gl.disable(gl.BLEND); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(main);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  };
+}
 const LAKEW = WATER && (() => {
   const {gl, sh, vs} = WATER, f = v => v.toFixed(5);
   const fs = `precision highp float;
-uniform sampler2D uSky, uObj; uniform float uT, uY0; uniform vec3 uDeep, uTint, uHaze, uLow; uniform vec4 uCalm, uSrc[${NLS}]; uniform vec2 uSrd[${NLS}]; uniform int uN;
-const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853, G = 2200.;
+uniform sampler2D uSky, uObj; uniform float uT, uY0; uniform vec3 uDeep, uTint, uHaze, uLow; uniform vec4 uCalm; uniform sampler2D uSlope;
+const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853;
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
 float turn(float n, float ph) { return sin(TAU * (uT * n / ${T}. + ph)); }
@@ -191,21 +266,16 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x / ${WS}, H - gl_FragCoord.y / ${WS});
   float s = p.y - uY0; if (s < 0.) { gl_FragColor = vec4(0.); return; }
   float v = s / (H - uY0), near = sqrt(v), lg = log(s + 40.);
-  vec2 P = plane(p), q = P + vec2(4. * sin(P.y * .043 + 1.) + 1.6 * sin(P.y * .117 + P.x * .05), 3. * sin(P.x * .034 + 2.) + .7 * sin(P.x * .101 - P.y * .03));
+  vec2 P = plane(p), q = P + vec2(4. * sin(P.y * .043 + 1.) + 1.6 * sin(P.y * .117 + P.x * .05), 1.1 * sin(P.x * .034 + 2.) + .32 * sin(P.x * .101 - P.y * .03));
   float pxv = (s + 30.) * (s + 30.) / F, pxx = 900. / P.y, seen, c; vec2 sl = vec2(0.);
-${LWAVE.map(w => `  if (pxv > ${f(6 * Math.abs(w.kz) / TAU)}) { c = ${f(TAU)} / length(vec2(${f(w.kx)} / pxx, ${f(w.kz)} / pxv)); seen = smoothstep(6., mix(12., 34., v), c) * (1. - .78 * smoothstep(70., 190., c)); if (seen > 0.) { c = ${f(w.kx)} * q.x + ${f(w.kz)} * q.y - TAU * (fract(uT * ${w.n}. / ${T}.) - ${f(w.ph)}); sl += ${f(w.a)} * seen * vec2(${f(w.kx / w.k)}, ${f(w.kz / w.k)}) * cos(c + .55 * cos(c)); } }`).join('\n')}
-  sl *= (1. + .35 * v) * (.62 + .6 * smoothstep(.25, .75, noise(P * vec2(.011, .016) + vec2(.6 * turn(1., 0.), 5.))));      // 有的地方起伏大，有的地方小，差得不多
-  // 碰到水的地方：一下推开一组环。外圈长、里圈短（水波越长跑得越快），一头强一头弱，不是等距的圆
-  vec2 rg = vec2(0.); float churn = 0.;
-  if (uN > 0) for (int i = 0; i < ${NLS}; i++) { if (i >= uN) break; vec4 S = uSrc[i]; vec2 D = uSrd[i], d = P - plane(S.xy); float r = length(d) + .01, k0 = TAU / D.x, vg = .5 * sqrt(G / k0);
-    if (r > 200. || r > 14. + 2. * vg * S.z + D.y * 2.) continue; if (r < D.y * (4. + 2. * S.z)) churn += S.w * exp(-(d.x * d.x + d.y * d.y * .5) / (D.y * D.y * (.5 + .5 * S.z))) * exp(-S.z / 1.3); 
-    float l0 = log(G * S.z * S.z / (4. * (r + 2.5) * (r + 2.5) * k0)); if (abs(l0) > 1.7) continue;      // 环只有窄窄一圈，圈外不用算
-    vec2 n = d / r; float th = atan(d.y, d.x); r *= 1. + .07 * sin(2. * th + S.x) + .05 * sin(5. * th + S.x * 3.); float R = r + 2.5, k = G * S.z * S.z / (4. * R * R), l = log(k / k0);
-    float px = TAU / k * mix(pxv, pxx, n.x * n.x);
-    rg += n * smoothstep(200., 150., r) * S.w * exp(-l * l * 2.6) * cos(k * R) * smoothstep(4., 11., px) * exp(-S.z / 2.6) * (.72 + .28 * sin(th * 2. + S.x)) * exp(-r / 55.); }
-  churn = min(churn, 1.2);
-  sl *= 1. - .5 * min(1., churn); sl += rg * .58;
-  if (churn > .01) sl += churn * .30 * vec2(noise(vec2(p.x * .07 + 2. * turn(11., 0.), p.y * .19 + turn(13., .2))) - .5, noise(vec2(p.x * .055 + 2. * turn(9., .4), p.y * .24 - 1.5 * turn(14., .7))) - .5);
+${LWAVE.map(w => `  if (pxv > ${f(6 * Math.abs(w.kz) / TAU)}) { c = ${f(TAU)} / length(vec2(${f(w.kx)} / pxx, ${f(w.kz)} / pxv)); seen = smoothstep(6., mix(12., 22., v), c) * (1. - .78 * smoothstep(70., 190., c)); if (seen > 0.) { c = ${f(w.kx)} * q.x + ${f(w.kz)} * q.y - TAU * (fract(uT * ${w.n}. / ${T}.) - ${f(w.ph)}); sl += ${f(w.a)} * seen * vec2(${f(w.kx / w.k)}, ${f(w.kz / w.k)}) * cos(c + (.55 + .26 * v) * cos(c)); } }`).join('\n')}
+  // 风带横穿湖面，带间留少量长波。近处波峰窄，波谷宽。
+  float wind = smoothstep(.34, .73, noise(P * vec2(.029, .061) + vec2(.35 * turn(1., 0.), 5.)));
+  sl *= mix(.29, .89, wind);
+  vec4 slopes = texture2D(uSlope, gl_FragCoord.xy / vec2(W, H) / ${WS});
+  vec2 rg = (slopes.xy - slopes.zw) * smoothstep(20., 110., s);
+  float churn = min(1., dot(slopes, vec4(.95)));
+  sl += .32 * rg / (1. + 1.8 * abs(rg));
   float face = sl.y / .05, dk = smoothstep(.1, 1.9, face), lt = smoothstep(.15, 1.8, -face);
   // 天和山：按坡度上下挪着取样，朝人的一面取到高处，背着的一面取到低处；看不清的细波让它上下化开
   float sy = s + sl.y * mix(260., 900., near), bl = mix(3., 20., near); vec3 R = vec3(0.); float ww = 0.;
@@ -221,30 +291,30 @@ ${LWAVE.map(w => `  if (pxv > ${f(6 * Math.abs(w.kz) / TAU)}) { c = ${f(TAU)} / 
   col = mix(col, uLow, .5 * exp(-pow((s - 5.) / 4., 2.)) * (.75 + .5 * st));      // 岸脚下一条亮边
   // 东西的倒影：同一套坡度把它拉长、错开；朝人的坡上看到的是它上方的天，所以倒影在那里断开
   vec2 m = smoothstep(uCalm.xy - 50., uCalm.xy + 10., p) * (1. - smoothstep(uCalm.zw - 10., uCalm.zw + 50., p)); float calm = m.x * m.y;
-  vec2 off = vec2(sl.x * 230. + sl.y * 60., sl.y * 210.) * (.35 + .9 * near) * (1. - .62 * calm);
+  // 鸟影随细波分片，字影只轻微错开。
+  float chop = noise(vec2(p.x * .024 + turn(3., .1), lg * 105. + turn(5., .4))) - .5;
+  vec2 off = vec2(sl.x * 310. + sl.y * 95., sl.y * 260.) * (.35 + .9 * near) * mix(1.45, .21, calm);
+  off += vec2(11., 23.) * chop * (1. - calm) * smoothstep(60., 200., s);
   vec4 o = texture2D(uObj, (p + off) / vec2(W, H)); vec3 oc = o.a > .003 ? o.rgb / o.a : vec3(0.);
-  float oa = o.a * (1. - mix(.62, .3, calm) * smoothstep(.5, 1.9, face)) * (1. - .45 * min(1., churn));
+  float oa = o.a * (1. - mix(.68, .09, calm) * smoothstep(.29, 1.48, face + chop * (1. - calm))) * (1. - .45 * min(1., churn));
   col = mix(col, mix(uDeep, oc * uTint, mix(1., .78, near)), oa);
-  col += uLow * clamp(-rg.y, -.4, .6) * .42;
+  col += uLow * clamp(-rg.y - .14 * rg.x, -.19, .52) * .63;
   col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 220.;
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
-  gl.useProgram(pr); const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Deep', 'Tint', 'Haze', 'Low', 'Calm', 'Src', 'Srd', 'N']) u[n] = gl.getUniformLocation(pr, 'u' + n);
+  gl.useProgram(pr); const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Deep', 'Tint', 'Haze', 'Low', 'Calm', 'Slope']) u[n] = gl.getUniformLocation(pr, 'u' + n);
   gl.uniform1i(u.Sky, 0); gl.uniform1i(u.Obj, 1);
-  return {pr, u};
+  gl.uniform1i(u.Slope, 3);
+  return {pr, u, slopes: lakeSlopes(gl, sh, pr)};
 })();
-const LAKE_LIFE = 4.5;
 function endLake(y0, t, L, o) {
-  const {gl, put} = WATER, {pr, u} = LAKEW, c3 = c => c.map(v => v / 255), pow = e => e.s.a * clamp(e.age / .6) * Math.exp(-e.age / 2) * clamp((LAKE_LIFE - e.age) / 2);
-  const on = (o.sources || []).map(s => ({s, age: since(t, s.t0)})).filter(e => e.age > 0 && e.age < LAKE_LIFE).map(e => ({...e, p: pow(e)})).sort((a, b) => b.p - a.p), rest = on[NLS] ? on[NLS].p : 0;
-  const src = new Float32Array(NLS * 4), srd = new Float32Array(NLS * 2);      // 排不进前十二个的先淡到没有，不会一下消失
-  on.slice(0, NLS).forEach((e, i) => { src.set([e.s.x, e.s.y, e.age, e.s.a * clamp((LAKE_LIFE - e.age) / 2) * clamp((e.p - rest) / (.4 * e.p))], i * 4); srd.set([e.s.lam, e.s.churn], i * 2); });
+  const {gl, put} = WATER, {pr, u, slopes} = LAKEW, c3 = c => c.map(v => v / 255);
+  slopes(o.waves || [], y0);
   gl.useProgram(pr); put(0, skyM); put(1, mirror);
   gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, Math.ceil((H - y0) * WS));
   gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint)); gl.uniform3fv(u.Haze, c3(o.haze)); gl.uniform3fv(u.Low, c3(o.low)); gl.uniform4fv(u.Calm, o.calm || [0, 0, -99, -99]);
-  gl.uniform4fv(u.Src, src); gl.uniform2fv(u.Srd, srd); gl.uniform1i(u.N, Math.min(NLS, on.length));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   g.drawImage(glc, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0);
 }
