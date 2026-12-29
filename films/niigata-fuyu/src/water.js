@@ -66,13 +66,22 @@ void main() {
       crest += fall * pulse * dir.y;
       contact = max(contact, exp(-19. * h * h));
     }
-    vec2 refr = p + slope * vec2(9., 6.);
+    // 近水缓坡折弯石缝。腿脚离水面浅，折射位移小。
+    float roll = noise(st * vec2(.29, .83) + vec2(turn(1., .1), turn(2., .4))) - .5;
+    float floorWeight = smoothstep(.32, .82, v);
+    if (uN >= 6) {
+      vec2 foot = p - uSrc[4].xy;
+      floorWeight *= 1. - smoothstep(-200., -58., foot.x) * (1. - smoothstep(120., 230., foot.y));
+    }
+    vec2 refr = p + slope * vec2(5., 3.) + floorWeight * vec2(37. * broad + 14. * roll, 24. * roll + 8. * fine);
     vec3 through = texture2D(uBed, vec2(refr.x / W, (refr.y - uY0) / (H - uY0))).rgb;
+    through = mix(through, uDeep, floorWeight * .42 * smoothstep(-.34, .36, roll - broad));
     vec2 bend = slope * vec2(12., 33.) * smoothstep(0., 65., s);
     vec3 sky = vec3(0.);
     vec4 image = vec4(0.);
-    for (int i = -2; i <= 2; i++) {
-      float f = float(i), w = (3. - abs(f)) / 9.;
+    // 中心和两侧三次取样，保持倒影纵向的扩散宽度。
+    for (int i = -1; i <= 1; i++) {
+      float f = float(i) * 1.63, w = i == 0 ? .5 : .25;
       vec2 delta = bend + vec2(f * 1.6, f * (2. + 10. * v));
       vec2 pos = vec2(p.x, uY0 + max(2., s * (1. + .29 * smoothstep(80., 360., s)) + delta.y));
       sky += w * texture2D(uSky, vec2((pos.x + delta.x) / W, min(pos.y / H, .998))).rgb;
@@ -80,8 +89,13 @@ void main() {
     }
     sky = mix(sky, uHaze, .14 + .86 * smoothstep(.34, .73, v));
     vec3 reflection = (sky * (1. - image.a) + image.rgb) * uTint;
+    float rear = 1. - smoothstep(.04, .46, v);
+    reflection = mix(reflection, vec3(.46, .68, .45), rear * .5);
     float k = mix(uRk.y, uRk.x, smoothstep(0., .92, v)) + .16 * fine - .36 * crest;
-    vec3 water = mix(through, reflection, clamp(k + .18 * image.a, .06, .86));
+    vec3 water = mix(through, reflection, clamp(k + .18 * image.a + .35 * image.a * smoothstep(-.22, .28, fine), .06, .86));
+    // 缓坡上只有很窄的一段迎光，随横纹断开。
+    float shine = smoothstep(.18, .45, fine) * smoothstep(.08, .36, broad + .3 * roll);
+    water += vec3(.95, .83, .64) * floorWeight * (.052 * roll + .13 * shine);
     water *= 1. - .29 * contact;
     water += uHaze * (.26 * smoothstep(.18, .84, -crest) + .09 * contact);
     water = mix(water, vec3(.77, .88, .81), .48 * min(glimmer, 1.));
