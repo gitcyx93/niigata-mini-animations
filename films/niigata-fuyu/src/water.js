@@ -39,6 +39,79 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x / ${WS}, H - gl_FragCoord.y / ${WS});
   float s = p.y - uY0; if (s < 0.) { gl_FragColor = vec4(0.); return; }
   float v = s / (H - uY0), near = sqrt(v), lg = log(s + 40.);
+  if (uClear > 0.) {
+    // 小池没有湖面的长浪。用缓慢错动的两层横向细纹折射池底，反射光程更长。
+    vec2 uv = p / vec2(W, H);
+    vec2 st = vec2(p.x * .014, log(1. + s / 260.) * 23.);
+    float broad = noise(st * .53 + vec2(turn(2., .2), turn(3., .5))) - .5;
+    float fine = noise(st * vec2(1.4, 2.6) + vec2(turn(4., .6), turn(5., .1)) + broad) - .5;
+    vec2 slope = vec2(0.);
+    float anchor = 1., depth = 1.;
+    // 把水面距离还原到池面。两种波速叠加，迎着摆腿的一侧多推开一层水。
+    for (int i = 0; i < 6; i++) {
+      if (i >= uN) break;
+      vec4 leg = uSrc[i];
+      vec2 d = (p - leg.xy) * vec2(1., 2.9 - .86 * v);
+      float r = length(d) + .01;
+      if (r > 330.) continue;
+      depth = min(depth, smoothstep(0., 22., abs(p.y - leg.y)) + smoothstep(leg.z, leg.z + 45., abs(d.x)));
+      vec2 n = d / r;
+      float h = max(0., r - leg.z);
+      anchor = min(anchor, smoothstep(0., 27., h));
+      float phase = TAU * (uT * 14. / ${T}. + leg.w);
+      float a = phase - .059 * h + .34 * fine;
+      float b = 2. * phase - .157 * h + .85 * n.x + .54 * fine;
+      float push = 1. + .58 * n.x * sin(phase - .024 * h);
+      float wave = (.61 + .39 * abs(n.x)) * sin(a) + .54 * sin(b);
+      slope += n * wave * push * smoothstep(.65, 1.24, r / leg.z)
+             * exp(-h * .009) * (1. - smoothstep(205., 330., r));
+    }
+    slope *= inversesqrt(1. + .68 * dot(slope, slope));
+    // 入水处钉住，向下逐渐显出横向错位。折射与反射分向两边。
+    vec2 grain = vec2(broad + .65 * fine, broad + .87 * fine);
+    vec2 tilt = slope * mix(.12, 1., anchor);
+    float back = 1. - smoothstep(142., 230., s);
+    float foot = mix(smoothstep(289., 380., s), smoothstep(42., 133., s), back);
+    vec2 refr = p - vec2(9. * tilt.x + 6. * tilt.y, 3. * tilt.y)
+                  - grain * vec2(11., 6.);
+    refr = mix(p, refr, min(1., depth) * (1. - .33 * back));
+    // 随深度扩大取样范围，柔化脚背轮廓。
+    vec2 size = vec2(W, H - uY0);
+    vec2 bedUV = (refr - vec2(0., uY0)) / size;
+    vec2 blur = (.7 + foot * mix(3.2, 1.1, back)) / size;
+    vec3 through = .36 * texture2D(uBed, bedUV).rgb
+      + .16 * (texture2D(uBed, bedUV + blur).rgb + texture2D(uBed, bedUV - blur).rgb
+             + texture2D(uBed, bedUV + vec2(blur.x, -blur.y)).rgb
+             + texture2D(uBed, bedUV - vec2(blur.x, -blur.y)).rgb);
+    vec2 bend = (tilt * vec2(21., 36.) + grain * vec2(12., 33.)) * smoothstep(0., 65., s);
+    vec3 sky = vec3(0.);
+    vec4 image = vec4(0.);
+    for (int i = -2; i <= 2; i++) {
+      float f = float(i), w = (3. - abs(f)) / 9.;
+      vec2 delta = bend + vec2(f * 1.6, f * (2. + 10. * v));
+      vec2 pos = vec2(p.x, uY0 + max(2., s * (1. + .29 * smoothstep(80., 360., s)) + delta.y));
+      sky += w * texture2D(uSky, vec2((pos.x + delta.x) / W, min(pos.y / H, .998))).rgb;
+      image += w * texture2D(uObj, uv + delta * .58 / vec2(W, H));
+    }
+    sky = mix(sky, uHaze, .14 + .86 * smoothstep(.34, .73, v));
+    // 木台的倒影在池边最深，离岸后让出水色。灯影随横向细纹明灭。
+    float left = 1. - smoothstep(440., 640., p.x);
+    float lamp = (1. - smoothstep(525., 590., p.x)) * smoothstep(130., 200., s);
+    float face = slope.y + .42 * slope.x;
+    float k = mix(uRk.y, uRk.x, smoothstep(0., .92, v)) + .15 * fine - .16 * face;
+    k *= 1. - (.38 + .31 * left) * (1. - smoothstep(180., 395., s));
+    vec3 water = mix(through, sky * uTint, clamp(k, .05, .55));
+    water *= 1. - .23 * exp(-s / 27.);
+    float gleam = smoothstep(-.21, .25, fine + .32 * broad);
+    float weight = mix(.26, .23 + .72 * gleam, lamp);
+    water = water * (1. - weight * image.a) + weight * image.rgb * uTint;
+    water = mix(water, vec3(.71,.78,.53), .055 * (1. - smoothstep(.0,.34,v)));
+    water += vec3(.055,.075,.058) * (broad + .78 * fine) * near;
+    water = mix(water, vec3(.80,.91,.78), (.18 * abs(face) + .42 * smoothstep(.12,.86,-face)
+          + .24 * smoothstep(.27,.82,face)) * (.49 + .51 * anchor));
+    gl_FragColor = vec4(water, 1.);
+    return;
+  }
   // 很缓的摆：越近波越长、摆得越开
   vec2 off = vec2((.8 + 1.7 * near) * (turn(7., lg * 5.1 + p.x * .0006) + .6 * turn(11., -lg * 8.3 + p.x * .0011)), (.6 + 2.2 * near) * turn(5., lg * 2.3 + p.x * .0013));
   float lit = 0.;
@@ -71,12 +144,6 @@ void main() {
     float th = mix(.3, .56, clamp(near * 1.25, 0., 1.)) + .17 * (1. - m); g = uGl.z * m * (1. - o.a * .75) * (smoothstep(th, th + .13, n) * mix(.75, .5, v) + .22 * (1. - near)); }
   col = mix(col, uGold, clamp(g, 0., 1.));
   col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 220.;                       // 打散 8 位颜色的台阶
-  if (uClear > 0.) {                                                // 泉水：对着月冈的实拍画的。深绿，认得出是水靠大片柔和的倒影；池底只有近处隐约看得见，跟着水面晃。没有亮网，那是大太阳下浅海才有的
-    vec2 b = p + wv * vec2(5., 4.) * (.4 + near) + off * .6; vec3 bed = texture2D(uBed, vec2(b.x / W, clamp((b.y - uY0) / (H - uY0), .004, .996))).rgb;
-    R = mix(R, R * vec3(.62, .98, .7), .6);                      // 映上去的天和木台也隔着一层绿
-    float fz = (noise(vec2(p.x * .022 + 2. * turn(2., 0.), lg * 30. + turn(3., .2))) - .5) + .7 * (noise(vec2(p.x * .05 - 2. * turn(1., .4), lg * 58.)) - .5);      // 远处的波挤成又细又密的横纹，越远越淡，一直到木台脚下
-    col = mix(bed, R, clamp(rk + .22 * fz * smoothstep(420., 90., s) * smoothstep(-20., 70., s), .03, 1.)) + max(-face, 0.) * .02 + lit * uHaze; col *= 1. + .2 * fz * smoothstep(460., 60., s) * smoothstep(0., 40., s); col = mix(col, oc * uTint, o.a * .55);
-    col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 220.; }
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;
   const sh = (type, code) => { const o = gl.createShader(type); gl.shaderSource(o, code); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
@@ -118,9 +185,11 @@ function endMirror(y0, t, L, o) {
   if (o.lake) return endLake(y0, t, L, o);
   const {gl, u, put} = WATER, src = new Float32Array(NSRC * 4), c3 = c => c.map(v => v / 255), on = (o.sources || []).map(s => ({s, age: since(t, s.t0)})).filter(e => e.age >= 0 && e.age < 5).sort((a, b) => b.s.a * Math.exp(-b.age / 1.8) - a.s.a * Math.exp(-a.age / 1.8)).slice(0, NSRC);
   on.forEach((e, i) => src.set([e.s.x, e.s.y, e.age, e.s.a * clamp((5 - e.age) / 1.5)], i * 4));
+  // 清池复用波源数组，传入水线中心、半径和摆腿相位。
+  if (o.clear && o.contacts) src.set(o.contacts);
   gl.useProgram(WATER.pr); put(0, skyM); put(1, mirror); if (o.bed) put(2, o.bed); gl.uniform1f(u.Wave, o.wave ?? 1); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
   gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform1f(u.Clear, o.clear || 0); gl.uniform1f(u.HazeA, o.hazeA ?? .5); gl.uniform1f(u.HazeL, o.hazeL || 95); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint || [205, 218, 240])); gl.uniform3fv(u.Haze, c3(o.haze || mix3(L.mid, L.low, .5)));
-  gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, on.length);
+  gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, o.clear && o.contacts ? o.contacts.length / 4 : on.length);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   g.drawImage(glc, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0);
 }
