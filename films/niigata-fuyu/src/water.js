@@ -477,8 +477,9 @@ void main() {
   vec3 deep = vec3(.18,.235,.36), gold = vec3(1.,.882,.69);
   vec3 light = texture2D(sky, vec2(p.x,clamp(p.y+face*52.,horizon+4.,1917.))/size).rgb;
   float lit = smoothstep(.05,1.1,-face);
-  vec3 col = mix(deep, light, clamp(.94-.51*sqrt(v)-.29*face,.08,.96));
-  col = mix(col,gold,.23*lit);
+  float close = smoothstep(.16,.62,v);                              // 近处的亮条收一点，让给远处那片晨光
+  vec3 col = mix(deep, light, clamp(.94-.51*sqrt(v)-(.29-.13*close)*face,.08,.96));
+  col = mix(col,gold,(.23-.11*close)*lit);
   float reach = smoothstep(14.,195.,s);
   vec2 delta = vec2(24.*fine + 15.*slope + 80.*ring.x, 66.*chop + 38.*face);
   delta *= (.08 + reach*(.68+.55*v));
@@ -490,7 +491,12 @@ void main() {
   float dx = (p.x-318.)/(160.+190.*v);
   float path = exp(-dx*dx)*(1.-.66*obj.a*opacity);
   float glint = smoothstep(.24,.53,-fine-.18*broad-.21*face);
-  col = mix(col,vec3(1.,.9,.68),path*(.085+.73*glint));
+  // 桥洞后面远处水面映着低太阳：一大片暖光，中间连着，边上被波纹碎开
+  float ex = (p.x-330.)/330., ey = (s-62.)/92.;
+  float dawn = exp(-ex*ex-ey*ey)*(1.-.8*obj.a*opacity);
+  float broken = smoothstep(-.42+.5*(1.-dawn),.2+.5*(1.-dawn),-chop-.3*face);
+  col = mix(col,vec3(1.,.9,.68),clamp(path*(.085+.73*glint)*(1.-.5*close),0.,1.));
+  col = mix(col,vec3(1.,.894,.675),clamp(dawn*(.3+.75*broken),0.,.95));
   col -= gold*clamp(ring.y+.23*ring.x,-.37,.25);
   gl_FragColor = vec4(col,1.);
 }`;

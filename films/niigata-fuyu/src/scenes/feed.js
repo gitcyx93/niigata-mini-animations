@@ -89,7 +89,14 @@ const pier = once(() => into(layer(W, 460), () => {
 
 // ======== 人 ========
 // 右手的位置：一串关键点，局部厘米，x 正是他面朝的方向（画面左）
-const key = (K, u) => { let i = 0; while (i < K.length - 1 && u >= K[i + 1][0]) i++; if (i === K.length - 1 || u < K[0][0]) return K[u < K[0][0] ? 0 : i].slice(1); const a = K[i], b = K[i + 1], k = ease(clamp((u - a[0]) / (b[0] - a[0]))); return a.slice(1).map((v, j) => lerp(v, b[j + 1], k)); };
+const keyAt = (K, u) => { let i = 0; while (i < K.length - 1 && u >= K[i + 1][0]) i++; if (i === K.length - 1 || u < K[0][0]) return K[u < K[0][0] ? 0 : i].slice(1); const a = K[i], b = K[i + 1], k = ease(clamp((u - a[0]) / (b[0] - a[0]))); return a.slice(1).map((v, j) => lerp(v, b[j + 1], k)); };
+// 大叔第一把甩得最急，关键点挨得太近，一段段缓起缓停会顿一下再跳：这一把改成一口气甩过去，手沿弧线走，身子早一点带、晚一点收
+const key = (K, u) => {
+  const o = keyAt(K, u); if (K !== MK || u <= 3.9 || u >= 4.4) return o;
+  o[2] = lerp(keyAt(K, 3.9)[2], keyAt(K, 4.4)[2], ease((u - 3.9) / .5));
+  if (u > 4.02 && u < 4.32) { const k = ease((u - 4.02) / .3), j = 1 - k, w = [j * j * j, 3 * j * j * k, 3 * j * k * k, k * k * k]; for (const i of [0, 1]) o[i] = [[-38, -181], [6, -197], [50, -176], [50, -118]].reduce((v, c, n) => v + c[i] * w[n], 0); }
+  return o;
+};
 //               u    手x  手y   身体前倾（度）
 const MK = [
   [1.45, -14, -82, 0], [1.85, 24, -130, -3], [2.0, 27, -129, 8], [2.65, 27, -129, 8],            // 吸一口气，拢着嘴喊
