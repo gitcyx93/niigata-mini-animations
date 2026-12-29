@@ -351,19 +351,20 @@ function flakes(t) {                                                       // �
     else if (m < 1) { const k = 1 - m; glowAt([12, 84, 76], .4 * k, x + 2, y + 3, r * 1.9, r * .8, 1.2); g.fillStyle = `rgba(244,250,250,${.92 * k ** .7})`; g.beginPath(); g.ellipse(x, y, r * (1 - .45 * m), r * .42 * (1 - .45 * m), 0, 0, TAU); g.fill(); } }
 }
 // 远处沿池壁散开的薄汽。
+// 热气：从水面大片升起，淡而慢，越高越宽越散，略往右带。靠近腿的地方自己淡掉，不盖住水下的脚和波纹
+const FOG = wcv(W / 4, 240), FOG_Y = 960;                                 // 本来就是糊的，画在四分之一大的画布上再放大
 function steam(t) {
-  // 每缕沿弯曲的气流上升，离开水面后逐渐散开。
-  for (const [x, y, seed, speed, width] of [
-    [128, 1506, .12, 9, 1.1], [317, 1458, .6, 12, .79], [509, 1512, .34, 8, 1.36]
-  ]) {
-    for (let i = 0; i < 14; i++) {
-      const h = wrap(t * speed / T + seed + i / 14, 1);
-      const drift = 10 * Math.sin(TAU * (h * 1.13 + seed - t * 5 / T));
-      const strength = Math.sin(Math.PI * h) ** 2 * (.62 + .38 * Math.cos(TAU * i / 14));
-      glowAt([245, 247, 235], .17 * strength, x + drift - 23 * h,
-        y - (y - 1363) * h, (8 + 23 * h) * width, 22 + 10 * h, 1.35);
+  const keep = g; g = wreset(FOG); g.setTransform(.25, 0, 0, .25, 0, -FOG_Y / 4);
+  for (let w = 0; w < 11; w++) {
+    const near = rnd(w, 421), bx = -90 + w * 66 + 50 * rnd(w, 422), by = 1410 + 330 * near, sc = .7 + .6 * near;
+    for (let i = 0; i < 7; i++) {
+      const h = wrap(t * (4 + w % 3) / T + i / 7 + rnd(w, 423), 1);        // 9–13 秒升完一趟
+      const x = bx + 95 * h * sc + 30 * sc * Math.sin(TAU * (h * .8 + rnd(w, 424) + t * 2 / T)), y = by - 330 * h * sc, r = (34 + 74 * h) * sc;
+      const a = .25 * (.6 + .4 * rnd(i, w + 425)) * Math.sin(Math.PI * h) ** 1.3 * clamp((690 - x - r * .5) / 190);
+      if (a > .003) glowAt([244, 247, 238], a, x, y, r * 1.45, r * .8, 1.2);
     }
   }
+  g = keep; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(FOG, 0, FOG_Y, W, 960); g.restore();
 }
 function draw(u, t) {
   drawSky(L, t);
