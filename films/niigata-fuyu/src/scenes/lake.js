@@ -166,7 +166,7 @@ const SRC = [];
 BIRDS.forEach((a, n) => {
   if (a.off) return;                               // 画面外起落的，看不见水花
   const u = a.s / .82, lead = a === LEAD;
-  if (a.tt < 90) for (let i = 0; i < stepsOf(a); i++) { const ts = stepAt(a, i); SRC.push({t0: ts, x: flight(a, ts).x - 16 * a.s, y: a.py, stepY: (i % 2 ? 5 : -4) * a.s * 2, a: (lead ? .07 : .045) * (1 - i / 9), u, k: .9 - i / 12, n: lead ? 26 : a.s > .3 ? 14 : 7, seed: 800 + n * 20 + i}); }
+  if (a.tt < 90) for (let i = 0; i < stepsOf(a); i++) { const ts = stepAt(a, i); SRC.push({t0: ts, x: flight(a, ts).x - 16 * a.s, y: a.py, stepIndex: i, stepY: (i % 2 ? 5 : -4) * a.s * 2, a: (lead ? .07 : .045) * (1 - i / 9), u, k: .9 - i / 12, n: lead ? 26 : a.s > .3 ? 14 : 7, seed: 800 + n * 20 + i}); }
   SRC.push({t0: a.tl, x: a.px - .3 * a.V * SLIDE, y: a.py, a: lead ? .1 : .05, u, k: lead ? 1.4 : 1, n: lead ? 70 : a.s > .3 ? 26 : 12, seed: 1400 + n * 20});
   for (let i = 1; i <= (lead ? 4 : 2); i++) { const ts = a.tl + i * .15; SRC.push({t0: ts, x: actor(a, ts).x - 30 * a.s, y: a.py, a: .03, u, k: .75 - i / 8, n: lead ? 22 : 8, seed: 1401 + n * 20 + i}); }
 });
@@ -184,7 +184,10 @@ function lakeWaves(t) {
     if (age >= 2.95) continue;
     const energy = ramp(age, 0, .065) * (1 - ramp(age, 1.45, 2.95)) / (1 + age * .72);
     if (s.stepY) {
-      add(s.x, s.y + s.stepY, age, 6.6 * s.a * energy, 21 + 8 * s.k, 3.1 + age * 1.1);
+      // 前几步挨得近，交替错开水印，水花仍在原来的落脚点。
+      const side = Math.sign(s.stepY);
+      add(s.x + (s.stepIndex - 2) * 7 * s.u, s.y + 1.65 * s.stepY, age,
+        7.2 * s.a * energy / (1 + .16 * age), 20 + 6 * s.k, 3.85 + age * 1.25, {stretch: 1.35 + .07 * side});
     } else {
       // 落水的主环和滑行中较短的次波，按波长分开传播。
       add(s.x, s.y, age, (s.k >= 1 ? 11 : 9) * s.a * energy, 54, 3.5, {wavelength: (s.k >= 1 ? 16 : 12) * Math.max(1, 220 / (s.y - HY + 30))});
