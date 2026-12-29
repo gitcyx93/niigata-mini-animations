@@ -69,10 +69,19 @@ void main() {
     // 入水处钉住，向下逐渐显出横向错位。折射与反射分向两边。
     vec2 grain = vec2(broad + .65 * fine, broad + .87 * fine);
     vec2 tilt = slope * mix(.12, 1., anchor);
-    vec2 refr = p - vec2(14. * tilt.x + 11. * tilt.y, 6. * tilt.y)
-                  - grain * vec2(18., 10.);
-    refr = mix(p, refr, min(1., depth));
-    vec3 through = texture2D(uBed, vec2(refr.x / W, (refr.y - uY0) / (H - uY0))).rgb;
+    float back = 1. - smoothstep(142., 230., s);
+    float foot = mix(smoothstep(289., 380., s), smoothstep(42., 133., s), back);
+    vec2 refr = p - vec2(9. * tilt.x + 6. * tilt.y, 3. * tilt.y)
+                  - grain * vec2(11., 6.);
+    refr = mix(p, refr, min(1., depth) * (1. - .33 * back));
+    // 随深度扩大取样范围，柔化脚背轮廓。
+    vec2 size = vec2(W, H - uY0);
+    vec2 bedUV = (refr - vec2(0., uY0)) / size;
+    vec2 blur = (.7 + foot * mix(3.2, 1.1, back)) / size;
+    vec3 through = .36 * texture2D(uBed, bedUV).rgb
+      + .16 * (texture2D(uBed, bedUV + blur).rgb + texture2D(uBed, bedUV - blur).rgb
+             + texture2D(uBed, bedUV + vec2(blur.x, -blur.y)).rgb
+             + texture2D(uBed, bedUV - vec2(blur.x, -blur.y)).rgb);
     vec2 bend = (tilt * vec2(21., 36.) + grain * vec2(12., 33.)) * smoothstep(0., 65., s);
     vec3 sky = vec3(0.);
     vec4 image = vec4(0.);
@@ -84,11 +93,18 @@ void main() {
       image += w * texture2D(uObj, uv + delta * .58 / vec2(W, H));
     }
     sky = mix(sky, uHaze, .14 + .86 * smoothstep(.34, .73, v));
-    vec3 reflection = (sky * (1. - image.a) + image.rgb) * uTint;
+    // 木台的倒影在池边最深，离岸后让出水色。灯影随横向细纹明灭。
+    float left = 1. - smoothstep(440., 640., p.x);
+    float lamp = (1. - smoothstep(525., 590., p.x)) * smoothstep(130., 200., s);
     float face = slope.y + .42 * slope.x;
     float k = mix(uRk.y, uRk.x, smoothstep(0., .92, v)) + .15 * fine - .16 * face;
-    vec3 water = mix(through, reflection, clamp(k + .20 * image.a, .065, .67));
-    water = mix(water, vec3(.71,.78,.53), .16 * (1. - smoothstep(.0,.34,v)));
+    k *= 1. - (.38 + .31 * left) * (1. - smoothstep(180., 395., s));
+    vec3 water = mix(through, sky * uTint, clamp(k, .05, .55));
+    water *= 1. - .23 * exp(-s / 27.);
+    float gleam = smoothstep(-.21, .25, fine + .32 * broad);
+    float weight = mix(.26, .23 + .72 * gleam, lamp);
+    water = water * (1. - weight * image.a) + weight * image.rgb * uTint;
+    water = mix(water, vec3(.71,.78,.53), .055 * (1. - smoothstep(.0,.34,v)));
     water += vec3(.055,.075,.058) * (broad + .78 * fine) * near;
     water = mix(water, vec3(.80,.91,.78), (.18 * abs(face) + .42 * smoothstep(.12,.86,-face)
           + .24 * smoothstep(.27,.82,face)) * (.49 + .51 * anchor));

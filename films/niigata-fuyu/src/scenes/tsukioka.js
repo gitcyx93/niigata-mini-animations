@@ -250,19 +250,24 @@ function shins(p, t, wy, contacts) {
     if (contacts) {
       contacts.push(cx, wy, radius, phase);
       // 水下的脚背向前伸，踝部以下逐渐染绿。脚尖随膝盖朝向偏转。
-      const ankle = x + sw + 5, reach = 12 * S * Math.abs(Math.sin(a));
+      const front = p.who === 'g2', farRight = p.who === 'g1' && sd > 0;
+      const ankle = x + sw + (farRight ? -6 : 5);
+      const reach = front ? 12 * S * Math.abs(Math.sin(a)) : (sd * a > 0 ? 13 : 21);
       // 侧坐时远脚略高，前后两只脚的脚背在透视里错开。
-      const drop = -sd * Math.sin(a) * 17, length = 62 + drop;
+      const drop = front ? -sd * Math.sin(a) * 17 : (p.who === 'g1' ? -15 - sd * 20 : -sd * 9);
+      const length = 62 + drop;
       glowAt([8, 62, 49], .41, ankle + Math.sign(a) * reach * .55, foot + drop + 43, 11 * S, 4 * S, 1.3);
       g.save(); g.translate(ankle, foot + drop); g.scale(Math.sign(a), 1);
       const dx = (cx - ankle) * Math.sign(a);
-      g.fillStyle = lin(0, -length, 0, 34, [[0, css(sk, .91)], [.58, css(mix3(sk, SPRING, .27), .87)], [1, css(mix3(sk, SPRING, .40), .81)]]);
+      g.fillStyle = lin(0, -length, 0, 34, [
+        [0, css(sk, .98)], [.48, css(mix3(sk, SPRING, front ? .27 : .32), .91)],
+        [1, css(mix3(sk, SPRING, front ? .60 : .48), front ? .60 : .85)]]);
       g.beginPath(); g.moveTo(dx - radius, -length + 1);
-      g.bezierCurveTo(dx - radius, -43, -12, -19, -14, -2);
+      g.bezierCurveTo(dx - radius, -Math.min(43, length * .72), -12, -19, -14, -2);
       g.bezierCurveTo(-19, 19, -9, 20, 7, 23);
       g.bezierCurveTo(reach * .55, 25, reach + 8, 40, reach + 11, 23);
       g.bezierCurveTo(reach + 14, 11, 18, 7, 14, -6);
-      g.quadraticCurveTo(dx + radius, -38, dx + radius, -length + 1);
+      g.quadraticCurveTo(dx + radius, -Math.min(38, length * .8), dx + radius, -length + 1);
       g.closePath(); g.fill(); g.clip();
       g.fillStyle = lin(-17, 0, 17, 0, [[0, 'rgba(34,88,76,.39)'], [.72, 'rgba(34,88,76,0)']]);
       g.fillRect(-28, -length, 56, length + 32);
@@ -271,7 +276,7 @@ function shins(p, t, wy, contacts) {
       continue;
     }
     const leg = (dx = 0, w = 1) => { g.beginPath(); g.moveTo(x - 5.4 * S * w + dx, y0); g.bezierCurveTo(x - 6.4 * S * w + dx, y0 + 9 * S, x - 4 * S * w + sw + dx, foot - 7 * S, x - 3.4 * S * w + sw + dx, foot); g.lineTo(x + 3.4 * S * w + sw + dx, foot); g.bezierCurveTo(x + 4 * S * w + sw + dx, foot - 7 * S, x + 6.4 * S * w + dx, y0 + 9 * S, x + 5.4 * S * w + dx, y0); g.fill(); };
-    g.save(); g.beginPath(); g.moveTo(x - 90, y0 - 9); g.lineTo(x + 90, y0 - 9); g.lineTo(cx + radius, wy - 2); g.quadraticCurveTo(cx, wy + 10, cx - radius, wy - 2); g.clip(); g.fillStyle = lin(x - 6 * S, 0, x + 6 * S, 0, [[0, css(mix3(sk, [120, 84, 110], .34))], [.45, css(sk)], [1, css(mix3(sk, WARM, .22))]]); leg(); g.fillStyle = lin(0, wy - 34, 0, wy, [[0, css(SPRING, 0)], [1, css(SPRING, .34)]]); leg(); g.restore();
+    g.save(); g.beginPath(); g.moveTo(x - 90, y0 - 9); g.lineTo(x + 90, y0 - 9); g.lineTo(cx + radius, wy - 2); g.quadraticCurveTo(cx, wy + 10, cx - radius, wy - 2); g.clip(); g.fillStyle = lin(x - 6 * S, 0, x + 6 * S, 0, [[0, css(mix3(sk, [120, 84, 110], .34))], [.45, css(sk)], [1, css(mix3(sk, WARM, .22))]]); leg(); g.fillStyle = lin(0, wy - 5, 0, wy + 4, [[0, css(SPRING, 0)], [1, css(SPRING, .16)]]); leg(); g.restore();
     const cy = p.y + (p.who === 'g2' ? 6.5 : 4) * S; g.fillStyle = css(mix3(pc, L.snow, .16)); g.beginPath(); g.roundRect(x - 6.9 * S, cy, 13.8 * S, 4.6 * S, 1.8 * S); g.fill();
     // 弯月面只在迎光侧露出一小段。
     g.strokeStyle = 'rgba(203,237,212,.68)'; g.lineWidth = 2;
@@ -324,13 +329,15 @@ function pool(t) {
       for (let i = first; i < 10; i++) {
         const Z = 860 * 1.165 ** i, [x, y] = P3(X, 268, Z), r = 21 * F3 / Z;
         const cy = WATER_Y + .59 * (WATER_Y - y), light = .42 + .58 * rnd(i, X + 390);
-        glowAt([255, 181, 87], .51 * light, x, cy, r * 2.6, r * 4.2, 1.4);
-        glowAt([255, 221, 140], .69 * light, x, cy, r * .87, r * 2.4, 1.2);
+        // 留出灯与灯之间的水色，远灯只留微弱的余光。
+        const gain = light * (i === 0 || i === 3 || i === 5 ? 1 : .23);
+        glowAt([255, 175, 76], .48 * gain, x, cy, r * .96, r * 3.8, 1.4);
+        glowAt([255, 218, 130], .92 * gain, x, cy, r * .49, r * 3.45, 1.2);
       }
     }
   });
   for (const [p, y] of legs) {
-    g.save(); g.translate(0, y); g.transform(1, 0, .075, -1, 0, 0); g.translate(0, -y); g.globalAlpha = .29;
+    g.save(); g.translate(0, y); g.transform(1, 0, .075, -1, 0, 0); g.translate(0, -y); g.globalAlpha = .17;
     shins(p, t, y); g.restore();
   }
   endMirror(WATER_Y, t, L, {deep: SPRING, rk: [.075, .53], clear: 1, bed: immersed, contacts,
@@ -345,19 +352,17 @@ function flakes(t) {                                                       // �
 }
 // 远处沿池壁散开的薄汽。
 function steam(t) {
-  // 热汽从水面升起，向上渐散，错开每缕的起落。
-  for (const [x, y, seed] of [[158, 1445, .12], [482, 1415, .6], [716, 1658, .34]]) {
-    for (let i = 0; i < 6; i++) {
-      const h = wrap(t * 7 / T + seed + i / 6, 1);
-      const drift = 39 * Math.sin(TAU * (h * .78 + seed + t * 3 / T));
-      glowAt([252, 244, 218], .175 * Math.sin(Math.PI * h) ** 2,
-        x + drift - 54 * h, y - 164 * h, 32 + 59 * h, 40 + 35 * h, 1.35);
+  // 每缕沿弯曲的气流上升，离开水面后逐渐散开。
+  for (const [x, y, seed, speed, width] of [
+    [128, 1506, .12, 9, 1.1], [317, 1458, .6, 12, .79], [509, 1512, .34, 8, 1.36]
+  ]) {
+    for (let i = 0; i < 14; i++) {
+      const h = wrap(t * speed / T + seed + i / 14, 1);
+      const drift = 10 * Math.sin(TAU * (h * 1.13 + seed - t * 5 / T));
+      const strength = Math.sin(Math.PI * h) ** 2 * (.62 + .38 * Math.cos(TAU * i / 14));
+      glowAt([245, 247, 235], .17 * strength, x + drift - 23 * h,
+        y - (y - 1363) * h, (8 + 23 * h) * width, 22 + 10 * h, 1.35);
     }
-  }
-  for (let w = 0; w < 5; w++) {
-    const y = 1350 + 56 * rnd(w, 411), x = wrap(rnd(w, 412) * 1700 + (1 + w % 2) * 1700 / T * t, 1700) - 330;
-    for (let i = 0; i < 7; i++) glowAt([232, 240, 230], .126 * Math.sin(Math.PI * (i + .5) / 7),
-      x + (i - 3) * 62, y + 10 * Math.sin(TAU * (i * .15 + t * 5 / T + w * .3)), 126, 22 + 18 * rnd(i, w + 413), 1.2);
   }
 }
 function draw(u, t) {
