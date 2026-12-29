@@ -38,6 +38,56 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x / ${WS}, H - gl_FragCoord.y / ${WS});
   float s = p.y - uY0; if (s < 0.) { gl_FragColor = vec4(0.); return; }
   float v = s / (H - uY0), near = sqrt(v), lg = log(s + 40.);
+  if (uClear > 0.) {
+    // 小池没有湖面的长浪。用缓慢错动的两层横向细纹折射池底，反射光程更长。
+    vec2 uv = p / vec2(W, H);
+    vec2 st = vec2(p.x * .014, log(1. + s / 260.) * 23.);
+    float broad = noise(st * .53 + vec2(turn(2., .2), turn(3., .5))) - .5;
+    float fine = noise(st * vec2(1.4, 2.6) + vec2(turn(4., .6), turn(5., .1)) + broad) - .5;
+    vec2 slope = vec2(broad, broad + .76 * fine);
+    float crest = 0., contact = 0., glimmer = 0.;
+    // 六个入水点随小腿移动。波峰两侧的倾角相反，向外传播后逐渐散开。
+    for (int i = 0; i < 6; i++) {
+      if (i >= uN) break;
+      vec4 leg = uSrc[i];
+      vec2 d = (p - leg.xy) / vec2(leg.z, leg.z * (.36 + .24 * v));
+      float r = length(d);
+      if (r > 6. || r < .7) continue;
+      vec2 dir = d / r;
+      float h = r - 1. + .25 * fine + .12 * dir.x * dir.y;
+      float phase = leg.w - .31 * h + .07 * dir.y;
+      float wave = turn(14., phase);
+      float pulse = wave * (.55 + .45 * dir.x * wave) + .35 * turn(28., phase + .09 * h);
+      float fall = smoothstep(.7, 1.2, r) * (1. - smoothstep(1., 6., r));
+      slope += 1.34 * fall * dir * pulse;
+      // 只让部分向上的波腹接到天光，腿后与波谷保留池水本色。
+      float arc = smoothstep(.08, .85, abs(dir.y + .45 * dir.x)) * (.7 + .55 * fine);
+      glimmer += arc * fall * smoothstep(.36, .91, abs(wave)) * (.66 + .34 * pulse);
+      crest += fall * pulse * dir.y;
+      contact = max(contact, exp(-19. * h * h));
+    }
+    vec2 refr = p + slope * vec2(9., 6.);
+    vec3 through = texture2D(uBed, vec2(refr.x / W, (refr.y - uY0) / (H - uY0))).rgb;
+    vec2 bend = slope * vec2(12., 33.) * smoothstep(0., 65., s);
+    vec3 sky = vec3(0.);
+    vec4 image = vec4(0.);
+    for (int i = -2; i <= 2; i++) {
+      float f = float(i), w = (3. - abs(f)) / 9.;
+      vec2 delta = bend + vec2(f * 1.6, f * (2. + 10. * v));
+      vec2 pos = vec2(p.x, uY0 + max(2., s * (1. + .29 * smoothstep(80., 360., s)) + delta.y));
+      sky += w * texture2D(uSky, vec2((pos.x + delta.x) / W, min(pos.y / H, .998))).rgb;
+      image += w * texture2D(uObj, uv + delta * .58 / vec2(W, H));
+    }
+    sky = mix(sky, uHaze, .14 + .86 * smoothstep(.34, .73, v));
+    vec3 reflection = (sky * (1. - image.a) + image.rgb) * uTint;
+    float k = mix(uRk.y, uRk.x, smoothstep(0., .92, v)) + .16 * fine - .36 * crest;
+    vec3 water = mix(through, reflection, clamp(k + .18 * image.a, .06, .86));
+    water *= 1. - .29 * contact;
+    water += uHaze * (.26 * smoothstep(.18, .84, -crest) + .09 * contact);
+    water = mix(water, vec3(.77, .88, .81), .48 * min(glimmer, 1.));
+    gl_FragColor = vec4(water, 1.);
+    return;
+  }
   // 很缓的摆：越近波越长、摆得越开
   vec2 off = vec2((.8 + 1.7 * near) * (turn(7., lg * 5.1 + p.x * .0006) + .6 * turn(11., -lg * 8.3 + p.x * .0011)), (.6 + 2.2 * near) * turn(5., lg * 2.3 + p.x * .0013));
   float lit = 0.;
@@ -70,12 +120,6 @@ void main() {
     float th = mix(.3, .56, clamp(near * 1.25, 0., 1.)) + .17 * (1. - m); g = uGl.z * m * (1. - o.a * .75) * (smoothstep(th, th + .13, n) * mix(.75, .5, v) + .22 * (1. - near)); }
   col = mix(col, uGold, clamp(g, 0., 1.));
   col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 220.;                       // 打散 8 位颜色的台阶
-  if (uClear > 0.) {                                                // 泉水：对着月冈的实拍画的。深绿，认得出是水靠大片柔和的倒影；池底只有近处隐约看得见，跟着水面晃。没有亮网，那是大太阳下浅海才有的
-    vec2 b = p + wv * vec2(5., 4.) * (.4 + near) + off * .6; vec3 bed = texture2D(uBed, vec2(b.x / W, clamp((b.y - uY0) / (H - uY0), .004, .996))).rgb;
-    R = mix(R, R * vec3(.62, .98, .7), .6);                      // 映上去的天和木台也隔着一层绿
-    float fz = (noise(vec2(p.x * .022 + 2. * turn(2., 0.), lg * 30. + turn(3., .2))) - .5) + .7 * (noise(vec2(p.x * .05 - 2. * turn(1., .4), lg * 58.)) - .5);      // 远处的波挤成又细又密的横纹，越远越淡，一直到木台脚下
-    col = mix(bed, R, clamp(rk + .22 * fz * smoothstep(420., 90., s) * smoothstep(-20., 70., s), .03, 1.)) + max(-face, 0.) * .02 + lit * uHaze; col *= 1. + .2 * fz * smoothstep(460., 60., s) * smoothstep(0., 40., s); col = mix(col, oc * uTint, o.a * .55);
-    col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 220.; }
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;
   const sh = (type, code) => { const o = gl.createShader(type); gl.shaderSource(o, code); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
@@ -114,9 +158,11 @@ function endMirror(y0, t, L, o) {
   if (!WATER) { g.drawImage(mirror, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0); return; }
   const {gl, u, put} = WATER, src = new Float32Array(NSRC * 4), c3 = c => c.map(v => v / 255), on = (o.sources || []).map(s => ({s, age: since(t, s.t0)})).filter(e => e.age >= 0 && e.age < 5).sort((a, b) => b.s.a * Math.exp(-b.age / 1.8) - a.s.a * Math.exp(-a.age / 1.8)).slice(0, NSRC);
   on.forEach((e, i) => src.set([e.s.x, e.s.y, e.age, e.s.a * clamp((5 - e.age) / 1.5)], i * 4));
+  // 清池复用波源数组，传入水线中心、半径和摆腿相位。
+  if (o.clear && o.contacts) src.set(o.contacts);
   put(0, skyM); put(1, mirror); if (o.bed) put(2, o.bed); gl.uniform1f(u.Wave, o.wave ?? 1); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
   gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform1f(u.Clear, o.clear || 0); gl.uniform1f(u.HazeA, o.hazeA ?? .5); gl.uniform1f(u.HazeL, o.hazeL || 95); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint || [205, 218, 240])); gl.uniform3fv(u.Haze, c3(o.haze || mix3(L.mid, L.low, .5)));
-  gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, on.length);
+  gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, o.clear && o.contacts ? o.contacts.length / 4 : on.length);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   g.drawImage(glc, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0);
 }
