@@ -16,10 +16,82 @@ const WS = .5;                                     // 倒影本来就是软的�
 const wcv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const mirror = wcv(W * WS, H * WS), skyM = wcv(W / 4, H / 4), rfA = wcv(W * WS + 8, H * WS + 8), rfB = wcv(W * WS + 8, H * WS + 8), glc = wcv(W * WS, H * WS);
 const NSRC = 12;
+// 把局部波峰的高度导数分正负累加，重叠的波可以相消。每个波源只画覆盖到的湖面。
+function lakeSlopes(gl, sh, texture, quadBuffer, main) {
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, `
+    attribute vec2 a;
+    attribute vec4 source, shape;
+    varying highp vec4 S, K;
+    void main() { S = source; K = shape; gl_Position = vec4(a, 0., 1.); }`));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;
+    varying vec4 S, K;
+    uniform float y0;
+    // 高度 exp(-u²) 的导数，波峰的两侧一亮一暗。
+    float slope(float u) { return -2. * u * exp(-u*u); }
+    void main() {
+      vec2 p = gl_FragCoord.xy / ${WS};
+      float z = 60000. / (${H}. - p.y - y0 + 30.);
+      vec2 d = vec2((p.x - 540.) * z / 900., z) - S.xy;
+      float age = S.z, width = K.x;
+      vec2 grad;
+      if (K.y > 0.) {
+        // 滑行的两道肩波在身后分开，停下后继续往两边走。
+        float back = -d.x, side = sqrt(d.y*d.y + 1.);
+        float u = (side - 5. - .64 * back - K.z) / width;
+        float fade = smoothstep(-3., 8., back) * (1. - smoothstep(K.y * .65, K.y + 9., back));
+        grad = vec2(.64, d.y / side) * fade * (slope(u) - .58 * slope(1.24*u + 2.6));
+      } else {
+        vec2 m = vec2(K.w, 1.);
+        float r = length(d*m) + .01;
+        vec2 n = d*m/r;
+        float radius = K.z * age + 4.;
+        float u = (r - radius * (1. + .08*n.x*n.y)) / width;
+        float crest = slope(u) - .52 * slope(1.45*u + 2.3 + .6*n.x);
+        grad = m*n * crest * (.78 + .22*sin(.24*d.x + .17*d.y));
+      }
+      grad *= S.w;
+      gl_FragColor = vec4(max(grad, 0.), max(-grad, 0.));
+    }`));
+  ['a', 'source', 'shape'].forEach((name, i) => gl.bindAttribLocation(pr, i, name));
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
+  const y0 = gl.getUniformLocation(pr, 'y0'), buffer = gl.createBuffer(), fb = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, glc.width, glc.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return (waves, horizon) => {
+    const vertices = [];
+    for (const {x, y, age, amp, width, speed, stretch = 1, trail = 0, drift = 0} of waves) {
+      const z = 60000 / (y - horizon + 30), X = (x - 540) * z / 900;
+      const r = trail ? 14 + trail * .64 + drift + 4 * width : 5 + speed * age * 1.05 + 4 * width;
+      const left = X - (trail ? trail + 10 : r / stretch), right = X + (trail ? 4 : r / stretch);
+      const vertex = (xx, zz) => vertices.push(xx * 900 / zz / 540, 1 - 2 * (horizon - 30 + 60000 / zz) / H,
+        X, z, age, amp, width, trail, trail ? drift : speed, stretch);
+      const front = Math.max(1, z - r), rear = z + r;
+      vertex(left, front); vertex(right, front); vertex(left, rear);
+      vertex(left, rear); vertex(right, front); vertex(right, rear);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(pr); gl.uniform1f(y0, horizon);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STREAM_DRAW);
+    for (let i = 0; i < 3; i++) {
+      gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, i ? 4 : 2, gl.FLOAT, false, 40, [0, 8, 24][i]);
+    }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 10);
+    gl.disable(gl.BLEND); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(main);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  };
+}
 const WATER = (() => {
   const gl = glc.getContext('webgl', {preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: true}); if (!gl) return null;
   const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const fs = `precision highp float;
+uniform sampler2D uSlope; uniform bool uLake;
 uniform sampler2D uSky, uObj, uBed; uniform float uWave; uniform float uHazeL, uT, uY0, uClear, uHazeA; uniform vec3 uDeep, uTint, uHaze, uGold, uGl; uniform vec2 uRk, uFz; uniform vec4 uSrc[${NSRC}]; uniform int uN;
 const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853, G = 173.;
 vec2 plane(vec2 p) { float Z = F / (max(p.y - uY0, 0.) + 30.); return vec2((p.x - 540.) * Z / 900., Z); }
@@ -47,8 +119,30 @@ void main() {
       RING(6., .8) RING(11., 1.)
       sl += S.w * exp(-S.z / 1.8) / sqrt(1. + r * .3) * acc * d / r; }
     off += clamp(vec2(sl.x * 60., sl.y * 110.), -7., 7.); lit = clamp(sl.y * 1.3, -.09, .09); }
-  vec2 PP = plane(p); float gust = smoothstep(.28, .72, noise(PP * vec2(.012, .02) + vec2(.5 * turn(1., 0.), 3.)));
-  vec2 wv = waves(PP, s, uWave * mix(.22, 1., gust)); float face = wv.y;                       // face > 0：这一小片朝着人，映得少、看得进水里；< 0 背着人，映远处低低的亮天
+  vec2 wv;
+  if (uLake) {
+    vec4 slopes = texture2D(uSlope, gl_FragCoord.xy / vec2(W, H) / ${WS});
+    vec2 d = slopes.xy - slopes.zw;
+    // 水纹随距离压密。短波顺着湖面横向拉长，避免近处出现大块明暗。
+    float z = log(s + 85.);
+    float bend = noise(vec2(p.x * .006, z * 12.)) * 1.6;
+    float a = noise(vec2(p.x * .009 + turn(2., .2), z * 85. + bend + turn(4., .4))) - .5;
+    float b = noise(vec2(p.x * .021 - turn(3., .1), z * 162. + bend + turn(5., .7))) - .5;
+    float wind = (a + .63*b) * smoothstep(60., 420., s);
+    wv = vec2(.14*a, wind * .52) * uWave;
+    float visible = smoothstep(20., 110., s);
+    // 叠浪时限制取样距离，短波只在受扰处切开整片的翅膀倒影。
+    float churn = min(1., dot(slopes, vec4(.95))) * visible;
+    float chop = noise(vec2(p.x * .056 + turn(9., .3), p.y * .19 + turn(11., .1))) - .5;
+    off += vec2(38., 66.) * d * visible / (1. + 1.8 * abs(d));
+    off += vec2(23., 44.) * chop * churn;
+    lit = (.37*d.y + .19*d.x) * visible + .062*wind + .12*chop*churn;
+    wv.y += .95 * d.y;
+  } else {
+    vec2 PP = plane(p); float gust = smoothstep(.28, .72, noise(PP * vec2(.012, .02) + vec2(.5 * turn(1., 0.), 3.)));
+    wv = waves(PP, s, uWave * mix(.22, 1., gust));
+  }
+  float face = wv.y;                       // face > 0：这一小片朝着人，映得少、看得进水里；< 0 背着人，映远处低低的亮天
   off += wv * vec2(3.2, 5.) * (.35 + near);
   vec2 q = p + off;
   vec3 R = vec3(0.); float ww = 0.;                                  // 天光和远山：上下、左右都化开
@@ -82,13 +176,23 @@ void main() {
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
   gl.useProgram(pr); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const quadBuffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const tex = [0, 1, 2].map(i => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); return x; });
-  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N', 'Bed', 'Wave']) u[n] = gl.getUniformLocation(pr, 'u' + n);
+  const tex = [0, 1, 2, 3].map(i => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); return x; });
+  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N', 'Bed', 'Wave', 'Lake', 'Slope']) u[n] = gl.getUniformLocation(pr, 'u' + n);
   gl.uniform1i(u.Sky, 0); gl.uniform1i(u.Obj, 1); gl.uniform1i(u.Bed, 2);
   const put = (i, c) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); };
-  return {gl, u, put};
+  // 其它场也要给采样器一张完整的纹理。
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.uniform1i(u.Slope, 3);
+  let drawSlopes;
+  return {gl, u, put, slopes(waves, horizon) {
+    if (!drawSlopes) {
+      gl.activeTexture(gl.TEXTURE3);
+      drawSlopes = lakeSlopes(gl, sh, tex[3], quadBuffer, pr);
+    }
+    drawSlopes(waves, horizon);
+  }};
 })();
 let TGT = null;                                    // 这一场正画在哪张画布上（溶接时第二场画在缓冲里）
 // 只擦要用的那一块，四边多擦 12 像素：缩放取样会碰到边外面，留着上一样东西的残影，同一帧就会差一点
@@ -114,6 +218,8 @@ function endMirror(y0, t, L, o) {
   if (!WATER) { g.drawImage(mirror, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0); return; }
   const {gl, u, put} = WATER, src = new Float32Array(NSRC * 4), c3 = c => c.map(v => v / 255), on = (o.sources || []).map(s => ({s, age: since(t, s.t0)})).filter(e => e.age >= 0 && e.age < 5).sort((a, b) => b.s.a * Math.exp(-b.age / 1.8) - a.s.a * Math.exp(-a.age / 1.8)).slice(0, NSRC);
   on.forEach((e, i) => src.set([e.s.x, e.s.y, e.age, e.s.a * clamp((5 - e.age) / 1.5)], i * 4));
+  gl.uniform1i(u.Lake, o.lakeWaves ? 1 : 0);
+  if (o.lakeWaves) WATER.slopes(o.lakeWaves, y0);
   put(0, skyM); put(1, mirror); if (o.bed) put(2, o.bed); gl.uniform1f(u.Wave, o.wave ?? 1); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
   gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform1f(u.Clear, o.clear || 0); gl.uniform1f(u.HazeA, o.hazeA ?? .5); gl.uniform1f(u.HazeL, o.hazeL || 95); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint || [205, 218, 240])); gl.uniform3fv(u.Haze, c3(o.haze || mix3(L.mid, L.low, .5)));
   gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, on.length);

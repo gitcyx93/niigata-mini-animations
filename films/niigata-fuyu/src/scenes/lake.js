@@ -198,6 +198,57 @@ for (let i = 1; STAY.length < 13 && i < 900; i++) {
   if (y > 1200 && (x < 150 * s + 24 || x > W - 150 * s - 24)) continue;                              // 近处的大鸟要么整只在画面里，要么不要
   STAY.push({x, y, s, dir: rnd(i, 43) < .6 ? 1 : -1, ph: rnd(i, 44), dip: rnd(i, 45) < .35, n: 1 + Math.floor(rnd(i, 46) * 3)});
 }
+// 波速和宽度用湖面坐标。远处小于一个采样格的波峰摊宽、减弱。
+function lakeWaves(t, list) {
+  const waves = [];
+  const add = (x, y, age, amp, speed, width, extra) => {
+    const minWidth = 1.8 * 60000 / (y - HY + 30) ** 2;
+    const w = Math.max(width, Math.min(14, minWidth));
+    waves.push({x, y, age, amp: amp * Math.min(1, width / minWidth), speed, width: w, ...extra});
+  };
+  for (const s of SRC) {
+    const age = since(t, s.t0);
+    if (age >= 2.95) continue;
+    const energy = ramp(age, 0, .065) * (1 - ramp(age, 1.45, 2.95)) / (1 + age * .72);
+    add(s.x, s.y, age, 6.6 * s.a * energy, 21 + 8 * s.k, 3.1 + age * 1.1);
+  }
+  for (const a of BIRDS) {
+    const age = since(t, a.tl);
+    if (a.off || a.tt > 90 || age >= 2.8) continue;
+    const x = actor(a, a.tl + Math.min(age, SLIDE)).x;
+    const trail = (x - a.px + .3 * a.V * SLIDE) * 60000 / (a.py - HY + 30) / 900;
+    const amp = .61 * ramp(age, 0, .14) * (1 - ramp(age, .55, 2.8));
+    // 胸口排开的水先绕过腹部，尾端比最早的触水点多走一段。
+    add(x + 54 * a.s, a.py, age, amp, 0, 3.2 + age, {
+      trail: trail + 14 + 11 * age, drift: 6 + 15 * Math.max(0, age - .55)
+    });
+  }
+  for (const it of list) {
+    const b = it.b || it.f, wet = it.f || b.mode === 'swim' ? 1 : b.sw;
+    if (!wet || it.z > H) continue;
+    const x = it.f ? it.x : b.x;
+    const phase = TAU * (17 * t / T + it.z * .017);
+    const strength = .145 * wet * (.74 + .26 * Math.cos(phase));
+    add(x, it.z, 1, strength, 4 + 1.5 * Math.sin(phase), 2.6, {stretch: .46});
+    // 每次向后划水留下独立的短波，下一次划动前退尽。
+    const k = wrap(14 * t / T + it.z * .013, 1);
+    add(x - (it.f ? b.dir : 1) * 68 * b.s, it.z, k * T / 14, .105 * wet * Math.sin(Math.PI * k), 9, 3.2, {stretch: .8});
+  }
+  return waves;
+}
+
+// 以浮动的水位裁去浸在水下的腹部，胸尾入水较浅。
+function waterline(x, y, s, t, wet) {
+  const w = 104 * s;
+  g.beginPath(); g.moveTo(x - 4*w, y - 370*s); g.lineTo(x + 4*w, y - 370*s);
+  for (let i = 32; i >= -32; i--) {
+    const u = i / 8, X = x + w*u;
+    const wave = swell(X, y, t) + 1.6 * Math.sin(TAU * (X / 49 + 22*t/T + y*.01));
+    g.lineTo(X, y + s * (1.35 * wave - 2 - 11 * Math.min(1, u*u) + 80 * (1-wet)));
+  }
+  g.closePath(); g.clip();
+}
+
 function drawLake(t, L) {
   drawSky(L, t);
   skein(t, L, (t - 4.6) / 5.2, 850, .17, 7, 301);                          // 先飞起来的已经在远处排成队
@@ -211,11 +262,17 @@ function drawLake(t, L) {
     const b = it.b, h = Math.max(0, b.yw - b.y) / b.s, a = .85 * (1 - ramp(h, 80, 270));      // 只有贴着水面起跑、落水的有倒影；飞高了就散没了
     if (a > .01) reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.16, .26, clamp(h / 270)), a}); }
   mirrorTitle();
-  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .45, hazeL: 26, fuzz: [5, .028], tint: mix3(L.mid, WHITE3, .55), sources: SRC, wave: .5});
+  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .45, hazeL: 26, fuzz: [5, .028], tint: mix3(L.mid, WHITE3, .55), lakeWaves: lakeWaves(t, list), wave: .5});
   for (const it of list) {
     const q = it.b || it.f, x = it.b ? q.x : it.x, wet = it.b ? (q.mode === 'swim' ? 1 : q.sw) : 1; if (wet > .02 && q.s > .06) seat(x, it.b ? q.yw : q.y, 98 * q.s, .5 * wet, mix3(L.top, [12, 20, 46], .5));
-    if (it.b) { drawBird(t, L, it.b, 1); continue; }
-    const f = it.f; g.save(); g.translate(it.x, f.y + swell(f.x, f.y, t) * f.s); g.scale(f.s * f.dir, f.s); swanSwim(L, it.pose, f.s > .22); g.restore();
+    g.save();
+    if (wet > .02) waterline(x, it.z, q.s, t, wet);
+    if (it.b) drawBird(t, L, it.b, 1);
+    else {
+      const f = it.f; g.translate(it.x, f.y + swell(f.x, f.y, t) * f.s);
+      g.scale(f.s * f.dir, f.s); swanSwim(L, it.pose, f.s > .22);
+    }
+    g.restore();
   }
   SRC.forEach(s => spray(s, since(t, s.t0), L));
 }
