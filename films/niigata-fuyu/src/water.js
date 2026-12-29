@@ -7,6 +7,8 @@
 //   endMirror(水线, t, L, {...})                           合成，贴回画面，之后画水上的东西
 //     deep 看进水里的颜色；rk [脚下, 远处] 映天多少；tint 倒影沉下去的颜色（乘上去的）；haze 远处泛亮的颜色，hazeA 多少、hazeL 往近处伸多长
 //     sources 涟漪源；glint [x, 半宽, 多少] 低太阳的光路，gold 它的颜色；fuzz 天光横着糊多少；clear 1：水清，看得见 bed（一张池底的画布，从水线到画面底）；wave 水面皱多少，1 是微风
+//     rip [推多开, 波长几倍, 明暗多强]：涟漪源对倒影的影响，默认 [1, 1, 1]
+//   inkLine / inkArc                                       画出来的水纹：一笔两头尖、中间有粗细，亮的一道挨着暗的一道。在 endMirror 之后用
 //   seat(x, y, 半宽, a)                                    东西坐进水里的那一圈暗，在画它之前调用
 // 水是静的：倒影只有很缓、很宽的左右摆，幅度两三个像素；另有两道极淡的宽亮带。频率都是整数圈 / T，首尾接得上。
 // 尺度：离水平线 s 像素的一行，距离 Z = 60000 / (s + 30)。涟漪：每个源头发出两种波长的波包，按各自的群速度往外走。
@@ -20,7 +22,7 @@ const WATER = (() => {
   const gl = glc.getContext('webgl', {preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: true}); if (!gl) return null;
   const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const fs = `precision highp float;
-uniform sampler2D uSky, uObj, uBed; uniform float uWave; uniform float uHazeL, uT, uY0, uClear, uHazeA; uniform vec3 uDeep, uTint, uHaze, uGold, uGl; uniform vec2 uRk, uFz; uniform vec4 uSrc[${NSRC}]; uniform int uN;
+uniform sampler2D uSky, uObj, uBed; uniform float uWave; uniform float uHazeL, uT, uY0, uClear, uHazeA; uniform vec3 uDeep, uTint, uHaze, uGold, uGl; uniform vec2 uRk, uFz; uniform vec3 uRip; uniform vec4 uSrc[${NSRC}]; uniform int uN;
 const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853, G = 173.;
 vec2 plane(vec2 p) { float Z = F / (max(p.y - uY0, 0.) + 30.); return vec2((p.x - 540.) * Z / 900., Z); }
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -42,11 +44,11 @@ void main() {
   vec2 off = vec2((.8 + 1.7 * near) * (turn(7., lg * 5.1 + p.x * .0006) + .6 * turn(11., -lg * 8.3 + p.x * .0011)), (.6 + 2.2 * near) * turn(5., lg * 2.3 + p.x * .0013));
   float lit = 0.;
   if (uN > 0) { vec2 P = plane(p); float pxv = (s + 30.) * (s + 30.) / F; vec2 sl = vec2(0.);
-    for (int i = 0; i < ${NSRC}; i++) { if (i >= uN) break; vec4 S = uSrc[i]; vec2 d = P - plane(S.xy); float r = length(d) + .001; if (r > 9. + 7. * S.z) continue; float acc = 0.;
+    for (int i = 0; i < ${NSRC}; i++) { if (i >= uN) break; vec4 S = uSrc[i]; vec2 d = P - plane(S.xy); float r = length(d) + .001; if (r > (9. + 7. * S.z) * uRip.y) continue; float acc = 0.;
 #define RING(lam, a) { float k = TAU / lam, om = sqrt(G * k), u = (r - .5 * om / k * S.z) / (1.5 * lam); acc += a * exp(-u * u) * cos(k * r - om * S.z) * clamp((lam * pxv - 9.) / 10., 0., 1.); }
-      RING(6., .8) RING(11., 1.)
+      RING(6. * uRip.y, .8) RING(11. * uRip.y, 1.)
       sl += S.w * exp(-S.z / 1.8) / sqrt(1. + r * .3) * acc * d / r; }
-    off += clamp(vec2(sl.x * 60., sl.y * 110.), -7., 7.); lit = clamp(sl.y * 1.3, -.09, .09); }
+    off += clamp(vec2(sl.x * 60., sl.y * 110.) * uRip.x, -7. * uRip.x, 7. * uRip.x); lit = clamp(sl.y * 1.3, -.09, .09) * uRip.z; }
   vec2 PP = plane(p); float gust = smoothstep(.28, .72, noise(PP * vec2(.012, .02) + vec2(.5 * turn(1., 0.), 3.)));
   vec2 wv = waves(PP, s, uWave * mix(.22, 1., gust)); float face = wv.y;                       // face > 0：这一小片朝着人，映得少、看得进水里；< 0 背着人，映远处低低的亮天
   off += wv * vec2(3.2, 5.) * (.35 + near);
@@ -85,7 +87,7 @@ void main() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const tex = [0, 1, 2].map(i => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); return x; });
-  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N', 'Bed', 'Wave']) u[n] = gl.getUniformLocation(pr, 'u' + n);
+  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N', 'Bed', 'Wave', 'Rip']) u[n] = gl.getUniformLocation(pr, 'u' + n);
   gl.uniform1i(u.Sky, 0); gl.uniform1i(u.Obj, 1); gl.uniform1i(u.Bed, 2);
   const put = (i, c) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); };
   return {gl, u, put};
@@ -114,11 +116,29 @@ function endMirror(y0, t, L, o) {
   if (!WATER) { g.drawImage(mirror, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0); return; }
   const {gl, u, put} = WATER, src = new Float32Array(NSRC * 4), c3 = c => c.map(v => v / 255), on = (o.sources || []).map(s => ({s, age: since(t, s.t0)})).filter(e => e.age >= 0 && e.age < 5).sort((a, b) => b.s.a * Math.exp(-b.age / 1.8) - a.s.a * Math.exp(-a.age / 1.8)).slice(0, NSRC);
   on.forEach((e, i) => src.set([e.s.x, e.s.y, e.age, e.s.a * clamp((5 - e.age) / 1.5)], i * 4));
-  put(0, skyM); put(1, mirror); if (o.bed) put(2, o.bed); gl.uniform1f(u.Wave, o.wave ?? 1); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
+  put(0, skyM); put(1, mirror); if (o.bed) put(2, o.bed); gl.uniform1f(u.Wave, o.wave ?? 1); gl.uniform3fv(u.Rip, o.rip || [1, 1, 1]); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
   gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform1f(u.Clear, o.clear || 0); gl.uniform1f(u.HazeA, o.hazeA ?? .5); gl.uniform1f(u.HazeL, o.hazeL || 95); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint || [205, 218, 240])); gl.uniform3fv(u.Haze, c3(o.haze || mix3(L.mid, L.low, .5)));
   gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, on.length);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   g.drawImage(glc, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0);
+}
+// 一笔水纹。at(u) 给出 u（0–1）处的 [x, y]；w 最粗多少像素，细下去就等于淡下去，所以出现和消失都靠粗细，不会突然跳出来。wf(u, x, y) 可再改粗细
+const inkW = (u, v) => Math.pow(Math.max(0, Math.sin(Math.PI * u)), .7) * (.72 + .28 * Math.sin(TAU * (u * 1.6 + v)));
+function inkLine(at, w, v, col, a, n = 18, wf) {
+  if (w < .12 || a < .01) return; const lo = []; g.fillStyle = css(col, a); g.beginPath();
+  for (let i = 0; i <= n; i++) { const u = i / n, [x, y] = at(u), h = w * inkW(u, v) * (wf ? wf(u, x, y) : 1) / 2; i ? g.lineTo(x, y - h) : g.moveTo(x, y - h); lo.push(x, y + h); }
+  for (let i = n; i >= 0; i--) g.lineTo(lo[2 * i], lo[2 * i + 1]); g.closePath(); g.fill();
+}
+// 一圈里断开的几段弧：亮的在外，暗的贴在里面。segs [[从几度, 到几度], …]，90 度朝着人；q 压扁多少；半径本身有一点不匀，不是圆规画的
+function inkArc(x, y, r, q, segs, w, v, C, a, wf) {
+  if (w < .12 || a < .01 || r < 1) return;
+  const qw = Math.max(q, .42);                     // 粗细沿着半径往外算，前后两边按压扁的程度变细，两侧不会起尖角
+  segs.forEach(([d0, d1], j) => { const n = Math.max(12, Math.round(Math.abs(d1 - d0) / 6)), vj = v + j * .37;
+    const ring = (off, ww, col, al) => { const lo = []; g.fillStyle = css(col, al); g.beginPath();
+      for (let i = 0; i <= n; i++) { const u = i / n, b = lerp(d0, d1, u) * TAU / 360, c = Math.cos(b), z = Math.sin(b), R = r * (1 + .035 * Math.sin(3 * b + TAU * v) + .02 * Math.sin(5 * b + 9 * v)), X = x + R * c, Y = y + R * z * q, h = ww * inkW(u, vj) * (wf ? wf(u, X, Y) : 1) / 2;
+        g.lineTo(X + (off + h) * c, Y + (off + h) * z * qw); lo.push(X + (off - h) * c, Y + (off - h) * z * qw); }
+      for (let i = n; i >= 0; i--) g.lineTo(lo[2 * i], lo[2 * i + 1]); g.closePath(); g.fill(); };
+    ring(-w * 1.2, w * 1.5, C.dark, a * .75); ring(0, w, C.lit, a); });
 }
 // 坐进水里：贴着水线一圈暗，前沿一线反光
 function seat(x, y, w, a = .4, rgb = [18, 28, 58]) { glowAt(rgb, a, x, y + w * .035, w * 1.12, Math.max(1.5, w * .1), 1.2); }

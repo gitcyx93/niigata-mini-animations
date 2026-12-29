@@ -188,6 +188,62 @@ function spray(s, age, L) {
   dots(small, css(lit, .85), 1, 0); dots(big, css(dim, .85), 1, 0); dots(big, css(lit, .95), .62, .25);          // 大水珠下面暗、左上亮
 }
 
+// ---- 画出来的水纹。平静的水只有稀疏的横线；鸟碰到的地方才有弧、环和浪 ----
+const flat = y => lerp(.13, .3, clamp((y - HY) / 800));                    // 水面上的圆在这一行压得多扁
+const cyc = (t, n, v) => Math.sin(TAU * (t * n / T + v));                  // 38 秒里走 n 个整圈
+// 平水上的横线，几笔一组：远处细、短、密，近处长、粗、少，微微弯。片名和它的倒影那一块不放
+const CALM = []; {
+  const put = (n, y0, y1, len, w, seed, pw = 1) => { for (let i = 0; i < n; i++) { const y = lerp(y0, y1, Math.pow((i + rnd(i, seed)) / n, pw)), x = W * fract(i * .618 + .35 * rnd(i, seed + 1)), l = len * lerp(.6, 1.5, rnd(i, seed + 2)), m = 1 + Math.floor(rnd(i, seed + 3) * 2.99), gy = (y - HY) * .035 + 3;
+    for (let j = 0; j < m; j++) { const Y = y + gy * j, X = x + l * (j ? (rnd(i * 7 + j, seed + 4) - .5) * 1.1 : 0); if (Y > 1300 && Y < 1680 && X - l * .5 < 740) continue;
+      CALM.push({x: X, y: Y, l: l * [1, .55, .32][j], w: w * [1, .75, .6][j] * lerp(.75, 1.2, rnd(i, seed + 5)), v: rnd(i * 5 + j, seed + 6), n: 3 + Math.floor(5 * rnd(i * 3 + j, seed + 7))}); } } };
+  put(40, 1012, 1105, 62, 1.8, 510, 1.3); put(12, 1110, 1290, 130, 3.4, 530); put(7, 1310, 1500, 210, 5.2, 550); put(9, 1570, 1905, 330, 8.5, 570);
+}
+function drawCalm(t, C) {
+  for (const c of CALM) { const x = c.x + (4 + c.l * .05) * cyc(t, c.n, c.v), l = c.l * (1 + .12 * cyc(t, c.n + 2, c.v + .4)), w = c.w * (.72 + .28 * cyc(t, c.n + 1, c.v * 3)), bend = c.l * lerp(.01, .032, fract(c.v * 5.3)), at = d => u => [x + l * (u - .5) + d * 3, c.y + d + bend * (1 - (2 * u - 1) ** 2)];
+    inkLine(at(w * 1.35), w * 1.4, c.v, C.dark, .5); inkLine(at(0), w, c.v, C.lit, .38); }
+}
+// 一只浮着的鸟身边：两道往外慢慢走的弧，一道走到头，另一道正走到一半。只在朝着人的半边，不闭合
+function drawHalo(x, y, s, v, t, C, wet) {
+  if (s < .1) return; const n = 5 + Math.floor(v * 2.99);
+  for (let j = 0; j < 2; j++) { const k = fract(t * n / T + v + j * .43), r = 98 * s * lerp(1.22, 2.05, k), a0 = lerp(8, 58, fract(v * 7 + j * .5)), len = lerp(62, 96, fract(v * 13 + j * .3));
+    inkArc(x, y + 3 * s, r, flat(y) * .95, j ? [[a0 + 38, a0 + 38 + len * .8]] : [[a0, a0 + len], [a0 + len + 12, a0 + len + 34]], 9 * s * Math.sin(Math.PI * Math.pow(k, .7)) * wet, v + j * .3, C, .62); }
+}
+// 贴着肚子的水线：两头翘、中间往下鼓，跟着水轻轻起伏。暗的一道盖住身子平直的底边，外面挨着一道断开的亮线
+function hull(x, y, s, dir, v, t, C, wet) {
+  if (wet < .02) return; const n = 9 + Math.floor(v * 5), Y = u => y + s * (8 - 23 * Math.abs(u) ** 2.4 + 1.8 * Math.sin(TAU * (u * .9 + t * n / T + v))), X = u => x + dir * s * (-9 + 112 * u), N = 26, pt = i => i / N * 2 - 1;
+  g.fillStyle = css(C.deep, .86 * wet); g.beginPath(); for (let i = 0; i <= N; i++) g.lineTo(X(pt(i)), Y(pt(i)));
+  for (let i = N; i >= 0; i--) { const u = pt(i); g.lineTo(X(u), Y(u) + s * (3.5 + 15 * u * u) * (1 - u ** 8) + .4); } g.closePath(); g.fill();
+  if (s < .1) return;
+  const low = (a, b) => k => { const u = lerp(a, b, k); return [X(u * 1.06), Y(u) + s * (10 + 15 * u * u) + .8]; }, d = .1 * cyc(t, n - 3, v), w = Math.max(1, 5.5 * s);
+  inkLine(low(-.98, -.3 + d), w * .8, v, C.lit, .8 * wet); inkLine(low(-.16 + d, 1), w, v + .5, C.lit, .85 * wet);
+}
+// 踩水留下的一串环、触水的浪。A：每只鸟一条，steps 是它的脚印
+const TRACK = BIRDS.filter(a => !a.off).map((a, n) => ({a, v: rnd(n, 641), steps: a.tt > 90 ? [] : Array.from({length: stepsOf(a)}, (_, i) => { const t0 = stepAt(a, i), b = flight(a, t0); return {t0, x: b.x - 16 * a.s, y: a.py + (i % 2 ? 1 : -1) * 20 * a.s, k: 1 - .07 * i, v: rnd(i + n * 9, 642)}; })}));
+const RL = 4.6, WL = 4.2;                          // 脚印环、落水的浪各留几秒
+function drawTracks(t, C) {
+  for (const {a, v, steps} of TRACK) { const s = a.s, q = flat(a.py), qr = q * 1.35, far = s < .2;
+    const on = steps.map(e => ({...e, age: since(t, e.t0)})).filter(e => e.age < RL).map(e => ({...e, x: e.x - 110 * s * (1 - Math.exp(-e.age * 1.2)), r: s * e.k * (20 + 112 * Math.pow(e.age, .68))}));
+    on.forEach((e, i) => { const f = 1 - e.age / RL, w = s * 18 * e.k * Math.pow(f, 1.1) * clamp(e.age / .08);
+      const wf = (u, x, y) => { let k = 1; on.forEach((o, j) => { if (j > i) k = Math.min(k, .06 + .94 * ramp(Math.hypot(x - o.x, (y - o.y) / qr) / o.r, .8, 1.08)); }); return k; };      // 后踩的压在先踩的上面，像鱼鳞，一只只脚印分得开。水往后蹬，所以环也慢慢往后退
+      inkArc(e.x, e.y, e.r, qr, far ? [[20 + 30 * e.v, 150]] : [[-8 + 22 * e.v, 142 + 30 * e.v], [186 + 20 * e.v, 256 + 24 * e.v], [286 + 20 * e.v, 340 + 12 * e.v]], Math.min(w, e.r * .2), e.v, C, .85, wf); });
+    const age = since(t, a.tl); if (age >= WL) continue;                   // 落水：胸前推开一道弓形浪，两臂往后张；身后拖几道亮痕
+    const f = 1 - age / WL, x0 = a.px - .3 * a.V * SLIDE, sl = clamp(age / SLIDE), x1 = a.px - .3 * a.V * SLIDE * Math.pow(1 - sl, 3), W0 = s * 19 * Math.pow(f, 1.2) * clamp(age / .06);
+    for (let j = 0; j < (far ? 1 : 2); j++) { const g1 = age - j * .28; if (g1 <= 0) continue; const xf = x1 + s * (106 + 62 * g1) - j * 34 * s, A = s * (52 + 190 * Math.pow(g1, .6)) * (1 - .22 * j), Lb = s * (110 + 215 * Math.pow(g1, .75)), w = W0 * (j ? .5 : 1) * clamp(g1 / .1);
+      const bow = (m0, m1, k) => u => { const m = lerp(m0, m1, u); return [xf - k - Lb * Math.pow(Math.abs(m), 1.7), a.py + 3 * s + (A - k * .6) * m * q * 1.15]; };
+      for (const [m0, m1, z] of j ? [[.1, .82, .9], [-.7, -.16, .7]] : [[-.22, .64, 1], [.7, .96, .6], [-1, -.3, .7]]) { inkLine(bow(m0, m1, w * 1.7), w * 1.6 * z, v + j * .3, C.dark, .7); inkLine(bow(m0, m1, 0), w * z, v + j * .3, C.lit, .9); } }
+    const tail = x1 - 96 * s, len = tail - x0 + s * (150 + 60 * age);
+    for (let j = 0; j < (far ? 1 : 4); j++) { const dy = s * [3, 15, -9, 25][j] * (1 + .35 * age), l = len * [1, .72, .6, .4][j], xe = tail - s * [0, 26, 14, 70][j] + s * 26 * j * .2, w = Math.min(W0 * [.9, .7, .5, .5][j], l * .045), at = d => u => [xe - l * (1 - u), a.py + dy + d + Math.min(2.2 * s, l * .006) * Math.sin(TAU * (u * 1.8 + v + j * .3 - age * .35))];
+      inkLine(at(w * 1.3), w * 1.4, v + j * .27, C.dark, .6, 24); inkLine(at(0), w, v + j * .27, C.lit, .9, 24); }
+  }
+}
+
+// 水被踩动、推动的时候，那只鸟的倒影横着断成几截：几片水色的梭形慢慢滑过去，水静下来就合上。b 是它这一刻的样子
+function drawBreak(a, b, v, t, C) {
+  if (b.s < .2) return; const run = t < 20 ? ramp(t, a.tt + .05, a.tt + .4) * (1 - ramp(t, a.tt + 1.6, a.tt + 2.6)) : ramp(t, a.tl, a.tl + .25) * (1 - ramp(since(t, a.tl), .9, 2.4)); const low = 1 - ramp((b.yw - b.y) / b.s, 70, 190); if (run * low < .02) return;      // 飞高了没有倒影，也就没有可断的
+  for (let i = 0; i < 8; i++) { const y = b.yw + b.s * (24 + 27 * i + 5 * rnd(i, 655)), l = b.s * lerp(170, 330, rnd(i, 651)), x = b.x + b.s * ((rnd(i, 652) - .4) * 210 + 34 * Math.sin(TAU * (t * 26 / T + rnd(i, 653)))), w = b.s * lerp(10, 17, rnd(i, 654)) * run * low, at = d => u => [x + l * (u - .5), y + d + .018 * l * (1 - (2 * u - 1) ** 2)];
+    inkLine(at(0), w, v + i * .3, mix3(C.deep, C.mid, .55), .85); if (i % 3 === 0) inkLine(at(-w * .7), w * .3, v + i * .3, C.lit, .7); }
+}
+
 // ---- 一直留在湖上的十几只：让人看出湖空了，但没有死 ----
 const STAY = [];
 for (let i = 1; STAY.length < 13 && i < 900; i++) {
@@ -204,18 +260,23 @@ function drawLake(t, L) {
   skein(t, L, (t - 31) / 5, 900, .16, 9, 321);                             // 傍晚从远处回来的
   drawRange(L, HY, false);
   glowAt(mix3(L.low, L.mid, .4), .2, 540, HY - 30, 760, 46, 1.4);          // 水平线上一层薄雾
-  const list = STAY.map(f => { const w = Math.max(0, Math.sin(TAU * (f.n * t / T + f.ph))); return {z: f.y, f, pose: f.dip ? w * w : .12 * w, x: f.x + 5 * f.s * Math.sin(TAU * (t / T + f.ph))}; })
-    .concat(BIRDS.concat(PASSERS).map(a => { const b = a.dur ? passer(a, t) : actor(a, t); return b && {z: b.yw, b: Object.assign(b, {ph: a.ph})}; }).filter(Boolean)).sort((a, b) => a.z - b.z);
+  const list = STAY.map(f => { const w = Math.max(0, Math.sin(TAU * (f.n * t / T + f.ph))); return {z: f.y, f, v: f.ph, pose: f.dip ? w * w : .12 * w, x: f.x + 5 * f.s * Math.sin(TAU * (t / T + f.ph))}; })
+    .concat(BIRDS.concat(PASSERS).map(a => { const b = a.dur ? passer(a, t) : actor(a, t); return b && {z: b.yw, a, v: a.v ??= rnd(Math.round(a.px || 0), 640), b: Object.assign(b, {ph: a.ph})}; }).filter(Boolean)).sort((a, b) => a.z - b.z);
   beginMirror(HY, () => mirrorRange(L, HY));
   for (const it of list) { if (!it.b) { mirrorSwim(it.x, it.f.y, it.f.s, it.f.dir, L, it.pose); continue; }
     const b = it.b, h = Math.max(0, b.yw - b.y) / b.s, a = .85 * (1 - ramp(h, 80, 270));      // 只有贴着水面起跑、落水的有倒影；飞高了就散没了
     if (a > .01) reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.16, .26, clamp(h / 270)), a}); }
   mirrorTitle();
-  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .45, hazeL: 26, fuzz: [5, .028], tint: mix3(L.mid, WHITE3, .55), sources: SRC, wave: .5});
+  endMirror(HY, t, L, {deep: mix3(L.top, [12, 26, 54], .5), rk: [.5, .97], haze: mix3(L.mid, L.low, .7), hazeA: .45, hazeL: 26, fuzz: [5, .028], tint: mix3(L.mid, WHITE3, .55), sources: SRC, wave: .04, rip: [1.6, 2.6, 0]});
+  const C = {lit: mix3(mix3(L.mid, L.low, .35), WHITE3, .42), dark: mix3(L.top, [10, 20, 48], .6), deep: mix3(L.top, [12, 22, 50], .45), mid: mix3(L.top, L.mid, .3)};
+  drawCalm(t, C); for (const it of list) if (it.a && !it.a.dur) drawBreak(it.a, it.b, it.v, t, C); drawTracks(t, C);
+  const inWater = it => { const q = it.b || it.f, home = it.b || it.f; return {x: it.b ? q.x : it.x, y: (it.b ? q.yw : q.y) + swell(home.x, it.b ? q.yw : q.y, t) * (it.b ? Math.min(1, q.s * 1.4) : q.s), s: q.s, v: it.v, dir: it.b ? 1 : it.f.dir, wet: it.b ? (q.mode === 'swim' ? 1 : q.sw ** 2) : 1}; };
+  for (const it of list) { const p = inWater(it); if (p.wet > .02) drawHalo(p.x, p.y, p.s, p.v, t, C, it.b ? p.wet * (1 - (it.b.wing ?? 1)) : 1); }
   for (const it of list) {
     const q = it.b || it.f, x = it.b ? q.x : it.x, wet = it.b ? (q.mode === 'swim' ? 1 : q.sw) : 1; if (wet > .02 && q.s > .06) seat(x, it.b ? q.yw : q.y, 98 * q.s, .5 * wet, mix3(L.top, [12, 20, 46], .5));
-    if (it.b) { drawBird(t, L, it.b, 1); continue; }
-    const f = it.f; g.save(); g.translate(it.x, f.y + swell(f.x, f.y, t) * f.s); g.scale(f.s * f.dir, f.s); swanSwim(L, it.pose, f.s > .22); g.restore();
+    const p = inWater(it), line = () => q.s > .06 && hull(p.x, p.y, p.s, p.dir, p.v, t, C, p.wet);
+    if (it.b) { drawBird(t, L, it.b, 1); line(); continue; }
+    const f = it.f; g.save(); g.translate(it.x, f.y + swell(f.x, f.y, t) * f.s); g.scale(f.s * f.dir, f.s); swanSwim(L, it.pose, f.s > .22); g.restore(); line();
   }
   SRC.forEach(s => spray(s, since(t, s.t0), L));
 }
