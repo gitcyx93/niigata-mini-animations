@@ -198,19 +198,38 @@ function lakeSlopes(gl, sh, main) {
       float age = S.z, width = K.x;
       vec2 grad;
       if (K.y > 0.) {
-        // 滑行的两道肩波在身后分开，停下后继续往两边走。
-        float back = -d.x, side = sqrt(d.y*d.y + 1.);
-        float bend = sin(.26 * back + .08 * d.y - 5. * age);
-        float u = (side - 5. - .64 * back - K.z + .42 * bend) / width;
-        float fade = smoothstep(-3., 8., back) * (1. - smoothstep(K.y * .65, K.y + 9., back));
-        grad = vec2(.64, d.y / side) * fade * (.86 + .14 * bend) * (1. + .30 * d.y / side) * (slope(u) - .58 * slope(1.24*u + 2.6));
+        // 胸前的弓接到两肩。水流绕开鸟身，尾端分成高低不一的两道波峰。
+        float back = -d.x + .65 * S.x / S.y * d.y;
+        float side = sqrt(d.y*d.y + 1.), farSide = smoothstep(-4., 4., d.y);
+        float phase = .39 * back - 4. * age + .04 * d.y + .04 * S.x;
+        float bend = sin(phase) + .5 * sin(.47 * phase + .21 * d.y);
+        float run = max(0., back);
+        float spread = mix(.41, .53, farSide);
+        float arc = length(vec2(min(0., back), side)) - 10. - K.z;
+        float u = (arc - spread * run - 2.65 * bend * smoothstep(0., 12., run)) / (width * mix(.86, .83, farSide));
+        float fade = 1. - smoothstep(.52 * K.y, K.y, run);
+        vec2 normal = normalize(vec2(max(-back, spread * side), d.y));
+        float crest = slope(u) - .54 * slope(1.18*u + 2.8 + .6*bend) + .32 * slope(u - 2.4 + .4*bend);
+        grad = normal * fade * (.74 + .26 * sin(phase + 1.)) * mix(.74, 1.95, farSide) * crest;
+      } else if (K.w > 0.) {
+        // 深水色散：波数随时间的平方增加，滤掉投影后过密的短波。
+        float r = length(d) + .01;
+        vec2 n = d / r;
+        float R = r * (1. + .09*n.x*n.y + .033*sin(.16*d.x + .11*d.y)) + 2.5;
+        float k = 312.5 * age * age / (R * R);
+        float band = log(max(.001, k * K.w / 6.2831853));
+        float pixels = 6.2831853 * 60000. / (z*z*max(.01, k));
+        grad = n * cos(k*R) * exp(-2.5*band*band - r/130.) * smoothstep(3.8, 8., pixels)
+          * (.8 + .2*sin(.13*d.x - .18*d.y)) * (1. - smoothstep(42.*age, 54.*age + 2., r));
       } else {
         float r = length(d) + .01;
         vec2 n = d/r;
         float radius = K.z * age + 4.;
-        float u = (r - radius * (1. + .08*n.x*n.y)) / width;
+        float front = smoothstep(.1, .85, -n.y);
+        float patch = smoothstep(-.75, .55, sin(7.*n.x + .05*S.x + .8*n.y));
+        float u = (r - radius * (1. + .08*n.x*n.y)) / (width * (1. - front * (.38 - .22*patch)));
         float crest = slope(u) - .52 * slope(1.45*u + 2.3 + .6*n.x);
-        grad = n * crest * (.78 + .22*sin(.24*d.x + .17*d.y));
+        grad = n * crest * (1. - front * (.84 - .64*patch)) * (.78 + .22*sin(.24*d.x + .17*d.y));
       }
       grad *= S.w;
       gl_FragColor = vec4(max(grad, 0.), max(-grad, 0.));
@@ -230,12 +249,12 @@ function lakeSlopes(gl, sh, main) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return (waves, horizon) => {
     const vertices = [];
-    for (const {x, y, age, amp, width, speed, trail = 0, drift = 0} of waves) {
+    for (const {x, y, age, amp, width, speed, trail = 0, drift = 0, wavelength = 0} of waves) {
       const z = 60000 / (y - horizon + 30), X = (x - 540) * z / 900;
       const r = trail ? 14 + trail * .64 + drift + 4 * width : 5 + speed * age * 1.05 + 4 * width;
-      const left = X - (trail ? trail + 10 : r), right = X + (trail ? 4 : r);
+      const left = X - (trail ? trail + 10 + .35 * r : r), right = X + (trail ? 12 + drift + 4 * width + .35 * r : r);
       const vertex = (xx, zz) => vertices.push(xx * 900 / zz / 540, 1 - 2 * (horizon - 30 + 60000 / zz) / H,
-        X, z, age, amp, width, trail, trail ? drift : speed, 0);
+        X, z, age, amp, width, trail, trail ? drift : speed, wavelength);
       const front = Math.max(1, z - r), rear = z + r;
       vertex(left, front); vertex(right, front); vertex(left, rear);
       vertex(left, rear); vertex(right, front); vertex(right, rear);
@@ -272,6 +291,13 @@ ${LWAVE.map(w => `  if (pxv > ${f(6 * Math.abs(w.kz) / TAU)}) { c = ${f(TAU)} / 
   // 风带横穿湖面，带间留少量长波。近处波峰窄，波谷宽。
   float wind = smoothstep(.34, .73, noise(P * vec2(.029, .061) + vec2(.35 * turn(1., 0.), 5.)));
   sl *= mix(.29, .89, wind);
+  // 近景的宽波只在局部映亮天光，向两头渐隐。
+  if (p.y > 1600.) {
+    vec2 a = (p - vec2(236. + 42.*turn(2., .3), 1685. + 13.*turn(3., .1))) / vec2(162., 12.);
+    vec2 b = (p - vec2(838. + 36.*turn(2., .7), 1742. + 17.*turn(4., .3))) / vec2(202., 15.);
+    vec2 c = (p - vec2(392. + 65.*turn(1., .2), 1828. + 16.*turn(3., .6))) / vec2(245., 17.);
+    sl.y -= .027 * (exp(-dot(a,a)) + .85*exp(-dot(b,b)) + exp(-dot(c,c)));
+  }
   vec4 slopes = texture2D(uSlope, gl_FragCoord.xy / vec2(W, H) / ${WS});
   vec2 rg = (slopes.xy - slopes.zw) * smoothstep(20., 110., s);
   float churn = min(1., dot(slopes, vec4(.95)));

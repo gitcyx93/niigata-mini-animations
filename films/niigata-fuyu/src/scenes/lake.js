@@ -183,17 +183,22 @@ function lakeWaves(t) {
     const age = since(t, s.t0);
     if (age >= 2.95) continue;
     const energy = ramp(age, 0, .065) * (1 - ramp(age, 1.45, 2.95)) / (1 + age * .72);
-    add(s.x, s.y + (s.stepY || 0), age, 6.6 * s.a * energy, 21 + 8 * s.k, 3.1 + age * 1.1);
+    if (s.stepY) {
+      add(s.x, s.y + s.stepY, age, 6.6 * s.a * energy, 21 + 8 * s.k, 3.1 + age * 1.1);
+    } else {
+      // 落水的主环和滑行中较短的次波，按波长分开传播。
+      add(s.x, s.y, age, (s.k >= 1 ? 11 : 9) * s.a * energy, 54, 3.5, {wavelength: (s.k >= 1 ? 16 : 12) * Math.max(1, 220 / (s.y - HY + 30))});
+    }
   }
   for (const a of BIRDS) {
     const age = since(t, a.tl);
     if (a.off || age >= 2.8) continue;
     const x = actor(a, a.tl + Math.min(age, SLIDE)).x;
     const trail = (x - a.px + .3 * a.V * SLIDE) * 60000 / (a.py - HY + 30) / 900;
-    const amp = .61 * ramp(age, 0, .14) * (1 - ramp(age, .55, 2.8));
+    const amp = .48 * ramp(age, 0, .14) * (1 - ramp(age, .55, 2.8));
     // 胸口排开的水先绕过腹部，尾端比最早的触水点多走一段。
     add(x + 54 * a.s, a.py, age, amp, 0, 3.2 + age, {
-      trail: trail + 14 + 11 * age, drift: 6 + 15 * Math.max(0, age - .55)
+      trail: trail + 24 + 5 * age, drift: 9 * Math.max(0, age - .55)
     });
   }
   return waves;
