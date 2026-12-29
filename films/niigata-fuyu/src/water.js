@@ -413,3 +413,83 @@ function endLake(y0, t, L, o) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   g.drawImage(glc, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0);
 }
+
+// 喂食：贴水看桥。复用湖面的波谱和局部水环，桥下的横波同时切开倒影和低太阳的光路。
+const FEED_WATER = WATER && (() => {
+  const {gl, sh, vs, put} = WATER, f = n => n.toFixed(6);
+  const fs = `precision highp float;
+uniform sampler2D sky, objects, rings;
+uniform float horizon, time;
+const vec2 size = vec2(1080., 1920.);
+const float tau = 6.2831853;
+float hash(vec2 p) {
+  p = fract(p * vec2(.1031, .1030));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p), a = fract(p);
+  a *= a * (3. - 2. * a);
+  return mix(mix(hash(i), hash(i + vec2(1.,0.)), a.x),
+             mix(hash(i + vec2(0.,1.)), hash(i + 1.), a.x), a.y) - .5;
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / ${WS} / size;
+  vec2 p = vec2(uv.x, 1. - uv.y) * size;
+  float s = p.y - horizon, v = s / (size.y - horizon), z = 60000. / (s + 30.);
+  float x = (p.x - 540.) * z / 900., px = 60000. / (z*z);
+  vec2 q = vec2(x, z + sin(x*.034 + 2.) + .32*sin(x*.101 - z*.03));
+  float phase, slope = 0.;
+  ${LWAVE.map(w => `
+  if (px > ${f(7/w.lam)}) {
+    phase = dot(q, vec2(${f(w.kx)},${f(w.kz)})) - tau * (${w.n}. * time - ${f(w.ph)});
+    slope -= ${f(w.a*18)} * smoothstep(7.,16.,px*${f(w.lam)}) * cos(phase + .62*cos(phase));
+  }`).join('')}
+  // 细纹按距离压缩，缓慢偏移；近处保留长波之间的平水。
+  float a = tau*time, h = log(s+55.);
+  float fine = noise(vec2(p.x*.017 + 1.6*sin(3.*a), h*89. + 1.8*sin(4.*a)));
+  float broad = noise(vec2(p.x*.008 + sin(2.*a), h*38. + sin(3.*a)));
+  float chop = fine + .72*broad;
+  vec4 r = texture2D(rings, uv);
+  vec2 ring = r.xy - r.zw;
+  float face = slope*(.73 + .68*broad) + chop*.83 + 3.*ring.y;
+  vec3 deep = vec3(.18,.235,.36), gold = vec3(1.,.882,.69);
+  vec3 light = texture2D(sky, vec2(p.x,clamp(p.y+face*52.,horizon+4.,1917.))/size).rgb;
+  float lit = smoothstep(.05,1.1,-face);
+  vec3 col = mix(deep, light, clamp(.94-.51*sqrt(v)-.29*face,.08,.96));
+  col = mix(col,gold,.23*lit);
+  float reach = smoothstep(14.,195.,s);
+  vec2 delta = vec2(24.*fine + 15.*slope + 80.*ring.x, 66.*chop + 38.*face);
+  delta *= (.08 + reach*(.68+.55*v));
+  vec4 obj = texture2D(objects,(p+delta)/size);
+  float gap = smoothstep(.24,1.1,-face-.57*fine);
+  float opacity = (1.-.84*gap)*(.97-.19*v);
+  col = mix(col,deep,.11*reach*obj.a);
+  col = col*(1.-opacity*obj.a) + opacity*(obj.rgb*vec3(.73,.77,.87)+deep*.20*obj.a);
+  float dx = (p.x-318.)/(160.+190.*v);
+  float path = exp(-dx*dx)*(1.-.66*obj.a*opacity);
+  float glint = smoothstep(.24,.53,-fine-.18*broad-.21*face);
+  col = mix(col,vec3(1.,.9,.68),path*(.085+.73*glint));
+  col -= gold*clamp(ring.y+.23*ring.x,-.37,.25);
+  gl_FragColor = vec4(col,1.);
+}`;
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
+  const loc = name => gl.getUniformLocation(pr, name);
+  gl.useProgram(pr);
+  gl.uniform1i(loc('sky'), 0); gl.uniform1i(loc('objects'), 1); gl.uniform1i(loc('rings'), 3);
+  const time = loc('time'), horizon = loc('horizon');
+  return (y, t, rings) => {
+    LAKEW.slopes(rings, y);
+    gl.useProgram(pr); put(0, skyM); put(1, mirror);
+    gl.uniform1f(time, t / T); gl.uniform1f(horizon, y);
+    gl.viewport(0, 0, glc.width, glc.height);
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, glc.width, (H-y)*WS);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    g = TGT; g.imageSmoothingQuality = 'medium';
+    g.drawImage(glc, 0, y*WS, W*WS, (H-y)*WS, 0, y, W, H-y);
+  };
+})();
