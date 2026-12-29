@@ -21,6 +21,7 @@ const WATER = (() => {
   const gl = glc.getContext('webgl', {preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: true}); if (!gl) return null;
   const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const fs = `precision highp float;
+uniform vec4 uBank;
 uniform sampler2D uSky, uObj, uBed; uniform float uWave; uniform float uHazeL, uT, uY0, uClear, uHazeA; uniform vec3 uDeep, uTint, uHaze, uGold, uGl; uniform vec2 uRk, uFz; uniform vec4 uSrc[${NSRC}]; uniform int uN;
 const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853, G = 173.;
 vec2 plane(vec2 p) { float Z = F / (max(p.y - uY0, 0.) + 30.); return vec2((p.x - 540.) * Z / 900., Z); }
@@ -47,6 +48,12 @@ void main() {
     float fine = noise(st * vec2(1.4, 2.6) + vec2(turn(4., .6), turn(5., .1)) + broad) - .5;
     vec2 slope = vec2(0.);
     float anchor = 1., depth = 1.;
+    // 石阶拐角两边到水面的距离。靠岸的波前逐渐顺着岸线转向。
+    vec2 offset = p - uBank.xy;
+    float wall = uBank.z * offset.y - offset.x;
+    float stepDist = (offset.y - uBank.w * offset.x) * .69;
+    float shore = uBank.x > 0. ? max(wall, stepDist) + 3. * broad : 1000.;
+    float bankBend = 1. - smoothstep(0., 52., shore);
     // 把水面距离还原到池面。两种波速叠加，迎着摆腿的一侧多推开一层水。
     for (int i = 0; i < 6; i++) {
       if (i >= uN) break;
@@ -56,7 +63,7 @@ void main() {
       if (r > 330.) continue;
       depth = min(depth, smoothstep(0., 22., abs(p.y - leg.y)) + smoothstep(leg.z, leg.z + 45., abs(d.x)));
       vec2 n = d / r;
-      float h = max(0., r - leg.z);
+      float h = max(0., r - leg.z + 19. * bankBend * smoothstep(0., 50., r - leg.z));
       anchor = min(anchor, smoothstep(0., 27., h));
       float phase = TAU * (uT * 14. / ${T}. + leg.w);
       float a = phase - .059 * h + .34 * fine;
@@ -66,6 +73,7 @@ void main() {
       slope += n * wave * push * smoothstep(.65, 1.24, r / leg.z)
              * exp(-h * .009) * (1. - smoothstep(205., 330., r));
     }
+    slope *= smoothstep(1., 33., shore);
     slope *= inversesqrt(1. + .68 * dot(slope, slope));
     // 入水处钉住，向下逐渐显出横向错位。折射与反射分向两边。
     vec2 grain = vec2(broad + .65 * fine, broad + .87 * fine);
@@ -153,7 +161,7 @@ void main() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const tex = [0, 1, 2].map(i => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); return x; });
-  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N', 'Bed', 'Wave']) u[n] = gl.getUniformLocation(pr, 'u' + n);
+  const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Clear', 'HazeA', 'HazeL', 'Deep', 'Tint', 'Haze', 'Gold', 'Gl', 'Rk', 'Fz', 'Src', 'N', 'Bed', 'Wave', 'Bank']) u[n] = gl.getUniformLocation(pr, 'u' + n);
   gl.uniform1i(u.Sky, 0); gl.uniform1i(u.Obj, 1); gl.uniform1i(u.Bed, 2);
   const put = (i, c) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); };
   return {gl, u, put, pr, sh, vs};
@@ -188,6 +196,7 @@ function endMirror(y0, t, L, o) {
   // 清池复用波源数组，传入水线中心、半径和摆腿相位。
   if (o.clear && o.contacts) src.set(o.contacts);
   gl.useProgram(WATER.pr); put(0, skyM); put(1, mirror); if (o.bed) put(2, o.bed); gl.uniform1f(u.Wave, o.wave ?? 1); const hh = Math.ceil((H - y0) * WS); gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, hh);
+  gl.uniform4fv(u.Bank, o.bank || [0, 0, 0, 0]);
   gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform1f(u.Clear, o.clear || 0); gl.uniform1f(u.HazeA, o.hazeA ?? .5); gl.uniform1f(u.HazeL, o.hazeL || 95); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint || [205, 218, 240])); gl.uniform3fv(u.Haze, c3(o.haze || mix3(L.mid, L.low, .5)));
   gl.uniform3fv(u.Gold, c3(o.gold || WHITE3)); gl.uniform3fv(u.Gl, o.glint || [0, 1, 0]); gl.uniform2fv(u.Rk, o.rk); gl.uniform2fv(u.Fz, o.fuzz || [5, .05]); gl.uniform4fv(u.Src, src); gl.uniform1i(u.N, o.clear && o.contacts ? o.contacts.length / 4 : on.length);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -290,6 +299,18 @@ function lakeSlopes(gl, sh, main) {
         float pixels = 6.2831853 * 60000. / (z*z*max(.01, k));
         grad = n * cos(k*R) * exp(-2.5*band*band - r/130.) * smoothstep(3.8, 8., pixels)
           * (.8 + .2*sin(.13*d.x - .18*d.y)) * (1. - smoothstep(42.*age, 54.*age + 2., r));
+        grad.y *= grad.y > 0. ? .52 : .91;
+      } else if (K.w < 0.) {
+        // 负值传脚印的横向伸长比。沿弧长让几段波峰散开，内侧只留淡淡的回波。
+        vec2 foot = vec2(d.x / -K.w, d.y);
+        float r = length(foot) + .01;
+        vec2 n = foot / r;
+        float phase = .17 * S.x + .23 * S.y;
+        float arc = sin(6. * n.x + 3. * n.y + phase) + .65 * sin(8. * n.y - .13 * d.x + phase);
+        float patch = mix(.13, 1., smoothstep(-1.18, .05, arc));
+        float u = (r - (K.z * age + 4.) * (1. + .1*n.x*n.y) + 1.2 * arc) / width;
+        grad = n * (slope(u) - .23 * slope(1.24*u + 2.6 + .7*n.x)) * patch;
+        grad.y *= grad.y > 0. ? .56 : .94;
       } else {
         float r = length(d) + .01;
         vec2 n = d/r;
@@ -318,12 +339,12 @@ function lakeSlopes(gl, sh, main) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return (waves, horizon) => {
     const vertices = [];
-    for (const {x, y, age, amp, width, speed, trail = 0, drift = 0, wavelength = 0} of waves) {
+    for (const {x, y, age, amp, width, speed, trail = 0, drift = 0, wavelength = 0, stretch = 1} of waves) {
       const z = 60000 / (y - horizon + 30), X = (x - 540) * z / 900;
       const r = trail ? 14 + trail * .64 + drift + 4 * width : 5 + speed * age * 1.05 + 4 * width;
-      const left = X - (trail ? trail + 10 + .35 * r : r), right = X + (trail ? 12 + drift + 4 * width + .35 * r : r);
+      const left = X - (trail ? trail + 10 + .35 * r : r * stretch), right = X + (trail ? 12 + drift + 4 * width + .35 * r : r * stretch);
       const vertex = (xx, zz) => vertices.push(xx * 900 / zz / 540, 1 - 2 * (horizon - 30 + 60000 / zz) / H,
-        X, z, age, amp, width, trail, trail ? drift : speed, wavelength);
+        X, z, age, amp, width, trail, trail ? drift : speed, stretch > 1 ? -stretch : wavelength);
       const front = Math.max(1, z - r), rear = z + r;
       vertex(left, front); vertex(right, front); vertex(left, rear);
       vertex(left, rear); vertex(right, front); vertex(right, rear);
