@@ -236,8 +236,11 @@ function drawLake(t, L) {
   for (const it of list) { if (!it.b) { { const f = it.f, k = f.s; reflect(it.x - 175 * k, it.x + 175 * k, f.y - 330 * k, f.y, () => { g.translate(it.x, f.y); g.scale(k * f.dir, k); swanSwim(L, it.pose, false, 0); }, {a: .88, spread: .07, over: 34 * k}); } continue; }
     const b = it.b, h = Math.max(0, b.yw - b.y) / b.s, a = .85 * (1 - ramp(h, 80, 270));      // 只有贴着水面起跑、落水的有倒影；飞高了就散没了
     if (a > .01) reflect(b.x - 290 * b.s, b.x + 290 * b.s, b.y - 300 * b.s, b.yw, () => drawBird(t, L, b, -1), {spread: lerp(.08, .2, clamp(h / 270)), a, over: 34 * b.s * (b.mode === 'swim' ? 1 : b.sw)}); }
-  if (!ttl.dry) reflect(TITLE.x - 20, 720, TROW - 175, TROW + 8, () => g.drawImage(ttl, 0, ttl.y0), {spread: .06, a: .7, over: 16});
-  endMirror(HY, t, L, {lake: 1, deep: mix3(L.top, [8, 20, 46], .62), haze: mix3(L.mid, L.low, .7), low: mix3(L.mid, L.low, .24), tint: mix3(L.mid, WHITE3, .55), sources: RINGS, calm: [60, TROW, 710, TROW + 190]});
+  if (!ttl.dry) reflect(TITLE.x - 20, 720, TROW - 175, TROW + 8, () => g.drawImage(ttl, 0, ttl.y0), {spread: .036, a: .7, over: 16});
+  // 滑行中胸口往前推水，最早被推开的水留在触水处，停下后余波继续散开。
+  const age = since(t, LEAD.tl), first = actor(LEAD, LEAD.tl);
+  const wake = age < 2.8 ? [first.x, actor(LEAD, LEAD.tl + Math.min(age, SLIDE)).x, LEAD.py, age] : null;
+  endMirror(HY, t, L, {lake: 1, deep: mix3(L.top, [8, 20, 46], .62), haze: mix3(L.mid, L.low, .7), low: mix3(L.mid, L.low, .24), tint: mix3(L.mid, WHITE3, .55), sources: RINGS, wake, calm: [60, TROW, 710, TROW + 190]});
   for (const it of list) {
     const q = it.b || it.f, x = it.b ? q.x : it.x, wet = it.b ? (q.mode === 'swim' ? 1 : q.sw) : 1; if (it.b) { afloat(x, q.yw, q.s, 1, wet, q.tilt ? TILT * q.tilt : 0, t, L, () => drawBird(t, L, it.b, 1)); continue; }
     const f = it.f; afloat(it.x, f.y, f.s, f.dir, 1, 0, t, L, () => { g.save(); g.translate(it.x, f.y + swell(f.x, f.y, t) * f.s); g.scale(f.s * f.dir, f.s); swanSwim(L, it.pose, f.s > .22); g.restore(); });

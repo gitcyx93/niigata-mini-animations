@@ -181,12 +181,20 @@ const NLS = 12;
 const LAKEW = WATER && (() => {
   const {gl, sh, vs} = WATER, f = v => v.toFixed(5);
   const fs = `precision highp float;
-uniform sampler2D uSky, uObj; uniform float uT, uY0; uniform vec3 uDeep, uTint, uHaze, uLow; uniform vec4 uCalm, uSrc[${NLS}]; uniform vec2 uSrd[${NLS}]; uniform int uN;
+uniform sampler2D uSky, uObj; uniform float uT, uY0; uniform vec3 uDeep, uTint, uHaze, uLow; uniform vec4 uWake, uCalm, uSrc[${NLS}]; uniform vec2 uSrd[${NLS}]; uniform int uN;
 const float W = 1080., H = 1920., F = 60000., TAU = 6.2831853, G = 2200.;
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
 float turn(float n, float ph) { return sin(TAU * (uT * n / ${T}. + ph)); }
 vec2 plane(vec2 p) { float Z = F / (max(p.y - uY0, 0.) + 30.); return vec2((p.x - 540.) * Z / 900., Z); }
+float gust(vec2 d, vec2 span) {
+  vec2 r = d / span;
+  return 1. - smoothstep(.09, 1., dot(r, r));
+}
+// 波峰处迅速翻面，两侧的缓坡渐渐回到静水。
+float ridge(float d, float width) {
+  return (2. * smoothstep(-2.6, 2.6, d) - 1.) * (1. - smoothstep(0., width, abs(d)));
+}
 void main() {
   vec2 p = vec2(gl_FragCoord.x / ${WS}, H - gl_FragCoord.y / ${WS});
   float s = p.y - uY0; if (s < 0.) { gl_FragColor = vec4(0.); return; }
@@ -194,7 +202,37 @@ void main() {
   vec2 P = plane(p), q = P + vec2(4. * sin(P.y * .043 + 1.) + 1.6 * sin(P.y * .117 + P.x * .05), 3. * sin(P.x * .034 + 2.) + .7 * sin(P.x * .101 - P.y * .03));
   float pxv = (s + 30.) * (s + 30.) / F, pxx = 900. / P.y, seen, c; vec2 sl = vec2(0.);
 ${LWAVE.map(w => `  if (pxv > ${f(6 * Math.abs(w.kz) / TAU)}) { c = ${f(TAU)} / length(vec2(${f(w.kx)} / pxx, ${f(w.kz)} / pxv)); seen = smoothstep(6., mix(12., 34., v), c) * (1. - .78 * smoothstep(70., 190., c)); if (seen > 0.) { c = ${f(w.kx)} * q.x + ${f(w.kz)} * q.y - TAU * (fract(uT * ${w.n}. / ${T}.) - ${f(w.ph)}); sl += ${f(w.a)} * seen * vec2(${f(w.kx / w.k)}, ${f(w.kz / w.k)}) * cos(c + .55 * cos(c)); } }`).join('\n')}
-  sl *= (1. + .35 * v) * (.62 + .6 * smoothstep(.25, .75, noise(P * vec2(.011, .016) + vec2(.6 * turn(1., 0.), 5.))));      // 有的地方起伏大，有的地方小，差得不多
+  vec2 m = smoothstep(uCalm.xy - 50., uCalm.xy + 10., p) * (1. - smoothstep(uCalm.zw - 10., uCalm.zw + 50., p)); float calm = m.x * m.y;
+  // 风掠过的地方保留短波。风区随长周期漂移，用湖面坐标的噪声打散边界。
+  vec2 b = p - vec2(85. * turn(1., 0.), 22. * turn(1., .19));
+  b.y += 52. * (noise(P * vec2(.018, .024) + vec2(.6 * turn(1., 0.), 5.)) - .5) + .055 * (b.x - 540.);
+  float wind = max(gust(b - vec2(150., 1320.), vec2(430., 128.)),
+                   gust(b - vec2(835., 1160.), vec2(380., 86.)));
+  wind = max(wind, gust(b - vec2(990., 1500.), vec2(365., 196.)));
+  sl *= (.23 + 1.02 * wind) * (1. - .44 * calm) * (1. - smoothstep(560., 720., s));
+  float longWave = 0.;
+  if (s > 550.) {
+    float x = p.x - 95. * turn(1., .1);
+    float y = p.y + 5. * sin(x * .009 + TAU * uT / ${T}.) + 2. * sin(.018 * x);
+    float bend = sin(x * .013 - TAU * uT * 2. / ${T}.) + .34 * sin(.039 * x);
+    longWave = .052 * ridge(y + 3. * bend - 1640. - 28. * turn(2., .15), 22. + 5. * bend) * gust(vec2(x - 885., 0.), vec2(395., 1.))
+          + .043 * ridge(y - 5. * bend - 1720. - 34. * turn(2., .06) + .019 * x, 25. - 7. * bend) * gust(vec2(x - 160., 0.), vec2(470., 1.))
+          + .056 * ridge(y + 2. * bend - 1830. - 40. * turn(2., .01) - .023 * x, 36. + 10. * bend) * gust(vec2(x - 565., 0.), vec2(580., 1.));
+    longWave *= .9 + .23 * bend;
+    sl.y += longWave;
+  }
+  // 同一条波脊绕过胸前，在两翼向后张开，直接改变水面反射的方向。
+  float wake = 0.;
+  if (uWake.w > 0.) {
+    float age = uWake.w, dx = uWake.y + 55. - p.x, dy = p.y - uWake.z;
+    float tail = uWake.y - uWake.x + 82. + 24. * age;
+    float spread = 3.8 + 4. * age + .052 * max(dx, 0.);
+    dy += smoothstep(15., 110., dx) * (1.5 * sin(p.x * .16 + dy * .3 - age * 5.) + 1. * sin(.28 * p.x));
+    float width = sqrt(max(0., dx) * spread + 1.);
+    float d = (dy * dy - spread * dx) / max(spread, abs(dy) + width);
+    float power = smoothstep(0., .12, age) * (1. - smoothstep(.38, 2.8, age)) * (1. - smoothstep(tail - 24., tail + 12., dx));
+    wake = power * ridge(d, 7. + age * 2.) * clamp(dy / 5., -1., 1.);
+  }
   // 碰到水的地方：一下推开一组环。外圈长、里圈短（水波越长跑得越快），一头强一头弱，不是等距的圆
   vec2 rg = vec2(0.); float churn = 0.;
   if (uN > 0) for (int i = 0; i < ${NLS}; i++) { if (i >= uN) break; vec4 S = uSrc[i]; vec2 D = uSrd[i], d = P - plane(S.xy); float r = length(d) + .01, k0 = TAU / D.x, vg = .5 * sqrt(G / k0);
@@ -206,6 +244,7 @@ ${LWAVE.map(w => `  if (pxv > ${f(6 * Math.abs(w.kz) / TAU)}) { c = ${f(TAU)} / 
   churn = min(churn, 1.2);
   sl *= 1. - .5 * min(1., churn); sl += rg * .58;
   if (churn > .01) sl += churn * .30 * vec2(noise(vec2(p.x * .07 + 2. * turn(11., 0.), p.y * .19 + turn(13., .2))) - .5, noise(vec2(p.x * .055 + 2. * turn(9., .4), p.y * .24 - 1.5 * turn(14., .7))) - .5);
+  sl.y += .082 * wake;
   float face = sl.y / .05, dk = smoothstep(.1, 1.9, face), lt = smoothstep(.15, 1.8, -face);
   // 天和山：按坡度上下挪着取样，朝人的一面取到高处，背着的一面取到低处；看不清的细波让它上下化开
   float sy = s + sl.y * mix(260., 900., near), bl = mix(3., 20., near); vec3 R = vec3(0.); float ww = 0.;
@@ -220,18 +259,22 @@ ${LWAVE.map(w => `  if (pxv > ${f(6 * Math.abs(w.kz) / TAU)}) { c = ${f(TAU)} / 
   col *= 1. + .34 * st * exp(-s / 75.) * smoothstep(3., 16., s);
   col = mix(col, uLow, .5 * exp(-pow((s - 5.) / 4., 2.)) * (.75 + .5 * st));      // 岸脚下一条亮边
   // 东西的倒影：同一套坡度把它拉长、错开；朝人的坡上看到的是它上方的天，所以倒影在那里断开
-  vec2 m = smoothstep(uCalm.xy - 50., uCalm.xy + 10., p) * (1. - smoothstep(uCalm.zw - 10., uCalm.zw + 50., p)); float calm = m.x * m.y;
+
   vec2 off = vec2(sl.x * 230. + sl.y * 60., sl.y * 210.) * (.35 + .9 * near) * (1. - .62 * calm);
   vec4 o = texture2D(uObj, (p + off) / vec2(W, H)); vec3 oc = o.a > .003 ? o.rgb / o.a : vec3(0.);
   float oa = o.a * (1. - mix(.62, .3, calm) * smoothstep(.5, 1.9, face)) * (1. - .45 * min(1., churn));
   col = mix(col, mix(uDeep, oc * uTint, mix(1., .78, near)), oa);
+  // 长波和滑行推起的浪背映到低空。朝人的一侧透出更深的湖色。
+  col = mix(col, uLow, max(0., -longWave) * 3.1);
+  col = mix(col, uDeep, .44 * max(0., wake));
+  col = mix(col, mix(uHaze, vec3(1.), .34), .62 * max(0., -wake));
   col += uLow * clamp(-rg.y, -.4, .6) * .42;
   col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 220.;
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
-  gl.useProgram(pr); const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Deep', 'Tint', 'Haze', 'Low', 'Calm', 'Src', 'Srd', 'N']) u[n] = gl.getUniformLocation(pr, 'u' + n);
+  gl.useProgram(pr); const u = {}; for (const n of ['Sky', 'Obj', 'T', 'Y0', 'Deep', 'Tint', 'Haze', 'Low', 'Wake', 'Calm', 'Src', 'Srd', 'N']) u[n] = gl.getUniformLocation(pr, 'u' + n);
   gl.uniform1i(u.Sky, 0); gl.uniform1i(u.Obj, 1);
   return {pr, u};
 })();
@@ -244,6 +287,7 @@ function endLake(y0, t, L, o) {
   gl.useProgram(pr); put(0, skyM); put(1, mirror);
   gl.viewport(0, 0, W * WS, H * WS); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W * WS, Math.ceil((H - y0) * WS));
   gl.uniform1f(u.T, t); gl.uniform1f(u.Y0, y0); gl.uniform3fv(u.Deep, c3(o.deep)); gl.uniform3fv(u.Tint, c3(o.tint)); gl.uniform3fv(u.Haze, c3(o.haze)); gl.uniform3fv(u.Low, c3(o.low)); gl.uniform4fv(u.Calm, o.calm || [0, 0, -99, -99]);
+  gl.uniform4fv(u.Wake, o.wake || [0, 0, 0, 0]);
   gl.uniform4fv(u.Src, src); gl.uniform2fv(u.Srd, srd); gl.uniform1i(u.N, Math.min(NLS, on.length));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   g.drawImage(glc, 0, y0 * WS, W * WS, (H - y0) * WS, 0, y0, W, H - y0);
