@@ -14,6 +14,7 @@
 | 越後湯沢・雪国 | [簡体字中国語](viz/winter/yuzawa-yukiguni.html) · [繁体字中国語](viz/winter/yuzawa-yukiguni-tw.html) · [日本語](viz/winter/yuzawa-yukiguni-ja.html) |
 | 高田の夜桜 | [簡体字中国語](viz/spring/takada-yozakura-v2.html) · [繁体字中国語](viz/spring/takada-yozakura-v2-tw.html) |
 | 長岡花火 | [簡体字中国語](viz/summer/nagaoka-hanabi-a.html) · [繁体字中国語](viz/summer/nagaoka-hanabi-a-tw.html) |
+| 冬の新潟 | [簡体字中国語](films/niigata-fuyu/niigata-fuyu.html) |
 
 ## 旅程アニメーション
 

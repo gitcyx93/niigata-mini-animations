@@ -14,6 +14,7 @@
 | 越后汤泽雪国 | [简体中文](viz/winter/yuzawa-yukiguni.html) · [繁體中文](viz/winter/yuzawa-yukiguni-tw.html) · [日本語](viz/winter/yuzawa-yukiguni-ja.html) |
 | 高田夜樱 | [简体中文](viz/spring/takada-yozakura-v2.html) · [繁體中文](viz/spring/takada-yozakura-v2-tw.html) |
 | 长冈烟花 | [简体中文](viz/summer/nagaoka-hanabi-a.html) · [繁體中文](viz/summer/nagaoka-hanabi-a-tw.html) |
+| 冬日新潟 | [简体中文](films/niigata-fuyu/niigata-fuyu.html) |
 
 ## 行程动画
 
