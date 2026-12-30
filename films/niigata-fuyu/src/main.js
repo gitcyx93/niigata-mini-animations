@@ -1,0 +1,52 @@
+// ======== 合成、衔接、文字。只有总筹划改 ========
+const canvasOf = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const bufA = canvasOf(), bufB = canvasOf();
+const sceneAt = t => { let i = 0; while (i < CUT.length - 2 && t >= CUT[i + 1]) i++; return i; };
+const clean = ctx => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.lineWidth = 1; ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.filter = 'none'; };
+function paint(ctx, i, t) { clean(ctx); TGT = g = ctx; g.save(); SCN[i].draw(t - CUT[i], t); g.restore(); clean(ctx); }
+const skyTop = L => mix3(mix3(L.top, [8, 14, 34], .3), L.top, .385);       // drawSky 画在最上面一行的颜色
+function fillV(y0, y1, c0, c1) { if (y1 <= y0) return; const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, css(c0)); q.addColorStop(1, css(c1)); g.fillStyle = q; g.fillRect(0, y0, W, y1 - y0); }
+let GROVE = null;                                                          // 雪杉林只画一次，存成一张图，之后贴上去
+function grove(gap, c, L) {
+  if (GROVE) return GROVE; const keep = g, o = document.createElement('canvas'); o.width = gap + 1600; o.height = H; g = o.getContext('2d'); g.translate(800, 0); fillV2(120, gap - 240, c); KIT.night(.12);
+  for (let r = 0; r < 3; r++) for (let j = 0; j < 8 - r; j++) KIT.cedarK(-40 + j * (170 + r * 30) + 60 * rnd(j, r + 9), 1500 + r * 330, 1500 + r * 260 + 260 * rnd(j, r), j + r * 11);
+  g = keep; return GROVE = o;
+}
+function join(k, i, t, main) {                                             // k：0 → 1；第 i 场接到第 i + 1 场
+  const kind = LINK[i], first = k < .5, e = first ? ease(k * 2) : 1 - ease(k * 2 - 1);
+  const La = SCN[i].light(t), Lb = SCN[i + 1].light(t);
+  if (kind === 'trees') {
+    paint(bufA.getContext('2d'), i, t); paint(bufB.getContext('2d'), i + 1, t); clean(main); g = main;
+    // 林子近，走得快；两边的景远，走得慢。林子中线左边是前一场，右边是后一场
+    const gap = 1200, M = 800, e2 = lerp(ease(k), k, .4), x = lerp(W + M, -gap - M, e2), mid = x + gap / 2;
+    const side = (b, dx, x0, x1) => { if (x1 <= 0 || x0 >= W) return; g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, H); g.clip(); g.drawImage(b, dx, 0); g.restore(); };
+    fillV2(0, W, mix3(La.dark, [18, 32, 44], .5)); const lag = d => d > 0 ? d * d / (d + 500) * .5 : 0;      // 树盖住画面边上以后，后面的景才开始挪，不露边
+    side(bufA, -lag(W - 250 - x), -10, mid); side(bufB, lag(x + gap - 250), mid, W + 10);
+    g.drawImage(grove(gap, mix3(La.dark, [18, 32, 44], .5), La), x - M, 0);
+    return;
+  }
+  const n = first ? i : i + 1, up = kind === 'sky' ? 1 : -1, off = Math.round(e * (H + 800)) * up, buf = bufA;
+  paint(buf.getContext('2d'), n, t); clean(main); g = main; g.drawImage(buf, 0, off);
+  if (kind === 'sky') { const mid = mix3(skyTop(La), skyTop(Lb), .5); const c = skyTop(first ? La : Lb); if (off > 0) { fillV2(0, W, mid, Math.max(0, off - 800)); fillV(off - 800, off + 1, mid, c); }
+    skein(t, mixL(La, Lb, ease(k)), lerp(.12, .88, k), lerp(1150, 860, k), .34, 9, 700 + i); }
+  else {                                                                   // 水：镜头穿过水面沉下去，在水下从湖的蓝走到泉水的绿，再穿出来（underwater 在 water.js）
+    underwater(H + off, k, t, SCN[i].deep, SCN[i + 1].deep);
+  }
+}
+function fillV2(x, w, c, h = H) { g.fillStyle = css(c); g.fillRect(x, 0, w, h); }
+// 镜头这一刻挪了多少，飘雪要跟着：抬头时雪往下掠，沉水时往上掠，进了水就没有雪
+function camOf(t, j) {
+  if (j < 0) return {}; const at = u => { const k = clamp((u - CUT[j + 1] + HALF) / (2 * HALF)), e = k < .5 ? ease(k * 2) : 1 - ease(k * 2 - 1);
+    return LINK[j] === 'trees' ? {x: lerp(ease(k), k, .4), y: 0} : {x: 0, y: e * (H + 800) * (LINK[j] === 'sky' ? 1 : -1)}; };
+  const c = at(t), a = at(t - .01), b = at(t + .01); return {...c, vx: (b.x - a.x) / -.02, vy: (b.y - a.y) / .02, top: LINK[j] === 'water' ? H + c.y : H};
+}
+function render(time) {
+  const t = wrap(time, T), main = cv.getContext('2d'); prepTitle(t);
+  let j = -1; for (let i = 0; i < LINK.length; i++) if (Math.abs(t - CUT[i + 1]) < HALF) j = i;
+  if (j >= 0) join((t - CUT[j + 1] + HALF) / (2 * HALF), j, t, main); else paint(main, sceneAt(t), t);
+  clean(main); TGT = g = main; const i = sceneAt(t); drawSnow(t, SCN[i].light(t), camOf(t, j)); clean(main);
+  if (!window.NOTEXT) drawText(t); clean(main);
+}
+document.fonts.ready.then(() => setTimeout(() => { const L = SCN[1].light(14); grove(1200, mix3(L.dark, [18, 32, 44], .5), L);
+  [28, 20, 10].forEach((x, i) => setTimeout(() => paint(bufA.getContext('2d'), sceneAt(x), x), 60 * (i + 1))); }, 0));      // 各场不动的贴图也先画一遍      // 先画好，播到那里不会顿
+boot(render);
