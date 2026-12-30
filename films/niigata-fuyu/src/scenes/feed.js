@@ -89,7 +89,14 @@ const pier = once(() => into(layer(W, 460), () => {
 
 // ======== 人 ========
 // 右手的位置：一串关键点，局部厘米，x 正是他面朝的方向（画面左）
-const key = (K, u) => { let i = 0; while (i < K.length - 1 && u >= K[i + 1][0]) i++; if (i === K.length - 1 || u < K[0][0]) return K[u < K[0][0] ? 0 : i].slice(1); const a = K[i], b = K[i + 1], k = ease(clamp((u - a[0]) / (b[0] - a[0]))); return a.slice(1).map((v, j) => lerp(v, b[j + 1], k)); };
+const keyAt = (K, u) => { let i = 0; while (i < K.length - 1 && u >= K[i + 1][0]) i++; if (i === K.length - 1 || u < K[0][0]) return K[u < K[0][0] ? 0 : i].slice(1); const a = K[i], b = K[i + 1], k = ease(clamp((u - a[0]) / (b[0] - a[0]))); return a.slice(1).map((v, j) => lerp(v, b[j + 1], k)); };
+// 大叔第一把甩得最急，关键点挨得太近，一段段缓起缓停会顿一下再跳：这一把改成一口气甩过去，手沿弧线走，身子早一点带、晚一点收
+const key = (K, u) => {
+  const o = keyAt(K, u); if (K !== MK || u <= 3.9 || u >= 4.4) return o;
+  o[2] = lerp(keyAt(K, 3.9)[2], keyAt(K, 4.4)[2], ease((u - 3.9) / .5));
+  if (u > 4.02 && u < 4.32) { const k = ease((u - 4.02) / .3), j = 1 - k, w = [j * j * j, 3 * j * j * k, 3 * j * k * k, k * k * k]; for (const i of [0, 1]) o[i] = [[-38, -181], [6, -197], [50, -176], [50, -118]].reduce((v, c, n) => v + c[i] * w[n], 0); }
+  return o;
+};
 //               u    手x  手y   身体前倾（度）
 const MK = [
   [1.45, -14, -82, 0], [1.85, 24, -130, -3], [2.0, 27, -129, 8], [2.65, 27, -129, 8],            // 吸一口气，拢着嘴喊
@@ -198,7 +205,7 @@ function rice(x, y, r, rot, face, a = 1) {
 const TOSS = [
   {u0: 4.1, u1: 4.38, who: 0, n: 130, near: 9, x0: 60, x1: 640, up: 60, seed: 1}, {u0: 5.38, u1: 5.62, who: 0, n: 84, near: 5, x0: 170, x1: 640, up: 70, seed: 2},
   {u0: 6.28, u1: 6.5, who: 1, n: 40, near: 4, x0: 150, x1: 420, up: 90, seed: 3}, {u0: 7.47, u1: 7.72, who: 0, n: 130, near: 10, x0: 50, x1: 650, up: 60, seed: 4}];
-const GRAINS = [], SOURCES = [], FALL = 1700;
+const GRAINS = [], FALL = 1700;
 const sOf = y => Math.max(.02, (y - HY) / EYE);
 const fly = (f, a) => { const k = a / f.d; return [lerp(f.h[0], f.x1, (1 - Math.exp(-f.drag * k)) / (1 - Math.exp(-f.drag))), f.h[1] + f.vy * a + (f.g || FALL) * a * a / 2, f.near ? 1 / lerp(1 / f.r0, 1 / f.r1, k ** .5) : lerp(f.r0, f.r1, k)]; };
 let ready = false;
@@ -219,7 +226,6 @@ function prep() {
         continue; }
       GRAINS.push({near, u0: lerp(s.u0, s.u1, q), d, h, x1, y1, vy: -FALL * rise, drag: near ? .3 : .5 + 2.4 * r(10), rot: TAU * r(11), spin: (r(12) < .5 ? -1 : 1) * (near ? 3 + 4 * r(13) : 7 + 13 * r(13)), r0: (s.who ? 4 : 4.6) + 2.6 * r(7), r1: near ? 21 + 15 * r(7) : 4.4 + 4.4 * sOf(y1) + 2 * r(7), eat: 1.3 + 2 * r(9)});
     }
-    [.3, .7].forEach((k, i) => SOURCES.push({t0: U0 + s.u1 + 1, x: lerp(s.x0, s.x1, k), y: 1530 + 50 * i, a: .06}));
   }
   for (const b of BIRDS) b.peck = [];
   for (const f of [...GRAINS].sort((a, b) => a.u0 + a.d - b.u0 - b.d)) {      // 谁去啄哪一粒
@@ -236,7 +242,17 @@ function grains(u, part) {
     if (air) { const [x, y, R] = fly(f, a), tw = f.rot + f.spin * a; if (part !== (f.near ? 'close' : y > (x > 505 && x < 566 ? 1060 : 1186) ? 'air' : 'back')) continue;      // 还在人那么高的时候走人背后，不糊在脸上
       rice(x, y, R, tw, Math.abs(Math.sin(tw * 1.3))); continue; }
     const w = a - f.d, z = Math.min(2.2, f.r1 / 9);
-    if (w < .8) { g.strokeStyle = css([255, 236, 196], .6 * (1 - w / .8)); g.lineWidth = 1.8; g.beginPath(); g.ellipse(f.x1, f.y1, (8 + 44 * w) * z, (8 + 44 * w) * z * .24, 0, 0, TAU); g.stroke(); }
+    if (w < .68) {
+      const quiet = ramp(u, 6.35, 7.1), r = f.r1 + (1 + 21*w)*z;
+      const a = ramp(w, 0, .09)*(1-ramp(w, .14, .68))*(1-quiet*(f.near || f.rot < 1.4 ? .56 : 1));
+      g.save(); g.translate(f.x1, f.y1);
+      const sheen = col(-r, r, [[0,GOLD,0],[.27,L.snow,.74*a],[.64,GOLD,.12*a],[.91,L.snow,.5*a],[1,GOLD,0]]);
+      for (const dy of [1.6, 0]) {
+        g.strokeStyle = dy ? css(DEEP,.32*a) : sheen; g.lineWidth = 1.25 + .42*z;
+        g.beginPath(); g.ellipse(0, dy, r, r*.29, .035*Math.sin(f.rot), 0, TAU); g.stroke();
+      }
+      g.restore();
+    }
     if (w < f.eat) { g.save(); g.translate(f.x1, f.y1); g.scale(1, .5); g.fillStyle = css([24, 30, 56], .4 * clamp((f.eat - w) * 8)); g.beginPath(); g.ellipse(2, f.r1 * .3, f.r1, f.r1 * .5, 0, 0, TAU); g.fill(); rice(0, 0, f.r1, f.rot, 1, clamp((f.eat - w) * 8)); g.restore(); }
   }
 }
@@ -390,24 +406,101 @@ function warm(u) {
 function bird(b, q, t, flip) {
   const m = 230 * q.s; if (q.x < -m || q.x > W + m) return;
   const e = picture(b, q); g.save(); g.translate(q.x, q.y + (flip ? 0 : swell(q.x, q.y, t) * Math.min(1.4, q.s))); g.scale(q.s, q.s);
-  if (!flip) wake(b, q); g.rotate(q.nod); g.imageSmoothingQuality = 'low'; g.drawImage(e.c, 0, 0, e.w, e.h, e.x, e.y, e.w / e.k, e.h / e.k); g.restore();
+  if (!flip) wake(b, q, t);
+  g.rotate(q.nod); g.imageSmoothingQuality = 'low';
+  const paint = () => g.drawImage(e.c, 0, 0, e.w, e.h, e.x, e.y, e.w / e.k, e.h / e.k);
+  if (flip) paint();
+  else waterline(b, q, t, e, paint);
+  g.restore();
 }
-const chest = b => b.sw ? 98 : 52;                                           // 前胸离身子正中多远
-function wake(b, q) {                                                         // 前胸推开的水痕：两道淡淡的斜线，停下就没了
-  if (q.v < .03) return; const x0 = chest(b), l = (b.sw ? 230 : 140) * (.4 + .6 * q.v); g.save(); g.scale(b.face, 1); g.lineCap = 'round'; g.lineWidth = 2.2 / Math.max(1, q.s);
-  for (const [dy, a] of [[15, .3], [-7, .18]]) { const c = g.createLinearGradient(x0, 0, x0 - l, 0); c.addColorStop(0, css(GOLD, a * q.v)); c.addColorStop(1, css(GOLD, 0)); g.strokeStyle = c; g.beginPath(); g.moveTo(x0 + 4, 0); g.quadraticCurveTo(x0 - l * .3, dy * .55, x0 - l, dy); g.stroke(); } g.restore();
+const chest = b => b.sw ? 98 : 52;
+function waterline(b, q, t, e, paint) {
+  const w = b.sw ? 99 : 51*Math.max(.46,Math.abs(q.by));
+  const d = b.sw ? 12 : 7, phase = TAU*(t*9/T+b.ph);
+  const y = x => -d*(.23 + .83*x*x) + .39*Math.sin(5*x+phase) + .19*Math.cos(11*x-phase);
+  function arc(offset) {
+    g.beginPath();
+    for (let j = 0; j <= 24; j++) {
+      const x = j/12-1;
+      g.lineTo(w*x, y(x)+offset);
+    }
+  }
+  seat(0, -d*.48, w, .68);
+  // 水下沿用同一张羽色，在水线以下压扁、偏移，往深处收进蓝灰。
+  g.save(); arc(0); g.quadraticCurveTo(0, 2.45*d, -w, y(-1)); g.clip();
+  g.globalAlpha = .39; g.translate(1.7*Math.sin(phase), d*.83); g.scale(1,.65);
+  const strip = Math.min(e.h, Math.ceil(4*d*e.k));
+  g.drawImage(e.c, 0, e.h-strip, e.w, strip, e.x, e.y+(e.h-strip)/e.k, e.w/e.k, strip/e.k);
+  g.globalAlpha = 1; g.fillStyle = row(-d, d, [[0,DEEP,.16],[.6,DEEP,.42],[1,DEEP,.04]]);
+  g.fillRect(-w,-1.4*d,2*w,2.4*d); g.restore();
+  g.save(); arc(0);
+  // 两侧离开胸腹后平缓接回水面，低头时嘴和下颌仍露在外面。
+  g.bezierCurveTo(w*1.24,-1.48*d,w*1.24,2,w*1.64,3);
+  g.lineTo(240,20); g.lineTo(240,-310); g.lineTo(-240,-310); g.lineTo(-240,20);
+  g.lineTo(-w*1.64,3); g.bezierCurveTo(-w*1.24,2,-w*1.24,-1.48*d,-w,y(-1));
+  g.clip(); paint(); g.restore();
+  const h = .52 + .46*Math.sin(phase);
+  arc(.35); g.lineWidth = 1.48;
+  g.strokeStyle = col(-w,w,[[0,DEEP,0],[.13,[19,28,49],.56],[.75,[19,28,49],.64],[1,DEEP,0]]); g.stroke();
+  arc(1.44); g.lineWidth = .76;
+  g.strokeStyle = col(-w,w,[[0,GOLD,0],[.14,L.snow,.8],[.29,GOLD,.05],[.43,L.snow,h*.69],[.58,GOLD,0],[.81,L.snow,.66],[1,GOLD,0]]); g.stroke();
+}
+function wake(b, q, t) {
+  const speed = stroke((t-U0-b.go-.18)/b.dur);
+  if (!speed && !q.v) return;
+  const v = .58*q.v + .42*speed, front = chest(b), len = front*(2.2+2.1*v);
+  g.save(); g.scale(b.face,1);
+  for (const side of [-1,1]) {
+    const bend = Math.sin(TAU*(t*12/T+b.ph)+side);
+    for (const dy of [2,0]) {
+      const c = dy ? DEEP : L.low, a = v*(dy ? .55 : .54);
+      g.strokeStyle = col(front-len,front,[[0,c,0],[.34,c,a*.63],[.56,c,a*.26],[.89,c,a],[1,c,0]]);
+      g.lineWidth = dy ? 3.5 : 1.45;
+      g.beginPath(); g.moveTo(front+3,-3);
+      g.bezierCurveTo(front*.85,side*front*.18+dy,front-len*.44,side*front*.18+dy,
+        front-len,side*front*(.46+.08*bend)+dy);
+      g.stroke();
+    }
+  }
+  g.restore();
 }
 
 // ======== 水 ========
-function ripples(t) { return SOURCES.map(s => { const a = t - s.t0; return {...s, a: a < 0 || a > 1.8 ? 0 : s.a * (1 - ramp(a, .7, 1.8))}; }).filter(s => s.a > .002).slice(-3); }
+function ripples(u) {
+  const rings = [], quiet = ramp(u, 6.35, 7.1);
+  for (const b of BIRDS) for (const k of b.peck) {
+    const age = u - k.u - PECK[1];
+    if (age <= 0 || age >= 1.45) continue;
+    const hit = state(b, k.u + PECK[1], U0 + k.u + PECK[1]);
+    const amp = .39 * ramp(age, 0, .16) * (1 - ramp(age, .26, 1.45))
+      * (1 - quiet * (b.ph < .35 ? .53 : 1));
+    rings.push({x: hit.x + b.face * (b.sw ? 191 : 94) * hit.s, y: hit.y,
+      age, amp, width: 3.4, speed: 25});
+  }
+  return rings;
+}
+// 桥面和人物共用桥轴，露出桥底的各排桩从各自的入水点翻下去。
+function bridgeMirror() {
+  reflect(0, W, 0, 1452, () => {
+    pastePeople();
+    g.drawImage(pier(), 0, 0, W, UND-PY, 0, PY, W, UND-PY);
+  }, {spread: .27, a: .83});
+  for (const [y, w, xs] of [[1420, 11, [96,235,372,512,690,860,1010]],
+    [1440, 19, [-4,300,838,1066]], [BASE, 42, [552]], [BASE+14, 52, [1030]]]) {
+    for (const x of xs) reflect(x-w/2, x+w/2, UND, y, () => {
+      g.drawImage(pier(), x-w/2, UND-PY, w, y-UND, x-w/2, UND, w, y-UND);
+    }, {spread: .22, a: .83, over: 6});
+  }
+}
 function draw(u, t) {
   prep(); warm(u); peopleSheet(u, t);
   g.fillStyle = css(DEEP); g.fillRect(0, 0, W, H); g.drawImage(sky(), 0, 0);
   const list = BIRDS.map(b => ({b, q: state(b, u, t)})).sort((a, b) => a.q.y - b.q.y), behind = o => o.q.y < 1441;
   beginMirror(HY);
-  reflect(0, W, 0, 1452, () => { pastePeople(); g.drawImage(pier(), 0, PY); }, {spread: .14, a: .85});
-  for (const o of list) { const q = o.q, m = 230 * q.s; if (q.x > -m && q.x < W + m && q.y < 1800) reflect(q.x - m, q.x + m, q.y - 300 * q.s, q.y, () => bird(o.b, q, t, true), {spread: .13, a: .82}); }
-  endMirror(HY, t, L, {deep: DEEP, rk: [.56, .95], haze: [226, 208, 186], hazeA: .45, tint: [198, 200, 222], wave: .6, glint: [330, 300, .95], gold: [255, 228, 172], sources: ripples(t)});
+  bridgeMirror();
+  for (const o of list) { const q = o.q, m = 230 * q.s; if (q.x > -m && q.x < W + m) reflect(q.x - m, q.x + m, q.y - 300 * q.s, q.y, () => bird(o.b, q, t, true), {spread: .18, a: .7, over: 8}); }
+  if (FEED_WATER) FEED_WATER(HY, t, ripples(u));
+  else endMirror(HY, t, L, {deep: DEEP});
   list.filter(behind).forEach(o => bird(o.b, o.q, t));
   g.drawImage(pierBack(), 0, PY); grains(u, 'back'); pastePeople(); fistful(u); g.drawImage(pier(), 0, PY);
   g.fillStyle = row(1760, H, [[0, DEEP, 0], [1, DEEP, .62]]); g.fillRect(0, 1760, W, H - 1760);                      // 越往脚下越看得进水里，映得越少
